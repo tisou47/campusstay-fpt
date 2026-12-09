@@ -212,10 +212,10 @@ public class RegistrationService {
         Instant now = clock.instant();
         TermView term = openTerm(r.termId());
         for (App stale : jdbc.sql("""
-                        UPDATE room_applications SET status = 'EXPIRED', updated_at = now()
+                        UPDATE room_applications SET status = 'EXPIRED', expired_at = ?, updated_at = now()
                         WHERE student_id = ? AND term_id = ? AND status = 'PENDING_PAYMENT' AND hold_expires_at <= ?
                         RETURNING""" + " " + APP_COLUMNS)
-                .params(studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
+                .params(Timestamp.from(now), studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
             groups.leave(stale, now);
             invoices.cancelForApplication(stale.id()); // replaced by a new application: no late restore any more
         }
@@ -345,7 +345,8 @@ public class RegistrationService {
                             AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
                 .params(app.studentId(), app.termId(), app.id()).query(Boolean.class).single();
         if (otherActive) {
-            jdbc.sql("UPDATE room_applications SET status = 'EXPIRED', updated_at = now() WHERE id = ?").param(app.id()).update();
+            jdbc.sql("UPDATE room_applications SET status = 'EXPIRED', expired_at = coalesce(expired_at, ?), updated_at = now() WHERE id = ?")
+                    .params(Timestamp.from(now), app.id()).update();
             groups.leave(app, now);
             return LateOutcome.NONE;
         }
@@ -359,6 +360,34 @@ public class RegistrationService {
                 .params(Timestamp.from(now), app.id()).update();
         groups.leave(app, now);
         return LateOutcome.HOLD;
+    }
+
+    /** expired: the application was flipped to EXPIRED; invoiceCancelled: its open invoice was cancelled with it. */
+    public record ExpireResult(boolean expired, boolean invoiceCancelled) {}
+
+    /**
+     * The expiry job (spec slice 5 §5.1), for one application in its own transaction. Locks in a payment's order:
+     * application → invoice → group. Does nothing unless the row is still PENDING_PAYMENT and past its hold, so a
+     * payment that won the row lock first leaves it alone, and a payment arriving after takes the late path.
+     */
+    @Transactional
+    public ExpireResult expireLapsed(long applicationId) {
+        App app = lock(applicationId);
+        Instant now = clock.instant();
+        if (app.status() != ApplicationStatus.PENDING_PAYMENT || app.holdExpiresAt().isAfter(now)) {
+            return new ExpireResult(false, false);
+        }
+        boolean open = jdbc.sql("""
+                        SELECT id FROM invoices WHERE application_id = ? AND kind = 'REGISTRATION'
+                            AND status IN ('UNPAID', 'PARTIALLY_PAID') FOR UPDATE""")
+                .param(applicationId).query(Long.class).optional().isPresent();
+        jdbc.sql("""
+                        UPDATE room_applications SET status = 'EXPIRED', expired_at = ?, updated_at = now()
+                        WHERE id = ? AND status = 'PENDING_PAYMENT'""")
+                .params(Timestamp.from(now), applicationId).update();
+        invoices.cancelForApplication(applicationId); // partial payments go to refund_due (slice 4)
+        groups.leave(app, now);
+        return new ExpireResult(true, open);
     }
 
     private void paid(App app, Instant now) {

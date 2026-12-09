@@ -203,9 +203,13 @@ public class PaymentService {
         BigDecimal paid = inv.paidAmount().add(amount);
         InvoiceStatus status = inv.status();
         Outcome outcome;
+        // Cancelled by the expiry job before any money came: a late payment (slice 4 §5), not a cancelled application.
+        boolean lapsedUnpaid = inv.status() == InvoiceStatus.CANCELLED && app != null
+                && app.status() == ApplicationStatus.EXPIRED && inv.paidAmount().signum() == 0;
         if (inv.status() == InvoiceStatus.PAID) {
             outcome = new Outcome(TransactionResult.OVERPAID, amount, "Hóa đơn đã thanh toán đủ trước đó");
-        } else if (inv.status() == InvoiceStatus.CANCELLED || app != null && app.status() == ApplicationStatus.CANCELLED) {
+        } else if (!lapsedUnpaid && (inv.status() == InvoiceStatus.CANCELLED
+                || app != null && app.status() == ApplicationStatus.CANCELLED)) {
             outcome = new Outcome(TransactionResult.LATE, amount, "Đơn đã bị hủy, hoàn lại toàn bộ");
         } else if (app == null || !app.late(now)) {
             if (paid.compareTo(inv.amount()) < 0) {
