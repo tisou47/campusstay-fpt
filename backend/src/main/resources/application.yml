@@ -14,7 +14,7 @@ spring:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-bytes!!}
+    secret: ${JWT_SECRET:}
     ttl: PT8H
   bootstrap-admin:
     email: ${ADMIN_EMAIL:}

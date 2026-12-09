@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -50,6 +51,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
+        // Spring's own 4xx (wrong method, wrong content type, bad path variable...) keep their status.
+        if (e instanceof ErrorResponse er && er.getStatusCode().is4xxClientError()) {
+            int status = er.getStatusCode().value();
+            log.debug("Client error {}", status, e);
+            return ResponseEntity.status(status).body(ApiError.of("HTTP_" + status, "Yêu cầu không hợp lệ"));
+        }
         log.error("Unhandled error", e);
         return ResponseEntity.internalServerError().body(ApiError.of("INTERNAL_ERROR", "Đã có lỗi xảy ra, vui lòng thử lại"));
     }

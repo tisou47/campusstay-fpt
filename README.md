@@ -22,6 +22,9 @@ Thiết kế tổng thể: [docs/superpowers/specs/2026-12-09-campusstay-fpt-des
    cd backend
    ./mvnw spring-boot:run "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"
    ```
+   Khóa ký JWT lấy từ biến môi trường `JWT_SECRET` (≥ 32 ký tự). Không đặt thì backend tự sinh khóa
+   ngẫu nhiên mỗi lần khởi động — tiện khi dev, nhưng mọi người bị đăng xuất khi server khởi động lại.
+   Khi triển khai thật **bắt buộc** đặt `JWT_SECRET`.
 4. Chạy frontend (cổng 5173):
    ```bash
    cd frontend

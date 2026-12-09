@@ -79,6 +79,21 @@ class ErrorFormatIT extends IntegrationTest {
     }
 
     @Test
+    void wrongContentType_returns415NotInternalError() throws Exception {
+        mvc.perform(post("/api/v1/test-errors/validate")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED).content("name=x"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("HTTP_415"));
+    }
+
+    @Test
+    void wrongMethod_returns405NotInternalError() throws Exception {
+        mvc.perform(get("/api/v1/test-errors/validate"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("HTTP_405"));
+    }
+
+    @Test
     void unknownRoute_returns404NotFound() throws Exception {
         mvc.perform(get("/api/v1/does-not-exist"))
                 .andExpect(status().isNotFound())

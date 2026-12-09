@@ -21,7 +21,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`/api/v1${path}`, { ...init, headers })
 
-  if (res.status === 401 && token) {
+  // Any 401 means the session is gone (also when it expired locally and no token was sent),
+  // except the login call itself, whose 401 is just "wrong password".
+  if (res.status === 401 && path !== '/auth/login') {
     clearSession()
     window.location.assign('/login')
   }

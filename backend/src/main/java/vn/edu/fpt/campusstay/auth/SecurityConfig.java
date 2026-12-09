@@ -24,17 +24,28 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SecurityConfig.class);
+
     private final SecretKey key;
 
-    public SecurityConfig(@Value("${app.jwt.secret}") String secret) {
-        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < 32) {
-            throw new IllegalStateException("app.jwt.secret must be at least 32 bytes");
+    public SecurityConfig(@Value("${app.jwt.secret:}") String secret) {
+        byte[] bytes;
+        if (secret == null || secret.isBlank()) {
+            // No committed default: an unset secret gets a random key, so tokens only die on restart.
+            bytes = new byte[32];
+            new SecureRandom().nextBytes(bytes);
+            log.warn("JWT_SECRET is not set; using a random key (all logins end when the server restarts)");
+        } else {
+            bytes = secret.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length < 32) {
+                throw new IllegalStateException("app.jwt.secret must be at least 32 bytes");
+            }
         }
         this.key = new SecretKeySpec(bytes, "HmacSHA256");
     }
