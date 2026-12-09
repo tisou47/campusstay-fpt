@@ -145,6 +145,27 @@ class StudentImportIT extends StudentTestBase {
     }
 
     @Test
+    void blankStatus_keepsExistingStudentsStatus_andNewOnesStartActive() throws Exception {
+        upload("ds.xlsx", xlsx(HEADER,
+                new String[]{"SE180123", "Nguyễn Văn An", "an@fpt.edu.vn", "Nam", "", "", "Thôi học"}), false)
+                .andExpect(jsonPath("$.created").value(1));
+
+        upload("ds.xlsx", xlsx(HEADER,
+                new String[]{"SE180123", "Nguyễn Văn An", "an@fpt.edu.vn", "Nam", "", "", ""},
+                new String[]{"SE180124", "Trần Bình", "binh@fpt.edu.vn", "Nữ", "", "", ""}), false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.created").value(1))
+                .andExpect(jsonPath("$.updated").value(0))
+                .andExpect(jsonPath("$.unchanged").value(1));
+
+        Student an = students.findByStudentCode("SE180123").orElseThrow();
+        assertThat(an.getAcademicStatus()).isEqualTo(AcademicStatus.DROPPED);
+        assertThat(users.findByStudentId(an.getId())).hasValueSatisfying(u -> assertThat(u.isEnabled()).isFalse());
+        assertThat(students.findByStudentCode("SE180124").orElseThrow().getAcademicStatus())
+                .isEqualTo(AcademicStatus.ACTIVE);
+    }
+
+    @Test
     void missingRequiredCells_reportedPerColumn() throws Exception {
         upload("ds.xlsx", xlsx(HEADER, new String[]{"SE180123", "", "", "Nam", "", "", ""}), true)
                 .andExpect(jsonPath("$.errors[*].column").value(containsInAnyOrder("Họ tên", "Email")));

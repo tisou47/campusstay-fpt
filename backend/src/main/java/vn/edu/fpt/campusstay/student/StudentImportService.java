@@ -119,8 +119,9 @@ public class StudentImportService {
                 p.add(GENDER, "Giới tính phải là Nam hoặc Nữ");
             }
 
-            AcademicStatus status = line.get(STATUS).isEmpty() ? AcademicStatus.ACTIVE
-                    : STATUSES.get(line.get(STATUS).toLowerCase(Locale.ROOT));
+            // Blank: a new student starts ACTIVE, an existing one keeps their status (a DROPPED one stays locked).
+            AcademicStatus status = !line.get(STATUS).isEmpty() ? STATUSES.get(line.get(STATUS).toLowerCase(Locale.ROOT))
+                    : current != null ? current.getAcademicStatus() : AcademicStatus.ACTIVE;
             if (status == null) {
                 p.add(STATUS, "Trạng thái phải là Đang học, Bảo lưu hoặc Thôi học");
             }
