@@ -271,6 +271,7 @@ public class StudentImportService {
                 throw invalid("File vượt giới hạn " + MAX_ROWS + " dòng dữ liệu");
             }
             DataFormatter formatter = new DataFormatter();
+            formatter.setUseCachedValuesForFormulaCells(true); // the value Excel saved, not the formula text
             List<Line> lines = new ArrayList<>();
             for (int r = 0; r <= sheet.getLastRowNum(); r++) {
                 Row row = sheet.getRow(r);

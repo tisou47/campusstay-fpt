@@ -36,8 +36,13 @@ export function StudentImportModal({ open, onClose }: { open: boolean; onClose: 
   }
 
   function pick(f: File) {
-    setFile(f)
     setPreview(null)
+    if (f.size > 5 * 1024 * 1024) {
+      setFile(null)
+      message.error('File vượt quá 5 MB')
+      return false
+    }
+    setFile(f)
     run.mutate({ f, dryRun: true }, { onSuccess: setPreview })
     return false // keep the file here; nothing is uploaded until the preview call above
   }

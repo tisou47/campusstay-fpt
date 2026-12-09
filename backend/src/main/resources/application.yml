@@ -39,3 +39,8 @@ management:
   health:
     mail:
       enabled: false
+
+server:
+  tomcat:
+    # Read (and discard) uploads up to this size after rejecting them, so the browser gets the 422 instead of a reset.
+    max-swallow-size: 20MB

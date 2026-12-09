@@ -16,6 +16,10 @@ import vn.edu.fpt.campusstay.auth.UserAccountRepository;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.Set;
@@ -179,6 +183,50 @@ class StudentImportIT extends StudentTestBase {
         upload("ds.xlsx", "not a workbook".getBytes(StandardCharsets.UTF_8), true)
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_FILE"));
+    }
+
+    @Test
+    void overMultipartLimit_overRealHttp_returns422() throws Exception {
+        // MockMvc skips Tomcat's multipart limits, so this goes over a real socket.
+        String boundary = "b0undary";
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"ds.csv\"\r\n"
+                + "Content-Type: text/csv\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        body.write(new byte[8 * 1024 * 1024]);
+        body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        HttpResponse<String> res = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + API + "/admin/students/import?dryRun=true"))
+                .header("Authorization", manager)
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(res.statusCode()).isEqualTo(422);
+        assertThat(res.body()).contains("INVALID_FILE");
+    }
+
+    @Test
+    void xlsx_formulaCells_readAsTheirValues() throws Exception {
+        byte[] file;
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet();
+            Row head = sheet.createRow(0);
+            for (int c = 0; c < HEADER.length; c++) {
+                head.createCell(c).setCellValue(HEADER[c]);
+            }
+            Row row = sheet.createRow(1);
+            row.createCell(0).setCellValue("SE180123");
+            row.createCell(1).setCellValue("Nguyễn Văn An");
+            row.createCell(2).setCellFormula("LOWER(A2)&\"@fpt.edu.vn\"");
+            row.createCell(3).setCellValue("Nam");
+            wb.getCreationHelper().createFormulaEvaluator().evaluateAll(); // Excel stores the result on save
+            wb.write(out);
+            file = out.toByteArray();
+        }
+        upload("ds.xlsx", file, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.created").value(1))
+                .andExpect(jsonPath("$.errors", hasSize(0)));
+        assertThat(students.findByStudentCode("SE180123").orElseThrow().getEmail()).isEqualTo("se180123@fpt.edu.vn");
     }
 
     @Test

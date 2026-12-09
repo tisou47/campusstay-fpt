@@ -2,6 +2,7 @@ package vn.edu.fpt.campusstay;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -16,13 +17,17 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Base for integration tests: real PostgreSQL (Testcontainers) shared across the suite. */
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
     @Autowired
     protected MockMvc mvc;
+
+    // For the few tests that need real HTTP (Tomcat limits that MockMvc skips).
+    @LocalServerPort
+    protected int port;
 
     // Shared by every IT (one Spring context): OTP tests read the code from the captured mail.
     @MockitoBean
