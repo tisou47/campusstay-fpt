@@ -49,6 +49,25 @@ Kỳ Fall2026 đang diễn ra với 30 sinh viên giả lập đang ở (`sv001`
 **đợt gia hạn đang mở** (tính theo lúc chạy migration). Ví dụ `AI180001` (sv001) gia hạn được giường cũ.
 Muốn thử đăng ký mới ngay thì quản lý sửa mốc ngày của Spring2027 cho đợt đăng ký mới bao gồm hôm nay.
 
+### Tua thời gian khi demo (chỉ profile `demo`)
+
+Ở profile `demo`, đầu trang có thanh màu cam "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút
+**+1 giờ**, **+1 ngày**, **+7 ngày**, **Tùy chọn…** (tối đa 400 ngày mỗi lần) và **Chạy tác vụ**. Sau mỗi lần bấm,
+tác vụ chạy ngay và hiện báo cáo: đơn quá hạn giữ chỗ tự hết hạn (hóa đơn bị hủy, suất được trả lại), kỳ học tự
+chuyển *Mở đăng ký → Đang diễn ra → Đã đóng* theo ngày. Sinh viên thấy cùng thanh đó nhưng chỉ đọc.
+Tua thời gian không làm ai bị đăng xuất: hạn đăng nhập và mã OTP vẫn tính theo giờ thật.
+Ngoài lúc demo, tác vụ tự chạy mỗi phút.
+
+Giờ demo **chỉ tiến, không lùi**, và được lưu trong database nên khởi động lại backend vẫn giữ. Muốn diễn lại
+demo từ đầu thì xóa hẳn database rồi chạy lại (mất toàn bộ dữ liệu trong database của máy này):
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+Sau đó chạy lại backend với profile `demo` như trên: dữ liệu mẫu được nạp lại và giờ demo về giờ thật.
+
 ### Đăng nhập sinh viên (OTP)
 
 Sinh viên đăng nhập bằng MSSV + mã gửi qua email. Khi dev, mọi email đi vào Mailpit (`docker compose up -d`).

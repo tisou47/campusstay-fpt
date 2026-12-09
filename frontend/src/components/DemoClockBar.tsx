@@ -71,6 +71,7 @@ export function DemoClockBar({ editable }: { editable: boolean }) {
             <Form.Item name="days" label="Số ngày"><InputNumber min={0} max={400} /></Form.Item>
             <Form.Item name="hours" label="Số giờ"><InputNumber min={0} max={23} /></Form.Item>
           </Space>
+          <button type="submit" hidden /> {/* Enter in a field submits */}
         </Form>
       </Modal>
     </div>
