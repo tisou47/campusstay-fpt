@@ -37,7 +37,8 @@ class DemoSeedIT extends IntegrationTest {
 
         String terms = mvc.perform(get("/api/v1/admin/terms").header("Authorization", manager))
                 .andExpect(jsonPath("$[*].code").value(org.hamcrest.Matchers.contains("FALL_2026", "SPRING_2027")))
-                .andExpect(jsonPath("$[0].status").value("CLOSED"))
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$[1].status").value("OPEN"))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(get("/api/v1/admin/students?size=100").header("Authorization", manager))
                 .andExpect(jsonPath("$.total").value(60))
@@ -53,8 +54,18 @@ class DemoSeedIT extends IntegrationTest {
         org.mockito.Mockito.verify(mailSender).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
 
         List<Integer> ids = JsonPath.read(terms, "$[*].id");
-        mvc.perform(post("/api/v1/admin/terms/" + ids.get(1) + "/status").header("Authorization", manager)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"OPEN\"}"))
-                .andExpect(status().isOk());
+        List<Integer> booked = JsonPath.read(mvc.perform(get("/api/v1/admin/terms/" + ids.get(0) + "/quota")
+                .header("Authorization", manager)).andReturn().getResponse().getContentAsString(), "$[*].booked");
+        org.assertj.core.api.Assertions.assertThat(booked.stream().mapToInt(Integer::intValue).sum()).isEqualTo(30);
+
+        // sv001 (AI180001) lives in FALL_2026 and SPRING_2027's renewal window is open now.
+        String sv001 = "Bearer " + jwtService.issue(users.findByEmail("sv001@demo.campusstay.local").orElseThrow()).token();
+        mvc.perform(get("/api/v1/me/registration").header("Authorization", sv001))
+                .andExpect(jsonPath("$.term.code").value("SPRING_2027"))
+                .andExpect(jsonPath("$.phase").value("RENEWAL"))
+                .andExpect(jsonPath("$.renewal.eligible").value(true));
     }
+
+    @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.JwtService jwtService;
+    @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.UserAccountRepository users;
 }
