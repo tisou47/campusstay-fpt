@@ -16,6 +16,7 @@ import { StudentDetailPage } from './pages/StudentDetailPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { SurveyQuestionsPage } from './pages/SurveyQuestionsPage'
 import { StudentHomePage } from './pages/student/StudentHomePage'
+import { RegistrationPage } from './pages/student/RegistrationPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
 import { SurveyPage } from './pages/student/SurveyPage'
 import { TermDetailPage } from './pages/TermDetailPage'
@@ -58,6 +59,7 @@ export default function App() {
                   }
                 >
                   <Route path="/student" element={<StudentHomePage />} />
+                  <Route path="/student/registration" element={<RegistrationPage />} />
                   <Route path="/student/profile" element={<StudentProfilePage />} />
                   <Route path="/student/survey" element={<SurveyPage />} />
                 </Route>

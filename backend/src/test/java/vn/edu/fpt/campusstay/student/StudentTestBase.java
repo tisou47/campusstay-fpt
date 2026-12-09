@@ -28,6 +28,7 @@ abstract class StudentTestBase extends IntegrationTest {
 
     @BeforeEach
     void resetStudents() {
+        jdbc.sql("TRUNCATE bookings, room_applications, roommate_groups CASCADE").update();
         jdbc.sql("DELETE FROM users WHERE student_id IS NOT NULL").update();
         jdbc.sql("DELETE FROM students").update();
         jdbc.sql("DELETE FROM users WHERE email = ?").param("boss@fpt.edu.vn").update(); // staff account some tests add

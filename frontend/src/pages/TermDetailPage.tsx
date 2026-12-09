@@ -7,6 +7,8 @@ import { TERM_STATUS, json, type Term, type TermPrice, type TermStatus } from '.
 import { useHasRole } from '../auth/useHasRole'
 import { formatVnd, moneyInput } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
+import { ApplicationsTab } from './ApplicationsTab'
+import { QuotaTab } from './QuotaTab'
 import { TermFormModal } from './TermFormModal'
 import { fmtDate, fmtDateTime } from './TermsPage'
 
@@ -86,6 +88,8 @@ export function TermDetailPage() {
             ),
           },
           { key: 'prices', label: 'Giá', children: <PricesTab term={term} canEdit={canEdit && editable} /> },
+          { key: 'applications', label: 'Đơn đăng ký', children: <ApplicationsTab termId={term.id} /> },
+          { key: 'quota', label: 'Suất', children: <QuotaTab termId={term.id} /> },
         ]}
       />
       <TermFormModal term={editing} onClose={() => setEditing(null)} />

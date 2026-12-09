@@ -12,4 +12,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     boolean existsByIdAndEnabledTrue(Long id);
 
     Optional<UserAccount> findByStudentId(Long studentId);
+
+    /** Any staff account (one not tied to a student). */
+    boolean existsByStudentIdIsNull();
 }

@@ -3,6 +3,7 @@ package vn.edu.fpt.campusstay.common;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -26,6 +27,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ApiError> business(BusinessException e) {
         return ResponseEntity.status(e.status()).body(new ApiError(e.code(), e.getMessage(), e.details()));
+    }
+
+    private static final Map<String, ApiError> CONSTRAINT_ERRORS = Map.of(
+            "ux_applications_student_term", ApiError.of("ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này"),
+            "ux_applications_renewal_bed", ApiError.of("RENEWAL_BED_UNAVAILABLE", "Giường này đã có người giữ trong kỳ mới"),
+            "ux_bookings_bed_term", ApiError.of("BED_TAKEN", "Giường này đã có người trong kỳ"));
+
+    /**
+     * The database's last line of defence (partial unique indexes, foreign keys) caught a race the service checks
+     * missed. Known constraints get their business code; anything else is still a 409, never a 500.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
+        String cause = String.valueOf(e.getMostSpecificCause().getMessage());
+        log.info("Integrity violation answered with 409: {}", cause);
+        ApiError body = CONSTRAINT_ERRORS.entrySet().stream().filter(c -> cause.contains("\"" + c.getKey() + "\""))
+                .map(Map.Entry::getValue).findFirst()
+                .orElse(ApiError.of("CONFLICT", "Dữ liệu vừa bị thay đổi bởi thao tác khác, vui lòng tải lại và thử lại"));
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -98,3 +98,31 @@ FROM students s
 WHERE s.email LIKE '%@demo.campusstay.local'
   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id)
 ON CONFLICT DO NOTHING;
+
+-- Lát 3 — GIẢ LẬP: Fall2026 đang diễn ra, Spring2027 mở đăng ký với đợt GIA HẠN đang mở tính theo lúc chạy
+-- migration (mở từ hôm qua, đóng sau 5 ngày; đăng ký mới tiếp 5 ngày sau đó). Muốn thử đăng ký mới ngay:
+-- quản lý sửa mốc ngày của kỳ Spring2027 trên giao diện. File này chạy lại khi nội dung đổi, các mốc tính lại.
+-- Lưu ý: chạy demo sau ngày 25/12/2026 thì mốc đóng đăng ký vượt ngày bắt đầu kỳ (04/01/2027); khi đó hãy sửa mốc.
+UPDATE academic_terms SET status = 'ACTIVE' WHERE code = 'FALL_2026' AND status IN ('DRAFT', 'OPEN', 'CLOSED');
+UPDATE academic_terms
+SET status                = 'OPEN',
+    renewal_open_at       = date_trunc('hour', now()) - INTERVAL '1 day',
+    renewal_close_at      = date_trunc('hour', now()) + INTERVAL '5 days',
+    registration_open_at  = date_trunc('hour', now()) + INTERVAL '5 days',
+    registration_close_at = date_trunc('hour', now()) + INTERVAL '10 days'
+WHERE code = 'SPRING_2027';
+
+-- 30 sinh viên giả lập sv001..sv030 (15 nam, 15 nữ) đang ở Fall2026: xếp lần lượt vào các giường ACTIVE đúng giới tính.
+INSERT INTO bookings (student_id, bed_space_id, term_id, check_in_date, status)
+SELECT s.id, b.id, t.id, DATE '2026-09-07', 'CHECKED_IN'
+FROM (SELECT id, gender, row_number() OVER (PARTITION BY gender ORDER BY email) AS n
+      FROM students
+      WHERE email LIKE 'sv0%@demo.campusstay.local' AND substring(email, 3, 3)::int BETWEEN 1 AND 30) s
+JOIN (SELECT bs.id, r.gender, row_number() OVER (PARTITION BY r.gender ORDER BY bu.code, r.floor, r.room_number, bs.label) AS n
+      FROM bed_spaces bs
+      JOIN rooms r ON r.id = bs.room_id
+      JOIN buildings bu ON bu.id = r.building_id
+      WHERE bs.status = 'ACTIVE' AND bu.code IN ('DOM_A', 'DOM_B')) b ON b.gender = s.gender AND b.n = s.n
+CROSS JOIN academic_terms t
+WHERE t.code = 'FALL_2026'
+  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.term_id = t.id);

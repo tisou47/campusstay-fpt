@@ -124,6 +124,10 @@ public class RoomService {
         if (rooms.existsByBuildingIdAndRoomNumberAndIdNot(room.getBuildingId(), r.roomNumber(), id)) {
             throw duplicate(List.of(r.roomNumber()));
         }
+        if ((r.gender() != room.getGender() || type.getId() != room.getRoomTypeId().longValue()) && usage.roomOccupied(id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
+                    "Phòng đang có sinh viên ở trong kỳ đang mở hoặc đang diễn ra nên không đổi được giới tính hay loại phòng");
+        }
         resizeBeds(id, type.getCapacity());
         room.update(type.getId(), r.floor(), r.roomNumber(), r.gender(), r.status(), r.note());
         rooms.saveAndFlush(room);
@@ -175,7 +179,7 @@ public class RoomService {
             List<BedSpace> removed = current.subList(capacity, current.size());
             Set<Long> inUse = usage.referencedBedIds(removed.stream().map(BedSpace::getId).toList());
             if (!inUse.isEmpty()) {
-                throw new BusinessException(HttpStatus.CONFLICT, "BED_IN_USE",
+                throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
                         "Không giảm được sức chứa vì các giường cần bỏ đang được sử dụng");
             }
             beds.deleteAll(removed);

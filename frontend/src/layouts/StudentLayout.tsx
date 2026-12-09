@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 
 const NAV = [
   { key: '/student', label: 'Trang chủ' },
+  { key: '/student/registration', label: 'Đăng ký phòng' },
   { key: '/student/profile', label: 'Hồ sơ' },
   { key: '/student/survey', label: 'Khảo sát' },
 ]

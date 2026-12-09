@@ -45,6 +45,9 @@ dữ liệu **giả lập** (2 tòa, 3 loại phòng, 36 phòng, kỳ Fall2026 v
 Dữ liệu mẫu nằm ở `backend/src/main/resources/db/demo/` và không phải số liệu thật của KTX.
 Profile `demo` còn có 60 sinh viên **giả lập** (`sv001`…`sv060@demo.campusstay.local`, MSSV dạng `SE180005`).
 Đăng nhập sinh viên: tab **Sinh viên** → nhập MSSV → mở Mailpit (http://localhost:8025) lấy mã 6 số.
+Kỳ Fall2026 đang diễn ra với 30 sinh viên giả lập đang ở (`sv001`…`sv030`), kỳ Spring2027 mở đăng ký với
+**đợt gia hạn đang mở** (tính theo lúc chạy migration). Ví dụ `AI180001` (sv001) gia hạn được giường cũ.
+Muốn thử đăng ký mới ngay thì quản lý sửa mốc ngày của Spring2027 cho đợt đăng ký mới bao gồm hôm nay.
 
 ### Đăng nhập sinh viên (OTP)
 

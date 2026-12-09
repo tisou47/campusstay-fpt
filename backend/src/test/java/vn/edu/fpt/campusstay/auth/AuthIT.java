@@ -157,6 +157,23 @@ class AuthIT extends IntegrationTest {
         login("boss@fpt.edu.vn", "Boss@12345").andExpect(status().isOk());
     }
 
+    // A fresh demo database already holds the seeded student logins when the app first starts.
+    @Test
+    void bootstrapAdmin_createdWhenOnlyStudentAccountsExist(@Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc) throws Exception {
+        users.deleteAll();
+        long studentId = jdbc.sql("""
+                        INSERT INTO students (student_code, email, full_name, gender, cohort, major)
+                        VALUES ('SE189999', 'boot@fpt.edu.vn', 'A', 'MALE', 'K18', 'SE') RETURNING id""")
+                .query(Long.class).single();
+        users.save(UserAccount.student("boot@fpt.edu.vn", studentId));
+
+        bootstrapAdmin.run(null);
+
+        login("boss@fpt.edu.vn", "Boss@12345").andExpect(status().isOk());
+        users.deleteAll();
+        jdbc.sql("DELETE FROM students WHERE id = ?").param(studentId).update();
+    }
+
     @Test
     void bootstrapAdmin_skippedWhenUsersExist() throws Exception {
         bootstrapAdmin.run(null);

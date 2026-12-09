@@ -176,3 +176,105 @@ export const TERM_STATUS: Record<TermStatus, { label: string; color: string }> =
 export function json(method: string, body?: unknown): RequestInit {
   return { method, body: body === undefined ? undefined : JSON.stringify(body) }
 }
+
+export type ApplicationStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAID_WAITING_ALLOCATION'
+  | 'ALLOCATED'
+  | 'LATE_PAYMENT_HOLD'
+  | 'EXPIRED'
+  | 'CANCELLED'
+export type ApplicationType = 'RENEWAL' | 'NEW'
+
+export interface GroupMember {
+  studentCode: string
+  fullName: string
+  leader: boolean
+  status: ApplicationStatus
+}
+
+export interface RoommateGroup {
+  code: string
+  leader: boolean
+  members: GroupMember[]
+}
+
+/** `status` is the effective one: a hold past its deadline reads EXPIRED. */
+export interface Application {
+  id: number
+  studentId: number
+  studentCode: string
+  fullName: string
+  gender: Gender
+  termId: number
+  termName: string
+  type: ApplicationType
+  roomTypeId: number
+  roomTypeCode: string
+  roomTypeName: string
+  price: number | null
+  bedLabel: string | null
+  status: ApplicationStatus
+  holdExpiresAt: string
+  paidAt: string | null
+  createdAt: string
+  groupCode: string | null
+  cancelReason: string | null
+  cancelledAt: string | null
+  group: RoommateGroup | null
+}
+
+export interface RenewalInfo {
+  eligible: boolean
+  bedLabel: string
+  roomTypeId: number
+  roomTypeName: string
+  price: number | null
+  reason: string | null
+}
+
+export interface RoomTypeOption {
+  id: number
+  code: string
+  name: string
+  capacity: number
+  hasAirConditioner: boolean
+  description: string | null
+  price: number
+  remaining: number
+}
+
+export interface Registration {
+  now: string
+  term: Term | null
+  phase: 'RENEWAL' | 'REGISTRATION' | 'CLOSED'
+  phaseClosesAt: string | null
+  nextOpensAt: string | null
+  eligible: boolean
+  renewal: RenewalInfo | null
+  roomTypes: RoomTypeOption[]
+  current: Application | null
+  surveyDone: boolean
+}
+
+export interface QuotaRow {
+  roomTypeId: number
+  roomTypeCode: string
+  roomTypeName: string
+  gender: Gender
+  capacity: number
+  booked: number
+  holding: number
+  paidWaiting: number
+  remaining: number
+}
+
+export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; color: string }> = {
+  PENDING_PAYMENT: { label: 'Đang giữ chỗ, chờ thanh toán', color: 'orange' },
+  PAID_WAITING_ALLOCATION: { label: 'Đã thanh toán, chờ xếp phòng', color: 'blue' },
+  ALLOCATED: { label: 'Đã có giường', color: 'green' },
+  LATE_PAYMENT_HOLD: { label: 'Trả muộn, chờ xử lý', color: 'purple' },
+  EXPIRED: { label: 'Hết hạn giữ chỗ', color: 'default' },
+  CANCELLED: { label: 'Đã hủy', color: 'red' },
+}
+export const APPLICATION_TYPE: Record<ApplicationType, string> = { RENEWAL: 'Gia hạn', NEW: 'Đăng ký mới' }

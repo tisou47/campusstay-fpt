@@ -1,0 +1,581 @@
+package vn.edu.fpt.campusstay.registration;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.Gender;
+import vn.edu.fpt.campusstay.common.PageResult;
+import vn.edu.fpt.campusstay.inventory.TermService;
+import vn.edu.fpt.campusstay.inventory.TermService.TermView;
+import vn.edu.fpt.campusstay.inventory.TermStatus;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
+import vn.edu.fpt.campusstay.student.AcademicStatus;
+import vn.edu.fpt.campusstay.student.AcademicSystemPort;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/**
+ * Students hold a place for a term (spec slice 3): renew their bed, or hold a slot of a room type, optionally with a
+ * roommate group. Holds stop at "waiting for payment"; slice 4 calls {@link #markPaid}.
+ *
+ * <p>Locks: create takes the student's row (NO KEY UPDATE) → the student's own stale application rows → the quota
+ * bucket (advisory) → the group's row. Cancel, group change and markPaid take an application row → the group's row.
+ * Foreign-key checks only take KEY SHARE on student rows, which NO KEY UPDATE does not block.
+ */
+@Service
+public class RegistrationService {
+
+    public enum Phase { RENEWAL, REGISTRATION, CLOSED }
+
+    public record GroupRequest(Boolean create, String code) {
+        boolean hasCode() { return StringUtils.hasText(code); }
+        boolean wantsCreate() { return Boolean.TRUE.equals(create); }
+    }
+
+    public record CreateRequest(@NotNull ApplicationType type, Long roomTypeId, Long termId, GroupRequest group) {}
+
+    /** status is the effective one: a PENDING_PAYMENT past its hold reads EXPIRED. */
+    public record ApplicationView(long id, long studentId, String studentCode, String fullName, Gender gender,
+                                  long termId, String termName, ApplicationType type, long roomTypeId,
+                                  String roomTypeCode, String roomTypeName, BigDecimal price, String bedLabel,
+                                  ApplicationStatus status, Instant holdExpiresAt, Instant paidAt, Instant createdAt,
+                                  @JsonIgnore Long groupId, String groupCode, String cancelReason, Instant cancelledAt,
+                                  GroupService.GroupView group) {
+        ApplicationView withGroup(GroupService.GroupView g) {
+            return new ApplicationView(id, studentId, studentCode, fullName, gender, termId, termName, type, roomTypeId,
+                    roomTypeCode, roomTypeName, price, bedLabel, status, holdExpiresAt, paidAt, createdAt, groupId,
+                    groupCode, cancelReason, cancelledAt, g);
+        }
+    }
+
+    public record RenewalInfo(boolean eligible, String bedLabel, long roomTypeId, String roomTypeName, BigDecimal price,
+                              String reason, @JsonIgnore long bedSpaceId, @JsonIgnore long previousBookingId) {}
+
+    public record RoomTypeOption(long id, String code, String name, int capacity, boolean hasAirConditioner,
+                                 String description, BigDecimal price, long remaining) {}
+
+    /** {@code now} lets the page count down with the server's (business) clock. */
+    public record RegistrationView(Instant now, TermView term, Phase phase, Instant phaseClosesAt, Instant nextOpensAt,
+                                   boolean eligible, RenewalInfo renewal, List<RoomTypeOption> roomTypes,
+                                   ApplicationView current, boolean surveyDone) {}
+
+    public record CancelResult(ApplicationView application, boolean refundRequired) {}
+
+    /** A room_applications row as stored (raw status). */
+    record App(long id, long studentId, long termId, long roomTypeId, Gender gender, ApplicationType type,
+               Long renewalBedSpaceId, Long renewalFromBookingId, Long groupId, ApplicationStatus status,
+               Instant holdExpiresAt) {
+        boolean holding(Instant now) {
+            return status == ApplicationStatus.PAID_WAITING_ALLOCATION
+                    || status == ApplicationStatus.PENDING_PAYMENT && holdExpiresAt.isAfter(now);
+        }
+    }
+
+    private record StudentRow(long id, String studentCode, Gender gender, boolean surveyDone) {}
+
+    private record PreviousBooking(long id, long bedSpaceId) {}
+
+    private record OldBed(String bedStatus, String roomStatus, boolean buildingActive, Gender gender, long roomTypeId,
+                          String roomTypeName, boolean typeActive, BigDecimal price, String label) {}
+
+    // NO KEY UPDATE: queues the same student's requests without blocking foreign-key checks that reference the
+    // student (KEY SHARE), e.g. a leader hand-over or a booking insert running in another transaction.
+    static final String STUDENT_ROW_LOCK = "FOR NO KEY UPDATE";
+
+    private static final String APP_COLUMNS = """
+            id, student_id, term_id, room_type_id, gender, type, renewal_bed_space_id, renewal_from_booking_id,
+            group_id, status, hold_expires_at""";
+
+    private static final String EFFECTIVE_STATUS =
+            "CASE WHEN a.status = 'PENDING_PAYMENT' AND a.hold_expires_at <= :now THEN 'EXPIRED' ELSE a.status END";
+
+    private static final String VIEW_SELECT = """
+            SELECT a.id, a.student_id, s.student_code, s.full_name, a.gender, a.term_id, t.name AS term_name, a.type,
+                   a.room_type_id, rt.code AS room_type_code, rt.name AS room_type_name, p.price,
+                   CASE WHEN bs.id IS NULL THEN NULL ELSE b.code || '-' || r.room_number || ' / ' || bs.label END AS bed_label,
+                   %s AS status, a.hold_expires_at, a.paid_at, a.created_at, a.group_id, g.code AS group_code,
+                   a.cancel_reason, a.cancelled_at
+            FROM room_applications a
+            JOIN students s ON s.id = a.student_id
+            JOIN academic_terms t ON t.id = a.term_id
+            JOIN room_types rt ON rt.id = a.room_type_id
+            LEFT JOIN term_room_prices p ON p.term_id = a.term_id AND p.room_type_id = a.room_type_id
+            LEFT JOIN bed_spaces bs ON bs.id = a.renewal_bed_space_id
+            LEFT JOIN rooms r ON r.id = bs.room_id
+            LEFT JOIN buildings b ON b.id = r.building_id
+            LEFT JOIN roommate_groups g ON g.id = a.group_id
+            """.formatted(EFFECTIVE_STATUS);
+
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final TermService terms;
+    private final QuotaService quota;
+    private final GroupService groups;
+    private final SettingsService settings;
+    private final AcademicSystemPort academicSystem;
+
+    public RegistrationService(JdbcClient jdbc, Clock clock, TermService terms, QuotaService quota, GroupService groups,
+                               SettingsService settings, AcademicSystemPort academicSystem) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.terms = terms;
+        this.quota = quota;
+        this.groups = groups;
+        this.settings = settings;
+        this.academicSystem = academicSystem;
+    }
+
+    // ---------------------------------------------------------------- student
+
+    @Transactional(readOnly = true)
+    public RegistrationView registration(long studentId) {
+        StudentRow s = student(studentId, false);
+        Instant now = clock.instant();
+        boolean eligible = eligible(s);
+        Optional<TermView> open = firstOpenTerm();
+        if (open.isEmpty()) {
+            return new RegistrationView(now, null, Phase.CLOSED, null, null, eligible, null, List.of(), null, s.surveyDone());
+        }
+        TermView t = open.get();
+        Phase phase = phase(t, now);
+        Instant closesAt = switch (phase) {
+            case RENEWAL -> t.renewalCloseAt();
+            case REGISTRATION -> t.registrationCloseAt();
+            case CLOSED -> null;
+        };
+        Instant nextOpensAt = Stream.of(t.renewalOpenAt(), t.registrationOpenAt())
+                .filter(i -> i != null && i.isAfter(now)).findFirst().orElse(null);
+        Map<Long, Long> left = new HashMap<>();
+        quota.rows(t.id()).stream().filter(r -> r.gender() == s.gender())
+                .forEach(r -> left.put(r.roomTypeId(), r.remaining()));
+        List<RoomTypeOption> roomTypes = jdbc.sql("""
+                        SELECT rt.id, rt.code, rt.name, rt.capacity, rt.has_air_conditioner, rt.description, p.price
+                        FROM room_types rt JOIN term_room_prices p ON p.room_type_id = rt.id AND p.term_id = ?
+                        WHERE rt.active ORDER BY rt.capacity, rt.code""")
+                .param(t.id())
+                .query((rs, i) -> new RoomTypeOption(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
+                        rs.getInt("capacity"), rs.getBoolean("has_air_conditioner"), rs.getString("description"),
+                        rs.getBigDecimal("price"), left.getOrDefault(rs.getLong("id"), 0L)))
+                .list();
+        ApplicationView current = views("a.student_id = :student AND a.term_id = :term AND " + EFFECTIVE_STATUS
+                        + " IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD')",
+                Map.of("student", studentId, "term", t.id()), now).stream().findFirst()
+                .map(v -> withGroup(v, studentId, now)).orElse(null);
+        return new RegistrationView(now, t, phase, closesAt, nextOpensAt, eligible, renewalInfo(s, t, now), roomTypes,
+                current, s.surveyDone());
+    }
+
+    /** All of the student's applications, newest first, past terms included. */
+    @Transactional(readOnly = true)
+    public List<ApplicationView> mine(long studentId) {
+        Instant now = clock.instant();
+        return views("a.student_id = :student", Map.of("student", studentId), now).stream()
+                .map(v -> withGroup(v, studentId, now)).toList();
+    }
+
+    /**
+     * Turns a typed group code into a group id. Call it before {@link #create} / {@link #joinGroup} and outside any
+     * transaction: a wrong code is recorded in a transaction of its own, which must neither wait on the registration
+     * locks nor hold a second pooled connection while the first one waits.
+     */
+    public Long resolveGroup(long studentId, GroupRequest g) {
+        return g != null && g.hasCode() ? groups.findByCode(studentId, g.code()) : null;
+    }
+
+    /** {@code joinGroupId}: what {@link #resolveGroup} returned for {@code r.group()}, or null. */
+    @Transactional
+    public ApplicationView create(long studentId, CreateRequest r, Long joinGroupId) {
+        GroupRequest group = r.type() == ApplicationType.NEW ? r.group() : null;
+        StudentRow s = student(studentId, true); // same-student requests queue here
+        Instant now = clock.instant();
+        TermView term = openTerm(r.termId());
+        for (App stale : jdbc.sql("""
+                        UPDATE room_applications SET status = 'EXPIRED', updated_at = now()
+                        WHERE student_id = ? AND term_id = ? AND status = 'PENDING_PAYMENT' AND hold_expires_at <= ?
+                        RETURNING""" + " " + APP_COLUMNS)
+                .params(studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
+            groups.leave(stale);
+        }
+        if (jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
+                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
+                .params(studentId, term.id()).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này");
+        }
+        if (!eligible(s)) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ELIGIBLE",
+                    "Chỉ sinh viên đang học mới được đăng ký ở ký túc xá");
+        }
+        App app = r.type() == ApplicationType.RENEWAL ? createRenewal(s, term, now) : createNew(s, term, r.roomTypeId(), now);
+        if (group != null && joinGroupId != null) {
+            groups.join(app, joinGroupId, now);
+        } else if (group != null && group.wantsCreate()) {
+            groups.create(app, now);
+        }
+        return view(app.id(), studentId, now);
+    }
+
+    @Transactional
+    public ApplicationView cancelByStudent(long studentId, long applicationId) {
+        App app = lockOwn(studentId, applicationId);
+        if (app.status() != ApplicationStatus.PENDING_PAYMENT) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "CANNOT_CANCEL",
+                    "Chỉ hủy được đơn chưa thanh toán. Đơn đã thanh toán hãy liên hệ ban quản lý ký túc xá.");
+        }
+        Instant now = clock.instant();
+        cancel(app, null, now);
+        return view(applicationId, studentId, now);
+    }
+
+    /** For an existing application: create a group, or join {@code target} (from {@link #resolveGroup}). */
+    @Transactional
+    public ApplicationView joinGroup(long studentId, long applicationId, GroupRequest r, Long target) {
+        if (r == null || !r.hasCode() && !r.wantsCreate()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Hãy chọn tạo nhóm hoặc nhập mã nhóm");
+        }
+        App app = lockOwn(studentId, applicationId);
+        Instant now = clock.instant();
+        if (app.type() == ApplicationType.RENEWAL) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "GROUP_NOT_ALLOWED", "Đơn gia hạn giữ giường cũ nên không vào nhóm được");
+        }
+        requireHolding(app, now);
+        if (app.groupId() != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ALREADY_IN_GROUP", "Bạn đã ở trong một nhóm; hãy rời nhóm trước");
+        }
+        if (target == null) {
+            groups.create(app, now);
+        } else {
+            groups.join(app, target, now);
+        }
+        return view(applicationId, studentId, now);
+    }
+
+    @Transactional
+    public ApplicationView leaveGroup(long studentId, long applicationId) {
+        App app = lockOwn(studentId, applicationId);
+        Instant now = clock.instant();
+        requireHolding(app, now);
+        if (app.groupId() == null) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_IN_GROUP", "Đơn này không ở trong nhóm nào");
+        }
+        groups.leave(app);
+        return view(applicationId, studentId, now);
+    }
+
+    // ---------------------------------------------------------------- internal (slice 4)
+
+    /**
+     * Payment arrived in time. A renewal gets its booking on the old bed at once (ALLOCATED); a new application waits
+     * for allocation (PAID_WAITING_ALLOCATION) and keeps its slot. Late payments are slice 4's business.
+     */
+    @Transactional
+    public void markPaid(long applicationId) {
+        App app = jdbc.sql("SELECT " + APP_COLUMNS + " FROM room_applications WHERE id = ? FOR UPDATE")
+                .param(applicationId).query(RegistrationService::app).optional().orElseThrow(BusinessException::notFound);
+        Instant now = clock.instant();
+        if (app.status() != ApplicationStatus.PENDING_PAYMENT) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Đơn không ở trạng thái chờ thanh toán");
+        }
+        if (!app.holdExpiresAt().isAfter(now)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "HOLD_EXPIRED", "Đơn đã quá hạn giữ chỗ");
+        }
+        ApplicationStatus next = ApplicationStatus.PAID_WAITING_ALLOCATION;
+        if (app.type() == ApplicationType.RENEWAL) {
+            jdbc.sql("""
+                            INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, previous_booking_id)
+                            VALUES (?, ?, ?, ?, 'ASSIGNED', ?)""")
+                    .params(app.id(), app.studentId(), app.renewalBedSpaceId(), app.termId(), app.renewalFromBookingId())
+                    .update();
+            next = ApplicationStatus.ALLOCATED;
+        }
+        jdbc.sql("UPDATE room_applications SET status = ?, paid_at = ?, updated_at = now() WHERE id = ?")
+                .params(next.name(), Timestamp.from(now), app.id()).update();
+    }
+
+    // ---------------------------------------------------------------- staff
+
+    @Transactional(readOnly = true)
+    public PageResult<ApplicationView> search(long termId, ApplicationStatus status, ApplicationType type,
+                                              Long roomTypeId, Gender gender, String q, int page, int size) {
+        terms.get(termId);
+        StringBuilder where = new StringBuilder("a.term_id = :term");
+        Map<String, Object> params = new HashMap<>(Map.of("term", termId));
+        if (status != null) {
+            where.append(" AND ").append(EFFECTIVE_STATUS).append(" = :status");
+            params.put("status", status.name());
+        }
+        if (type != null) {
+            where.append(" AND a.type = :type");
+            params.put("type", type.name());
+        }
+        if (roomTypeId != null) {
+            where.append(" AND a.room_type_id = :roomType");
+            params.put("roomType", roomTypeId);
+        }
+        if (gender != null) {
+            where.append(" AND a.gender = :gender");
+            params.put("gender", gender.name());
+        }
+        if (StringUtils.hasText(q)) {
+            where.append(" AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)");
+            params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
+        }
+        Instant now = clock.instant();
+        params.put("now", Timestamp.from(now));
+        long total = jdbc.sql("SELECT count(*) FROM (" + VIEW_SELECT + " WHERE " + where + ") AS x")
+                .params(params).query(Long.class).single();
+        int p = Math.max(page, 0);
+        int s = Math.clamp(size, 1, 500);
+        List<ApplicationView> items = views(where + " LIMIT " + s + " OFFSET " + (long) p * s, params, now);
+        return new PageResult<>(items, total, p, s);
+    }
+
+    @Transactional
+    public CancelResult cancelByManager(long applicationId, String reason) {
+        App app = jdbc.sql("SELECT " + APP_COLUMNS + " FROM room_applications WHERE id = ? FOR UPDATE")
+                .param(applicationId).query(RegistrationService::app).optional().orElseThrow(BusinessException::notFound);
+        if (app.status() != ApplicationStatus.PENDING_PAYMENT && app.status() != ApplicationStatus.PAID_WAITING_ALLOCATION) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_STATE",
+                    "Chỉ hủy được đơn đang chờ thanh toán hoặc đã thanh toán chờ xếp phòng");
+        }
+        Instant now = clock.instant();
+        cancel(app, reason.trim(), now);
+        return new CancelResult(views("a.id = :id", Map.of("id", applicationId), now).getFirst(),
+                app.status() == ApplicationStatus.PAID_WAITING_ALLOCATION);
+    }
+
+    // ---------------------------------------------------------------- rules
+
+    private App createNew(StudentRow s, TermView term, Long roomTypeId, Instant now) {
+        if (roomTypeId == null) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "ROOM_TYPE_UNAVAILABLE", "Hãy chọn loại phòng");
+        }
+        Phase phase = phase(term, now);
+        if (phase == Phase.RENEWAL) {
+            // A renewer whose old bed cannot be kept may take the same room type now, so they keep their head start.
+            RenewalInfo info = renewalInfo(s, term, now);
+            if (info == null || info.eligible() || info.roomTypeId() != roomTypeId) {
+                throw outsideWindow("Đang trong đợt gia hạn; đăng ký mới mở từ " + term.registrationOpenAt());
+            }
+        } else if (phase != Phase.REGISTRATION) {
+            throw outsideWindow("Hiện không trong đợt đăng ký mới");
+        }
+        if (!jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM room_types rt JOIN term_room_prices p ON p.room_type_id = rt.id
+                            WHERE rt.id = ? AND rt.active AND p.term_id = ?)""")
+                .params(roomTypeId, term.id()).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "ROOM_TYPE_UNAVAILABLE",
+                    "Loại phòng này không mở đăng ký trong kỳ " + term.name());
+        }
+        return insertHolding(s, term, roomTypeId, null, null, now);
+    }
+
+    private App createRenewal(StudentRow s, TermView term, Instant now) {
+        if (phase(term, now) != Phase.RENEWAL) {
+            throw outsideWindow("Hiện không trong đợt gia hạn");
+        }
+        RenewalInfo info = renewalInfo(s, term, now);
+        if (info == null) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NO_PREVIOUS_BOOKING",
+                    "Bạn không ở ký túc xá trong kỳ liền trước nên không gia hạn được; hãy đăng ký mới");
+        }
+        if (!info.eligible()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "RENEWAL_BED_UNAVAILABLE",
+                    "Không gia hạn được giường cũ: " + info.reason(), Map.of("reason", info.reason()));
+        }
+        return insertHolding(s, term, info.roomTypeId(), info.bedSpaceId(), info.previousBookingId(), now);
+    }
+
+    /** Takes the bucket lock, recounts inside it, then inserts: no two holders can both see the last slot. */
+    private App insertHolding(StudentRow s, TermView term, long roomTypeId, Long bedId, Long previousBookingId, Instant now) {
+        quota.lock(term.id(), roomTypeId, s.gender());
+        if (quota.remaining(term.id(), roomTypeId, s.gender()) <= 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "QUOTA_EXHAUSTED", "Loại phòng này đã hết suất cho "
+                    + (s.gender() == Gender.MALE ? "nam" : "nữ") + " trong kỳ " + term.name());
+        }
+        Instant hold = now.plus(Duration.ofHours(settings.getInt(SettingKey.HOLD_HOURS)));
+        return jdbc.sql("""
+                        INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, renewal_bed_space_id,
+                            renewal_from_booking_id, status, hold_expires_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT', ?, ?) RETURNING""" + " " + APP_COLUMNS)
+                .params(s.id(), term.id(), roomTypeId, s.gender().name(),
+                        (bedId == null ? ApplicationType.NEW : ApplicationType.RENEWAL).name(), bedId, previousBookingId,
+                        Timestamp.from(hold), Timestamp.from(now))
+                .query(RegistrationService::app).single();
+    }
+
+    /**
+     * Null when the student had no ASSIGNED/CHECKED_IN booking in the immediately previous term (no summer skip);
+     * otherwise whether that bed can be kept, and why not.
+     */
+    private RenewalInfo renewalInfo(StudentRow s, TermView term, Instant now) {
+        Optional<TermView> previous = terms.previousTerm(term.id());
+        if (previous.isEmpty()) {
+            return null;
+        }
+        Optional<PreviousBooking> booking = jdbc.sql("""
+                        SELECT id, bed_space_id FROM bookings
+                        WHERE student_id = ? AND term_id = ? AND status IN ('ASSIGNED', 'CHECKED_IN') ORDER BY id DESC LIMIT 1""")
+                .params(s.id(), previous.get().id()).query(PreviousBooking.class).optional();
+        if (booking.isEmpty()) {
+            return null;
+        }
+        long bedId = booking.get().bedSpaceId();
+        OldBed bed = jdbc.sql("""
+                        SELECT bs.status AS bed_status, r.status AS room_status, b.active AS building_active, r.gender,
+                               r.room_type_id, rt.name AS room_type_name, rt.active AS type_active, p.price,
+                               b.code || '-' || r.room_number || ' / ' || bs.label AS label
+                        FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
+                        JOIN room_types rt ON rt.id = r.room_type_id
+                        LEFT JOIN term_room_prices p ON p.room_type_id = r.room_type_id AND p.term_id = ?
+                        WHERE bs.id = ?""")
+                .params(term.id(), bedId).query(OldBed.class).single();
+        boolean taken = jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM bookings WHERE bed_space_id = :bed AND term_id = :term
+                                          AND status IN ('ASSIGNED', 'CHECKED_IN') AND student_id <> :student)
+                            OR EXISTS (SELECT 1 FROM room_applications WHERE renewal_bed_space_id = :bed AND term_id = :term
+                                          AND student_id <> :student AND (status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
+                                              OR status = 'PENDING_PAYMENT' AND hold_expires_at > :now))""")
+                .param("bed", bedId).param("term", term.id()).param("student", s.id()).param("now", Timestamp.from(now))
+                .query(Boolean.class).single();
+        String reason = null;
+        if (!"ACTIVE".equals(bed.bedStatus())) {
+            reason = "giường cũ đang " + ("MAINTENANCE".equals(bed.bedStatus()) ? "bảo trì" : "dành cho cán bộ");
+        } else if (!"ACTIVE".equals(bed.roomStatus())) {
+            reason = "phòng cũ đã ngừng hoạt động";
+        } else if (!bed.buildingActive()) {
+            reason = "tòa của phòng cũ đã ngừng hoạt động";
+        } else if (bed.gender() != s.gender()) {
+            reason = "phòng cũ đã chuyển sang dành cho sinh viên " + (bed.gender() == Gender.MALE ? "nam" : "nữ");
+        } else if (!bed.typeActive() || bed.price() == null) {
+            reason = "loại phòng hiện tại của phòng cũ không mở đăng ký trong kỳ " + term.name();
+        } else if (taken) {
+            reason = "giường cũ đã có người khác giữ trong kỳ " + term.name();
+        }
+        return new RenewalInfo(reason == null, bed.label(), bed.roomTypeId(), bed.roomTypeName(), bed.price(), reason,
+                bedId, booking.get().id());
+    }
+
+    private void cancel(App app, String reason, Instant now) {
+        jdbc.sql("""
+                        UPDATE room_applications SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?,
+                            cancel_reason = ?, updated_at = now() WHERE id = ?""")
+                .params(Timestamp.from(now), CurrentUser.id(), reason, app.id()).update();
+        groups.leave(app);
+    }
+
+    private static void requireHolding(App app, Instant now) {
+        if (!app.holding(now)) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_STATE",
+                    "Chỉ đổi nhóm được khi đơn đang giữ chỗ hoặc đã thanh toán chờ xếp phòng");
+        }
+    }
+
+    private boolean eligible(StudentRow s) {
+        return academicSystem.findByStudentCode(s.studentCode())
+                .map(p -> p.academicStatus() == AcademicStatus.ACTIVE).orElse(false);
+    }
+
+    private static Phase phase(TermView t, Instant now) {
+        if (within(now, t.renewalOpenAt(), t.renewalCloseAt())) {
+            return Phase.RENEWAL;
+        }
+        return within(now, t.registrationOpenAt(), t.registrationCloseAt()) ? Phase.REGISTRATION : Phase.CLOSED;
+    }
+
+    private static boolean within(Instant now, Instant open, Instant close) {
+        return open != null && close != null && !now.isBefore(open) && now.isBefore(close);
+    }
+
+    private Optional<TermView> firstOpenTerm() {
+        return terms.list().stream().filter(t -> t.status() == TermStatus.OPEN).findFirst();
+    }
+
+    /** The given term (404 if unknown), or the earliest OPEN one; either way it must be OPEN. */
+    private TermView openTerm(Long termId) {
+        Optional<TermView> t = termId == null ? firstOpenTerm() : Optional.of(terms.get(termId));
+        if (t.isEmpty() || t.get().status() != TermStatus.OPEN) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN", "Hiện chưa có kỳ nào mở đăng ký");
+        }
+        return t.get();
+    }
+
+    private StudentRow student(long studentId, boolean lock) {
+        return jdbc.sql("SELECT id, student_code, gender, lifestyle_updated_at IS NOT NULL AS survey_done FROM students WHERE id = ?"
+                        + (lock ? " " + STUDENT_ROW_LOCK : ""))
+                .param(studentId).query(StudentRow.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    /** Someone else's application answers 404, as if it did not exist. */
+    private App lockOwn(long studentId, long applicationId) {
+        return jdbc.sql("SELECT " + APP_COLUMNS + " FROM room_applications WHERE id = ? AND student_id = ? FOR UPDATE")
+                .params(applicationId, studentId).query(RegistrationService::app).optional()
+                .orElseThrow(BusinessException::notFound);
+    }
+
+    private ApplicationView view(long applicationId, long studentId, Instant now) {
+        return withGroup(views("a.id = :id", Map.of("id", applicationId), now).getFirst(), studentId, now);
+    }
+
+    private ApplicationView withGroup(ApplicationView v, long studentId, Instant now) {
+        return v.groupId() == null ? v : v.withGroup(groups.view(v.groupId(), studentId, now));
+    }
+
+    /** {@code where} may end with LIMIT/OFFSET; newest first. */
+    private List<ApplicationView> views(String where, Map<String, Object> params, Instant now) {
+        String sql = VIEW_SELECT + " WHERE " + where;
+        int limit = sql.indexOf(" LIMIT ");
+        String order = " ORDER BY a.created_at DESC, a.id DESC";
+        sql = limit < 0 ? sql + order : sql.substring(0, limit) + order + sql.substring(limit);
+        Map<String, Object> all = new HashMap<>(params);
+        all.put("now", Timestamp.from(now));
+        return jdbc.sql(sql).params(all).query(RegistrationService::view).list();
+    }
+
+    private static BusinessException outsideWindow(String message) {
+        return new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "OUTSIDE_WINDOW", message);
+    }
+
+    private static App app(ResultSet rs, int i) throws SQLException {
+        return new App(rs.getLong("id"), rs.getLong("student_id"), rs.getLong("term_id"), rs.getLong("room_type_id"),
+                Gender.valueOf(rs.getString("gender")), ApplicationType.valueOf(rs.getString("type")),
+                (Long) rs.getObject("renewal_bed_space_id"), (Long) rs.getObject("renewal_from_booking_id"),
+                (Long) rs.getObject("group_id"), ApplicationStatus.valueOf(rs.getString("status")),
+                instant(rs, "hold_expires_at"));
+    }
+
+    private static ApplicationView view(ResultSet rs, int i) throws SQLException {
+        return new ApplicationView(rs.getLong("id"), rs.getLong("student_id"), rs.getString("student_code"),
+                rs.getString("full_name"), Gender.valueOf(rs.getString("gender")), rs.getLong("term_id"),
+                rs.getString("term_name"), ApplicationType.valueOf(rs.getString("type")), rs.getLong("room_type_id"),
+                rs.getString("room_type_code"), rs.getString("room_type_name"), rs.getBigDecimal("price"),
+                rs.getString("bed_label"), ApplicationStatus.valueOf(rs.getString("status")),
+                instant(rs, "hold_expires_at"), instant(rs, "paid_at"), instant(rs, "created_at"),
+                (Long) rs.getObject("group_id"), rs.getString("group_code"), rs.getString("cancel_reason"),
+                instant(rs, "cancelled_at"), null);
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        Timestamp t = rs.getTimestamp(column);
+        return t == null ? null : t.toInstant();
+    }
+}
