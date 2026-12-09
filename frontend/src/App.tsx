@@ -5,8 +5,14 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { RequireAuth } from './auth/RequireAuth'
 import { StaffLayout } from './layouts/StaffLayout'
+import { BuildingsPage } from './pages/BuildingsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { RoomTypesPage } from './pages/RoomTypesPage'
+import { RoomsPage } from './pages/RoomsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { TermDetailPage } from './pages/TermDetailPage'
+import { TermsPage } from './pages/TermsPage'
 
 const queryClient = new QueryClient()
 
@@ -27,6 +33,12 @@ export default function App() {
                   }
                 >
                   <Route path="/" element={<HomePage />} />
+                  <Route path="/buildings" element={<BuildingsPage />} />
+                  <Route path="/room-types" element={<RoomTypesPage />} />
+                  <Route path="/rooms" element={<RoomsPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/terms/:id" element={<TermDetailPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

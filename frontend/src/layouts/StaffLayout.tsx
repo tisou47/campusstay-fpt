@@ -9,12 +9,21 @@ interface NavItem {
 }
 
 // Later slices add their screens here.
-const NAV: NavItem[] = [{ key: '/', label: 'Tổng quan', roles: [] }]
+const NAV: NavItem[] = [
+  { key: '/', label: 'Tổng quan', roles: [] },
+  { key: '/buildings', label: 'Tòa nhà', roles: [] },
+  { key: '/room-types', label: 'Loại phòng', roles: [] },
+  { key: '/rooms', label: 'Phòng', roles: [] },
+  { key: '/terms', label: 'Kỳ học', roles: [] },
+  { key: '/settings', label: 'Cấu hình', roles: [] },
+]
 
 export function StaffLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  // /terms/5 highlights "Kỳ học".
+  const selected = NAV.map((n) => n.key).filter((k) => pathname === k || pathname.startsWith(k + '/')).pop() ?? '/'
   const items = NAV.filter((n) => n.roles.length === 0 || n.roles.some((r) => user?.roles.includes(r)))
 
   return (
@@ -25,7 +34,7 @@ export function StaffLayout() {
         </Typography.Title>
         <Menu
           mode="inline"
-          selectedKeys={[pathname]}
+          selectedKeys={[selected]}
           items={items.map((n) => ({ key: n.key, label: n.label }))}
           onClick={(e) => navigate(e.key)}
         />
