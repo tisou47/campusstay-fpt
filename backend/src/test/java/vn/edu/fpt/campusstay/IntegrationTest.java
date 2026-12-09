@@ -4,6 +4,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.edu.fpt.campusstay.auth.JwtService;
 import vn.edu.fpt.campusstay.auth.Role;
@@ -21,6 +23,10 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected MockMvc mvc;
+
+    // Shared by every IT (one Spring context): OTP tests read the code from the captured mail.
+    @MockitoBean
+    protected JavaMailSender mailSender;
 
     @Autowired
     private UserAccountRepository userAccounts;

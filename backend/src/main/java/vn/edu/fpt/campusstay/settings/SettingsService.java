@@ -14,19 +14,23 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
-/** System parameters. Later slices read them with getMoney / getInt / getDecimal. */
+/** System parameters. Later slices read them with getMoney / getInt / getDecimal / getString. */
 @Service
 public class SettingsService {
 
-    public record SettingView(String key, SettingType type, String group, BigDecimal value, BigDecimal min,
+    /** {@code value} is a BigDecimal for numeric types and a String for TEXT; min/max are null for TEXT. */
+    public record SettingView(String key, SettingType type, String group, Object value, BigDecimal min,
                               BigDecimal max, String description, Instant updatedAt) {}
 
     private record Row(String key, String value, Instant updatedAt) {}
 
     private static final List<SettingKey> WEIGHTS =
             List.of(SettingKey.MATCH_WEIGHT_LIFESTYLE, SettingKey.MATCH_WEIGHT_COHORT, SettingKey.MATCH_WEIGHT_MAJOR);
+    private static final int MAX_TEXT_LENGTH = 200;
 
     private final JdbcClient jdbc;
 
@@ -43,8 +47,12 @@ public class SettingsService {
     }
 
     public BigDecimal getDecimal(SettingKey key) {
-        return new BigDecimal(jdbc.sql("SELECT value FROM system_settings WHERE key = ?")
-                .param(key.name()).query(String.class).optional().orElse(key.defaultValue()));
+        return new BigDecimal(getString(key));
+    }
+
+    public String getString(SettingKey key) {
+        return jdbc.sql("SELECT value FROM system_settings WHERE key = ?")
+                .param(key.name()).query(String.class).optional().orElse(key.defaultValue());
     }
 
     @Transactional(readOnly = true)
@@ -52,8 +60,9 @@ public class SettingsService {
         Map<String, Row> rows = rows();
         return Arrays.stream(SettingKey.values()).map(k -> {
             Row row = rows.get(k.name());
+            String raw = row == null ? k.defaultValue() : row.value();
             return new SettingView(k.name(), k.type(), k.group(),
-                    new BigDecimal(row == null ? k.defaultValue() : row.value()), k.min(), k.max(), k.description(),
+                    k.type() == SettingType.TEXT ? raw : new BigDecimal(raw), k.min(), k.max(), k.description(),
                     row == null ? null : row.updatedAt());
         }).toList();
     }
@@ -62,22 +71,23 @@ public class SettingsService {
     @Transactional
     public List<SettingView> update(Map<String, Object> values) {
         Map<String, Object> errors = new LinkedHashMap<>();
-        Map<SettingKey, BigDecimal> parsed = new EnumMap<>(SettingKey.class);
+        Map<SettingKey, String> parsed = new EnumMap<>(SettingKey.class);
         values.forEach((name, raw) -> {
             SettingKey key = Arrays.stream(SettingKey.values()).filter(k -> k.name().equals(name)).findFirst().orElse(null);
             if (key == null) {
                 errors.put(name, "Khóa cấu hình không tồn tại");
                 return;
             }
-            String problem = problem(key, raw);
+            String problem = key.type() == SettingType.TEXT ? textProblem(raw) : problem(key, raw);
             if (problem != null) {
                 errors.put(name, problem);
             } else {
-                parsed.put(key, new BigDecimal(raw.toString().trim()));
+                parsed.put(key, key.type() == SettingType.TEXT ? raw.toString().trim()
+                        : new BigDecimal(raw.toString().trim()).stripTrailingZeros().toPlainString());
             }
         });
         if (errors.isEmpty()) {
-            BigDecimal total = WEIGHTS.stream().map(k -> parsed.containsKey(k) ? parsed.get(k) : getDecimal(k))
+            BigDecimal total = WEIGHTS.stream().map(k -> parsed.containsKey(k) ? new BigDecimal(parsed.get(k)) : getDecimal(k))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             if (total.compareTo(BigDecimal.valueOf(100)) != 0) {
                 errors.put("MATCH_WEIGHT_TOTAL", "Tổng ba trọng số ghép phòng phải bằng 100 (hiện là " + total.toPlainString() + ")");
@@ -88,7 +98,7 @@ public class SettingsService {
         }
         parsed.forEach((key, value) -> jdbc.sql(
                         "UPDATE system_settings SET value = ?, updated_at = now(), updated_by = ? WHERE key = ?")
-                .params(value.stripTrailingZeros().toPlainString(), CurrentUser.id(), key.name()).update());
+                .params(value, CurrentUser.id(), key.name()).update());
         return list();
     }
 
@@ -107,6 +117,22 @@ public class SettingsService {
         }
         if (value.compareTo(key.min()) < 0 || value.compareTo(key.max()) > 0) {
             return "Phải trong khoảng " + key.min().toPlainString() + " – " + key.max().toPlainString();
+        }
+        return null;
+    }
+
+    // TEXT is only used for regexes today, so it must compile.
+    private static String textProblem(Object raw) {
+        if (!(raw instanceof String s) || s.isBlank()) {
+            return "Không được để trống";
+        }
+        if (s.trim().length() > MAX_TEXT_LENGTH) {
+            return "Tối đa " + MAX_TEXT_LENGTH + " ký tự";
+        }
+        try {
+            Pattern.compile(s.trim());
+        } catch (PatternSyntaxException e) {
+            return "Biểu thức chính quy không hợp lệ";
         }
         return null;
     }
