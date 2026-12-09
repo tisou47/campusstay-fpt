@@ -107,7 +107,7 @@ function BedModal({ bed, onClose }: { bed: Bed | null; onClose: () => void }) {
     onError,
   })
   return (
-    <Modal title={`Giường ${bed?.label}`} open={bed !== null} onCancel={onClose} onOk={() => form.submit()} confirmLoading={save.isPending} okText="Lưu" forceRender>
+    <Modal title={`Giường ${bed?.label ?? ''}`} open={bed !== null} onCancel={onClose} onOk={() => form.submit()} confirmLoading={save.isPending} okText="Lưu" forceRender>
       <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
         <Form.Item name="status" label="Trạng thái" rules={[{ required: true }]}>
           <Select options={bedStatusOptions} />

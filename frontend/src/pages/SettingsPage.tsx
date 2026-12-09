@@ -46,7 +46,7 @@ export function SettingsPage() {
 
   return (
     <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)} disabled={!canEdit}>
-      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
         {GROUPS.map((g) => (
           <Card key={g.key} title={g.title}>
             {data
