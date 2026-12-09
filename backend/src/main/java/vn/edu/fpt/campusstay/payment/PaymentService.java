@@ -4,9 +4,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.registration.ApplicationStatus;
 import vn.edu.fpt.campusstay.registration.RegistrationService;
 import vn.edu.fpt.campusstay.registration.RegistrationService.LateOutcome;
@@ -17,7 +19,10 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -122,6 +127,51 @@ public class PaymentService {
                         transactionId)
                 .update();
         return transaction(transactionId);
+    }
+
+    /** Newest first. {@code refundPending}: refund_due > 0 and not yet refunded. */
+    @Transactional(readOnly = true)
+    public PageResult<InvoiceService.TransactionView> search(TransactionResult result, LocalDate from, LocalDate to,
+                                                            BigDecimal minAmount, BigDecimal maxAmount, String q,
+                                                            boolean refundPending, int page, int size) {
+        StringBuilder where = new StringBuilder("TRUE");
+        Map<String, Object> params = new HashMap<>();
+        if (result != null) {
+            where.append(" AND t.result = :result");
+            params.put("result", result.name());
+        }
+        if (from != null) {
+            where.append(" AND t.received_at >= :from");
+            params.put("from", Timestamp.from(from.atStartOfDay(ClockConfig.ZONE).toInstant()));
+        }
+        if (to != null) {
+            where.append(" AND t.received_at < :to");
+            params.put("to", Timestamp.from(to.plusDays(1).atStartOfDay(ClockConfig.ZONE).toInstant()));
+        }
+        if (minAmount != null) {
+            where.append(" AND t.amount >= :min");
+            params.put("min", minAmount);
+        }
+        if (maxAmount != null) {
+            where.append(" AND t.amount <= :max");
+            params.put("max", maxAmount);
+        }
+        if (StringUtils.hasText(q)) {
+            where.append(" AND (lower(t.content) LIKE :q OR lower(i.code) LIKE :q OR lower(s.student_code) LIKE :q"
+                    + " OR lower(s.full_name) LIKE :q)");
+            params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
+        }
+        if (refundPending) {
+            where.append(" AND t.refund_due > 0 AND t.refunded_at IS NULL");
+        }
+        long total = jdbc.sql("SELECT count(*) FROM (" + InvoiceService.TX_SELECT + " WHERE " + where + ") AS x")
+                .params(params).query(Long.class).single();
+        int p = Math.max(page, 0);
+        int s = Math.clamp(size, 1, 200);
+        List<InvoiceService.TransactionView> items = jdbc.sql(InvoiceService.TX_SELECT + " WHERE " + where
+                        + " ORDER BY t.id DESC LIMIT " + s + " OFFSET " + (long) p * s)
+                .params(params).query(InvoiceService::transaction).list();
+        return new PageResult<>(items, total, p, s);
     }
 
     InvoiceService.TransactionView transaction(long id) {

@@ -66,6 +66,33 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$.renewal.eligible").value(true));
     }
 
+    @Test
+    void demoSimulator_paysThroughTheWebhookService() throws Exception {
+        // sv002 lives in FALL_2026 with a HELD deposit (seed), renews, and "transfers" the room fee.
+        String sv002 = "Bearer " + jwtService.issue(users.findByEmail("sv002@demo.campusstay.local").orElseThrow()).token();
+        mvc.perform(post("/api/v1/me/applications").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"RENEWAL\"}")).andExpect(status().isCreated());
+        String invoices = mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv002))
+                .andExpect(jsonPath("$[0].lines.length()").value(1))
+                .andExpect(jsonPath("$[0].simulateEnabled").value(true))
+                .andReturn().getResponse().getContentAsString();
+        String code = JsonPath.read(invoices, "$[0].code");
+        Number remaining = JsonPath.read(invoices, "$[0].remaining");
+
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"invoiceCode\":\"" + code + "\",\"amount\":" + remaining + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("MATCHED"))
+                .andExpect(jsonPath("$.gateway").value("DEMO"));
+        mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv002))
+                .andExpect(jsonPath("$[0].status").value("PAID"));
+        mvc.perform(get("/api/v1/me/registration").header("Authorization", sv002))
+                .andExpect(jsonPath("$.current.status").value("ALLOCATED"));
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"invoiceCode\":\"CS99999999\",\"amount\":1000}"))
+                .andExpect(status().isNotFound());
+    }
+
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.JwtService jwtService;
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.UserAccountRepository users;
 }

@@ -33,6 +33,10 @@ app:
     resend-interval: PT60S
     max-per-hour: 5
     mail-from: ${MAIL_FROM:no-reply@campusstay.local}
+  # Khóa bí mật webhook SePay (header "Authorization: Apikey <khóa>"). Không đặt thì mọi lời gọi webhook bị từ chối (401).
+  payment:
+    sepay:
+      webhook-key: ${SEPAY_WEBHOOK_KEY:}
 
 # Mailpit/SMTP down must not mark the whole app DOWN: OTP mail failures are logged instead.
 management:

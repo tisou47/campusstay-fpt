@@ -59,7 +59,7 @@ public class SecurityConfig {
         http.csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/otp/request", "/api/v1/auth/otp/verify", "/actuator/health", "/swagger-ui/**",
+                        .requestMatchers("/api/v1/auth/login", "/api/v1/auth/otp/request", "/api/v1/auth/otp/verify", "/api/v1/payments/webhook/**", "/actuator/health", "/swagger-ui/**",
                                 "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
                         // Reading the admin API is for any staff member; writes are narrowed per method.
                         .requestMatchers("/api/v1/admin/**")

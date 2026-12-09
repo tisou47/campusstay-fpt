@@ -1,0 +1,92 @@
+package vn.edu.fpt.campusstay.payment;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.common.ClockConfig;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Optional;
+
+/**
+ * SePay webhook (docs.sepay.vn, "Tích hợp Webhooks"): API-key authentication {@code Authorization: Apikey <key>};
+ * fields id, transferType ("in"/"out"), transferAmount, content, transactionDate ("yyyy-MM-dd HH:mm:ss", Vietnam time),
+ * referenceCode. The key comes from SEPAY_WEBHOOK_KEY; without it every call is refused.
+ */
+@Component
+public class SepayAdapter implements PaymentGatewayAdapter {
+
+    private static final Logger log = LoggerFactory.getLogger(SepayAdapter.class);
+    private static final String SCHEME = "Apikey ";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final byte[] expected;
+    private final JsonMapper json;
+
+    public SepayAdapter(@Value("${app.payment.sepay.webhook-key:}") String key, JsonMapper json) {
+        this.json = json;
+        if (key == null || key.isBlank()) {
+            this.expected = null;
+            log.warn("SEPAY_WEBHOOK_KEY is not set; every SePay webhook call will be refused (401)");
+        } else {
+            this.expected = (SCHEME + key.trim()).getBytes(StandardCharsets.UTF_8);
+        }
+    }
+
+    @Override
+    public String gateway() {
+        return "SEPAY";
+    }
+
+    @Override
+    public boolean verify(HttpHeaders headers) {
+        String given = headers.getFirst(HttpHeaders.AUTHORIZATION);
+        return expected != null && given != null
+                && MessageDigest.isEqual(expected, given.trim().getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public Optional<Incoming> parse(String body) {
+        JsonNode n;
+        try {
+            n = json.readTree(body);
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("Không đọc được dữ liệu webhook", e);
+        }
+        if (n == null || !n.isObject()) {
+            throw new IllegalArgumentException("Không đọc được dữ liệu webhook");
+        }
+        if (!"in".equals(n.path("transferType").asString(""))) {
+            return Optional.empty();
+        }
+        JsonNode id = n.path("id");
+        JsonNode amount = n.path("transferAmount");
+        if (!id.isNumber() && !(id.isString() && !id.asString().isBlank())) {
+            throw new IllegalArgumentException("Thiếu mã giao dịch (id)");
+        }
+        if (!amount.isNumber() || amount.decimalValue().signum() <= 0 || amount.decimalValue().stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Số tiền (transferAmount) phải là số nguyên dương");
+        }
+        return Optional.of(new Incoming(id.asString(), amount.decimalValue(), n.path("content").asString(""),
+                date(n.path("transactionDate").asString(""))));
+    }
+
+    // SePay sends Vietnam local time; an unreadable date falls back to now rather than losing the money.
+    private static Instant date(String text) {
+        try {
+            return LocalDateTime.parse(text, DATE).atZone(ClockConfig.ZONE).toInstant();
+        } catch (DateTimeParseException e) {
+            return Instant.now();
+        }
+    }
+}
