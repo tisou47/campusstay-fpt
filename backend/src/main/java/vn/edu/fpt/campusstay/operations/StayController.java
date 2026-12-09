@@ -65,6 +65,16 @@ public class StayController {
         return stays.transferTargets(id);
     }
 
+    @GetMapping("/terms/{id}/bookings")
+    List<StayService.BookingView> termBookings(@PathVariable long id, @RequestParam(required = false) String status) {
+        return stays.termBookings(id, status);
+    }
+
+    @GetMapping("/upcoming-no-shows")
+    List<StayService.UpcomingNoShow> upcomingNoShows() {
+        return stays.upcomingNoShows();
+    }
+
     @GetMapping("/forced-checkouts")
     List<StayService.BookingView> forcedCheckouts() {
         return stays.forcedCheckouts();

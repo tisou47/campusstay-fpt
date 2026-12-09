@@ -101,6 +101,26 @@ public class StayService {
                 .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
     }
 
+    /** Tab "Đang ở": every booking of the term, optionally of one status. */
+    @Transactional(readOnly = true)
+    public List<BookingView> termBookings(long termId, String status) {
+        return jdbc.sql(BOOKING_SELECT + " WHERE bk.term_id = :term AND (CAST(:status AS text) IS NULL OR bk.status = :status)"
+                        + " ORDER BY bu.code, r.room_number, bs.label, bk.id")
+                .param("term", termId).param("status", status).query(BookingView.class).list();
+    }
+
+    public record UpcomingNoShow(BookingView booking, LocalDate deadline) {}
+
+    /** "Sắp no-show": ASSIGNED bookings of open or running terms, with the last day to check in, soonest first. */
+    @Transactional(readOnly = true)
+    public List<UpcomingNoShow> upcomingNoShows() {
+        int days = settings.getInt(SettingKey.NO_SHOW_DAYS);
+        return jdbc.sql(BOOKING_SELECT + " WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')"
+                        + " ORDER BY t.start_date, s.student_code")
+                .query(BookingView.class).list().stream()
+                .map(b -> new UpcomingNoShow(b, b.startDate().plusDays(days))).toList();
+    }
+
     // ---------------------------------------------------------------- check-in (§4)
 
     @Transactional
