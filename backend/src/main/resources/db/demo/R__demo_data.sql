@@ -64,3 +64,37 @@ JOIN room_types rt ON rt.code = p.code
 CROSS JOIN academic_terms t
 WHERE t.code IN ('FALL_2026', 'SPRING_2027')
 ON CONFLICT (term_id, room_type_id) DO NOTHING;
+
+-- 60 sinh viên GIẢ LẬP (không phải người thật): sv001..sv060@demo.campusstay.local (Mailpit nhận mọi email,
+-- nên đăng nhập demo bằng OTP được). Số i: ngành = SE/AI/IA/GD/MC xoay vòng, khóa K17–K20, i chẵn là nữ;
+-- i chia hết cho 3 đã làm khảo sát (câu trả lời giả); sv058, sv059 bảo lưu; sv060 thôi học (bị khóa).
+INSERT INTO students (student_code, email, full_name, gender, cohort, major, academic_status, lifestyle,
+                      lifestyle_updated_at, imported_at)
+SELECT (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1] || (17 + i % 4) || lpad(i::text, 4, '0'),
+       'sv' || lpad(i::text, 3, '0') || '@demo.campusstay.local',
+       (ARRAY['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng'])[i % 10 + 1] || ' ' ||
+       CASE WHEN i % 2 = 0
+            THEN (ARRAY['Thị', 'Ngọc', 'Thu', 'Khánh'])[i % 4 + 1] || ' ' ||
+                 (ARRAY['Anh', 'Chi', 'Hà', 'Lan', 'Mai', 'Ngân', 'Quỳnh', 'Trang', 'Vy', 'Yến'])[(i / 2) % 10 + 1]
+            ELSE (ARRAY['Văn', 'Minh', 'Quốc', 'Đức'])[i % 4 + 1] || ' ' ||
+                 (ARRAY['An', 'Bình', 'Cường', 'Dũng', 'Huy', 'Khoa', 'Long', 'Nam', 'Phúc', 'Tùng'])[(i / 2) % 10 + 1]
+       END,
+       CASE WHEN i % 2 = 0 THEN 'FEMALE' ELSE 'MALE' END,
+       'K' || (17 + i % 4),
+       (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1],
+       CASE WHEN i = 60 THEN 'DROPPED' WHEN i IN (58, 59) THEN 'RESERVED' ELSE 'ACTIVE' END,
+       CASE WHEN i % 3 = 0 THEN jsonb_build_object(
+               'SLEEP_TIME', 1 + (i * 7) % 5, 'WAKE_TIME', 1 + (i * 3) % 5, 'CLEANLINESS', 1 + (i * 11) % 5,
+               'NOISE', 1 + (i * 13) % 5, 'GUESTS', 1 + (i * 17) % 5, 'STUDY_IN_ROOM', 1 + (i * 19) % 5) END,
+       CASE WHEN i % 3 = 0 THEN TIMESTAMPTZ '2026-11-20 20:00+07' END,
+       TIMESTAMPTZ '2026-11-15 09:00+07'
+FROM generate_series(1, 60) AS i
+ON CONFLICT (student_code) DO NOTHING;
+
+-- Tài khoản đăng nhập (OTP, không mật khẩu) cho từng sinh viên giả lập.
+INSERT INTO users (email, student_id, roles, enabled)
+SELECT s.email, s.id, ARRAY['STUDENT'], s.academic_status <> 'DROPPED'
+FROM students s
+WHERE s.email LIKE '%@demo.campusstay.local'
+  AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id)
+ON CONFLICT DO NOTHING;

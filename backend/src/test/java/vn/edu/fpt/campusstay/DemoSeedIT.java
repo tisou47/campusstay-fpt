@@ -39,6 +39,19 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$[*].code").value(org.hamcrest.Matchers.contains("FALL_2026", "SPRING_2027")))
                 .andExpect(jsonPath("$[0].status").value("CLOSED"))
                 .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/v1/admin/students?size=100").header("Authorization", manager))
+                .andExpect(jsonPath("$.total").value(60))
+                .andExpect(jsonPath("$.items[?(@.surveyDone == true)]", hasSize(20)))
+                .andExpect(jsonPath("$.items[?(@.gender == 'FEMALE')]", hasSize(30)))
+                .andExpect(jsonPath("$.items[?(@.academicStatus == 'RESERVED')]", hasSize(2)))
+                .andExpect(jsonPath("$.items[?(@.academicStatus == 'DROPPED')].email").value(
+                        org.hamcrest.Matchers.contains("sv060@demo.campusstay.local")))
+                .andExpect(jsonPath("$.items[*].cohort").value(org.hamcrest.Matchers.hasItems("K17", "K18", "K19", "K20")));
+        mvc.perform(post("/api/v1/auth/otp/request").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentCode\":\"SE180005\"}"))
+                .andExpect(status().isAccepted());
+        org.mockito.Mockito.verify(mailSender).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
+
         List<Integer> ids = JsonPath.read(terms, "$[*].id");
         mvc.perform(post("/api/v1/admin/terms/" + ids.get(1) + "/status").header("Authorization", manager)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"OPEN\"}"))

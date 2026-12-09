@@ -30,6 +30,7 @@ abstract class StudentTestBase extends IntegrationTest {
     void resetStudents() {
         jdbc.sql("DELETE FROM users WHERE student_id IS NOT NULL").update();
         jdbc.sql("DELETE FROM students").update();
+        jdbc.sql("DELETE FROM users WHERE email = ?").param("boss@fpt.edu.vn").update(); // staff account some tests add
         jdbc.sql("UPDATE system_settings SET value = ? WHERE key = ?")
                 .params(SettingKey.STUDENT_CODE_PATTERN.defaultValue(), SettingKey.STUDENT_CODE_PATTERN.name()).update();
         org.mockito.Mockito.reset(mailSender);
