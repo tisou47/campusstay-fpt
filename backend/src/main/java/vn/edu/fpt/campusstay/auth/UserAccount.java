@@ -43,6 +43,13 @@ public class UserAccount {
         this.roles = roles.stream().map(Role::name).sorted().toArray(String[]::new);
     }
 
+    /** A student login: no password (OTP only), linked to the profile. */
+    public static UserAccount student(String email, long studentId) {
+        UserAccount account = new UserAccount(email, null, Set.of(Role.STUDENT));
+        account.studentId = studentId;
+        return account;
+    }
+
     public static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
@@ -57,4 +64,7 @@ public class UserAccount {
     }
 
     public void disable() { this.enabled = false; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public void setEmail(String email) { this.email = normalizeEmail(email); }
+    public Long getStudentId() { return studentId; }
 }
