@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** RFC 4180 CSV: comma separator, "quoted, cells" with "" as an escaped quote, CRLF or LF line ends. */
-final class SimpleCsv {
+public final class SimpleCsv {
 
     private SimpleCsv() {}
 
-    static List<List<String>> parse(String text) {
+    public static List<List<String>> parse(String text) {
         List<List<String>> rows = new ArrayList<>();
         List<String> row = new ArrayList<>();
         StringBuilder cell = new StringBuilder();

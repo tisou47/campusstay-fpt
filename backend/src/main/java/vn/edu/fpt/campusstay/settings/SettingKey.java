@@ -11,11 +11,13 @@ public enum SettingKey {
             "Tiền cọc thu một lần khi sinh viên vào ở lần đầu (VNĐ). Đổi giá trị chỉ áp dụng cho hóa đơn sinh sau đó; "
                     + "hóa đơn đã sinh giữ mức cọc cũ."),
     ELEC_PRICE_PER_KWH(SettingType.MONEY, "FINANCE", "3500", 0, 100_000,
-            "Đơn giá điện cho phần vượt định mức (VNĐ/kWh). Đổi giá trị chỉ áp dụng cho chỉ số công tơ nhập sau đó; "
-                    + "chỉ số đã ghi giữ đơn giá cũ."),
+            "Đơn giá điện cho phần vượt định mức (VNĐ/kWh). Đổi giá trị áp dụng cho lần xem trước và phát hành sau đó; "
+                    + "kỳ chốt điện nước đã phát hành giữ đơn giá cũ."),
     WATER_PRICE_PER_M3(SettingType.MONEY, "FINANCE", "15000", 0, 1_000_000,
-            "Đơn giá nước cho phần vượt định mức (VNĐ/m³). Đổi giá trị chỉ áp dụng cho chỉ số công tơ nhập sau đó; "
-                    + "chỉ số đã ghi giữ đơn giá cũ."),
+            "Đơn giá nước cho phần vượt định mức (VNĐ/m³). Đổi giá trị áp dụng cho lần xem trước và phát hành sau đó; "
+                    + "kỳ chốt điện nước đã phát hành giữ đơn giá cũ."),
+    UTILITY_DUE_DAYS(SettingType.INTEGER, "FINANCE", "10", 1, 60,
+            "Số ngày sinh viên có để trả hóa đơn điện nước, tính từ lúc kế toán phát hành."),
     HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
             "Số giờ giữ chỗ chờ thanh toán sau khi sinh viên đăng ký; quá hạn thì đơn bị hủy và trả suất."),
     NO_SHOW_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,
