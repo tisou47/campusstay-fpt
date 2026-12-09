@@ -26,8 +26,10 @@ public class UtilityController {
 
     private final UtilityPeriodService periods;
     private final ReadingService readings;
+    private final UtilityService utility;
 
-    public UtilityController(UtilityPeriodService periods, ReadingService readings) {
+    public UtilityController(UtilityPeriodService periods, ReadingService readings, UtilityService utility) {
+        this.utility = utility;
         this.periods = periods;
         this.readings = readings;
     }
@@ -46,6 +48,22 @@ public class UtilityController {
     @GetMapping("/{id}")
     UtilityPeriodService.PeriodView get(@PathVariable long id) {
         return periods.get(id);
+    }
+
+    @PostMapping("/{id}/preview")
+    @PreAuthorize("hasRole('ACCOUNTANT')")
+    UtilityPeriodService.PeriodView preview(@PathVariable long id) {
+        return utility.preview(id);
+    }
+
+    @GetMapping("/{id}/rooms")
+    List<UtilityService.RoomResultView> rooms(@PathVariable long id) {
+        return utility.rooms(id);
+    }
+
+    @GetMapping("/{id}/shares")
+    List<UtilityService.ShareView> shares(@PathVariable long id, @RequestParam long roomId) {
+        return utility.shares(id, roomId);
     }
 
     @GetMapping("/{id}/readings")
