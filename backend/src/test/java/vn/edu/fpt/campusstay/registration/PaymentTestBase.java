@@ -1,11 +1,13 @@
 package vn.edu.fpt.campusstay.registration;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import vn.edu.fpt.campusstay.payment.PaymentService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /** Slice 4 helpers on top of the registration fixtures. Deposit is reset to its default of 500000. */
 abstract class PaymentTestBase extends RegistrationTestBase {
@@ -13,6 +15,7 @@ abstract class PaymentTestBase extends RegistrationTestBase {
     static final long DEPOSIT = 500_000;
 
     @Autowired RegistrationService registration;
+    @Autowired PaymentService payments;
 
     /** Deposit and bank settings back to their defaults. */
     void resetDeposit() {
@@ -53,6 +56,16 @@ abstract class PaymentTestBase extends RegistrationTestBase {
 
     String appStatus(long applicationId) {
         return jdbc.sql("SELECT status FROM room_applications WHERE id = ?").param(applicationId).query(String.class).single();
+    }
+
+    /** A transfer through the same service the webhook uses; returns the transaction id. */
+    long pay(String content, long amount) {
+        return payments.receive("TEST", UUID.randomUUID().toString(), BigDecimal.valueOf(amount), content, clock.instant(), null)
+                .orElseThrow();
+    }
+
+    Map<String, Object> tx(long id) {
+        return jdbc.sql("SELECT * FROM payment_transactions WHERE id = ?").param(id).query().singleRow();
     }
 
     static BigDecimal money(Object o) {

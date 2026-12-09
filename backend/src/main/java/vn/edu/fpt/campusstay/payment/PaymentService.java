@@ -1,0 +1,219 @@
+package vn.edu.fpt.campusstay.payment;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.registration.ApplicationStatus;
+import vn.edu.fpt.campusstay.registration.RegistrationService;
+import vn.edu.fpt.campusstay.registration.RegistrationService.LateOutcome;
+import vn.edu.fpt.campusstay.registration.RegistrationService.PaymentApp;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Money coming in (spec slice 4 §4–6). The webhook, the demo simulator and the accountant's manual match all go
+ * through {@link #receive} / {@link #match}, so every path runs the same rules.
+ *
+ * <p>Locks: the transaction row is claimed by its unique (gateway, gateway_tx_id) insert; then the application row,
+ * then the invoice row (the same order as cancelling), then the quota bucket for a late payment in full.
+ */
+@Service
+public class PaymentService {
+
+    private static final Pattern CODE = Pattern.compile("CS\\d{8}", Pattern.CASE_INSENSITIVE);
+
+    private record Invoice(long id, long studentId, Long applicationId, BigDecimal amount, BigDecimal paidAmount,
+                           InvoiceStatus status) {}
+
+    private record Outcome(TransactionResult result, BigDecimal refundDue, String note) {}
+
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final RegistrationService registration;
+    private final InvoiceService invoices;
+
+    public PaymentService(JdbcClient jdbc, Clock clock, RegistrationService registration, InvoiceService invoices) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.registration = registration;
+        this.invoices = invoices;
+    }
+
+    /**
+     * Records one incoming transfer and applies it to the invoice its content names. Empty when this gateway already
+     * delivered that transaction (a retry): nothing more is done. A second delivery arriving at the same moment waits
+     * on the unique index until the first commits, then does nothing.
+     */
+    @Transactional
+    public Optional<Long> receive(String gateway, String gatewayTxId, BigDecimal amount, String content,
+                                  Instant receivedAt, String rawJson) {
+        Optional<Long> id = jdbc.sql("""
+                        INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, result, raw, created_at)
+                        VALUES (?, ?, ?, ?, ?, 'UNMATCHED', CAST(? AS jsonb), ?)
+                        ON CONFLICT (gateway, gateway_tx_id) DO NOTHING RETURNING id""")
+                .params(gateway, gatewayTxId, amount, content == null ? "" : content, Timestamp.from(receivedAt), rawJson,
+                        Timestamp.from(clock.instant()))
+                .query(Long.class).optional();
+        if (id.isEmpty()) {
+            return id;
+        }
+        Set<String> codes = codes(content);
+        if (codes.size() != 1) {
+            note(id.get(), codes.isEmpty() ? "Nội dung không có mã hóa đơn" : "Nội dung có nhiều mã hóa đơn khác nhau: "
+                    + String.join(", ", codes));
+            return id;
+        }
+        String code = codes.iterator().next();
+        Optional<Long> invoice = jdbc.sql("SELECT id FROM invoices WHERE code = ?").param(code).query(Long.class).optional();
+        if (invoice.isEmpty()) {
+            note(id.get(), "Không có hóa đơn mã " + code);
+        } else {
+            apply(id.get(), invoice.get());
+        }
+        return id;
+    }
+
+    /** The accountant attaches an UNMATCHED transaction to an invoice; the same rules then run as for a webhook. */
+    @Transactional
+    public InvoiceService.TransactionView match(long transactionId, long invoiceId) {
+        String result = jdbc.sql("SELECT result FROM payment_transactions WHERE id = ? FOR UPDATE").param(transactionId)
+                .query(String.class).optional().orElseThrow(BusinessException::notFound);
+        if (!TransactionResult.UNMATCHED.name().equals(result)) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_UNMATCHED",
+                    "Chỉ ghép tay được giao dịch chưa khớp hóa đơn nào");
+        }
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM invoices WHERE id = ?)").param(invoiceId).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "INVOICE_NOT_FOUND", "Không tìm thấy hóa đơn");
+        }
+        jdbc.sql("UPDATE payment_transactions SET matched_by = ?, matched_at = ? WHERE id = ?")
+                .params(CurrentUser.id(), Timestamp.from(clock.instant()), transactionId).update();
+        apply(transactionId, invoiceId);
+        return transaction(transactionId);
+    }
+
+    /** Records that the accountant sent money back outside the system. No money moves here. */
+    @Transactional
+    public InvoiceService.TransactionView markRefunded(long transactionId, LocalDate refundedOn, String reference,
+                                                       String note) {
+        boolean open = jdbc.sql("""
+                        SELECT refund_due > 0 AND refunded_at IS NULL FROM payment_transactions WHERE id = ? FOR UPDATE""")
+                .param(transactionId).query(Boolean.class).optional().orElseThrow(BusinessException::notFound);
+        if (!open) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOTHING_TO_REFUND",
+                    "Giao dịch này không có khoản nào cần hoàn");
+        }
+        String text = "Mã tham chiếu: " + reference.trim() + (note == null || note.isBlank() ? "" : ". " + note.trim());
+        jdbc.sql("UPDATE payment_transactions SET refunded_at = ?, refund_note = ?, refunded_by = ? WHERE id = ?")
+                .params(Timestamp.from(refundedOn.atStartOfDay(ClockConfig.ZONE).toInstant()), text, CurrentUser.id(),
+                        transactionId)
+                .update();
+        return transaction(transactionId);
+    }
+
+    InvoiceService.TransactionView transaction(long id) {
+        return jdbc.sql(InvoiceService.TX_SELECT + " WHERE t.id = ?").param(id).query(InvoiceService::transaction).single();
+    }
+
+    /** Distinct invoice codes in the content, upper-cased. Banks add text around it, so it may be anywhere. */
+    static Set<String> codes(String content) {
+        Set<String> codes = new TreeSet<>();
+        Matcher m = CODE.matcher(content == null ? "" : content);
+        while (m.find()) {
+            codes.add(m.group().toUpperCase(Locale.ROOT));
+        }
+        return codes;
+    }
+
+    // ---------------------------------------------------------------- spec §5
+
+    private void apply(long transactionId, long invoiceId) {
+        Long applicationId = jdbc.sql("SELECT application_id FROM invoices WHERE id = ?").param(invoiceId)
+                .query(Long.class).single();
+        PaymentApp app = applicationId == null ? null : registration.lockForPayment(applicationId);
+        Invoice inv = jdbc.sql("""
+                        SELECT id, student_id, application_id, amount, paid_amount, status FROM invoices WHERE id = ? FOR UPDATE""")
+                .param(invoiceId).query(Invoice.class).single();
+        BigDecimal amount = jdbc.sql("SELECT amount FROM payment_transactions WHERE id = ?").param(transactionId)
+                .query(BigDecimal.class).single();
+        Instant now = clock.instant();
+        BigDecimal paid = inv.paidAmount().add(amount);
+        InvoiceStatus status = inv.status();
+        Outcome outcome;
+        if (inv.status() == InvoiceStatus.PAID) {
+            outcome = new Outcome(TransactionResult.OVERPAID, amount, "Hóa đơn đã thanh toán đủ trước đó");
+        } else if (app != null && app.status() == ApplicationStatus.CANCELLED) {
+            outcome = new Outcome(TransactionResult.LATE, amount, "Đơn đã bị hủy, hoàn lại toàn bộ");
+        } else if (app == null || !app.late(now)) {
+            if (paid.compareTo(inv.amount()) < 0) {
+                status = InvoiceStatus.PARTIALLY_PAID;
+                outcome = new Outcome(TransactionResult.UNDERPAID, BigDecimal.ZERO, null);
+            } else {
+                status = InvoiceStatus.PAID;
+                if (app != null) {
+                    registration.markPaid(app.id());
+                }
+                BigDecimal excess = paid.subtract(inv.amount());
+                outcome = new Outcome(excess.signum() > 0 ? TransactionResult.OVERPAID : TransactionResult.MATCHED,
+                        excess.add(holdDeposit(inv, now)), null);
+            }
+        } else if (paid.compareTo(inv.amount()) < 0) {
+            // Late and still short: kept, waiting for the rest.
+            if (status != InvoiceStatus.CANCELLED) {
+                status = InvoiceStatus.PARTIALLY_PAID;
+            }
+            outcome = new Outcome(TransactionResult.LATE, BigDecimal.ZERO, "Trả sau hạn giữ chỗ, chưa đủ");
+        } else {
+            status = InvoiceStatus.PAID;
+            LateOutcome late = registration.settleLate(app.id());
+            if (late == LateOutcome.RESTORED) {
+                outcome = new Outcome(TransactionResult.LATE, paid.subtract(inv.amount()).add(holdDeposit(inv, now)),
+                        "Trả sau hạn giữ chỗ, còn suất nên đơn được khôi phục");
+            } else {
+                invoices.refundAll(inv.id());
+                outcome = new Outcome(TransactionResult.LATE, amount, late == LateOutcome.HOLD
+                        ? "Trả sau hạn giữ chỗ nhưng đã hết suất, hoàn lại toàn bộ"
+                        : "Trả sau hạn giữ chỗ nhưng sinh viên đã có đơn khác trong kỳ, hoàn lại toàn bộ");
+            }
+        }
+        jdbc.sql("UPDATE invoices SET paid_amount = ?, status = ?, paid_at = CASE WHEN ? THEN coalesce(paid_at, ?) END WHERE id = ?")
+                .params(paid, status.name(), status == InvoiceStatus.PAID, Timestamp.from(now), inv.id()).update();
+        jdbc.sql("UPDATE payment_transactions SET invoice_id = ?, result = ?, refund_due = ?, note = ? WHERE id = ?")
+                .params(inv.id(), outcome.result().name(), outcome.refundDue(), outcome.note(), transactionId).update();
+    }
+
+    /**
+     * The invoice's deposit line becomes the student's HELD deposit. If one is already held (two invoices charging it,
+     * paid almost together), the partial unique index refuses the second and its amount is returned for refunding.
+     */
+    private BigDecimal holdDeposit(Invoice inv, Instant now) {
+        BigDecimal deposit = jdbc.sql("""
+                        SELECT coalesce(sum(amount), 0) FROM invoice_lines WHERE invoice_id = ? AND line_type = 'DEPOSIT'""")
+                .param(inv.id()).query(BigDecimal.class).single();
+        if (deposit.signum() == 0) {
+            return BigDecimal.ZERO;
+        }
+        int held = jdbc.sql("""
+                        INSERT INTO deposits (student_id, invoice_id, amount, status, created_at) VALUES (?, ?, ?, 'HELD', ?)
+                        ON CONFLICT (student_id) WHERE status = 'HELD' DO NOTHING""")
+                .params(inv.studentId(), inv.id(), deposit, Timestamp.from(now)).update();
+        return held == 1 ? BigDecimal.ZERO : deposit;
+    }
+
+    private void note(long transactionId, String note) {
+        jdbc.sql("UPDATE payment_transactions SET note = ? WHERE id = ?").params(note, transactionId).update();
+    }
+}
