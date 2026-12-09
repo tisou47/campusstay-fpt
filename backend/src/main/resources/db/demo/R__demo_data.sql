@@ -126,3 +126,11 @@ JOIN (SELECT bs.id, r.gender, row_number() OVER (PARTITION BY r.gender ORDER BY 
 CROSS JOIN academic_terms t
 WHERE t.code = 'FALL_2026'
   AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.term_id = t.id);
+
+-- Lát 4 — GIẢ LẬP: sinh viên đang ở Fall2026 đã đóng cọc từ trước khi có hệ thống (không có hóa đơn),
+-- nên gia hạn kỳ sau chỉ trả tiền phòng.
+INSERT INTO deposits (student_id, amount, status, created_at)
+SELECT DISTINCT b.student_id, 500000, 'HELD', TIMESTAMPTZ '2026-08-20 09:00:00+07'
+FROM bookings b JOIN academic_terms t ON t.id = b.term_id
+WHERE t.code = 'FALL_2026' AND NOT EXISTS (SELECT 1 FROM deposits d WHERE d.student_id = b.student_id)
+ON CONFLICT DO NOTHING;

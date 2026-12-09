@@ -1,0 +1,299 @@
+package vn.edu.fpt.campusstay.registration;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import vn.edu.fpt.campusstay.common.Gender;
+import vn.edu.fpt.campusstay.payment.InvoiceService;
+
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Spec 9 tests 4–9, 11 and 12 (second case): money arriving on an invoice, through the webhook's own service. */
+class PaymentIT extends PaymentTestBase {
+
+    static final long ROOM_PRICE = 2_500_000;
+    static final long TOTAL = ROOM_PRICE + DEPOSIT;
+
+    @Autowired InvoiceService invoices;
+
+    long r4;
+    long room;
+
+    @BeforeEach
+    void setUp() {
+        resetDeposit();
+        r4 = roomType("R4", 4);
+        room = room(buildingA, r4, "101", Gender.MALE);
+        price(spring, r4, ROOM_PRICE);
+    }
+
+    long newApplication(String studentCode) throws Exception {
+        return id(applyNew(token(student(studentCode, Gender.MALE)), r4).andExpect(status().isCreated()));
+    }
+
+    /** An lives in DOM_A-101 / B2 in FALL_2026 with a HELD deposit and renews it. */
+    long anRenews() throws Exception {
+        long anId = student("SE180001", Gender.MALE);
+        booking(anId, bed(room, "B2"), fall, "CHECKED_IN");
+        heldDeposit(anId);
+        inRenewalWindow();
+        return id(call(token(anId), "POST", "/me/applications", """
+                {"type":"RENEWAL"}""").andExpect(status().isCreated()));
+    }
+
+    @Test
+    void fullPayment_newApplication_waitsForAllocation_andHoldsTheDeposit() throws Exception {
+        long app = newApplication("SE180001");
+        long tx = pay(code(app), TOTAL);
+
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+        assertThat(money(invoiceOf(app).get("paid_amount"))).isEqualByComparingTo("3000000");
+        assertThat(tx(tx)).containsEntry("result", "MATCHED").containsEntry("invoice_id", invoiceId(app));
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("0");
+        long studentId = jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(app).query(Long.class).single();
+        assertThat(heldDeposits(studentId)).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT invoice_id FROM deposits WHERE student_id = ?").param(studentId).query(Long.class).single())
+                .isEqualTo(invoiceId(app));
+    }
+
+    @Test
+    void fullPayment_renewal_isAllocatedOnTheOldBed() throws Exception {
+        long app = anRenews();
+        pay(code(app), ROOM_PRICE);
+
+        assertThat(appStatus(app)).isEqualTo("ALLOCATED");
+        assertThat(jdbc.sql("SELECT bed_space_id FROM bookings WHERE application_id = ? AND status = 'ASSIGNED'")
+                .param(app).query(Long.class).single()).isEqualTo(bed(room, "B2"));
+    }
+
+    @Test
+    void underpaidThenTopUp_accumulates_andTheQrAsksForTheRest() throws Exception {
+        long app = newApplication("SE180001");
+        Timestamp hold = (Timestamp) jdbc.sql("SELECT hold_expires_at FROM room_applications WHERE id = ?").param(app)
+                .query().singleValue();
+
+        long first = pay(code(app), 1_000_000);
+        assertThat(tx(first)).containsEntry("result", "UNDERPAID");
+        assertThat(invoiceOf(app)).containsEntry("status", "PARTIALLY_PAID");
+        assertThat(appStatus(app)).isEqualTo("PENDING_PAYMENT");
+        assertThat(jdbc.sql("SELECT hold_expires_at FROM room_applications WHERE id = ?").param(app).query().singleValue())
+                .isEqualTo(hold);
+        InvoiceService.InvoiceView view = invoices.get(invoiceId(app));
+        assertThat(view.remaining()).isEqualByComparingTo("2000000");
+        assertThat(view.payment().qrUrl()).contains("amount=2000000&addInfo=" + code(app));
+
+        long second = pay("chuyen them " + code(app), 2_000_000);
+        assertThat(tx(second)).containsEntry("result", "MATCHED");
+        assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(invoices.get(invoiceId(app)).payment()).isNull();
+    }
+
+    @Test
+    void overpaid_refundsTheExcess_andMoneyOnAPaidInvoiceGoesBackInFull() throws Exception {
+        long app = newApplication("SE180001");
+        long tx = pay(code(app), TOTAL + 200_000);
+        assertThat(tx(tx)).containsEntry("result", "OVERPAID");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("200000");
+        assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+
+        long again = pay(code(app), 3_000_000);
+        assertThat(tx(again)).containsEntry("result", "OVERPAID");
+        assertThat(money(tx(again).get("refund_due"))).isEqualByComparingTo("3000000");
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+    }
+
+    @Test
+    void late_withASlotLeft_restoresTheApplication() throws Exception {
+        long app = newApplication("SE180001");
+        clock.set(NOW.plus(DAY.multipliedBy(2)));
+        long part = pay(code(app), 1_000_000);
+        assertThat(tx(part)).containsEntry("result", "LATE");
+        assertThat(appStatus(app)).isIn("PENDING_PAYMENT", "EXPIRED");
+
+        long rest = pay(code(app), 2_000_000);
+        assertThat(tx(rest)).containsEntry("result", "LATE");
+        assertThat(money(tx(rest).get("refund_due"))).isEqualByComparingTo("0");
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+    }
+
+    @Test
+    void late_withNoSlotLeft_goesOnHold_andEverythingIsRefunded() throws Exception {
+        long r1 = roomType("R1", 1);
+        room(buildingA, r1, "102", Gender.MALE);
+        price(spring, r1, 1_000_000);
+        long app = id(applyNew(token(student("SE180001", Gender.MALE)), r1));
+        clock.set(NOW.plus(DAY.multipliedBy(2)));
+        long part = pay(code(app), 400_000);
+        id(applyNew(token(student("SE180002", Gender.MALE)), r1).andExpect(status().isCreated())); // takes the last slot
+
+        long rest = pay(code(app), 1_100_000);
+
+        assertThat(appStatus(app)).isEqualTo("LATE_PAYMENT_HOLD");
+        assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+        assertThat(tx(rest)).containsEntry("result", "LATE");
+        assertThat(money(tx(rest).get("refund_due"))).isEqualByComparingTo("1100000");
+        assertThat(money(tx(part).get("refund_due"))).isEqualByComparingTo("400000");
+        long studentId = jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(app).query(Long.class).single();
+        assertThat(heldDeposits(studentId)).isZero();
+    }
+
+    @Test
+    void lateRenewal_whenTheOldBedWasTakenMeanwhile_goesOnHold() throws Exception {
+        long app = anRenews();
+        clock.set(NOW.minus(DAY.multipliedBy(5)));
+        booking(student("SE180002", Gender.MALE), bed(room, "B2"), spring, "ASSIGNED");
+
+        long tx = pay(code(app), ROOM_PRICE);
+
+        assertThat(appStatus(app)).isEqualTo("LATE_PAYMENT_HOLD");
+        assertThat(tx(tx)).containsEntry("result", "LATE");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("2500000");
+    }
+
+    @Test
+    void renewalBedUnderMaintenanceBeforePayment_waitsForAllocation_withoutBooking() throws Exception {
+        long app = anRenews();
+        jdbc.sql("UPDATE bed_spaces SET status = 'MAINTENANCE' WHERE id = ?").param(bed(room, "B2")).update();
+
+        pay(code(app), ROOM_PRICE);
+
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(jdbc.sql("SELECT count(*) FROM bookings WHERE application_id = ?").param(app).query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT note FROM room_applications WHERE id = ?").param(app).query(String.class).single())
+                .isEqualTo("Giường cũ không còn dùng được lúc thanh toán");
+    }
+
+    @Test
+    void moneyAfterCancellation_doesNotRestore_andIsRefundedInFull() throws Exception {
+        long anId = student("SE180001", Gender.MALE);
+        String an = token(anId);
+        long app = id(applyNew(an, r4));
+        call(an, "POST", "/me/applications/" + app + "/cancel", null).andExpect(status().isOk());
+
+        long tx = pay(code(app), TOTAL);
+
+        assertThat(appStatus(app)).isEqualTo("CANCELLED");
+        assertThat(tx(tx)).containsEntry("result", "LATE");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("3000000");
+        assertThat(heldDeposits(anId)).isZero();
+    }
+
+    @Test
+    void cancellingAPartlyPaidApplication_refundsWhatWasPaid() throws Exception {
+        String an = token(student("SE180001", Gender.MALE));
+        long app = id(applyNew(an, r4));
+        long part = pay(code(app), 1_000_000);
+        call(an, "POST", "/me/applications/" + app + "/cancel", null).andExpect(status().isOk());
+        assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(part).get("refund_due"))).isEqualByComparingTo("1000000");
+    }
+
+    @Test
+    void underpaidThenReapplyAfterTheHoldLapsed_cancelsTheOldInvoice_andRefundsItsMoney() throws Exception {
+        long anId = student("SE180001", Gender.MALE);
+        String an = token(anId);
+        long old = id(applyNew(an, r4));
+        long part = pay(code(old), 1_000_000);
+        clock.set(NOW.plus(DAY.multipliedBy(2)));
+
+        long again = id(applyNew(an, r4).andExpect(status().isCreated()));
+
+        assertThat(invoiceOf(old)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(part).get("refund_due"))).isEqualByComparingTo("1000000");
+        long later = pay(code(old), 500_000); // still short, on the dead invoice
+        assertThat(money(tx(later).get("refund_due"))).isEqualByComparingTo("500000");
+        assertThat(invoiceOf(again)).containsEntry("status", "UNPAID");
+    }
+
+    @Test
+    void managerCancelsAPaidApplication_refundsEverything_andReleasesTheDeposit() throws Exception {
+        long app = newApplication("SE180001");
+        long tx = pay(code(app), TOTAL);
+        long studentId = jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(app).query(Long.class).single();
+
+        call(manager, "POST", "/admin/applications/" + app + "/cancel", "{\"reason\":\"Sai đối tượng\"}")
+                .andExpect(status().isOk());
+
+        assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("3000000");
+        assertThat(heldDeposits(studentId)).isZero();
+    }
+
+    @Test
+    void codeIsFoundAnywhereInTheContent_caseInsensitive() throws Exception {
+        jdbc.sql("SELECT setval('invoices_id_seq', 841)").query().singleRow();
+        long app = newApplication("SE180001");
+        assertThat(code(app)).isEqualTo("CS00000842");
+
+        long tx = pay("MBVCB.123 cs00000842 chuyen tien", TOTAL);
+
+        assertThat(tx(tx)).containsEntry("invoice_id", invoiceId(app)).containsEntry("result", "MATCHED");
+        // The same code twice is still one code.
+        long dup = pay("CS00000842 CS00000842", 1_000);
+        assertThat(tx(dup)).containsEntry("invoice_id", invoiceId(app)).containsEntry("result", "OVERPAID");
+    }
+
+    @Test
+    void twoInvoicesBothChargingTheDeposit_paidAtOnce_holdOnlyOne() throws Exception {
+        long summer = term("SUMMER", 2027, "OPEN", LocalDate.parse("2027-05-10"), LocalDate.parse("2027-08-20"),
+                NOW.minus(DAY.multipliedBy(10)), NOW.minus(DAY.multipliedBy(5)),
+                NOW.minus(DAY.multipliedBy(5)), NOW.plus(DAY.multipliedBy(5)));
+        price(summer, r4, ROOM_PRICE);
+        long anId = student("SE180001", Gender.MALE);
+        String an = token(anId);
+        long first = id(applyNew(an, r4));
+        long second = id(call(an, "POST", "/me/applications", """
+                {"type":"NEW","roomTypeId":%d,"termId":%d}""".formatted(r4, summer)));
+        // Both invoices charge the deposit (e.g. made before this rule, or by hand).
+        long secondInvoice = invoiceId(second);
+        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'DEPOSIT', 'Tiền cọc', ?)")
+                .params(secondInvoice, DEPOSIT).update();
+        jdbc.sql("UPDATE invoices SET amount = amount + ? WHERE id = ?").params(DEPOSIT, secondInvoice).update();
+
+        List<Long> txs = race(List.of(() -> pay(code(first), TOTAL), () -> pay(code(second), TOTAL)));
+
+        assertThat(heldDeposits(anId)).isEqualTo(1);
+        assertThat(txs.stream().map(t -> money(tx(t).get("refund_due")).longValue()).sorted().toList())
+                .containsExactly(0L, DEPOSIT);
+        assertThat(appStatus(first)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(appStatus(second)).isEqualTo("PAID_WAITING_ALLOCATION");
+    }
+
+    /** Starts every call at the same moment, each on its own thread and transaction. */
+    static <T> List<T> race(List<Callable<T>> calls) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(calls.size());
+        CountDownLatch ready = new CountDownLatch(calls.size());
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            List<Future<T>> futures = calls.stream().map(c -> pool.submit(() -> {
+                ready.countDown();
+                go.await();
+                return c.call();
+            })).toList();
+            ready.await();
+            go.countDown();
+            List<T> out = new java.util.ArrayList<>();
+            for (Future<T> f : futures) {
+                out.add(f.get(60, TimeUnit.SECONDS));
+            }
+            return out;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+}

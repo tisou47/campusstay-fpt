@@ -1,0 +1,293 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, DatePicker, Drawer, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
+import { useState } from 'react'
+import { api } from '../api/client'
+import {
+  INVOICE_STATUS,
+  TRANSACTION_RESULT,
+  json,
+  type Invoice,
+  type PageResult,
+  type PaymentTransaction,
+  type Term,
+} from '../api/types'
+import { useHasRole } from '../auth/useHasRole'
+import { InvoiceDetail, InvoiceStatusTag } from '../components/InvoiceDetail'
+import { formatVnd, moneyInput } from '../lib/format'
+import { useApiError } from '../lib/useApiError'
+import { fmtDateTime } from './TermsPage'
+
+const resultOptions = Object.entries(TRANSACTION_RESULT).map(([value, r]) => ({ value, label: r.label }))
+const invoiceStatusOptions = Object.entries(INVOICE_STATUS).map(([value, s]) => ({ value, label: s.label }))
+
+/** The accountant's screen: incoming transfers, refunds to make, invoices. Other staff only read. */
+export function PaymentsPage() {
+  const [invoiceId, setInvoiceId] = useState<number | null>(null)
+  return (
+    <>
+      <Typography.Title level={3} style={{ marginTop: 0 }}>Thanh toán</Typography.Title>
+      <Tabs
+        items={[
+          { key: 'tx', label: 'Giao dịch', children: <TransactionsTab onInvoice={setInvoiceId} /> },
+          { key: 'refund', label: 'Cần hoàn', children: <TransactionsTab refundPending onInvoice={setInvoiceId} /> },
+          { key: 'invoices', label: 'Hóa đơn', children: <InvoicesTab onInvoice={setInvoiceId} /> },
+        ]}
+      />
+      <InvoiceDrawer id={invoiceId} onClose={() => setInvoiceId(null)} />
+    </>
+  )
+}
+
+function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean; onInvoice: (id: number) => void }) {
+  const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const [filters, setFilters] = useState<Record<string, string | undefined>>({})
+  const [page, setPage] = useState(0)
+  const [matching, setMatching] = useState<PaymentTransaction | null>(null)
+  const [refunding, setRefunding] = useState<PaymentTransaction | null>(null)
+  const set = (patch: Record<string, string | undefined>) => {
+    setFilters({ ...filters, ...patch })
+    setPage(0)
+  }
+  const params = new URLSearchParams({ page: String(page), size: '50' })
+  if (refundPending) params.set('refundPending', 'true')
+  Object.entries(filters).forEach(([k, v]) => v && params.set(k, v))
+  const { data, isLoading } = useQuery({
+    queryKey: ['payments', 'transactions', params.toString()],
+    queryFn: () => api<PageResult<PaymentTransaction>>(`/admin/payments/transactions?${params}`),
+  })
+
+  return (
+    <>
+      {!refundPending && (
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input.Search allowClear placeholder="Nội dung, mã hóa đơn, MSSV" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
+          <Select allowClear placeholder="Kết quả" style={{ width: 160 }} options={resultOptions} onChange={(v) => set({ result: v })} />
+          <DatePicker.RangePicker
+            format="DD/MM/YYYY"
+            onChange={(r) => set({ from: r?.[0]?.format('YYYY-MM-DD'), to: r?.[1]?.format('YYYY-MM-DD') })}
+          />
+          <InputNumber<number> placeholder="Từ số tiền" style={{ width: 150 }} {...moneyInput} onChange={(v) => set({ minAmount: v ? String(v) : undefined })} />
+          <InputNumber<number> placeholder="Đến số tiền" style={{ width: 150 }} {...moneyInput} onChange={(v) => set({ maxAmount: v ? String(v) : undefined })} />
+        </Space>
+      )}
+      <Table
+        scroll={{ x: 'max-content' }}
+        rowKey="id"
+        size="small"
+        loading={isLoading}
+        dataSource={data?.items}
+        pagination={{ current: page + 1, pageSize: 50, total: data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
+        columns={[
+          { title: 'Thời gian', dataIndex: 'receivedAt', render: fmtDateTime },
+          { title: 'Nguồn', dataIndex: 'gateway' },
+          { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
+          { title: 'Nội dung', dataIndex: 'content', ellipsis: true },
+          {
+            title: 'Kết quả',
+            dataIndex: 'result',
+            render: (r: PaymentTransaction['result'], t) => (
+              <Tag color={TRANSACTION_RESULT[r].color} title={t.note ?? undefined}>{TRANSACTION_RESULT[r].label}</Tag>
+            ),
+          },
+          {
+            title: 'Hóa đơn',
+            dataIndex: 'invoiceCode',
+            render: (c: string | null, t) => (c ? <a onClick={() => onInvoice(t.invoiceId!)}>{c}</a> : '—'),
+          },
+          { title: 'Sinh viên', dataIndex: 'studentCode', render: (c: string | null, t) => (c ? `${c} — ${t.fullName}` : '—') },
+          {
+            title: 'Cần hoàn',
+            dataIndex: 'refundDue',
+            align: 'right',
+            render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAt ? ' (đã hoàn)' : ''}` : '—'),
+          },
+          ...(canEdit
+            ? [{
+                title: '',
+                key: 'actions',
+                render: (_: unknown, t: PaymentTransaction) => (
+                  <Space>
+                    {t.result === 'UNMATCHED' && <Button size="small" onClick={() => setMatching(t)}>Ghép</Button>}
+                    {t.refundDue > 0 && !t.refundedAt && <Button size="small" onClick={() => setRefunding(t)}>Đã hoàn</Button>}
+                  </Space>
+                ),
+              }]
+            : []),
+        ]}
+      />
+      <MatchModal tx={matching} onClose={() => setMatching(null)} />
+      <RefundModal tx={refunding} onClose={() => setRefunding(null)} />
+    </>
+  )
+}
+
+function MatchModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: () => void }) {
+  const qc = useQueryClient()
+  const onError = useApiError()
+  const { message } = App.useApp()
+  const [q, setQ] = useState('')
+  const [invoiceId, setInvoiceId] = useState<number | null>(null)
+  const { data: found, isFetching } = useQuery({
+    queryKey: ['payments', 'invoice-search', q],
+    queryFn: () => api<PageResult<Invoice>>(`/admin/invoices?size=20&q=${encodeURIComponent(q)}`),
+    enabled: tx !== null && q.trim().length >= 2,
+  })
+  const close = () => {
+    setQ('')
+    setInvoiceId(null)
+    onClose()
+  }
+  const match = useMutation({
+    mutationFn: () => api<PaymentTransaction>(`/admin/payments/transactions/${tx!.id}/match`, json('POST', { invoiceId })),
+    onSuccess: (t) => {
+      message.success(`Đã ghép vào ${t.invoiceCode}: ${TRANSACTION_RESULT[t.result].label}`)
+      qc.invalidateQueries({ queryKey: ['payments'] })
+      close()
+    },
+    onError,
+  })
+  return (
+    <Modal
+      title="Ghép giao dịch vào hóa đơn"
+      open={tx !== null}
+      onCancel={close}
+      onOk={() => match.mutate()}
+      okText="Ghép"
+      okButtonProps={{ disabled: invoiceId === null }}
+      confirmLoading={match.isPending}
+      destroyOnHidden
+    >
+      {tx && (
+        <Typography.Paragraph>
+          {formatVnd(tx.amount)} lúc {fmtDateTime(tx.receivedAt)} — nội dung “{tx.content}”
+        </Typography.Paragraph>
+      )}
+      <Select
+        showSearch={{ filterOption: false, onSearch: setQ }}
+        style={{ width: '100%' }}
+        placeholder="Tìm hóa đơn theo mã, MSSV hoặc họ tên"
+        loading={isFetching}
+        value={invoiceId}
+        onChange={setInvoiceId}
+        notFoundContent={q.trim().length < 2 ? 'Nhập ít nhất 2 ký tự' : 'Không có hóa đơn'}
+        options={(found?.items ?? []).map((i) => ({
+          value: i.id,
+          label: `${i.code} — ${i.studentCode} ${i.fullName} — kỳ ${i.termName} — còn ${formatVnd(i.remaining)} (${INVOICE_STATUS[i.status].label})`,
+        }))}
+      />
+    </Modal>
+  )
+}
+
+function RefundModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: () => void }) {
+  const qc = useQueryClient()
+  const onError = useApiError()
+  const { message } = App.useApp()
+  const [form] = Form.useForm<{ refundedOn: Dayjs; reference: string; note?: string }>()
+  const refund = useMutation({
+    mutationFn: (v: { refundedOn: Dayjs; reference: string; note?: string }) =>
+      api<PaymentTransaction>(`/admin/payments/transactions/${tx!.id}/refund`, json('POST', {
+        refundedOn: v.refundedOn.format('YYYY-MM-DD'),
+        reference: v.reference,
+        note: v.note,
+      })),
+    onSuccess: () => {
+      message.success('Đã ghi nhận hoàn tiền')
+      qc.invalidateQueries({ queryKey: ['payments'] })
+      onClose()
+    },
+    onError,
+  })
+  return (
+    <Modal
+      title={tx ? `Ghi nhận đã hoàn ${formatVnd(tx.refundDue)}` : ''}
+      open={tx !== null}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText="Lưu"
+      confirmLoading={refund.isPending}
+      destroyOnHidden
+    >
+      <Typography.Paragraph type="secondary">Hệ thống không chuyển tiền: hãy chuyển khoản hoàn cho sinh viên trước, rồi ghi lại ở đây.</Typography.Paragraph>
+      <Form form={form} layout="vertical" initialValues={{ refundedOn: dayjs() }} onFinish={(v) => refund.mutate(v)} preserve={false}>
+        <Form.Item name="refundedOn" label="Ngày hoàn" rules={[{ required: true, message: 'Chọn ngày hoàn' }]}>
+          <DatePicker format="DD/MM/YYYY" />
+        </Form.Item>
+        <Form.Item name="reference" label="Mã tham chiếu chuyển khoản hoàn" rules={[{ required: true, whitespace: true, message: 'Cần nhập mã tham chiếu' }]}>
+          <Input maxLength={100} />
+        </Form.Item>
+        <Form.Item name="note" label="Ghi chú">
+          <Input.TextArea rows={2} maxLength={500} />
+        </Form.Item>
+      </Form>
+    </Modal>
+  )
+}
+
+function InvoicesTab({ onInvoice }: { onInvoice: (id: number) => void }) {
+  const [filters, setFilters] = useState<Record<string, string | undefined>>({})
+  const [page, setPage] = useState(0)
+  const set = (patch: Record<string, string | undefined>) => {
+    setFilters({ ...filters, ...patch })
+    setPage(0)
+  }
+  const params = new URLSearchParams({ page: String(page), size: '50' })
+  Object.entries(filters).forEach(([k, v]) => v && params.set(k, v))
+  const { data, isLoading } = useQuery({
+    queryKey: ['payments', 'invoices', params.toString()],
+    queryFn: () => api<PageResult<Invoice>>(`/admin/invoices?${params}`),
+  })
+  const { data: terms } = useQuery({ queryKey: ['terms'], queryFn: () => api<Term[]>('/admin/terms') })
+  return (
+    <>
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Input.Search allowClear placeholder="Mã hóa đơn, MSSV, họ tên" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
+        <Select allowClear placeholder="Kỳ" style={{ width: 160 }} options={(terms ?? []).map((t) => ({ value: String(t.id), label: t.name }))} onChange={(v) => set({ termId: v })} />
+        <Select allowClear placeholder="Trạng thái" style={{ width: 180 }} options={invoiceStatusOptions} onChange={(v) => set({ status: v })} />
+      </Space>
+      <Table
+        scroll={{ x: 'max-content' }}
+        rowKey="id"
+        size="small"
+        loading={isLoading}
+        dataSource={data?.items}
+        onRow={(i) => ({ onClick: () => onInvoice(i.id), style: { cursor: 'pointer' } })}
+        pagination={{ current: page + 1, pageSize: 50, total: data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
+        columns={[
+          { title: 'Mã', dataIndex: 'code' },
+          { title: 'MSSV', dataIndex: 'studentCode' },
+          { title: 'Họ tên', dataIndex: 'fullName' },
+          { title: 'Kỳ', dataIndex: 'termName' },
+          { title: 'Tổng', dataIndex: 'amount', align: 'right', render: formatVnd },
+          { title: 'Đã trả', dataIndex: 'paidAmount', align: 'right', render: formatVnd },
+          { title: 'Trạng thái', dataIndex: 'status', render: (s: Invoice['status']) => <InvoiceStatusTag status={s} /> },
+          { title: 'Hạn trả', dataIndex: 'dueAt', render: fmtDateTime },
+        ]}
+      />
+    </>
+  )
+}
+
+function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
+  const { data } = useQuery({
+    queryKey: ['payments', 'invoice', id],
+    queryFn: () => api<Invoice>(`/admin/invoices/${id}`),
+    enabled: id !== null,
+  })
+  const invoice = id !== null && data?.id === id ? data : null
+  return (
+    <Drawer title={invoice ? `Hóa đơn ${invoice.code} — ${invoice.fullName} (${invoice.studentCode})` : 'Hóa đơn'} open={id !== null} onClose={onClose} size={640}>
+      {invoice && (
+        <Space orientation="vertical" style={{ width: '100%' }}>
+          <Space wrap>
+            <InvoiceStatusTag status={invoice.status} />
+            <span>Kỳ {invoice.termName}</span>
+            <span>Hạn trả {fmtDateTime(invoice.dueAt)}</span>
+          </Space>
+          <InvoiceDetail invoice={invoice} showTransactions />
+        </Space>
+      )}
+    </Drawer>
+  )
+}

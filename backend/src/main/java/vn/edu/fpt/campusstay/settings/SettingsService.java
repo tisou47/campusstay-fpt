@@ -78,7 +78,7 @@ public class SettingsService {
                 errors.put(name, "Khóa cấu hình không tồn tại");
                 return;
             }
-            String problem = key.type() == SettingType.TEXT ? textProblem(raw) : problem(key, raw);
+            String problem = key.type() == SettingType.TEXT ? textProblem(key, raw) : problem(key, raw);
             if (problem != null) {
                 errors.put(name, problem);
             } else {
@@ -121,13 +121,16 @@ public class SettingsService {
         return null;
     }
 
-    // TEXT is only used for regexes today, so it must compile.
-    private static String textProblem(Object raw) {
+    // A TEXT key either has a format of its own, or is itself a regex and must compile.
+    private static String textProblem(SettingKey key, Object raw) {
         if (!(raw instanceof String s) || s.isBlank()) {
             return "Không được để trống";
         }
         if (s.trim().length() > MAX_TEXT_LENGTH) {
             return "Tối đa " + MAX_TEXT_LENGTH + " ký tự";
+        }
+        if (key.textPattern() != null) {
+            return s.trim().matches(key.textPattern()) ? null : key.textProblem();
         }
         try {
             Pattern.compile(s.trim());

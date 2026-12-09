@@ -14,6 +14,7 @@ import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.inventory.TermService;
 import vn.edu.fpt.campusstay.inventory.TermService.TermView;
 import vn.edu.fpt.campusstay.inventory.TermStatus;
+import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 import vn.edu.fpt.campusstay.student.AcademicStatus;
@@ -59,11 +60,11 @@ public class RegistrationService {
                                   String roomTypeCode, String roomTypeName, BigDecimal price, String bedLabel,
                                   ApplicationStatus status, Instant holdExpiresAt, Instant paidAt, Instant createdAt,
                                   @JsonIgnore Long groupId, String groupCode, String cancelReason, Instant cancelledAt,
-                                  GroupService.GroupView group) {
+                                  String note, GroupService.GroupView group) {
         ApplicationView withGroup(GroupService.GroupView g) {
             return new ApplicationView(id, studentId, studentCode, fullName, gender, termId, termName, type, roomTypeId,
                     roomTypeCode, roomTypeName, price, bedLabel, status, holdExpiresAt, paidAt, createdAt, groupId,
-                    groupCode, cancelReason, cancelledAt, g);
+                    groupCode, cancelReason, cancelledAt, note, g);
         }
     }
 
@@ -113,7 +114,7 @@ public class RegistrationService {
                    a.room_type_id, rt.code AS room_type_code, rt.name AS room_type_name, p.price,
                    CASE WHEN bs.id IS NULL THEN NULL ELSE b.code || '-' || r.room_number || ' / ' || bs.label END AS bed_label,
                    %s AS status, a.hold_expires_at, a.paid_at, a.created_at, a.group_id, g.code AS group_code,
-                   a.cancel_reason, a.cancelled_at
+                   a.cancel_reason, a.cancelled_at, a.note
             FROM room_applications a
             JOIN students s ON s.id = a.student_id
             JOIN academic_terms t ON t.id = a.term_id
@@ -132,9 +133,10 @@ public class RegistrationService {
     private final GroupService groups;
     private final SettingsService settings;
     private final AcademicSystemPort academicSystem;
+    private final InvoiceService invoices;
 
     public RegistrationService(JdbcClient jdbc, Clock clock, TermService terms, QuotaService quota, GroupService groups,
-                               SettingsService settings, AcademicSystemPort academicSystem) {
+                               SettingsService settings, AcademicSystemPort academicSystem, InvoiceService invoices) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.terms = terms;
@@ -142,6 +144,7 @@ public class RegistrationService {
         this.groups = groups;
         this.settings = settings;
         this.academicSystem = academicSystem;
+        this.invoices = invoices;
     }
 
     // ---------------------------------------------------------------- student
@@ -214,6 +217,7 @@ public class RegistrationService {
                         RETURNING""" + " " + APP_COLUMNS)
                 .params(studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
             groups.leave(stale);
+            invoices.cancelForApplication(stale.id()); // replaced by a new application: no late restore any more
         }
         if (jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
@@ -226,6 +230,7 @@ public class RegistrationService {
                     "Chỉ sinh viên đang học mới được đăng ký ở ký túc xá");
         }
         App app = r.type() == ApplicationType.RENEWAL ? createRenewal(s, term, now) : createNew(s, term, r.roomTypeId(), now);
+        invoices.createForApplication(app.id(), s.id(), term.id(), app.roomTypeId(), app.holdExpiresAt(), now);
         if (group != null && joinGroupId != null) {
             groups.join(app, joinGroupId, now);
         } else if (group != null && group.wantsCreate()) {
@@ -283,14 +288,34 @@ public class RegistrationService {
 
     // ---------------------------------------------------------------- internal (slice 4)
 
+    /** An application as the payment module sees it. */
+    public record PaymentApp(long id, long studentId, ApplicationType type, ApplicationStatus status, Instant holdExpiresAt) {
+        /** Past its hold: expired lazily (still PENDING_PAYMENT) or already marked EXPIRED. */
+        public boolean late(Instant now) {
+            return status == ApplicationStatus.EXPIRED
+                    || status == ApplicationStatus.PENDING_PAYMENT && !holdExpiresAt.isAfter(now);
+        }
+    }
+
+    /** What a late payment in full did to its application (spec slice 4 §5). */
+    public enum LateOutcome { RESTORED, HOLD, NONE }
+
+    static final String UNUSABLE_BED_NOTE = "Giường cũ không còn dùng được lúc thanh toán";
+
+    /** Takes the application's row lock first: payments lock application → invoice, like cancelling does. */
+    @Transactional
+    public PaymentApp lockForPayment(long applicationId) {
+        App a = lock(applicationId);
+        return new PaymentApp(a.id(), a.studentId(), a.type(), a.status(), a.holdExpiresAt());
+    }
+
     /**
-     * Payment arrived in time. A renewal gets its booking on the old bed at once (ALLOCATED); a new application waits
-     * for allocation (PAID_WAITING_ALLOCATION) and keeps its slot. Late payments are slice 4's business.
+     * Paid in time. A renewal whose old bed is still usable gets its booking at once (ALLOCATED); otherwise the
+     * application waits for allocation (PAID_WAITING_ALLOCATION) and keeps its slot.
      */
     @Transactional
     public void markPaid(long applicationId) {
-        App app = jdbc.sql("SELECT " + APP_COLUMNS + " FROM room_applications WHERE id = ? FOR UPDATE")
-                .param(applicationId).query(RegistrationService::app).optional().orElseThrow(BusinessException::notFound);
+        App app = lock(applicationId);
         Instant now = clock.instant();
         if (app.status() != ApplicationStatus.PENDING_PAYMENT) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Đơn không ở trạng thái chờ thanh toán");
@@ -298,17 +323,79 @@ public class RegistrationService {
         if (!app.holdExpiresAt().isAfter(now)) {
             throw new BusinessException(HttpStatus.CONFLICT, "HOLD_EXPIRED", "Đơn đã quá hạn giữ chỗ");
         }
-        ApplicationStatus next = ApplicationStatus.PAID_WAITING_ALLOCATION;
-        if (app.type() == ApplicationType.RENEWAL) {
-            jdbc.sql("""
-                            INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, previous_booking_id)
-                            VALUES (?, ?, ?, ?, 'ASSIGNED', ?)""")
-                    .params(app.id(), app.studentId(), app.renewalBedSpaceId(), app.termId(), app.renewalFromBookingId())
-                    .update();
-            next = ApplicationStatus.ALLOCATED;
+        paid(app, now);
+    }
+
+    /**
+     * Paid in full after the hold ran out. Under the bucket lock: if a slot is left (and, for a renewal, the old bed is
+     * still free and usable) the application is restored as if paid in time; otherwise it waits on LATE_PAYMENT_HOLD
+     * for a refund. NONE: the student meanwhile holds another application in the term, so this one stays EXPIRED.
+     */
+    @Transactional
+    public LateOutcome settleLate(long applicationId) {
+        App app = lock(applicationId);
+        Instant now = clock.instant();
+        if (app.status() != ApplicationStatus.EXPIRED && app.status() != ApplicationStatus.PENDING_PAYMENT) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Đơn không ở trạng thái chờ thanh toán");
         }
-        jdbc.sql("UPDATE room_applications SET status = ?, paid_at = ?, updated_at = now() WHERE id = ?")
-                .params(next.name(), Timestamp.from(now), app.id()).update();
+        groups.lockOf(app); // group row before the quota bucket: the order create's stale loop takes them in
+        quota.lock(app.termId(), app.roomTypeId(), app.gender());
+        boolean otherActive = jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ? AND id <> ?
+                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
+                .params(app.studentId(), app.termId(), app.id()).query(Boolean.class).single();
+        if (otherActive) {
+            jdbc.sql("UPDATE room_applications SET status = 'EXPIRED', updated_at = now() WHERE id = ?").param(app.id()).update();
+            groups.leave(app);
+            return LateOutcome.NONE;
+        }
+        boolean slot = quota.remaining(app.termId(), app.roomTypeId(), app.gender()) > 0
+                && (app.type() != ApplicationType.RENEWAL || renewalBedUsable(app));
+        if (slot) {
+            paid(app, now);
+            return LateOutcome.RESTORED;
+        }
+        jdbc.sql("UPDATE room_applications SET status = 'LATE_PAYMENT_HOLD', paid_at = ?, updated_at = now() WHERE id = ?")
+                .params(Timestamp.from(now), app.id()).update();
+        groups.leave(app);
+        return LateOutcome.HOLD;
+    }
+
+    private void paid(App app, Instant now) {
+        ApplicationStatus next = ApplicationStatus.PAID_WAITING_ALLOCATION;
+        String note = null;
+        if (app.type() == ApplicationType.RENEWAL) {
+            if (renewalBedUsable(app)) {
+                jdbc.sql("""
+                                INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, previous_booking_id)
+                                VALUES (?, ?, ?, ?, 'ASSIGNED', ?)""")
+                        .params(app.id(), app.studentId(), app.renewalBedSpaceId(), app.termId(), app.renewalFromBookingId())
+                        .update();
+                next = ApplicationStatus.ALLOCATED;
+            } else {
+                note = UNUSABLE_BED_NOTE; // slice 6 allocates another bed of the same room type
+            }
+        }
+        jdbc.sql("UPDATE room_applications SET status = ?, paid_at = ?, note = coalesce(?, note), updated_at = now() WHERE id = ?")
+                .params(next.name(), Timestamp.from(now), note, app.id()).update();
+    }
+
+    /** The renewal's old bed can still take it: active bed, room and building, same gender and room type, no booking. */
+    private boolean renewalBedUsable(App app) {
+        return jdbc.sql("""
+                        SELECT bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND b.active AND r.gender = :gender
+                               AND r.room_type_id = :type
+                               AND NOT EXISTS (SELECT 1 FROM bookings WHERE bed_space_id = bs.id AND term_id = :term
+                                                   AND status IN ('ASSIGNED', 'CHECKED_IN'))
+                        FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
+                        WHERE bs.id = :bed""")
+                .param("gender", app.gender().name()).param("type", app.roomTypeId()).param("term", app.termId())
+                .param("bed", app.renewalBedSpaceId()).query(Boolean.class).single();
+    }
+
+    private App lock(long applicationId) {
+        return jdbc.sql("SELECT " + APP_COLUMNS + " FROM room_applications WHERE id = ? FOR UPDATE")
+                .param(applicationId).query(RegistrationService::app).optional().orElseThrow(BusinessException::notFound);
     }
 
     // ---------------------------------------------------------------- staff
@@ -358,9 +445,9 @@ public class RegistrationService {
                     "Chỉ hủy được đơn đang chờ thanh toán hoặc đã thanh toán chờ xếp phòng");
         }
         Instant now = clock.instant();
-        cancel(app, reason.trim(), now);
+        boolean refund = cancel(app, reason.trim(), now);
         return new CancelResult(views("a.id = :id", Map.of("id", applicationId), now).getFirst(),
-                app.status() == ApplicationStatus.PAID_WAITING_ALLOCATION);
+                refund || app.status() == ApplicationStatus.PAID_WAITING_ALLOCATION);
     }
 
     // ---------------------------------------------------------------- rules
@@ -475,12 +562,14 @@ public class RegistrationService {
                 bedId, booking.get().id());
     }
 
-    private void cancel(App app, String reason, Instant now) {
+    /** Returns true when money already paid on its invoice must go back. */
+    private boolean cancel(App app, String reason, Instant now) {
         jdbc.sql("""
                         UPDATE room_applications SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?,
                             cancel_reason = ?, updated_at = now() WHERE id = ?""")
                 .params(Timestamp.from(now), CurrentUser.id(), reason, app.id()).update();
         groups.leave(app);
+        return invoices.cancelForApplication(app.id());
     }
 
     private static void requireHolding(App app, Instant now) {
@@ -571,7 +660,7 @@ public class RegistrationService {
                 rs.getString("bed_label"), ApplicationStatus.valueOf(rs.getString("status")),
                 instant(rs, "hold_expires_at"), instant(rs, "paid_at"), instant(rs, "created_at"),
                 (Long) rs.getObject("group_id"), rs.getString("group_code"), rs.getString("cancel_reason"),
-                instant(rs, "cancelled_at"), null);
+                instant(rs, "cancelled_at"), rs.getString("note"), null);
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

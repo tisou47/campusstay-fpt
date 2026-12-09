@@ -17,10 +17,14 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Base for integration tests: real PostgreSQL (Testcontainers) shared across the suite. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "app.payment.sepay.webhook-key=" + IntegrationTest.SEPAY_KEY)
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
+
+    /** The SePay webhook key every test context runs with. */
+    protected static final String SEPAY_KEY = "test-webhook-key";
 
     @Autowired
     protected MockMvc mvc;

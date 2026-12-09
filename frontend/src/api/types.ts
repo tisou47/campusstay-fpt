@@ -221,6 +221,7 @@ export interface Application {
   groupCode: string | null
   cancelReason: string | null
   cancelledAt: string | null
+  note: string | null
   group: RoommateGroup | null
 }
 
@@ -278,3 +279,79 @@ export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; colo
   CANCELLED: { label: 'Đã hủy', color: 'red' },
 }
 export const APPLICATION_TYPE: Record<ApplicationType, string> = { RENEWAL: 'Gia hạn', NEW: 'Đăng ký mới' }
+
+export type InvoiceStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED'
+export type TransactionResult = 'MATCHED' | 'UNDERPAID' | 'OVERPAID' | 'LATE' | 'UNMATCHED'
+
+export interface InvoiceLine {
+  lineType: 'ROOM_FEE' | 'DEPOSIT'
+  description: string
+  amount: number
+}
+
+/** How to pay what is still owed; null once nothing is owed or the invoice is cancelled. */
+export interface PaymentInfo {
+  bankBin: string
+  accountNo: string
+  accountName: string
+  content: string
+  amount: number
+  qrUrl: string
+}
+
+export interface PaymentTransaction {
+  id: number
+  gateway: string
+  gatewayTxId: string
+  amount: number
+  content: string
+  receivedAt: string
+  invoiceId: number | null
+  invoiceCode: string | null
+  studentCode: string | null
+  fullName: string | null
+  result: TransactionResult
+  note: string | null
+  refundDue: number
+  refundedAt: string | null
+  refundNote: string | null
+  matchedAt: string | null
+  createdAt: string
+}
+
+export interface Invoice {
+  id: number
+  code: string
+  studentId: number
+  studentCode: string
+  fullName: string
+  termId: number
+  termName: string
+  applicationId: number | null
+  kind: string
+  amount: number
+  paidAmount: number
+  remaining: number
+  status: InvoiceStatus
+  dueAt: string | null
+  paidAt: string | null
+  createdAt: string
+  lines: InvoiceLine[]
+  payment: PaymentInfo | null
+  transactions: PaymentTransaction[]
+  simulateEnabled: boolean
+}
+
+export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: string }> = {
+  UNPAID: { label: 'Chưa thanh toán', color: 'orange' },
+  PARTIALLY_PAID: { label: 'Đã trả một phần', color: 'gold' },
+  PAID: { label: 'Đã thanh toán', color: 'green' },
+  CANCELLED: { label: 'Đã hủy', color: 'default' },
+}
+export const TRANSACTION_RESULT: Record<TransactionResult, { label: string; color: string }> = {
+  MATCHED: { label: 'Khớp', color: 'green' },
+  UNDERPAID: { label: 'Trả thiếu', color: 'gold' },
+  OVERPAID: { label: 'Trả thừa', color: 'blue' },
+  LATE: { label: 'Trả trễ', color: 'purple' },
+  UNMATCHED: { label: 'Không khớp', color: 'red' },
+}

@@ -45,7 +45,7 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(9)))
+                .andExpect(jsonPath("$", hasSize(12)))
                 .andExpect(jsonPath("$[0].key").value("DEPOSIT_AMOUNT"))
                 .andExpect(jsonPath("$[0].value").value(500000))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))
@@ -142,5 +142,25 @@ class SettingsIT extends IntegrationTest {
                 {"STUDENT_CODE_PATTERN":"^[A-Z]{2}\\\\d{7}$"}""")
                 .andExpect(status().isOk());
         assertThat(settings.getString(SettingKey.STUDENT_CODE_PATTERN)).isEqualTo("^[A-Z]{2}\\d{7}$");
+    }
+
+    @Test
+    void bankSettings_areFinanceText_andValidated() throws Exception {
+        mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
+                .andExpect(jsonPath("$[?(@.key=='BANK_BIN')].value").value(contains("970422")))
+                .andExpect(jsonPath("$[?(@.key=='BANK_BIN')].group").value(contains("FINANCE")))
+                .andExpect(jsonPath("$[?(@.key=='BANK_ACCOUNT_NO')].value").value(contains("0000000000")))
+                .andExpect(jsonPath("$[?(@.key=='BANK_ACCOUNT_NAME')].value").value(contains("KTX DAI HOC FPT")));
+        putSettings("""
+                {"BANK_BIN":"12AB","BANK_ACCOUNT_NO":"12345","BANK_ACCOUNT_NAME":"Ký túc xá"}""")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_SETTINGS"))
+                .andExpect(jsonPath("$.details.BANK_BIN").exists())
+                .andExpect(jsonPath("$.details.BANK_ACCOUNT_NO").exists())
+                .andExpect(jsonPath("$.details.BANK_ACCOUNT_NAME").exists());
+        putSettings("""
+                {"BANK_BIN":"970436","BANK_ACCOUNT_NO":"1234567890123","BANK_ACCOUNT_NAME":"KTX FPT TAN UYEN"}""")
+                .andExpect(status().isOk());
+        assertThat(settings.getString(SettingKey.BANK_BIN)).isEqualTo("970436");
     }
 }
