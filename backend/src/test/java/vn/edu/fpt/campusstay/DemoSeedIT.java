@@ -58,6 +58,18 @@ class DemoSeedIT extends IntegrationTest {
                 .header("Authorization", manager)).andReturn().getResponse().getContentAsString(), "$[*].booked");
         org.assertj.core.api.Assertions.assertThat(booked.stream().mapToInt(Integer::intValue).sum()).isEqualTo(30);
 
+        // Slice 7: four ASSIGNED Spring2027 bookings (check-in / no-show demo), every Fall2026 stay has a check-in record.
+        mvc.perform(get("/api/v1/admin/terms/" + ids.get(1) + "/bookings?status=ASSIGNED").header("Authorization", manager))
+                .andExpect(jsonPath("$[?(@.roomTypeName =~ /.*6.*/)].studentCode").value(org.hamcrest.Matchers
+                        .containsInAnyOrder("AI200031", "IA170032", "GD180033", "MC190034")));
+        List<Integer> fallBookings = JsonPath.read(mvc.perform(get("/api/v1/admin/terms/" + ids.get(0) + "/bookings?status=CHECKED_IN")
+                .header("Authorization", manager)).andReturn().getResponse().getContentAsString(), "$[*].id");
+        org.assertj.core.api.Assertions.assertThat(fallBookings).hasSize(30);
+        for (int b : fallBookings) {
+            mvc.perform(get("/api/v1/admin/bookings/" + b + "/inspections").header("Authorization", manager))
+                    .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].items", hasSize(9)));
+        }
+
         // sv001 (AI180001) lives in FALL_2026 and SPRING_2027's renewal window is open now.
         String sv001 = "Bearer " + jwtService.issue(users.findByEmail("sv001@demo.campusstay.local").orElseThrow()).token();
         mvc.perform(get("/api/v1/me/registration").header("Authorization", sv001))
