@@ -73,7 +73,7 @@ public class SettingsService {
             if (problem != null) {
                 errors.put(name, problem);
             } else {
-                parsed.put(key, new BigDecimal(raw.toString()));
+                parsed.put(key, new BigDecimal(raw.toString().trim()));
             }
         });
         if (errors.isEmpty()) {

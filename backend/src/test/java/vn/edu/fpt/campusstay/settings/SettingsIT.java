@@ -96,6 +96,13 @@ class SettingsIT extends IntegrationTest {
     }
 
     @Test
+    void numberWithSurroundingSpaces_isAccepted() throws Exception {
+        putSettings("""
+                {"HOLD_HOURS":" 36 "}""")
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void nonNumericOrFraction_returns422() throws Exception {
         putSettings("""
                 {"ELEC_PRICE_PER_KWH":"abc","HOLD_HOURS":1.5,"NO_SHOW_DAYS":null}""")

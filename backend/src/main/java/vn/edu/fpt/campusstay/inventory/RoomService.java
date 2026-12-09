@@ -95,7 +95,7 @@ public class RoomService {
 
     @Transactional
     public int bulkCreate(RoomController.BulkRoomRequest r) {
-        if (r.from() > r.to() || r.to() - r.from() + 1 > MAX_BULK) {
+        if (r.from() > r.to() || r.to() - r.from() >= MAX_BULK) { // from ≥ 0, so no overflow
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_RANGE",
                     "Khoảng số phòng không hợp lệ: số đầu phải ≤ số cuối và tối đa " + MAX_BULK + " phòng mỗi lần");
         }

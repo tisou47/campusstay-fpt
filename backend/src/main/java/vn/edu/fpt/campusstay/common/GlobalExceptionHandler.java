@@ -2,6 +2,7 @@ package vn.edu.fpt.campusstay.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -38,6 +39,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiError.of("VALIDATION_ERROR", "Dữ liệu gửi lên không đọc được"));
     }
 
+    // Bad enum/number/id in a query parameter or path variable.
+    @ExceptionHandler(TypeMismatchException.class)
+    ResponseEntity<ApiError> typeMismatch(TypeMismatchException e) {
+        return ResponseEntity.badRequest().body(ApiError.of("VALIDATION_ERROR", "Tham số không hợp lệ: " + e.getPropertyName()));
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ApiError> notFound(NoResourceFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiError.of("NOT_FOUND", "Không tìm thấy"));
@@ -51,7 +58,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
-        // Spring's own 4xx (wrong method, wrong content type, bad path variable...) keep their status.
+        // Spring's own 4xx (wrong method, wrong content type...) keep their status.
         if (e instanceof ErrorResponse er && er.getStatusCode().is4xxClientError()) {
             int status = er.getStatusCode().value();
             log.debug("Client error {}", status, e);

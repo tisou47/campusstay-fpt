@@ -87,7 +87,7 @@ class RoomIT extends InventoryTestBase {
         long building = createBuilding("DOM_A");
         long type = createRoomType("R4", 4);
 
-        for (String range : List.of("\"from\":110,\"to\":101", "\"from\":1,\"to\":201")) {
+        for (String range : List.of("\"from\":110,\"to\":101", "\"from\":1,\"to\":201", "\"from\":0,\"to\":2147483647")) {
             postJson("/rooms/bulk", """
                     {"buildingId":%d,"floor":1,%s,"roomTypeId":%d,"gender":"MALE"}"""
                     .formatted(building, range, type))
@@ -95,6 +95,15 @@ class RoomIT extends InventoryTestBase {
                     .andExpect(jsonPath("$.code").value("INVALID_RANGE"));
         }
         assertThat(jdbc.sql("SELECT count(*) FROM rooms").query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void malformedQueryOrPathValue_returns400() throws Exception {
+        for (String path : List.of("/rooms?gender=X", "/rooms?page=abc", "/rooms/abc")) {
+            getJson(path)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        }
     }
 
     @Test
