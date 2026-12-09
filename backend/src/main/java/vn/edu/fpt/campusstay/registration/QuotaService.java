@@ -77,7 +77,7 @@ public class QuotaService {
      * Serializes every writer of one quota bucket until the transaction ends. Two-int form with a non-hashed key, so
      * different buckets never collide (design 6.3).
      */
-    void lock(long termId, long roomTypeId, Gender gender) {
+    public void lock(long termId, long roomTypeId, Gender gender) {
         jdbc.sql("SELECT 1 FROM (SELECT pg_advisory_xact_lock(?, ?)) AS l")
                 .params(Math.toIntExact(termId), Math.toIntExact(roomTypeId * 2 + gender.ordinal()))
                 .query(Integer.class).single();
