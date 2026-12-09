@@ -2,18 +2,22 @@ package vn.edu.fpt.campusstay.operations;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.allocation.AllocationService;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
+import vn.edu.fpt.campusstay.registration.QuotaService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -28,6 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 /**
@@ -62,9 +67,11 @@ public class StayService {
     private final InspectionService inspections;
     private final InvoiceService invoices;
     private final RefundService refunds;
+    private final QuotaService quota;
 
     public StayService(JdbcClient jdbc, Clock clock, SettingsService settings, InspectionService inspections,
-                       InvoiceService invoices, RefundService refunds) {
+                       InvoiceService invoices, RefundService refunds, QuotaService quota) {
+        this.quota = quota;
         this.invoices = invoices;
         this.refunds = refunds;
         this.jdbc = jdbc;
@@ -285,6 +292,132 @@ public class StayService {
                 .params(bookingId, deposit == null ? null : deposit.id(), depositAmount, damage, roomRefund, refund,
                         invoiceId, note == null || note.isBlank() ? null : note, Timestamp.from(clock.instant()))
                 .update();
+    }
+
+    // ---------------------------------------------------------------- transfer (§8.1, §7.2)
+
+    public record TransferInput(@NotNull Long bedSpaceId, @NotBlank @Size(max = 500) String reason,
+                                @Valid InspectionService.RecordInput inspection) {}
+
+    /** {@code diff}: positive = ROOM_DIFF invoice, negative = ROOM_DIFF refund, 0 = nothing (or mode NONE). */
+    public record TransferResult(BookingView booking, BigDecimal diff, Long roomDiffInvoiceId) {}
+
+    public record TransferTarget(long bedSpaceId, String label, long roomTypeId, String roomTypeName, BigDecimal price,
+                                 int occupants, BigDecimal diff) {}
+
+    private record Bed(long id, long roomTypeId, String gender, boolean usable, boolean taken) {}
+
+    @Transactional
+    public TransferResult transfer(long bookingId, TransferInput input) {
+        Locked current = find(bookingId);
+        Gender gender = Gender.valueOf(jdbc.sql("SELECT gender FROM students WHERE id = ?").param(current.studentId())
+                .query(String.class).single());
+        long sourceType = roomTypeOfBed(current.bedSpaceId());
+        long targetType = jdbc.sql("SELECT r.room_type_id FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id WHERE bs.id = ?")
+                .param(input.bedSpaceId()).query(Long.class).optional().orElseThrow(BusinessException::notFound);
+        // Slice-3 quota locks of both clusters, ascending (same key order as QuotaService), before any row lock.
+        LongStream.of(sourceType, targetType).distinct().sorted()
+                .forEach(t -> quota.lock(current.termId(), t, gender));
+        Locked b = lock(bookingId);
+        requireStatus(b, "ASSIGNED", "CHECKED_IN");
+        if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN",
+                    "Chỉ đổi phòng được trong kỳ đang mở hoặc đang diễn ra");
+        }
+        Bed bed = bed(input.bedSpaceId(), b.termId());
+        if (!bed.gender().equals(gender.name())) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "WRONG_GENDER", "Giường đích thuộc phòng khác giới tính");
+        }
+        if (!bed.usable()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "BED_UNAVAILABLE", "Giường đích đang bảo trì hoặc không sử dụng");
+        }
+        if (bed.taken()) {
+            throw bedTaken();
+        }
+        LocalDate today = today();
+        boolean checkedIn = b.status().equals("CHECKED_IN");
+        jdbc.sql("UPDATE bookings SET status = 'TRANSFERRED', check_out_date = ? WHERE id = ?").params(today, bookingId).update();
+        long newId;
+        try {
+            newId = jdbc.sql("""
+                            INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date,
+                                previous_booking_id, note)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                    .params(b.applicationId(), b.studentId(), bed.id(), b.termId(), b.status(), checkedIn ? today : null,
+                            bookingId, input.reason().trim())
+                    .query(Long.class).single();
+        } catch (DuplicateKeyException e) {
+            throw bedTaken();
+        }
+        if (checkedIn && input.inspection() != null) {
+            inspections.insert(newId, "CHECK_IN", inspections.items(input.inspection()), input.inspection());
+        }
+        BigDecimal diff = diff(b, price(b), termPrice(b.termId(), bed.roomTypeId()), today);
+        Long invoiceId = null;
+        if (diff.signum() > 0) {
+            invoiceId = invoices.createCharge(b.studentId(), b.termId(), newId, "ROOM_DIFF",
+                    "Chênh lệch giá khi đổi sang phòng đắt hơn", diff, clock.instant().plus(Duration.ofDays(7)));
+        } else {
+            refunds.create(b.studentId(), newId, "ROOM_DIFF", diff.negate(), "Chênh lệch giá khi đổi sang phòng rẻ hơn");
+        }
+        return new TransferResult(get(newId), diff, invoiceId);
+    }
+
+    /** Free beds of the student's gender in the booking's term (slice-6 definition), with the price difference. */
+    @Transactional(readOnly = true)
+    public List<TransferTarget> transferTargets(long bookingId) {
+        Locked b = find(bookingId);
+        BigDecimal oldPrice = price(b);
+        LocalDate today = today();
+        return jdbc.sql("""
+                        SELECT bs.id, bu.code || '-' || r.room_number || ' / ' || bs.label AS label, r.room_type_id,
+                               rt.name AS room_type_name, coalesce(p.price, 0) AS price,
+                               (SELECT count(*) FROM bookings x JOIN bed_spaces y ON y.id = x.bed_space_id
+                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN ('ASSIGNED', 'CHECKED_IN')) AS occupants
+                        FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+                        JOIN room_types rt ON rt.id = r.room_type_id
+                        LEFT JOIN term_room_prices p ON p.term_id = :term AND p.room_type_id = r.room_type_id
+                        WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active
+                          AND r.gender = (SELECT gender FROM students WHERE id = :student) AND NOT %s
+                        ORDER BY bu.code, r.floor, r.room_number, bs.label, bs.id""".formatted(AllocationService.BED_TAKEN))
+                .param("term", b.termId()).param("student", b.studentId()).param("now", Timestamp.from(clock.instant()))
+                .param("self", -1L)
+                .query((rs, i) -> new TransferTarget(rs.getLong("id"), rs.getString("label"), rs.getLong("room_type_id"),
+                        rs.getString("room_type_name"), rs.getBigDecimal("price"), rs.getInt("occupants"),
+                        diff(b, oldPrice, rs.getBigDecimal("price"), today)))
+                .list();
+    }
+
+    private BigDecimal diff(Locked b, BigDecimal oldPrice, BigDecimal newPrice, LocalDate day) {
+        if (!settings.getString(SettingKey.ROOM_DIFF_MODE).equals("PRORATA")) {
+            return BigDecimal.ZERO;
+        }
+        return MoneyPolicy.roomDiff(oldPrice, newPrice, MoneyPolicy.remaining(b.startDate(), b.endDate(), day),
+                MoneyPolicy.total(b.startDate(), b.endDate()));
+    }
+
+    private Bed bed(long bedId, long termId) {
+        return jdbc.sql("""
+                        SELECT bs.id, r.room_type_id, r.gender, bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active AS usable,
+                               %s AS taken
+                        FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+                        WHERE bs.id = :bed""".formatted(AllocationService.BED_TAKEN))
+                .param("bed", bedId).param("term", termId).param("now", Timestamp.from(clock.instant())).param("self", -1L)
+                .query(Bed.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    private long roomTypeOfBed(long bedId) {
+        return jdbc.sql("SELECT r.room_type_id FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id WHERE bs.id = ?")
+                .param(bedId).query(Long.class).single();
+    }
+
+    private BigDecimal termPrice(long termId, long roomTypeId) {
+        return jdbc.sql("SELECT price FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId)
+                .query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
+    }
+
+    private static BusinessException bedTaken() {
+        return new BusinessException(HttpStatus.CONFLICT, "BED_TAKEN", "Giường đích đã có người trong kỳ này");
     }
 
     // ---------------------------------------------------------------- helpers

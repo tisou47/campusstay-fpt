@@ -53,6 +53,18 @@ public class StayController {
         return stays.previewCheckOut(id, r);
     }
 
+    @PostMapping("/bookings/{id}/transfer")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    StayService.TransferResult transfer(@PathVariable long id, @Valid @RequestBody StayService.TransferInput r) {
+        return stays.transfer(id, r);
+    }
+
+    @GetMapping("/bookings/{id}/transfer-targets")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    List<StayService.TransferTarget> transferTargets(@PathVariable long id) {
+        return stays.transferTargets(id);
+    }
+
     @GetMapping("/forced-checkouts")
     List<StayService.BookingView> forcedCheckouts() {
         return stays.forcedCheckouts();
