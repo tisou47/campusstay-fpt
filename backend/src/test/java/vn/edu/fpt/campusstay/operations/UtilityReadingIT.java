@@ -133,6 +133,36 @@ class UtilityReadingIT extends UtilityTestBase {
     }
 
     @Test
+    void editMonthAfterNextMonthHasReadings_409_andCsvRowError() throws Exception {
+        // Review I-1: next month's prev was copied from this month's curr; changing it would bill or drop usage twice.
+        long oct = period("2026-10", "OPEN");
+        reading(oct, room101, 0, 100, 0, 10);
+        long nov = period("2026-11", "OPEN");
+        reading(nov, room101, 100, 150, 10, 15);
+        save(staff, oct, room101, "{\"elecPrev\":0,\"elecCurr\":120,\"waterPrev\":0,\"waterCurr\":10}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("READING_USED_LATER"));
+        csv(staff, oct, """
+                building_code,room_number,elec_curr,water_curr,elec_prev,water_prev
+                DOM_A,101,120,10,0,0
+                DOM_A,102,15,2,0,0
+                """).andExpect(status().isOk())
+                .andExpect(jsonPath("$.saved").value(0)).andExpect(jsonPath("$.errors[*].row").value(contains(2)));
+        assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", oct)).isEqualTo(100);
+    }
+
+    @Test
+    void csvDuplicateRoom_rowError_nothingSaved() throws Exception {
+        long nov = period("2026-11", "OPEN");
+        csv(staff, nov, """
+                building_code,room_number,elec_curr,water_curr,elec_prev,water_prev
+                DOM_A,101,120,12,100,10
+                dom_a,101,130,12,100,10
+                """).andExpect(status().isOk())
+                .andExpect(jsonPath("$.saved").value(0)).andExpect(jsonPath("$.errors[*].row").value(contains(3)));
+        assertThat(count("SELECT count(*) FROM meter_readings")).isZero();
+    }
+
+    @Test
     void csvAllValid_saved() throws Exception {
         long nov = period("2026-11", "OPEN");
         csv(staff, nov, """

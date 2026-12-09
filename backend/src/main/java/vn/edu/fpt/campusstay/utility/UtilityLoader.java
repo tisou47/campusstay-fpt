@@ -32,7 +32,8 @@ class UtilityLoader {
 
     /**
      * Stays that were ever checked in and overlap the month (ruling 4). A same-bed rollover runs on until its
-     * successor's check-in, so a renewer's nights never break between terms (ruling 3).
+     * successor's check-in, so a renewer's nights never break between terms (ruling 3); a check-out by hand before
+     * the term's end stops the nights there.
      */
     List<StayRow> stays(YearMonth month) {
         return jdbc.sql("""
@@ -43,6 +44,7 @@ class UtilityLoader {
                             FROM bookings b JOIN bed_spaces bs ON bs.id = b.bed_space_id
                             LEFT JOIN bookings nb ON b.status = 'CHECKED_OUT' AND nb.previous_booking_id = b.id
                                  AND nb.bed_space_id = b.bed_space_id AND nb.check_in_date IS NOT NULL
+                                 AND b.check_out_date >= (SELECT end_date FROM academic_terms t WHERE t.id = b.term_id)
                             WHERE b.check_in_date IS NOT NULL AND b.status IN ('CHECKED_IN', 'CHECKED_OUT', 'TRANSFERRED')
                               AND b.check_in_date < :next) x
                         WHERE check_out IS NULL OR check_out > :first

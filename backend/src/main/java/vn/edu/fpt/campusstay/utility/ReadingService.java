@@ -95,6 +95,10 @@ public class ReadingService {
                         SELECT r.id, r.building_id, bu.code AS building_code, r.room_number
                         FROM rooms r JOIN buildings bu ON bu.id = r.building_id WHERE r.id = ?""")
                 .param(roomId).query(RoomHead.class).optional().orElseThrow(BusinessException::notFound);
+        if (usedLater(p).contains(roomId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "READING_USED_LATER",
+                    "Tháng sau đã nhập chỉ số phòng này (chỉ số đầu lấy từ tháng này), không sửa được nữa");
+        }
         History h = history(p, room.buildingId(), roomId).getOrDefault(roomId, History.NONE);
         write(p.id(), roomId, resolve(input, h));
         return rows(p, room.buildingId(), roomId).getFirst();
@@ -135,6 +139,7 @@ public class ReadingService {
         jdbc.sql("SELECT upper(bu.code) AS b, upper(r.room_number) AS r, r.id FROM rooms r JOIN buildings bu ON bu.id = r.building_id")
                 .query((rs, i) -> roomIds.put(rs.getString("b") + "|" + rs.getString("r"), rs.getLong("id"))).list();
         Map<Long, History> histories = history(p, null, null);
+        Set<Long> usedLater = usedLater(p);
 
         List<ImportReport.Issue> errors = new ArrayList<>();
         List<ImportReport.Issue> warnings = new ArrayList<>();
@@ -160,6 +165,9 @@ public class ReadingService {
                 errors.add(new ImportReport.Issue(row, "room_number", building + "-" + number, "Không có phòng " + building + "-" + number));
             } else if (!seen.add(roomId)) {
                 errors.add(new ImportReport.Issue(row, "room_number", building + "-" + number, "Phòng bị lặp trong file"));
+            } else if (usedLater.contains(roomId)) {
+                errors.add(new ImportReport.Issue(row, "room_number", building + "-" + number,
+                        "Tháng sau đã nhập chỉ số phòng này, không sửa được nữa"));
             }
             BigDecimal elecCurr = number(errors, row, "elec_curr", cell.apply("elec_curr"), true);
             BigDecimal waterCurr = number(errors, row, "water_curr", cell.apply("water_curr"), true);
@@ -278,6 +286,13 @@ public class ReadingService {
                 .params(periodId, roomId, r.elecPrev(), r.elecCurr(), r.waterPrev(), r.waterCurr(), r.replaced(),
                         r.note(), CurrentUser.id(), Timestamp.from(clock.instant()))
                 .update();
+    }
+
+    /** Rooms that already have a reading in a later period: theirs fixed that period's prev, so this one is frozen. */
+    private Set<Long> usedLater(UtilityPeriodService.Period p) {
+        return new HashSet<>(jdbc.sql("""
+                        SELECT DISTINCT m.room_id FROM meter_readings m JOIN utility_periods up ON up.id = m.period_id
+                        WHERE up.month > ?""").param(p.month()).query(Long.class).list());
     }
 
     /** Last reading and mean usage of up to 3 readings before the period, per room (optionally one building/room). */

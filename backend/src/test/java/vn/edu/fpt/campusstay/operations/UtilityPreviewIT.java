@@ -124,6 +124,21 @@ class UtilityPreviewIT extends UtilityTestBase {
     }
 
     @Test
+    void renewerCheckedOutEarlyByHand_nightsStopAtCheckOut() throws Exception {
+        // Review I-2: only a rollover check-out (on the term's last day) runs on to the successor's check-in.
+        long s = student("SE180001", Gender.MALE);
+        long old = stay(s, bed(room101, "B1"), fall, "2026-09-07", "2026-12-20");
+        jdbc.sql("""
+                        INSERT INTO bookings (student_id, bed_space_id, term_id, status, check_in_date, previous_booking_id)
+                        VALUES (?, ?, ?, 'CHECKED_IN', '2027-01-04', ?)""")
+                .params(s, bed(room101, "B1"), spring, old).update();
+        long dec = period("2026-12", "OPEN");
+        reading(dec, room101, 1000, 1100, 100, 110);
+        preview(accountant, dec).andExpect(status().isOk());
+        assertThat(nightsOf(dec, old)).isEqualTo(19);
+    }
+
+    @Test
     void twoOfFourBeds_quotaIsTwoShares() throws Exception {
         stay(student("SE180001", Gender.MALE), bed(room101, "B1"), fall, "2026-09-07", null);
         stay(student("SE180002", Gender.MALE), bed(room101, "B2"), fall, "2026-09-07", null);
