@@ -18,7 +18,8 @@ import java.util.UUID;
 
 /** Base for integration tests: real PostgreSQL (Testcontainers) shared across the suite. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"app.payment.sepay.webhook-key=" + IntegrationTest.SEPAY_KEY, "app.jobs.scheduler-enabled=false"})
+        properties = {"app.payment.sepay.webhook-key=" + IntegrationTest.SEPAY_KEY, "app.jobs.scheduler-enabled=false",
+                "app.upload-dir=target/test-uploads"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {

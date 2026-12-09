@@ -284,7 +284,7 @@ export type InvoiceStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED'
 export type TransactionResult = 'MATCHED' | 'UNDERPAID' | 'OVERPAID' | 'LATE' | 'UNMATCHED'
 
 export interface InvoiceLine {
-  lineType: 'ROOM_FEE' | 'DEPOSIT'
+  lineType: 'ROOM_FEE' | 'DEPOSIT' | 'DAMAGE' | 'ROOM_DIFF'
   description: string
   amount: number
 }
@@ -488,4 +488,158 @@ export interface MyRoom {
   bedLabel: string | null
   roomTypeName: string | null
   roommates: Roommate[]
+  bookingStatus: BookingStatus | null
+  checkInDate: string | null
+  history: StayHistory[]
+}
+
+// ---- Slice 7: check-in/out, transfers, refunds ----
+
+export type BookingStatus = 'ASSIGNED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'TRANSFERRED' | 'CANCELLED' | 'NO_SHOW'
+
+export const BOOKING_STATUS: Record<BookingStatus, { label: string; color: string }> = {
+  ASSIGNED: { label: 'Đã xếp, chưa nhận phòng', color: 'blue' },
+  CHECKED_IN: { label: 'Đang ở', color: 'green' },
+  CHECKED_OUT: { label: 'Đã trả phòng', color: 'default' },
+  TRANSFERRED: { label: 'Đã đổi phòng', color: 'purple' },
+  CANCELLED: { label: 'Đã hủy', color: 'red' },
+  NO_SHOW: { label: 'Không đến', color: 'volcano' },
+}
+
+export interface StayHistory {
+  bookingId: number
+  room: string
+  status: BookingStatus
+  checkInDate: string | null
+  checkOutDate: string | null
+  note: string | null
+}
+
+export interface Booking {
+  id: number
+  studentId: number
+  studentCode: string
+  fullName: string
+  gender: Gender
+  academicStatus: 'ACTIVE' | 'RESERVED' | 'DROPPED'
+  termId: number
+  termName: string
+  termStatus: string
+  startDate: string
+  endDate: string
+  status: BookingStatus
+  checkInDate: string | null
+  checkOutDate: string | null
+  bedSpaceId: number
+  buildingCode: string
+  roomNumber: string
+  bedLabel: string
+  roomTypeId: number
+  roomTypeName: string
+  previousBookingId: number | null
+  note: string | null
+}
+
+export interface InspectionItem {
+  id: number
+  code: string
+  name: string
+  sortOrder: number
+  active: boolean
+  damagePrice: number
+}
+
+export type Condition = 'OK' | 'DAMAGED' | 'MISSING'
+
+export const CONDITION: Record<Condition, { label: string; color: string }> = {
+  OK: { label: 'OK', color: 'green' },
+  DAMAGED: { label: 'Hỏng', color: 'orange' },
+  MISSING: { label: 'Mất', color: 'red' },
+}
+
+export interface RecordItem {
+  code: string
+  name: string
+  condition: Condition
+  note: string | null
+  damagePrice: number
+}
+
+export interface InspectionRecord {
+  id: number
+  bookingId: number
+  kind: 'CHECK_IN' | 'CHECK_OUT'
+  items: RecordItem[]
+  photoIds: string[]
+  note: string | null
+  createdAt: string
+}
+
+export interface Settlement {
+  bookingId: number
+  bookingStatus: BookingStatus
+  depositAmount: number
+  defaultDamage: number
+  damageAmount: number
+  unpaidUtilityAmount: number
+  roomRefundAmount: number
+  refundAmount: number
+  damageInvoiceAmount: number
+  damageInvoiceId: number | null
+  continuing: boolean
+  changedItems: string[]
+}
+
+export interface TransferTarget {
+  bedSpaceId: number
+  label: string
+  roomTypeId: number
+  roomTypeName: string
+  price: number
+  occupants: number
+  diff: number
+}
+
+export interface TransferResult {
+  booking: Booking
+  diff: number
+  roomDiffInvoiceId: number | null
+}
+
+export interface UpcomingNoShow {
+  booking: Booking
+  deadline: string
+}
+
+export const REFUND_KIND: Record<string, string> = {
+  TRANSFER: 'Tiền chuyển khoản',
+  ROOM_FEE: 'Tiền phòng',
+  DEPOSIT: 'Tiền cọc',
+  ROOM_DIFF: 'Chênh lệch giá phòng',
+}
+
+export interface RefundQueueItem {
+  source: 'TRANSACTION' | 'REFUND'
+  id: number
+  studentCode: string | null
+  fullName: string | null
+  kind: string
+  amount: number
+  reason: string
+  createdAt: string
+}
+
+export interface Refund {
+  id: number
+  studentId: number
+  studentCode: string
+  fullName: string
+  bookingId: number
+  kind: string
+  amount: number
+  reason: string
+  createdAt: string
+  refundedAt: string | null
+  refundRef: string | null
+  refundNote: string | null
 }

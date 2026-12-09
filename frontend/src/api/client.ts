@@ -59,3 +59,8 @@ export async function download(path: string, filename: string): Promise<void> {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** An object URL for a file the API serves only with the auth header (inspection photos). Revoke it when done. */
+export async function blobUrl(path: string): Promise<string> {
+  return URL.createObjectURL(await (await send(path, {})).blob())
+}

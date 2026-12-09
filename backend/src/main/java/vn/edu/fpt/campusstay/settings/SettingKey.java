@@ -20,6 +20,16 @@ public enum SettingKey {
             "Số giờ giữ chỗ chờ thanh toán sau khi sinh viên đăng ký; quá hạn thì đơn bị hủy và trả suất."),
     NO_SHOW_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,
             "Số ngày kể từ ngày bắt đầu kỳ mà sinh viên chưa nhận phòng thì bị coi là không đến, giường được trả lại."),
+    CHECKIN_EARLY_DAYS(SettingType.INTEGER, "REGISTRATION", "3", 0, 14,
+            "Số ngày trước ngày bắt đầu kỳ mà sinh viên đã được nhận phòng (check-in)."),
+    REFUND_PERCENT_LEAVE(SettingType.PERCENT, "FINANCE", "50", 0, 100,
+            "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên rời giữa kỳ (bảo lưu, thôi học, tự xin rời). "
+                    + "0% là không hoàn, 100% là hoàn đủ phần ngày còn lại."),
+    REFUND_PERCENT_NO_SHOW(SettingType.PERCENT, "FINANCE", "0", 0, 100,
+            "Tỷ lệ (%) hoàn tiền phòng khi sinh viên không đến nhận phòng (tính trọn kỳ). Tiền cọc luôn được hoàn đủ."),
+    ROOM_DIFF_MODE("FINANCE", "PRORATA", "^(NONE|PRORATA)$", "Chỉ nhận NONE hoặc PRORATA",
+            "Chênh lệch giá khi đổi sang loại phòng khác: PRORATA = thu thêm hoặc hoàn theo số ngày còn lại; "
+                    + "NONE = không tính chênh lệch."),
     MATCH_WEIGHT_LIFESTYLE(SettingType.PERCENT, "MATCHING", "60", 0, 100,
             "Trọng số (%) của mức hợp thói quen sinh hoạt khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
     MATCH_WEIGHT_COHORT(SettingType.PERCENT, "MATCHING", "25", 0, 100,

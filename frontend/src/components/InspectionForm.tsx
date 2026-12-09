@@ -1,0 +1,117 @@
+import { useQuery } from '@tanstack/react-query'
+import { Input, Radio, Table, Tag, Typography, Upload } from 'antd'
+import type { UploadFile } from 'antd'
+import { api } from '../api/client'
+import { CONDITION, type Condition, type InspectionItem, type RecordItem } from '../api/types'
+import { changedSince } from '../lib/inspection'
+import { formatVnd } from '../lib/format'
+
+export interface InspectionValue {
+  conditions: Partial<Record<string, Condition>>
+  notes: Record<string, string>
+  photos: UploadFile[]
+}
+
+export const emptyInspection: InspectionValue = { conditions: {}, notes: {}, photos: [] }
+
+/** Body of a record for the API; photos that failed or are still uploading are left out. */
+export function recordBody(v: InspectionValue) {
+  return {
+    items: Object.entries(v.conditions).map(([code, condition]) => ({ code, condition, note: v.notes[code] || undefined })),
+    photoIds: v.photos.filter((p) => p.status === 'done').map((p) => (p.response as { id: string }).id),
+  }
+}
+
+/**
+ * One row per active catalog item with OK / Hỏng / Mất, and up to 10 photos (JPEG/PNG/WebP, ≤ 5 MB). With a
+ * {@code baseline} (the check-in record) the items that went from OK to damaged or missing are highlighted.
+ */
+export function InspectionForm({ value, onChange, baseline }: {
+  value: InspectionValue
+  onChange: (v: InspectionValue) => void
+  baseline?: RecordItem[]
+}) {
+  const { data: items, isLoading } = useQuery({
+    queryKey: ['inspection-items'],
+    queryFn: () => api<InspectionItem[]>('/admin/inspection-items'),
+  })
+  const active = (items ?? []).filter((i) => i.active)
+  const changed = baseline ? changedSince(baseline, value.conditions) : new Set<string>()
+  const before = new Map((baseline ?? []).map((i) => [i.code, i.condition]))
+  const setAll = (c: Condition) => onChange({ ...value, conditions: Object.fromEntries(active.map((i) => [i.code, c])) })
+
+  return (
+    <>
+      <Typography.Paragraph>
+        Đánh dấu tình trạng từng mục. <a onClick={() => setAll('OK')}>Tất cả OK</a>
+      </Typography.Paragraph>
+      <Table
+        rowKey="code"
+        size="small"
+        loading={isLoading}
+        pagination={false}
+        dataSource={active}
+        rowClassName={(i) => (changed.has(i.code) ? 'inspection-changed' : '')}
+        columns={[
+          {
+            title: 'Mục',
+            dataIndex: 'name',
+            render: (n: string, i) => (changed.has(i.code) ? <Typography.Text strong type="danger">{n}</Typography.Text> : n),
+          },
+          ...(baseline
+            ? [{
+                title: 'Lúc nhận phòng',
+                key: 'before',
+                render: (_: unknown, i: InspectionItem) => {
+                  const c = before.get(i.code)
+                  return c ? <Tag color={CONDITION[c].color}>{CONDITION[c].label}</Tag> : '—'
+                },
+              }]
+            : []),
+          {
+            title: 'Tình trạng',
+            key: 'condition',
+            render: (_: unknown, i: InspectionItem) => (
+              <Radio.Group
+                size="small"
+                optionType="button"
+                value={value.conditions[i.code]}
+                options={(Object.keys(CONDITION) as Condition[]).map((c) => ({ value: c, label: CONDITION[c].label }))}
+                onChange={(e) => onChange({ ...value, conditions: { ...value.conditions, [i.code]: e.target.value } })}
+              />
+            ),
+          },
+          { title: 'Giá bồi thường', dataIndex: 'damagePrice', align: 'right', render: formatVnd },
+          {
+            title: 'Ghi chú',
+            key: 'note',
+            render: (_: unknown, i: InspectionItem) => (
+              <Input
+                size="small"
+                maxLength={500}
+                value={value.notes[i.code]}
+                onChange={(e) => onChange({ ...value, notes: { ...value.notes, [i.code]: e.target.value } })}
+              />
+            ),
+          },
+        ]}
+      />
+      <Typography.Paragraph style={{ marginTop: 16, marginBottom: 8 }}>Ảnh (tối đa 10, JPEG/PNG/WebP, mỗi ảnh ≤ 5 MB)</Typography.Paragraph>
+      <Upload
+        listType="picture-card"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        maxCount={10}
+        fileList={value.photos}
+        onChange={({ fileList }) => onChange({ ...value, photos: fileList })}
+        customRequest={({ file, onSuccess, onError }) => {
+          const body = new FormData()
+          body.append('file', file)
+          api<{ id: string }>('/admin/files', { method: 'POST', body }).then((r) => onSuccess?.(r)).catch((e) => onError?.(e))
+        }}
+      >
+        {value.photos.length < 10 && '+ Thêm ảnh'}
+      </Upload>
+    </>
+  )
+}

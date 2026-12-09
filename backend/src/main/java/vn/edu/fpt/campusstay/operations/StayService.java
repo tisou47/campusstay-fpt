@@ -1,0 +1,490 @@
+package vn.edu.fpt.campusstay.operations;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.allocation.AllocationService;
+import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.common.Gender;
+import vn.edu.fpt.campusstay.payment.InvoiceService;
+import vn.edu.fpt.campusstay.registration.QuotaService;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
+
+/**
+ * A student's stay on a bed (spec slice 7 §4, §8): check-in, check-out, transfer. Every write locks the booking row
+ * first ({@code FOR UPDATE}), so two clerks acting on one booking run one after the other.
+ */
+@Service
+public class StayService {
+
+    public record BookingView(long id, long studentId, String studentCode, String fullName, Gender gender,
+                              String academicStatus, long termId, String termName, String termStatus, LocalDate startDate,
+                              LocalDate endDate, String status, LocalDate checkInDate, LocalDate checkOutDate,
+                              long bedSpaceId, String buildingCode, String roomNumber, String bedLabel, long roomTypeId,
+                              String roomTypeName, Long previousBookingId, String note) {}
+
+    /** A same-bed renewal the rollover job will check in (§5): never a no-show, whatever order the jobs run in. */
+    static final String NOT_ROLLING_OVER = " " + """
+             NOT EXISTS (SELECT 1 FROM bookings ob WHERE ob.id = bk.previous_booking_id AND ob.status = 'CHECKED_IN'
+                         AND ob.bed_space_id = bk.bed_space_id)""";
+
+    static final String BOOKING_SELECT = """
+            SELECT bk.id, bk.student_id, s.student_code, s.full_name, s.gender, s.academic_status, bk.term_id,
+                   t.name AS term_name, t.status AS term_status, t.start_date, t.end_date, bk.status, bk.check_in_date,
+                   bk.check_out_date, bk.bed_space_id, bu.code AS building_code, r.room_number, bs.label AS bed_label,
+                   r.room_type_id, rt.name AS room_type_name, bk.previous_booking_id, bk.note
+            FROM bookings bk JOIN students s ON s.id = bk.student_id JOIN academic_terms t ON t.id = bk.term_id
+            JOIN bed_spaces bs ON bs.id = bk.bed_space_id JOIN rooms r ON r.id = bs.room_id
+            JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id""";
+
+    /** The locked booking with its term. */
+    record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
+                  LocalDate startDate, LocalDate endDate, String termStatus) {}
+
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final SettingsService settings;
+    private final InspectionService inspections;
+    private final InvoiceService invoices;
+    private final RefundService refunds;
+    private final QuotaService quota;
+
+    public StayService(JdbcClient jdbc, Clock clock, SettingsService settings, InspectionService inspections,
+                       InvoiceService invoices, RefundService refunds, QuotaService quota) {
+        this.quota = quota;
+        this.invoices = invoices;
+        this.refunds = refunds;
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.settings = settings;
+        this.inspections = inspections;
+    }
+
+    // ---------------------------------------------------------------- reads
+
+    @Transactional(readOnly = true)
+    public BookingView get(long bookingId) {
+        return jdbc.sql(BOOKING_SELECT + " WHERE bk.id = ?").param(bookingId).query(BookingView.class).optional()
+                .orElseThrow(BusinessException::notFound);
+    }
+
+    /** Front desk: ASSIGNED/CHECKED_IN bookings of open or running terms whose student code or name matches. */
+    @Transactional(readOnly = true)
+    public List<BookingView> frontDesk(String q) {
+        if (!StringUtils.hasText(q)) {
+            return List.of();
+        }
+        return jdbc.sql(BOOKING_SELECT + " " + """
+                         WHERE t.status IN ('OPEN', 'ACTIVE') AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                           AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
+                         ORDER BY s.student_code, t.start_date LIMIT 50""")
+                .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
+    }
+
+    /** Tab "Đang ở": every booking of the term, optionally of one status. */
+    @Transactional(readOnly = true)
+    public List<BookingView> termBookings(long termId, String status) {
+        return jdbc.sql(BOOKING_SELECT + " WHERE bk.term_id = :term AND (CAST(:status AS text) IS NULL OR bk.status = :status)"
+                        + " ORDER BY bu.code, r.room_number, bs.label, bk.id")
+                .param("term", termId).param("status", status).query(BookingView.class).list();
+    }
+
+    public record UpcomingNoShow(BookingView booking, LocalDate deadline) {}
+
+    /** "Sắp no-show": ASSIGNED bookings of open or running terms, with the last day to check in, soonest first. */
+    @Transactional(readOnly = true)
+    public List<UpcomingNoShow> upcomingNoShows() {
+        int days = settings.getInt(SettingKey.NO_SHOW_DAYS);
+        return jdbc.sql(BOOKING_SELECT + " WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND" + NOT_ROLLING_OVER
+                        + " ORDER BY t.start_date, s.student_code")
+                .query(BookingView.class).list().stream()
+                .map(b -> new UpcomingNoShow(b, b.startDate().plusDays(days))).toList();
+    }
+
+    // ---------------------------------------------------------------- check-in (§4)
+
+    @Transactional
+    public BookingView checkIn(long bookingId, InspectionService.RecordInput input) {
+        Locked b = lock(bookingId);
+        if (b.status().equals("NO_SHOW")) {
+            throw new BusinessException(HttpStatus.CONFLICT, "NO_SHOW", "Booking đã bị đánh dấu không đến nhận phòng");
+        }
+        requireStatus(b, "ASSIGNED");
+        if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN", "Kỳ của booking này đã đóng");
+        }
+        LocalDate today = today();
+        LocalDate from = b.startDate().minusDays(settings.getInt(SettingKey.CHECKIN_EARLY_DAYS));
+        if (today.isBefore(from)) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_EARLY",
+                    "Chưa tới ngày nhận phòng: được nhận từ " + from.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        }
+        inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today, bookingId).update();
+        return get(bookingId);
+    }
+
+    // ---------------------------------------------------------------- check-out (§8.2, §8.3)
+
+    public record CheckOutInput(List<InspectionService.@Valid @NotNull ItemInput> items, List<UUID> photoIds,
+                                @Size(max = 1000) String note,
+                                @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damageAmount,
+                                @Size(max = 500) String damageReason) {
+
+        InspectionService.RecordInput record() {
+            return new InspectionService.RecordInput(items == null ? List.of() : items, photoIds, note);
+        }
+    }
+
+    /** What a check-out settles. {@code refundAmount}: deposit going back. Ids are null in a preview. */
+    public record Settlement(long bookingId, String bookingStatus, BigDecimal depositAmount, BigDecimal defaultDamage,
+                             BigDecimal damageAmount, BigDecimal unpaidUtilityAmount, BigDecimal roomRefundAmount,
+                             BigDecimal refundAmount, BigDecimal damageInvoiceAmount, Long damageInvoiceId,
+                             boolean continuing, List<String> changedItems) {}
+
+    private record Deposit(long id, BigDecimal amount) {}
+
+    @Transactional
+    public Settlement checkOut(long bookingId, CheckOutInput input) {
+        return settle(bookingId, input, true);
+    }
+
+    /** The same numbers without writing anything (the form shows them before the clerk confirms). */
+    @Transactional(readOnly = true)
+    public Settlement previewCheckOut(long bookingId, CheckOutInput input) {
+        return settle(bookingId, input, false);
+    }
+
+    private Settlement settle(long bookingId, CheckOutInput input, boolean write) {
+        Locked b = write ? lock(bookingId) : find(bookingId);
+        if (b.status().equals("ASSIGNED")) {
+            String academic = jdbc.sql("SELECT academic_status FROM students WHERE id = ?").param(b.studentId())
+                    .query(String.class).single();
+            if (academic.equals("RESERVED") || academic.equals("DROPPED")) {
+                return leaveUnused(b, "CANCELLED", settings.getInt(SettingKey.REFUND_PERCENT_LEAVE),
+                        "Buộc rời trước khi nhận phòng", write);
+            }
+        }
+        requireStatus(b, "CHECKED_IN");
+        List<InspectionService.Item> items = inspections.items(input.record());
+        Set<String> okBefore = inspections.baseline(bookingId).stream()
+                .filter(i -> i.condition() == InspectionService.Condition.OK).map(InspectionService.Item::code)
+                .collect(Collectors.toSet());
+        List<InspectionService.Item> changed = items.stream()
+                .filter(i -> i.condition() != InspectionService.Condition.OK && okBefore.contains(i.code())).toList();
+        BigDecimal defaultDamage = changed.stream().map(InspectionService.Item::damagePrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal damage = input.damageAmount() == null ? defaultDamage : input.damageAmount();
+        String reason = input.damageReason() == null ? "" : input.damageReason().trim();
+        if (damage.compareTo(defaultDamage) != 0 && reason.isEmpty()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "DAMAGE_REASON_REQUIRED",
+                    "Sửa tiền hư hỏng khác mức hệ thống tính thì phải ghi lý do");
+        }
+        LocalDate today = today();
+        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), MoneyPolicy.remaining(b.startDate(), b.endDate(), today),
+                MoneyPolicy.total(b.startDate(), b.endDate()), settings.getInt(SettingKey.REFUND_PERCENT_LEAVE));
+        boolean continuing = continuing(b);
+        Deposit deposit = deposit(b.studentId(), write);
+        BigDecimal depositAmount = deposit == null ? BigDecimal.ZERO : deposit.amount();
+        BigDecimal unpaidUtility = BigDecimal.ZERO; // slice 8
+        BigDecimal refund = BigDecimal.ZERO;
+        BigDecimal toInvoice;
+        if (continuing) {
+            toInvoice = damage;
+        } else {
+            BigDecimal net = depositAmount.subtract(damage).subtract(unpaidUtility);
+            refund = net.max(BigDecimal.ZERO);
+            toInvoice = net.negate().max(BigDecimal.ZERO);
+        }
+        List<String> changedCodes = changed.stream().map(InspectionService.Item::code).toList();
+        if (!write) {
+            return new Settlement(bookingId, "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
+                    refund, toInvoice, null, continuing, changedCodes);
+        }
+        inspections.insert(bookingId, "CHECK_OUT", items, input.record());
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT', check_out_date = ? WHERE id = ?").params(today, bookingId).update();
+        refunds.create(b.studentId(), bookingId, "ROOM_FEE", roomRefund, "Hoàn tiền phòng khi trả phòng trước ngày kết thúc kỳ");
+        Long invoiceId = null;
+        if (toInvoice.signum() > 0) {
+            invoiceId = invoices.createCharge(b.studentId(), b.termId(), bookingId, "DAMAGE",
+                    continuing ? "Bồi thường hư hỏng tài sản khi trả phòng" : "Bồi thường hư hỏng vượt quá tiền cọc",
+                    toInvoice, clock.instant().plus(Duration.ofDays(14)));
+        }
+        if (!continuing && deposit != null) {
+            settleDeposit(deposit);
+        }
+        refunds.create(b.studentId(), bookingId, "DEPOSIT", refund, "Hoàn cọc sau khi trừ hư hỏng");
+        String note = Stream.of(reason.isEmpty() ? null : "Lý do sửa tiền hư hỏng: " + reason,
+                        input.note() == null || input.note().isBlank() ? null : input.note().trim())
+                .filter(Objects::nonNull).collect(Collectors.joining(". "));
+        recordSettlement(bookingId, continuing ? null : deposit, depositAmount, damage, roomRefund, refund, invoiceId, note);
+        return new Settlement(bookingId, "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
+                refund, toInvoice, invoiceId, continuing, changedCodes);
+    }
+
+    /**
+     * A booking that ends before the student ever moved in: forced leave (CANCELLED) or no-show (NO_SHOW). Room fee
+     * back for the whole term at {@code percent}; the deposit back in full unless another booking still needs it.
+     */
+    Settlement leaveUnused(Locked b, String newStatus, int percent, String reason, boolean write) {
+        long total = MoneyPolicy.total(b.startDate(), b.endDate());
+        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
+        boolean otherBooking = jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
+                .params(b.studentId(), b.id()).query(Boolean.class).single();
+        Deposit deposit = otherBooking ? null : deposit(b.studentId(), write);
+        BigDecimal refund = deposit == null ? BigDecimal.ZERO : deposit.amount();
+        if (write) {
+            jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(newStatus, b.id()).update();
+            refunds.create(b.studentId(), b.id(), "ROOM_FEE", roomRefund, reason + ": hoàn tiền phòng");
+            if (deposit != null) {
+                settleDeposit(deposit);
+                refunds.create(b.studentId(), b.id(), "DEPOSIT", refund, reason + ": hoàn đủ tiền cọc");
+            }
+            recordSettlement(b.id(), deposit, refund, BigDecimal.ZERO, roomRefund, refund, null, reason);
+        }
+        return new Settlement(b.id(), newStatus, refund, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, roomRefund,
+                refund, BigDecimal.ZERO, null, otherBooking, List.of());
+    }
+
+    /** Spec §6, from the daily job (inside its day's transaction): skipped when the booking moved on meanwhile. */
+    @Transactional
+    public void noShow(long bookingId) {
+        Locked b = lock(bookingId);
+        if (b.status().equals("ASSIGNED")) {
+            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), "Không đến nhận phòng", true);
+        }
+    }
+
+    /** Spec §8.3: RESERVED/DROPPED students who still hold a bed. */
+    @Transactional(readOnly = true)
+    public List<BookingView> forcedCheckouts() {
+        return jdbc.sql(BOOKING_SELECT + " WHERE s.academic_status IN ('RESERVED', 'DROPPED')"
+                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN') ORDER BY s.student_code, t.start_date")
+                .query(BookingView.class).list();
+    }
+
+    // "Còn ở tiếp" (plan ruling 10): a live booking or an active application in a later term.
+    private boolean continuing(Locked b) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM bookings x JOIN academic_terms t ON t.id = x.term_id
+                                       WHERE x.student_id = :s AND x.status IN ('ASSIGNED', 'CHECKED_IN') AND t.start_date > :start)
+                            OR EXISTS (SELECT 1 FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
+                                       WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
+                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
+                .param("s", b.studentId()).param("start", b.startDate()).query(Boolean.class).single();
+    }
+
+    /** Price of the booking's room type in its term (plan ruling 2); 0 when the term has none. */
+    BigDecimal price(Locked b) {
+        return jdbc.sql("""
+                        SELECT p.price FROM term_room_prices p JOIN rooms r ON r.room_type_id = p.room_type_id
+                        JOIN bed_spaces bs ON bs.room_id = r.id WHERE bs.id = ? AND p.term_id = ?""")
+                .params(b.bedSpaceId(), b.termId()).query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
+    }
+
+    private Deposit deposit(long studentId, boolean lock) {
+        return jdbc.sql("SELECT id, amount FROM deposits WHERE student_id = ? AND status = 'HELD'" + (lock ? " FOR UPDATE" : ""))
+                .param(studentId).query(Deposit.class).optional().orElse(null);
+    }
+
+    private void settleDeposit(Deposit d) {
+        jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = ? WHERE id = ?")
+                .params(Timestamp.from(clock.instant()), d.id()).update();
+    }
+
+    private void recordSettlement(long bookingId, Deposit deposit, BigDecimal depositAmount, BigDecimal damage,
+                                  BigDecimal roomRefund, BigDecimal refund, Long invoiceId, String note) {
+        jdbc.sql("""
+                        INSERT INTO checkout_settlements (booking_id, deposit_id, deposit_amount, damage_amount,
+                            unpaid_utility_amount, room_refund_amount, refund_amount, damage_invoice_id, note, created_at)
+                        VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)""")
+                .params(bookingId, deposit == null ? null : deposit.id(), depositAmount, damage, roomRefund, refund,
+                        invoiceId, note == null || note.isBlank() ? null : note, Timestamp.from(clock.instant()))
+                .update();
+    }
+
+    // ---------------------------------------------------------------- transfer (§8.1, §7.2)
+
+    public record TransferInput(@NotNull Long bedSpaceId, @NotBlank @Size(max = 500) String reason,
+                                @Valid InspectionService.RecordInput inspection) {}
+
+    /** {@code diff}: positive = ROOM_DIFF invoice, negative = ROOM_DIFF refund, 0 = nothing (or mode NONE). */
+    public record TransferResult(BookingView booking, BigDecimal diff, Long roomDiffInvoiceId) {}
+
+    public record TransferTarget(long bedSpaceId, String label, long roomTypeId, String roomTypeName, BigDecimal price,
+                                 int occupants, BigDecimal diff) {}
+
+    private record Bed(long id, long roomTypeId, String gender, boolean usable, boolean taken) {}
+
+    @Transactional
+    public TransferResult transfer(long bookingId, TransferInput input) {
+        Locked current = find(bookingId);
+        Gender gender = Gender.valueOf(jdbc.sql("SELECT gender FROM students WHERE id = ?").param(current.studentId())
+                .query(String.class).single());
+        long sourceType = roomTypeOfBed(current.bedSpaceId());
+        long targetType = jdbc.sql("SELECT r.room_type_id FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id WHERE bs.id = ?")
+                .param(input.bedSpaceId()).query(Long.class).optional().orElseThrow(BusinessException::notFound);
+        // Slice-3 quota locks of both clusters, ascending (same key order as QuotaService), before any row lock.
+        LongStream.of(sourceType, targetType).distinct().sorted()
+                .forEach(t -> quota.lock(current.termId(), t, gender));
+        Locked b = lock(bookingId);
+        requireStatus(b, "ASSIGNED", "CHECKED_IN");
+        if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN",
+                    "Chỉ đổi phòng được trong kỳ đang mở hoặc đang diễn ra");
+        }
+        Bed bed = bed(input.bedSpaceId(), b.termId());
+        if (!bed.gender().equals(gender.name())) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "WRONG_GENDER", "Giường đích thuộc phòng khác giới tính");
+        }
+        if (!bed.usable()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "BED_UNAVAILABLE", "Giường đích đang bảo trì hoặc không sử dụng");
+        }
+        if (bed.taken()) {
+            throw bedTaken();
+        }
+        if (sourceType != targetType && quota.remaining(b.termId(), targetType, gender) <= 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "QUOTA_FULL",
+                    "Loại phòng đích đã hết suất (các giường trống đã dành cho sinh viên đã đóng tiền)");
+        }
+        LocalDate today = today();
+        boolean checkedIn = b.status().equals("CHECKED_IN");
+        jdbc.sql("UPDATE bookings SET status = 'TRANSFERRED', check_out_date = ? WHERE id = ?").params(today, bookingId).update();
+        long newId;
+        try {
+            newId = jdbc.sql("""
+                            INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date,
+                                previous_booking_id, note)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                    .params(b.applicationId(), b.studentId(), bed.id(), b.termId(), b.status(), checkedIn ? today : null,
+                            bookingId, input.reason().trim())
+                    .query(Long.class).single();
+        } catch (DuplicateKeyException e) {
+            throw bedTaken();
+        }
+        if (checkedIn && input.inspection() != null) {
+            inspections.insert(newId, "CHECK_IN", inspections.items(input.inspection()), input.inspection());
+        }
+        BigDecimal diff = diff(b, termPrice(b.termId(), sourceType), termPrice(b.termId(), bed.roomTypeId()), today);
+        Long invoiceId = null;
+        if (diff.signum() > 0) {
+            invoiceId = invoices.createCharge(b.studentId(), b.termId(), newId, "ROOM_DIFF",
+                    "Chênh lệch giá khi đổi sang phòng đắt hơn", diff, clock.instant().plus(Duration.ofDays(7)));
+        } else {
+            refunds.create(b.studentId(), newId, "ROOM_DIFF", diff.negate(), "Chênh lệch giá khi đổi sang phòng rẻ hơn");
+        }
+        return new TransferResult(get(newId), diff, invoiceId);
+    }
+
+    /** Free beds of the student's gender in the booking's term (slice-6 definition), with the price difference. */
+    @Transactional(readOnly = true)
+    public List<TransferTarget> transferTargets(long bookingId) {
+        Locked b = find(bookingId);
+        BigDecimal oldPrice = termPrice(b.termId(), roomTypeOfBed(b.bedSpaceId()));
+        LocalDate today = today();
+        return jdbc.sql("""
+                        SELECT bs.id, bu.code || '-' || r.room_number || ' / ' || bs.label AS label, r.room_type_id,
+                               rt.name AS room_type_name, coalesce(p.price, 0) AS price, p.price AS priced,
+                               (SELECT count(*) FROM bookings x JOIN bed_spaces y ON y.id = x.bed_space_id
+                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN ('ASSIGNED', 'CHECKED_IN')) AS occupants
+                        FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+                        JOIN room_types rt ON rt.id = r.room_type_id
+                        LEFT JOIN term_room_prices p ON p.term_id = :term AND p.room_type_id = r.room_type_id
+                        WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active
+                          AND r.gender = (SELECT gender FROM students WHERE id = :student) AND NOT %s
+                        ORDER BY bu.code, r.floor, r.room_number, bs.label, bs.id""".formatted(AllocationService.BED_TAKEN))
+                .param("term", b.termId()).param("student", b.studentId()).param("now", Timestamp.from(clock.instant()))
+                .param("self", -1L)
+                .query((rs, i) -> new TransferTarget(rs.getLong("id"), rs.getString("label"), rs.getLong("room_type_id"),
+                        rs.getString("room_type_name"), rs.getBigDecimal("price"), rs.getInt("occupants"),
+                        diff(b, oldPrice, rs.getBigDecimal("priced"), today)))
+                .list();
+    }
+
+    // A side with no price this term moves no money (review I3): never a refund or charge of the whole fee.
+    private BigDecimal diff(Locked b, BigDecimal oldPrice, BigDecimal newPrice, LocalDate day) {
+        if (oldPrice == null || newPrice == null || !settings.getString(SettingKey.ROOM_DIFF_MODE).equals("PRORATA")) {
+            return BigDecimal.ZERO;
+        }
+        return MoneyPolicy.roomDiff(oldPrice, newPrice, MoneyPolicy.remaining(b.startDate(), b.endDate(), day),
+                MoneyPolicy.total(b.startDate(), b.endDate()));
+    }
+
+    private Bed bed(long bedId, long termId) {
+        return jdbc.sql("""
+                        SELECT bs.id, r.room_type_id, r.gender, bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active AS usable,
+                               %s AS taken
+                        FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+                        WHERE bs.id = :bed""".formatted(AllocationService.BED_TAKEN))
+                .param("bed", bedId).param("term", termId).param("now", Timestamp.from(clock.instant())).param("self", -1L)
+                .query(Bed.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    private long roomTypeOfBed(long bedId) {
+        return jdbc.sql("SELECT r.room_type_id FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id WHERE bs.id = ?")
+                .param(bedId).query(Long.class).single();
+    }
+
+    private BigDecimal termPrice(long termId, long roomTypeId) {
+        return jdbc.sql("SELECT price FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId)
+                .query(BigDecimal.class).optional().orElse(null);
+    }
+
+    private static BusinessException bedTaken() {
+        return new BusinessException(HttpStatus.CONFLICT, "BED_TAKEN", "Giường đích đã có người trong kỳ này");
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    Locked lock(long bookingId) {
+        return locked(bookingId, " FOR UPDATE OF bk");
+    }
+
+    private Locked find(long bookingId) {
+        return locked(bookingId, "");
+    }
+
+    private Locked locked(long bookingId, String lock) {
+        return jdbc.sql("""
+                        SELECT bk.id, bk.student_id, bk.term_id, bk.status, bk.bed_space_id, bk.application_id,
+                               t.start_date, t.end_date, t.status AS term_status
+                        FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id WHERE bk.id = ?""" + lock)
+                .param(bookingId).query(Locked.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    static void requireStatus(Locked b, String... allowed) {
+        if (!List.of(allowed).contains(b.status())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
+                    "Không thực hiện được với booking đang ở trạng thái " + b.status());
+        }
+    }
+
+    LocalDate today() {
+        return LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE);
+    }
+}

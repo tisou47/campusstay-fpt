@@ -217,3 +217,65 @@ FROM invoices i JOIN demo_plan p ON p.student_id = i.student_id
 JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
 WHERE i.kind = 'REGISTRATION'
 ON CONFLICT DO NOTHING;
+
+-- Lát 7 — GIẢ LẬP: biên bản nhận phòng cho 30 booking đang ở Fall2026 (không ảnh). Sinh viên có số chia hết cho 5
+-- nhận phòng khi quạt đã hỏng sẵn, để demo "hư hỏng có từ trước không tính cho sinh viên".
+INSERT INTO inspection_records (booking_id, kind, items, note, created_at)
+SELECT b.id, 'CHECK_IN',
+       (SELECT jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name, 'damagePrice', i.damage_price,
+                   'condition', CASE WHEN i.code = 'FAN' AND substring(s.email, 3, 3)::int % 5 = 0 THEN 'DAMAGED' ELSE 'OK' END)
+                   ORDER BY i.sort_order)
+        FROM inspection_items i WHERE i.active),
+       'Giả lập: biên bản nhận phòng đầu kỳ', TIMESTAMPTZ '2026-09-07 09:00+07'
+FROM bookings b JOIN students s ON s.id = b.student_id JOIN academic_terms t ON t.id = b.term_id
+WHERE t.code = 'FALL_2026' AND b.status = 'CHECKED_IN' AND s.email LIKE '%@demo.campusstay.local'
+ON CONFLICT (booking_id, kind) DO NOTHING;
+
+-- Lát 7 — GIẢ LẬP: sv031..sv034 (2 nam, 2 nữ) đã được xếp phòng Spring2027 (đơn đã trả đủ, booking ASSIGNED, chưa
+-- nhận phòng) ở tầng 3, dùng để demo check-in, đổi phòng và no-show. Đồng hồ demo phải tua tới gần 04/01/2027.
+CREATE TEMP TABLE demo_assigned ON COMMIT DROP AS
+SELECT s.id AS student_id, s.gender, b.id AS bed_id, b.room_type_id
+FROM (SELECT id, gender, row_number() OVER (PARTITION BY gender ORDER BY email) AS n FROM students
+      WHERE email LIKE 'sv0%@demo.campusstay.local' AND substring(email, 3, 3)::int BETWEEN 31 AND 34) s
+JOIN (SELECT bs.id, r.gender, r.room_type_id,
+             row_number() OVER (PARTITION BY r.gender ORDER BY r.room_number, bs.label) AS n
+      FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+      JOIN room_types rt ON rt.id = r.room_type_id
+      WHERE bu.code IN ('DOM_A', 'DOM_B') AND r.floor = 3 AND rt.code = 'R6_AC' AND bs.status = 'ACTIVE') b
+  ON b.gender = s.gender AND b.n = s.n;
+
+INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, paid_at, created_at)
+SELECT d.student_id, t.id, d.room_type_id, d.gender, 'NEW', 'ALLOCATED', TIMESTAMPTZ '2026-11-21 09:00+07',
+       TIMESTAMPTZ '2026-11-20 10:00+07', TIMESTAMPTZ '2026-11-20 09:00+07'
+FROM demo_assigned d CROSS JOIN academic_terms t
+WHERE t.code = 'SPRING_2027'
+  AND NOT EXISTS (SELECT 1 FROM room_applications a WHERE a.student_id = d.student_id AND a.term_id = t.id);
+
+INSERT INTO invoices (student_id, term_id, application_id, kind, amount, paid_amount, status, due_at, paid_at, created_at)
+SELECT a.student_id, a.term_id, a.id, 'REGISTRATION', pr.price + 500000, pr.price + 500000, 'PAID', a.hold_expires_at,
+       a.paid_at, a.created_at
+FROM room_applications a JOIN demo_assigned d ON d.student_id = a.student_id
+JOIN term_room_prices pr ON pr.term_id = a.term_id AND pr.room_type_id = a.room_type_id
+JOIN academic_terms t ON t.id = a.term_id AND t.code = 'SPRING_2027'
+ON CONFLICT (application_id) WHERE kind = 'REGISTRATION' DO NOTHING;
+
+INSERT INTO invoice_lines (invoice_id, line_type, description, amount)
+SELECT i.id, l.line_type, l.description, CASE l.line_type WHEN 'DEPOSIT' THEN 500000 ELSE i.amount - 500000 END
+FROM invoices i JOIN demo_assigned d ON d.student_id = i.student_id
+JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
+CROSS JOIN (VALUES ('ROOM_FEE', 'Tiền phòng kỳ Spring2027'), ('DEPOSIT', 'Tiền cọc')) AS l(line_type, description)
+WHERE i.kind = 'REGISTRATION' AND NOT EXISTS (SELECT 1 FROM invoice_lines x WHERE x.invoice_id = i.id);
+
+INSERT INTO deposits (student_id, invoice_id, amount, status, created_at)
+SELECT i.student_id, i.id, 500000, 'HELD', i.paid_at
+FROM invoices i JOIN demo_assigned d ON d.student_id = i.student_id
+JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
+WHERE i.kind = 'REGISTRATION'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status)
+SELECT a.id, d.student_id, d.bed_id, a.term_id, 'ASSIGNED'
+FROM demo_assigned d JOIN room_applications a ON a.student_id = d.student_id
+JOIN academic_terms t ON t.id = a.term_id AND t.code = 'SPRING_2027'
+WHERE NOT EXISTS (SELECT 1 FROM bookings x WHERE x.student_id = d.student_id AND x.term_id = a.term_id)
+ON CONFLICT DO NOTHING;

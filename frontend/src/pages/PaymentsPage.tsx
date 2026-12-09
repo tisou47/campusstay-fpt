@@ -5,11 +5,13 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import {
   INVOICE_STATUS,
+  REFUND_KIND,
   TRANSACTION_RESULT,
   json,
   type Invoice,
   type PageResult,
   type PaymentTransaction,
+  type RefundQueueItem,
   type Term,
 } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
@@ -30,7 +32,7 @@ export function PaymentsPage() {
       <Tabs
         items={[
           { key: 'tx', label: 'Giao dịch', children: <TransactionsTab onInvoice={setInvoiceId} /> },
-          { key: 'refund', label: 'Cần hoàn', children: <TransactionsTab refundPending onInvoice={setInvoiceId} /> },
+          { key: 'refund', label: 'Cần hoàn', children: <RefundQueueTab /> },
           { key: 'invoices', label: 'Hóa đơn', children: <InvoicesTab onInvoice={setInvoiceId} /> },
         ]}
       />
@@ -39,7 +41,7 @@ export function PaymentsPage() {
   )
 }
 
-function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean; onInvoice: (id: number) => void }) {
+function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
   const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
   const [filters, setFilters] = useState<Record<string, string | undefined>>({})
   const [page, setPage] = useState(0)
@@ -50,7 +52,6 @@ function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean
     setPage(0)
   }
   const params = new URLSearchParams({ page: String(page), size: '50' })
-  if (refundPending) params.set('refundPending', 'true')
   Object.entries(filters).forEach(([k, v]) => v && params.set(k, v))
   const { data, isLoading } = useQuery({
     queryKey: ['payments', 'transactions', params.toString()],
@@ -59,8 +60,7 @@ function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean
 
   return (
     <>
-      {!refundPending && (
-        <Space wrap style={{ marginBottom: 16 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
           <Input.Search allowClear placeholder="Nội dung, mã hóa đơn, MSSV" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
           <Select allowClear placeholder="Kết quả" style={{ width: 160 }} options={resultOptions} onChange={(v) => set({ result: v })} />
           <DatePicker.RangePicker
@@ -70,7 +70,6 @@ function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean
           <InputNumber<number> placeholder="Từ số tiền" style={{ width: 150 }} {...moneyInput} onChange={(v) => set({ minAmount: v ? String(v) : undefined })} />
           <InputNumber<number> placeholder="Đến số tiền" style={{ width: 150 }} {...moneyInput} onChange={(v) => set({ maxAmount: v ? String(v) : undefined })} />
         </Space>
-      )}
       <Table
         scroll={{ x: 'max-content' }}
         rowKey="id"
@@ -117,7 +116,7 @@ function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean
         ]}
       />
       <MatchModal tx={matching} onClose={() => setMatching(null)} />
-      <RefundModal tx={refunding} onClose={() => setRefunding(null)} />
+      <RefundModal target={refunding && { path: `/admin/payments/transactions/${refunding.id}/refund`, amount: refunding.refundDue }} onClose={() => setRefunding(null)} />
     </>
   )
 }
@@ -180,14 +179,15 @@ function MatchModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: (
   )
 }
 
-function RefundModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: () => void }) {
+/** Records a refund made outside the system: a transaction's refund_due or a row of the refunds table. */
+function RefundModal({ target, onClose }: { target: { path: string; amount: number } | null; onClose: () => void }) {
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
   const [form] = Form.useForm<{ refundedOn: Dayjs; reference: string; note?: string }>()
   const refund = useMutation({
     mutationFn: (v: { refundedOn: Dayjs; reference: string; note?: string }) =>
-      api<PaymentTransaction>(`/admin/payments/transactions/${tx!.id}/refund`, json('POST', {
+      api(target!.path, json('POST', {
         refundedOn: v.refundedOn.format('YYYY-MM-DD'),
         reference: v.reference,
         note: v.note,
@@ -201,8 +201,8 @@ function RefundModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: 
   })
   return (
     <Modal
-      title={tx ? `Ghi nhận đã hoàn ${formatVnd(tx.refundDue)}` : ''}
-      open={tx !== null}
+      title={target ? `Ghi nhận đã hoàn ${formatVnd(target.amount)}` : ''}
+      open={target !== null}
       onCancel={onClose}
       onOk={() => form.submit()}
       okText="Lưu"
@@ -289,5 +289,41 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
         </Space>
       )}
     </Drawer>
+  )
+}
+
+/** "Cần hoàn": transfers to send back (slice 4) and refunds from check-out, no-show, transfers (slice 7), one list. */
+function RefundQueueTab() {
+  const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const [refunding, setRefunding] = useState<RefundQueueItem | null>(null)
+  const { data, isLoading } = useQuery({ queryKey: ['payments', 'refund-queue'], queryFn: () => api<RefundQueueItem[]>('/admin/refund-queue') })
+  return (
+    <>
+      <Table
+        scroll={{ x: 'max-content' }}
+        rowKey={(r) => `${r.source}-${r.id}`}
+        size="small"
+        loading={isLoading}
+        dataSource={data}
+        pagination={{ pageSize: 50, showSizeChanger: false }}
+        columns={[
+          { title: 'Ngày', dataIndex: 'createdAt', render: fmtDateTime },
+          { title: 'Sinh viên', dataIndex: 'studentCode', render: (c: string | null, r) => (c ? `${c} — ${r.fullName}` : '—') },
+          { title: 'Loại', dataIndex: 'kind', render: (k: string) => REFUND_KIND[k] ?? k },
+          { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
+          { title: 'Lý do', dataIndex: 'reason', ellipsis: true },
+          ...(canEdit
+            ? [{ title: '', key: 'actions', render: (_: unknown, r: RefundQueueItem) => <Button size="small" onClick={() => setRefunding(r)}>Đã hoàn</Button> }]
+            : []),
+        ]}
+      />
+      <RefundModal
+        target={refunding && {
+          path: refunding.source === 'TRANSACTION' ? `/admin/payments/transactions/${refunding.id}/refund` : `/admin/refunds/${refunding.id}/refund`,
+          amount: refunding.amount,
+        }}
+        onClose={() => setRefunding(null)}
+      />
+    </>
   )
 }

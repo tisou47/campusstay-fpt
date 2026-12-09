@@ -57,6 +57,9 @@ public class AllocationService {
 
     public record AssignableBed(long bedSpaceId, String label, long roomId, int occupants) {}
 
+    /** SQL condition "bed bs is taken in term :term" (slice 6 definition), for other modules; needs :term, :now, :self. */
+    public static final String BED_TAKEN = AllocationLoader.TAKEN;
+
     static final String STALE_MESSAGE = "Dữ liệu đã thay đổi kể từ lúc xem trước, hãy chạy lại";
 
     private record Batch(long id, long termId, Long roomTypeId, Gender gender, String status, String snapshotHash, String result) {}
