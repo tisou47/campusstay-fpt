@@ -1,3 +1,8 @@
 body {
   margin: 0;
 }
+
+/* Check-out: items that went from OK to damaged or missing since check-in. */
+.inspection-changed td {
+  background: #fff1f0 !important;
+}

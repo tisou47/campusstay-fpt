@@ -9,6 +9,7 @@ import { formatVnd, moneyInput } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
 import { AllocationTab } from './AllocationTab'
 import { ApplicationsTab } from './ApplicationsTab'
+import { OccupancyTab } from './OccupancyTab'
 import { QuotaTab } from './QuotaTab'
 import { TermFormModal } from './TermFormModal'
 import { fmtDate, fmtDateTime } from './TermsPage'
@@ -92,6 +93,7 @@ export function TermDetailPage() {
           { key: 'applications', label: 'Đơn đăng ký', children: <ApplicationsTab termId={term.id} /> },
           { key: 'quota', label: 'Suất', children: <QuotaTab termId={term.id} /> },
           { key: 'allocation', label: 'Xếp phòng', children: <AllocationTab termId={term.id} renewalCloseAt={term.renewalCloseAt} /> },
+          { key: 'occupancy', label: 'Đang ở', children: <OccupancyTab termId={term.id} /> },
         ]}
       />
       <TermFormModal term={editing} onClose={() => setEditing(null)} />

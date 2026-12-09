@@ -7,7 +7,9 @@ import { RequireAuth } from './auth/RequireAuth'
 import { StaffLayout } from './layouts/StaffLayout'
 import { StudentLayout } from './layouts/StudentLayout'
 import { BuildingsPage } from './pages/BuildingsPage'
+import { FrontDeskPage } from './pages/FrontDeskPage'
 import { HomePage } from './pages/HomePage'
+import { InspectionItemsPage } from './pages/InspectionItemsPage'
 import { PaymentsPage } from './pages/PaymentsPage'
 import { LoginPage } from './pages/LoginPage'
 import { RoomTypesPage } from './pages/RoomTypesPage'
@@ -54,6 +56,8 @@ export default function App() {
                   <Route path="/students/:id" element={<StudentDetailPage />} />
                   <Route path="/payments" element={<PaymentsPage />} />
                   <Route path="/survey-questions" element={<SurveyQuestionsPage />} />
+                  <Route path="/front-desk" element={<FrontDeskPage />} />
+                  <Route path="/inspection-items" element={<InspectionItemsPage />} />
                 </Route>
                 <Route
                   element={

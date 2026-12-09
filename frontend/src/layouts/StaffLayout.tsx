@@ -16,9 +16,11 @@ const NAV: NavItem[] = [
   { key: '/room-types', label: 'Loại phòng', roles: [] },
   { key: '/rooms', label: 'Phòng', roles: [] },
   { key: '/terms', label: 'Kỳ học', roles: [] },
+  { key: '/front-desk', label: 'Quầy KTX', roles: [] },
   { key: '/students', label: 'Sinh viên', roles: [] },
   { key: '/payments', label: 'Thanh toán', roles: [] },
   { key: '/survey-questions', label: 'Câu hỏi khảo sát', roles: [] },
+  { key: '/inspection-items', label: 'Danh mục tài sản', roles: [] },
   { key: '/settings', label: 'Cấu hình', roles: [] },
 ]
 
