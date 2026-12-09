@@ -48,6 +48,8 @@ class NoShowJob implements DailyJob {
         List<Due> due = jdbc.sql("""
                         SELECT bk.id, t.name AS term_name FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id
                         WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND t.start_date + ? < ?
+                          AND""" + StayService.NOT_ROLLING_OVER + """
+
                         ORDER BY bk.id""")
                 .params(days, day).query(Due.class).list();
         due.forEach(d -> stays.noShow(d.id()));
@@ -59,6 +61,8 @@ class NoShowJob implements DailyJob {
                         SELECT bk.id, s.email, s.full_name, t.name AS term_name, t.start_date + ? AS deadline
                         FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id JOIN students s ON s.id = bk.student_id
                         WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND t.start_date + ? - 3 = ?
+                          AND""" + StayService.NOT_ROLLING_OVER + """
+
                         ORDER BY bk.id""")
                 .params(days, days, day).query(Remind.class).list();
         Map<String, Long> perTerm = remind.stream().collect(Collectors.groupingBy(Remind::termName, Collectors.counting()));

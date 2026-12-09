@@ -51,7 +51,7 @@ class AllocationLoader {
             (EXISTS (SELECT 1 FROM bookings bk WHERE bk.bed_space_id = bs.id AND bk.term_id = :term
                         AND bk.status IN ('ASSIGNED', 'CHECKED_IN'))
              OR EXISTS (SELECT 1 FROM room_applications ra WHERE ra.renewal_bed_space_id = bs.id AND ra.term_id = :term
-                        AND ra.id <> :self AND (ra.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
+                        AND ra.id <> :self AND (ra.status = 'PAID_WAITING_ALLOCATION'
                             OR ra.status = 'PENDING_PAYMENT' AND ra.hold_expires_at > :now)))""";
 
     private record ClusterKey(long roomTypeId, Gender gender) {}

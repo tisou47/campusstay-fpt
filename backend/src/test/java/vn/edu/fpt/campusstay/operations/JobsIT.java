@@ -51,6 +51,20 @@ class JobsIT extends OperationsTestBase {
         return b;
     }
 
+    /** Review C1: one tick catching up past the no-show deadline still rolls a same-bed renewer over. */
+    @Test
+    void catchUpPastTheNoShowDeadline_sameBedRenewerRolledOver_notNoShow() {
+        setting(SettingKey.NO_SHOW_DAYS, "7");
+        long bedId = bed(room, "B1");
+        long old = booking(student, bedId, fall, "CHECKED_IN");
+        long renewed = booking(student, bedId, spring, "ASSIGNED");
+        jdbc.sql("UPDATE bookings SET previous_booking_id = ? WHERE id = ?").params(old, renewed).update();
+        tickAt("2027-01-03");
+        tickAt("2027-01-13");
+        assertThat(bookingStatus(old)).isEqualTo("CHECKED_OUT");
+        assertThat(bookingStatus(renewed)).isEqualTo("CHECKED_IN");
+    }
+
     @Test
     void sameBedRenewal_rolledOverOnTheNewStartDate() {
         long bedId = bed(room, "B1");

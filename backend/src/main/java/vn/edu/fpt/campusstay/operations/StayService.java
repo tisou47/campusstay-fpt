@@ -48,6 +48,11 @@ public class StayService {
                               long bedSpaceId, String buildingCode, String roomNumber, String bedLabel, long roomTypeId,
                               String roomTypeName, Long previousBookingId, String note) {}
 
+    /** A same-bed renewal the rollover job will check in (§5): never a no-show, whatever order the jobs run in. */
+    static final String NOT_ROLLING_OVER = " " + """
+             NOT EXISTS (SELECT 1 FROM bookings ob WHERE ob.id = bk.previous_booking_id AND ob.status = 'CHECKED_IN'
+                         AND ob.bed_space_id = bk.bed_space_id)""";
+
     static final String BOOKING_SELECT = """
             SELECT bk.id, bk.student_id, s.student_code, s.full_name, s.gender, s.academic_status, bk.term_id,
                    t.name AS term_name, t.status AS term_status, t.start_date, t.end_date, bk.status, bk.check_in_date,
@@ -115,7 +120,7 @@ public class StayService {
     @Transactional(readOnly = true)
     public List<UpcomingNoShow> upcomingNoShows() {
         int days = settings.getInt(SettingKey.NO_SHOW_DAYS);
-        return jdbc.sql(BOOKING_SELECT + " WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')"
+        return jdbc.sql(BOOKING_SELECT + " WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND" + NOT_ROLLING_OVER
                         + " ORDER BY t.start_date, s.student_code")
                 .query(BookingView.class).list().stream()
                 .map(b -> new UpcomingNoShow(b, b.startDate().plusDays(days))).toList();
@@ -290,7 +295,7 @@ public class StayService {
                                        WHERE x.student_id = :s AND x.status IN ('ASSIGNED', 'CHECKED_IN') AND t.start_date > :start)
                             OR EXISTS (SELECT 1 FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
-                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
+                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
                 .param("s", b.studentId()).param("start", b.startDate()).query(Boolean.class).single();
     }
 
@@ -363,6 +368,10 @@ public class StayService {
         if (bed.taken()) {
             throw bedTaken();
         }
+        if (sourceType != targetType && quota.remaining(b.termId(), targetType, gender) <= 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "QUOTA_FULL",
+                    "Loại phòng đích đã hết suất (các giường trống đã dành cho sinh viên đã đóng tiền)");
+        }
         LocalDate today = today();
         boolean checkedIn = b.status().equals("CHECKED_IN");
         jdbc.sql("UPDATE bookings SET status = 'TRANSFERRED', check_out_date = ? WHERE id = ?").params(today, bookingId).update();
@@ -381,7 +390,7 @@ public class StayService {
         if (checkedIn && input.inspection() != null) {
             inspections.insert(newId, "CHECK_IN", inspections.items(input.inspection()), input.inspection());
         }
-        BigDecimal diff = diff(b, price(b), termPrice(b.termId(), bed.roomTypeId()), today);
+        BigDecimal diff = diff(b, termPrice(b.termId(), sourceType), termPrice(b.termId(), bed.roomTypeId()), today);
         Long invoiceId = null;
         if (diff.signum() > 0) {
             invoiceId = invoices.createCharge(b.studentId(), b.termId(), newId, "ROOM_DIFF",
@@ -396,11 +405,11 @@ public class StayService {
     @Transactional(readOnly = true)
     public List<TransferTarget> transferTargets(long bookingId) {
         Locked b = find(bookingId);
-        BigDecimal oldPrice = price(b);
+        BigDecimal oldPrice = termPrice(b.termId(), roomTypeOfBed(b.bedSpaceId()));
         LocalDate today = today();
         return jdbc.sql("""
                         SELECT bs.id, bu.code || '-' || r.room_number || ' / ' || bs.label AS label, r.room_type_id,
-                               rt.name AS room_type_name, coalesce(p.price, 0) AS price,
+                               rt.name AS room_type_name, coalesce(p.price, 0) AS price, p.price AS priced,
                                (SELECT count(*) FROM bookings x JOIN bed_spaces y ON y.id = x.bed_space_id
                                 WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN ('ASSIGNED', 'CHECKED_IN')) AS occupants
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
@@ -413,12 +422,13 @@ public class StayService {
                 .param("self", -1L)
                 .query((rs, i) -> new TransferTarget(rs.getLong("id"), rs.getString("label"), rs.getLong("room_type_id"),
                         rs.getString("room_type_name"), rs.getBigDecimal("price"), rs.getInt("occupants"),
-                        diff(b, oldPrice, rs.getBigDecimal("price"), today)))
+                        diff(b, oldPrice, rs.getBigDecimal("priced"), today)))
                 .list();
     }
 
+    // A side with no price this term moves no money (review I3): never a refund or charge of the whole fee.
     private BigDecimal diff(Locked b, BigDecimal oldPrice, BigDecimal newPrice, LocalDate day) {
-        if (!settings.getString(SettingKey.ROOM_DIFF_MODE).equals("PRORATA")) {
+        if (oldPrice == null || newPrice == null || !settings.getString(SettingKey.ROOM_DIFF_MODE).equals("PRORATA")) {
             return BigDecimal.ZERO;
         }
         return MoneyPolicy.roomDiff(oldPrice, newPrice, MoneyPolicy.remaining(b.startDate(), b.endDate(), day),
@@ -442,7 +452,7 @@ public class StayService {
 
     private BigDecimal termPrice(long termId, long roomTypeId) {
         return jdbc.sql("SELECT price FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId)
-                .query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
+                .query(BigDecimal.class).optional().orElse(null);
     }
 
     private static BusinessException bedTaken() {

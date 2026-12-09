@@ -164,6 +164,48 @@ class TransferIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM invoices WHERE kind = 'ROOM_DIFF'")).isEqualTo(1);
     }
 
+    /** Review I2: a renewer moved off their renewal bed gives that bed back. */
+    @Test
+    void renewalBedFreedAfterTheRenewerIsMoved() throws Exception {
+        long renewer = student("SE180002", Gender.MALE);
+        long renewalBed = bed(r4Room, "B2");
+        long app = jdbc.sql("""
+                        INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status,
+                            renewal_bed_space_id, hold_expires_at, created_at)
+                        VALUES (?, ?, ?, 'MALE', 'RENEWAL', 'ALLOCATED', ?, now(), now()) RETURNING id""")
+                .params(renewer, spring, r4, renewalBed).query(Long.class).single();
+        long renewed = booking(renewer, renewalBed, spring, "ASSIGNED");
+        jdbc.sql("UPDATE bookings SET application_id = ? WHERE id = ?").params(app, renewed).update();
+        transfer(manager, renewed, bed(r4Room, "B3")).andExpect(status().isOk());
+        transfer(manager, booking, renewalBed).andExpect(status().isOk());
+    }
+
+    /** Review I3: a room type with no price this term moves no money (no refund of the whole fee). */
+    @Test
+    void toAnUnpricedRoomType_noDifference() throws Exception {
+        long unpriced = room(roomType("R3", 3), "301", Gender.MALE);
+        call(manager, "GET", "/admin/bookings/" + booking + "/transfer-targets", null)
+                .andExpect(jsonPath("$[?(@.bedSpaceId == %d)].diff".formatted(bed(unpriced, "B1"))).value(0));
+        transfer(manager, booking, bed(unpriced, "B1")).andExpect(status().isOk()).andExpect(jsonPath("$.diff").value(0));
+        assertThat(count("SELECT count(*) FROM refunds")).isZero();
+        assertThat(count("SELECT count(*) FROM invoices")).isZero();
+    }
+
+    /** Review I4: moving into another cluster needs a free quota place there; inside the cluster it does not. */
+    @Test
+    void intoAFullCluster_quotaFull() throws Exception {
+        for (String code : List.of("SE180008", "SE180009")) {
+            jdbc.sql("""
+                            INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at)
+                            VALUES (?, ?, ?, 'MALE', 'NEW', 'PAID_WAITING_ALLOCATION', now(), now())""")
+                    .params(student(code, Gender.MALE), spring, r2).update();
+        }
+        transfer(manager, booking, bed(r2Room, "B1")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("QUOTA_FULL"));
+        assertThat(bookingStatus(booking)).isEqualTo("CHECKED_IN");
+        transfer(manager, booking, bed(r4Room, "B2")).andExpect(status().isOk());
+    }
+
     private int statusOf(String token, long bookingId, long bedId) {
         try {
             return transfer(token, bookingId, bedId).andReturn().getResponse().getStatus();

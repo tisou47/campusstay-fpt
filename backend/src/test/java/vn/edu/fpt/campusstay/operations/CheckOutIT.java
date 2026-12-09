@@ -195,6 +195,25 @@ class CheckOutIT extends OperationsTestBase {
         call(staff, "GET", "/admin/forced-checkouts", null).andExpect(jsonPath("$", hasSize(0)));
     }
 
+    /** Review I1: once the next-term booking is cancelled, its still-ALLOCATED application is not "staying". */
+    @Test
+    void nextTermBookingCancelledFirst_thenCheckOut_depositSettled() throws Exception {
+        jdbc.sql("UPDATE students SET academic_status = 'RESERVED' WHERE id = ?").param(student).update();
+        long app = jdbc.sql("""
+                        INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at)
+                        VALUES (?, ?, ?, 'MALE', 'NEW', 'ALLOCATED', now(), now()) RETURNING id""")
+                .params(student, spring, r4).query(Long.class).single();
+        long next = booking(student, bed(room(r4, "102", Gender.MALE), "B1"), spring, "ASSIGNED");
+        jdbc.sql("UPDATE bookings SET application_id = ? WHERE id = ?").params(app, next).update();
+        clock.set(LAST_DAY);
+        checkOut(staff, next, "{}").andExpect(status().isOk());
+        assertThat(bookingStatus(next)).isEqualTo("CANCELLED");
+        assertThat(depositStatus()).isEqualTo("HELD"); // the Fall booking is still live
+        checkOut(staff, booking, body(Map.of(), null)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.continuing").value(false)).andExpect(jsonPath("$.refundAmount").value(500000));
+        assertThat(depositStatus()).isEqualTo("SETTLED");
+    }
+
     @Test
     void forcedLeaveOfAnAssignedBooking_cancelled_fullDepositBack() throws Exception {
         long dropped = student("SE180009", Gender.MALE, "DROPPED");
