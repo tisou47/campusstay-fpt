@@ -19,6 +19,7 @@ describe('demo clock', () => {
     expect(formatOffset(3 * 86400)).toBe('+3 ngày')
     expect(formatOffset(3600)).toBe('+1 giờ')
     expect(formatOffset(90000)).toBe('+1 ngày 1 giờ')
+    expect(formatOffset(-37 * 86400 - 3600)).toBe('-37 ngày 1 giờ')
   })
 
   test('formatZoned shows the business time zone, not the browser one', () => {

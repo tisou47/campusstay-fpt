@@ -124,18 +124,20 @@ WHERE s.email LIKE '%@demo.campusstay.local'
   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id)
 ON CONFLICT DO NOTHING;
 
--- Lát 3 — GIẢ LẬP: Fall2026 đang diễn ra, Spring2027 mở đăng ký với đợt GIA HẠN đang mở tính theo lúc chạy
--- migration (mở từ hôm qua, đóng sau 5 ngày; đăng ký mới tiếp 5 ngày sau đó). Muốn thử đăng ký mới ngay:
--- quản lý sửa mốc ngày của kỳ Spring2027 trên giao diện. File này chạy lại khi nội dung đổi, các mốc tính lại.
--- Lưu ý: chạy demo sau ngày 25/12/2026 thì mốc đóng đăng ký vượt ngày bắt đầu kỳ (04/01/2027); khi đó hãy sửa mốc.
-UPDATE academic_terms SET status = 'ACTIVE' WHERE code = 'FALL_2026' AND status IN ('DRAFT', 'OPEN', 'CLOSED');
+-- Lát 3, lát 9 — GIẢ LẬP: lịch demo cố định. Giờ nghiệp vụ của dữ liệu mới nạp là 03/11/2026 08:00 (cuối file):
+-- Fall2026 đang diễn ra; Spring2027 đang mở GIA HẠN (01/11 08:00 → 05/11 17:00), đăng ký mới từ 05/11 18:00 tới
+-- 20/12 17:00, bắt đầu 04/01/2027. Không cần sửa mốc ngày: tua giờ bằng thanh "Giờ demo".
+-- Chỉ đặt lại khi giờ demo chưa từng được tua (chạy lại file này sau khi đã demo không kéo kỳ học lùi lại).
+UPDATE academic_terms SET status = 'ACTIVE'
+WHERE code = 'FALL_2026' AND status IN ('DRAFT', 'OPEN', 'CLOSED')
+  AND NOT EXISTS (SELECT 1 FROM demo_clock WHERE updated_by IS NOT NULL);
 UPDATE academic_terms
 SET status                = 'OPEN',
-    renewal_open_at       = date_trunc('hour', now()) - INTERVAL '1 day',
-    renewal_close_at      = date_trunc('hour', now()) + INTERVAL '5 days',
-    registration_open_at  = date_trunc('hour', now()) + INTERVAL '5 days',
-    registration_close_at = date_trunc('hour', now()) + INTERVAL '10 days'
-WHERE code = 'SPRING_2027';
+    renewal_open_at       = TIMESTAMPTZ '2026-11-01 08:00+07',
+    renewal_close_at      = TIMESTAMPTZ '2026-11-05 17:00+07',
+    registration_open_at  = TIMESTAMPTZ '2026-11-05 18:00+07',
+    registration_close_at = TIMESTAMPTZ '2026-12-20 17:00+07'
+WHERE code = 'SPRING_2027' AND NOT EXISTS (SELECT 1 FROM demo_clock WHERE updated_by IS NOT NULL);
 
 -- 30 sinh viên giả lập sv001..sv030 (15 nam, 15 nữ) đang ở Fall2026: xếp lần lượt vào các giường ACTIVE đúng giới tính.
 INSERT INTO bookings (student_id, bed_space_id, term_id, check_in_date, status)
@@ -176,7 +178,7 @@ SELECT s.id AS student_id, s.gender, i,
        END AS room_type,
        CASE WHEN i % 2 = 1 AND i <= 73 THEN 'GRP7MX' WHEN i % 2 = 1 AND i <= 79 THEN 'GRP3MX'
             WHEN i % 2 = 0 AND i <= 68 THEN 'GRP4FX' WHEN i % 2 = 0 AND i <= 72 THEN 'GRP2FX' END AS grp,
-       date_trunc('hour', now()) - INTERVAL '3 days' + i * INTERVAL '7 minutes' AS created
+       TIMESTAMPTZ '2026-10-31 08:00+07' + i * INTERVAL '7 minutes' AS created
 FROM generate_series(61, 100) AS i
 JOIN students s ON s.email = 'sv' || lpad(i::text, 3, '0') || '@demo.campusstay.local';
 
@@ -317,17 +319,35 @@ VALUES (DATE '2026-10-01', 'OPEN', TIMESTAMPTZ '2026-11-01 08:00+07')
 ON CONFLICT (month) DO NOTHING;
 
 INSERT INTO meter_readings (period_id, room_id, elec_prev, elec_curr, water_prev, water_curr, note, entered_at)
-SELECT up.id, r.id, 1000 + r.id % 50 * 37, 1000 + r.id % 50 * 37
-           + round(rt.elec_quota_kwh_per_bed_month * occ.n * CASE WHEN r.id % 3 = 0 THEN 1.35 ELSE 0.8 END),
-       100 + r.id % 20 * 5, 100 + r.id % 20 * 5
-           + round(rt.water_quota_m3_per_bed_month * occ.n * CASE WHEN r.id % 3 = 0 THEN 1.35 ELSE 0.8 END, 1),
+SELECT up.id, r.id, 1000 + kx.k % 50 * 37, 1000 + kx.k % 50 * 37
+           + round(rt.elec_quota_kwh_per_bed_month * occ.n * CASE WHEN kx.k % 3 = 0 THEN 1.35 ELSE 0.8 END),
+       100 + kx.k % 20 * 5, 100 + kx.k % 20 * 5
+           + round(rt.water_quota_m3_per_bed_month * occ.n * CASE WHEN kx.k % 3 = 0 THEN 1.35 ELSE 0.8 END, 1),
        'Giả lập', TIMESTAMPTZ '2026-11-01 09:00+07'
 FROM utility_periods up
 CROSS JOIN rooms r
 JOIN room_types rt ON rt.id = r.room_type_id
+JOIN buildings bu ON bu.id = r.building_id
+-- Khóa theo tên tòa + số phòng (không theo id) để file CSV mẫu tháng 11 khớp trên mọi database mới.
+CROSS JOIN LATERAL (SELECT r.room_number::int + CASE bu.code WHEN 'DOM_B' THEN 7 ELSE 0 END AS k) kx
 JOIN (SELECT bs.room_id, count(*) AS n FROM bookings b JOIN bed_spaces bs ON bs.id = b.bed_space_id
       WHERE b.check_in_date < DATE '2026-11-01' AND coalesce(b.check_out_date, DATE '2026-11-01') > DATE '2026-10-01'
         AND b.status IN ('CHECKED_IN', 'CHECKED_OUT', 'TRANSFERRED')
       GROUP BY bs.room_id) occ ON occ.room_id = r.id
 WHERE up.month = DATE '2026-10-01' AND up.status = 'OPEN'
 ON CONFLICT (period_id, room_id) DO NOTHING;
+
+-- Lát 9 — GIẢ LẬP: mỗi hóa đơn đăng ký đã trả trong dữ liệu mẫu có một giao dịch nhận tiền tương ứng (cổng DEMO),
+-- để Tổng quan có tiền thu thật sự ngay từ đầu demo.
+INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id, result, note, created_at)
+SELECT 'DEMO', 'SEED-' || i.id, i.paid_amount, i.code, i.paid_at, i.id, 'MATCHED', 'Giả lập: tiền đã nhận trước demo',
+       i.paid_at
+FROM invoices i JOIN students s ON s.id = i.student_id
+WHERE s.email LIKE '%@demo.campusstay.local' AND i.status = 'PAID' AND i.paid_amount > 0 AND i.paid_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = i.id)
+ON CONFLICT (gateway, gateway_tx_id) DO NOTHING;
+
+-- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
+-- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
+UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))
+WHERE id = 1 AND updated_by IS NULL;

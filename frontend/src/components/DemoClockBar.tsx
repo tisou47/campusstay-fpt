@@ -46,7 +46,7 @@ export function DemoClockBar({ editable }: { editable: boolean }) {
   return (
     <div style={{ background: '#fa8c16', color: '#fff', padding: '6px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
       <Typography.Text strong style={{ color: '#fff' }}>
-        Giờ demo: {formatZoned(clock.now, clock.zone)} ({clock.offsetSeconds > 0 ? 'lệch ' : ''}{formatOffset(clock.offsetSeconds)})
+        Giờ demo: {formatZoned(clock.now, clock.zone)} ({clock.offsetSeconds !== 0 ? 'lệch ' : ''}{formatOffset(clock.offsetSeconds)})
       </Typography.Text>
       {editable && (
         <Space wrap size="small">
