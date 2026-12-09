@@ -145,7 +145,9 @@ class AllocationLoader {
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active
                           AND r.room_type_id IN (%s) AND r.gender IN (%s)
-                        ORDER BY bs.id""".formatted(TAKEN, inTypes, inGenders))
+                        ORDER BY bs.id %s""".formatted(TAKEN, inTypes, inGenders,
+                        // Commit: inventory status changes wait for us (and a pending one is re-checked) until we end.
+                        lockApplications ? "FOR SHARE OF bs, r, bu" : ""))
                 .param("term", scope.termId()).param("now", Timestamp.from(clock.instant())).param("self", -1L)
                 .query(BedRow.class).list()) {
             ClusterKey key = new ClusterKey(b.roomTypeId(), b.gender());

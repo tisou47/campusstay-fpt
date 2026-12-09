@@ -3,7 +3,6 @@ package vn.edu.fpt.campusstay.allocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
@@ -31,7 +30,7 @@ class AllocationMailer {
         for (long id : applicationIds) {
             try {
                 rooms.placedByApplication(id).ifPresent(this::send);
-            } catch (MailException e) {
+            } catch (RuntimeException e) { // the bookings are committed already: never turn this into an error
                 log.error("Could not send the allocation result of application {}", id, e);
             }
         }

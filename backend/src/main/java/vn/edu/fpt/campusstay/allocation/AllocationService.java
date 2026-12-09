@@ -29,8 +29,9 @@ import java.util.Map;
 
 /**
  * Preview → commit of room allocation (spec slice 6 §5), plus manual assignment of exceptions. Lock order on commit
- * and assignment: batch row → quota buckets (ascending) → application rows (ascending id); nothing that holds an
- * application row waits for a bucket of a PAID_WAITING_ALLOCATION application, so no cycle.
+ * and assignment: PREVIEW batch rows → quota buckets (ascending) → application rows (ascending id) → free beds (FOR SHARE,
+ * commit only, so an inventory change waits or is seen); nothing that holds an application row waits for a bucket of a
+ * PAID_WAITING_ALLOCATION application, so no cycle.
  */
 @Service
 public class AllocationService {
@@ -186,6 +187,9 @@ public class AllocationService {
             tx.executeWithoutResult(s -> {
                 TargetApp app = target(applicationId, false);
                 requireAllocatable(app.termId());
+                // Same order as commit: batch rows before the quota bucket (it marks them STALE below).
+                jdbc.sql("SELECT id FROM allocation_batches WHERE term_id = ? AND status = 'PREVIEW' ORDER BY id FOR UPDATE")
+                        .param(app.termId()).query(Long.class).list();
                 quota.lock(app.termId(), app.roomTypeId(), app.gender());
                 app = target(applicationId, true);
                 if (!app.status().equals("PAID_WAITING_ALLOCATION")) {

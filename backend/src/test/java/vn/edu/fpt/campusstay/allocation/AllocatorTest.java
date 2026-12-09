@@ -107,6 +107,14 @@ class AllocatorTest {
         assertThat(Compatibility.score(u, w, onlyA).lifestyle()).isEqualTo(50.0);
     }
 
+    @Test
+    void score_missingCohortOrMajor_isNeverTheSame() {
+        Compatibility.Pair p = Compatibility.score(new Person(1, null, null, null), new Person(2, null, null, null), W);
+        assertThat(p.sameCohort()).isFalse();
+        assertThat(p.sameMajor()).isFalse();
+        assertThat(p.total()).isEqualTo(30.0);
+    }
+
     // ---------------------------------------------------------------- 2. groups
 
     @Test

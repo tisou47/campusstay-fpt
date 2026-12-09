@@ -3,7 +3,6 @@ package vn.edu.fpt.campusstay.allocation;
 import vn.edu.fpt.campusstay.allocation.Allocator.Person;
 
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * Compatibility S(u,v) in 0–100 (design §9.1): weighted lifestyle distance over the active questions both students
@@ -56,8 +55,8 @@ public final class Compatibility {
     }
 
     private static Pair pair(long other, double lifestyle, String cohortU, String cohortV, String majorU, String majorV, Weights w) {
-        boolean sameCohort = Objects.equals(cohortU, cohortV);
-        boolean sameMajor = Objects.equals(majorU, majorV);
+        boolean sameCohort = cohortU != null && cohortU.equals(cohortV); // unknown never counts as "same"
+        boolean sameMajor = majorU != null && majorU.equals(majorV);
         double total = w.lifestyle() / 100 * lifestyle + (sameCohort ? w.cohort() : 0) + (sameMajor ? w.major() : 0);
         return new Pair(other, total, lifestyle, sameCohort, sameMajor);
     }

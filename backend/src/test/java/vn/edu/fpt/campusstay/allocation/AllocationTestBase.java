@@ -61,6 +61,8 @@ abstract class AllocationTestBase extends IntegrationTest {
     @AfterEach
     void resetClock() {
         clock.reset();
+        // Suites that run later (e.g. OtpIT) delete students without clearing applications first.
+        jdbc.sql("TRUNCATE allocation_batches, deposits, invoice_lines, invoices, bookings, room_applications, roommate_groups CASCADE").update();
     }
 
     long roomType(String code, int capacity) {
