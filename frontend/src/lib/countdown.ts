@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -17,13 +17,25 @@ export interface ServerTime {
   fetchedAt: number
 }
 
-/** Milliseconds left until `target` by the server's clock, ticking every second. */
-export function useCountdown(target: string | null | undefined, server: ServerTime): number {
+/**
+ * Milliseconds left until `target` by the server's clock, ticking every second. `onExpire` runs once when it reaches
+ * zero while the page is open (not when it was already past), e.g. to reload what the deadline changes.
+ */
+export function useCountdown(target: string | null | undefined, server: ServerTime, onExpire?: () => void): number {
   const [tick, setTick] = useState(server.fetchedAt)
   useEffect(() => {
     const id = setInterval(() => setTick(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
   const serverNow = new Date(server.now).getTime() + Math.max(0, tick - server.fetchedAt)
-  return target ? new Date(target).getTime() - serverNow : 0
+  const left = target ? new Date(target).getTime() - serverNow : 0
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (left > 0) wasRunning.current = true
+    else if (wasRunning.current) {
+      wasRunning.current = false
+      onExpire?.()
+    }
+  }, [left, onExpire])
+  return left
 }
