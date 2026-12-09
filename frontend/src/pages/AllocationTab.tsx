@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Col, Descriptions, Drawer, Empty, Modal, Row, Select, Space, Statistic, Switch, Table, Tag, Typography } from 'antd'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ApiErrorResponse, api } from '../api/client'
 import {
   BATCH_STATUS,
@@ -47,6 +47,7 @@ export function AllocationTab({ termId }: { termId: number }) {
     qc.invalidateQueries({ queryKey: ['terms', termId, 'allocation-batches'] })
     qc.invalidateQueries({ queryKey: ['allocation-batches'] })
     qc.invalidateQueries({ queryKey: ['terms', termId, 'quota'] })
+    qc.invalidateQueries({ queryKey: ['assignable-beds'] })
   }
 
   const preview = useMutation({
@@ -317,7 +318,6 @@ function AssignModal({ target, name, onClose, onDone }: { target: Unplaced | nul
   const onError = useApiError()
   const { message } = App.useApp()
   const [bed, setBed] = useState<number>()
-  useEffect(() => setBed(undefined), [target])
   const beds = useQuery({
     queryKey: ['assignable-beds', target?.applicationId],
     queryFn: () => api<AssignableBed[]>(`/admin/applications/${target!.applicationId}/assignable-beds`),
@@ -339,6 +339,7 @@ function AssignModal({ target, name, onClose, onDone }: { target: Unplaced | nul
       okButtonProps={{ disabled: bed == null, loading: assign.isPending }}
       onOk={() => assign.mutate()}
       onCancel={onClose}
+      afterClose={() => setBed(undefined)}
     >
       <Typography.Paragraph type="secondary">
         Chỉ hiện giường trống đúng loại phòng và giới tính của đơn. Xếp tay làm các bản xem trước của kỳ thành “Đã cũ”.
