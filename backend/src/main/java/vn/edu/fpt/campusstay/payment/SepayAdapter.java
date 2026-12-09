@@ -12,6 +12,7 @@ import vn.edu.fpt.campusstay.common.ClockConfig;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -32,9 +33,11 @@ public class SepayAdapter implements PaymentGatewayAdapter {
 
     private final byte[] expected;
     private final JsonMapper json;
+    private final Clock clock;
 
-    public SepayAdapter(@Value("${app.payment.sepay.webhook-key:}") String key, JsonMapper json) {
+    public SepayAdapter(@Value("${app.payment.sepay.webhook-key:}") String key, JsonMapper json, Clock clock) {
         this.json = json;
+        this.clock = clock;
         if (key == null || key.isBlank()) {
             this.expected = null;
             log.warn("SEPAY_WEBHOOK_KEY is not set; every SePay webhook call will be refused (401)");
@@ -81,12 +84,12 @@ public class SepayAdapter implements PaymentGatewayAdapter {
                 date(n.path("transactionDate").asString(""))));
     }
 
-    // SePay sends Vietnam local time; an unreadable date falls back to now rather than losing the money.
-    private static Instant date(String text) {
+    // SePay sends Vietnam local time; an unreadable date falls back to business now rather than losing the money.
+    private Instant date(String text) {
         try {
             return LocalDateTime.parse(text, DATE).atZone(ClockConfig.ZONE).toInstant();
         } catch (DateTimeParseException e) {
-            return Instant.now();
+            return clock.instant();
         }
     }
 }

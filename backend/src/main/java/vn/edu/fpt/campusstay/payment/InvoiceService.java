@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -64,9 +65,11 @@ public class InvoiceService {
     private final JdbcClient jdbc;
     private final SettingsService settings;
     private final boolean demo;
+    private final Clock clock;
 
-    public InvoiceService(JdbcClient jdbc, SettingsService settings, Environment env) {
+    public InvoiceService(JdbcClient jdbc, SettingsService settings, Environment env, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
         this.settings = settings;
         this.demo = env.matchesProfiles("demo");
     }
@@ -119,8 +122,8 @@ public class InvoiceService {
                     boolean paid = rs.getBigDecimal("paid_amount").signum() > 0;
                     if (paid) {
                         refundAll(rs.getLong("id"));
-                        jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = now() WHERE invoice_id = ? AND status = 'HELD'")
-                                .param(rs.getLong("id")).update();
+                        jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = ? WHERE invoice_id = ? AND status = 'HELD'")
+                                .params(Timestamp.from(clock.instant()), rs.getLong("id")).update();
                     }
                     return paid;
                 }).optional().orElse(false);

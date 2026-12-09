@@ -6,14 +6,14 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Clock;
 import java.time.ZoneId;
 
-/** Business time source. Business code must inject this Clock instead of calling now() directly. */
+/** Business time source (real time + demo offset). Business code must inject this Clock instead of calling now(). */
 @Configuration
 public class ClockConfig {
 
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     @Bean
-    Clock clock() {
-        return Clock.system(ZONE);
+    BusinessClock clock() {
+        return new BusinessClock(Clock.system(ZONE));
     }
 }
