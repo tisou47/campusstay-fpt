@@ -246,6 +246,15 @@ public class StayService {
                 refund, BigDecimal.ZERO, null, otherBooking, List.of());
     }
 
+    /** Spec §6, from the daily job (inside its day's transaction): skipped when the booking moved on meanwhile. */
+    @Transactional
+    public void noShow(long bookingId) {
+        Locked b = lock(bookingId);
+        if (b.status().equals("ASSIGNED")) {
+            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), "Không đến nhận phòng", true);
+        }
+    }
+
     /** Spec §8.3: RESERVED/DROPPED students who still hold a bed. */
     @Transactional(readOnly = true)
     public List<BookingView> forcedCheckouts() {
