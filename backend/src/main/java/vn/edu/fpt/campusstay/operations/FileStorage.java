@@ -94,8 +94,8 @@ public class FileStorage {
         }
         String[] paths = list.stream().map(UUID::toString).toArray(String[]::new);
         boolean ok = new HashSet<>(list).size() == list.size()
-                && jdbc.sql("SELECT count(*) FROM uploaded_files WHERE id::text = ANY (?)").param(paths).query(Long.class).single() == list.size()
-                && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM inspection_records WHERE photo_paths && ?)").param(paths)
+                && jdbc.sql("SELECT count(*) FROM uploaded_files WHERE id::text = ANY (CAST(? AS text[]))").param(paths).query(Long.class).single() == list.size()
+                && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM inspection_records WHERE photo_paths && CAST(? AS text[]))").param(paths)
                 .query(Boolean.class).single();
         if (!ok) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_PHOTO",
