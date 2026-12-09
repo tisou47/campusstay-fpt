@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: campusstay
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/campusstay_fpt}
+    username: ${DB_USER:campusstay}
+    password: ${DB_PASSWORD:campusstay}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-bytes!!}
+    ttl: PT8H
+  bootstrap-admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
