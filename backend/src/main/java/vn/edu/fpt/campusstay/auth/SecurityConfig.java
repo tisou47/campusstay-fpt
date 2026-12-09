@@ -57,6 +57,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/login", "/actuator/health", "/swagger-ui/**",
                                 "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
+                        // Reading the admin API is for any staff member; writes are narrowed per method.
+                        .requestMatchers("/api/v1/admin/**")
+                        .hasAnyRole("DORM_STAFF", "DORM_MANAGER", "ACCOUNTANT", "SUPER_ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter()))
