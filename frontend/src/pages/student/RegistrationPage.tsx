@@ -3,7 +3,8 @@ import { Alert, App, Button, Card, Col, Descriptions, Empty, Input, List, Modal,
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
-import { APPLICATION_STATUS, APPLICATION_TYPE, json, type Application, type Registration, type RoomTypeOption } from '../../api/types'
+import { APPLICATION_STATUS, APPLICATION_TYPE, json, type Application, type Invoice, type Registration, type RoomTypeOption } from '../../api/types'
+import { InvoiceDetail, InvoiceStatusTag } from '../../components/InvoiceDetail'
 import { formatCountdown, useCountdown, type ServerTime } from '../../lib/countdown'
 import { formatVnd } from '../../lib/format'
 import { useApiError } from '../../lib/useApiError'
@@ -13,7 +14,12 @@ const KEY = ['me', 'registration']
 
 export function RegistrationPage() {
   const navigate = useNavigate()
-  const { data: reg, isLoading, dataUpdatedAt } = useQuery({ queryKey: KEY, queryFn: () => api<Registration>('/me/registration') })
+  const { data: reg, isLoading, dataUpdatedAt } = useQuery({
+    queryKey: KEY,
+    queryFn: () => api<Registration>('/me/registration'),
+    // While waiting for the transfer, ask again every 5 s so "Đã thanh toán" shows without a reload.
+    refetchInterval: (q) => (q.state.data?.current?.status === 'PENDING_PAYMENT' ? 5000 : false),
+  })
   const [holding, setHolding] = useState<RoomTypeOption | null>(null)
   const [showOtherType, setShowOtherType] = useState(false)
 
@@ -232,7 +238,7 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
           </Descriptions.Item>
         )}
       </Descriptions>
-      {pending && <Alert style={{ margin: '12px 0' }} type="info" showIcon title="Thanh toán sẽ mở ở bước tiếp theo." />}
+      <ApplicationPayment app={app} server={server} />
 
       {app.group ? (
         <Card size="small" type="inner" title={<Space>Nhóm <Typography.Text copyable strong>{app.group.code}</Typography.Text></Space>}
@@ -267,6 +273,33 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
           <Button danger style={{ marginTop: 16 }} loading={cancel.isPending}>Hủy đơn</Button>
         </Popconfirm>
       )}
+    </Card>
+  )
+}
+
+/** The invoice and QR while the hold waits for money; afterwards, what was paid leads to. */
+function ApplicationPayment({ app, server }: { app: Application; server: ServerTime }) {
+  const pending = app.status === 'PENDING_PAYMENT'
+  const { data: invoices } = useQuery({
+    queryKey: ['me', 'invoices'],
+    queryFn: () => api<Invoice[]>('/me/invoices'),
+    refetchInterval: pending ? 5000 : false,
+  })
+  const invoice = invoices?.find((i) => i.applicationId === app.id)
+  const box = { margin: '12px 0' }
+  if (app.status === 'ALLOCATED') {
+    return <Alert style={box} type="success" showIcon title="Đã thanh toán" description={app.bedLabel ? `Bạn giữ giường ${app.bedLabel}` : 'Bạn đã được xếp giường'} />
+  }
+  if (app.status === 'PAID_WAITING_ALLOCATION') {
+    return <Alert style={box} type="success" showIcon title="Đã thanh toán" description={`Chờ xếp phòng${app.note ? ` — ${app.note}` : ''}`} />
+  }
+  if (app.status === 'LATE_PAYMENT_HOLD') {
+    return <Alert style={box} type="warning" showIcon title="Bạn đã trả sau hạn giữ chỗ và loại phòng này đã hết suất" description="Kế toán sẽ hoàn lại tiền cho bạn." />
+  }
+  if (!pending || !invoice) return null
+  return (
+    <Card size="small" type="inner" style={box} title={`Hóa đơn ${invoice.code}`} extra={<InvoiceStatusTag status={invoice.status} />}>
+      <InvoiceDetail invoice={invoice} server={server} />
     </Card>
   )
 }
