@@ -1,0 +1,52 @@
+package vn.edu.fpt.campusstay.settings;
+
+import java.math.BigDecimal;
+
+/**
+ * Every system parameter is declared here: a new parameter means new logic that reads it, which means code.
+ * The admin screen edits values only. Defaults are placeholders until the dorm gives real figures.
+ */
+public enum SettingKey {
+    DEPOSIT_AMOUNT(SettingType.MONEY, "FINANCE", "500000", 0, 50_000_000,
+            "Tiền cọc thu một lần khi sinh viên vào ở lần đầu (VNĐ). Đổi giá trị chỉ áp dụng cho hóa đơn sinh sau đó; "
+                    + "hóa đơn đã sinh giữ mức cọc cũ."),
+    ELEC_PRICE_PER_KWH(SettingType.MONEY, "FINANCE", "3500", 0, 100_000,
+            "Đơn giá điện cho phần vượt định mức (VNĐ/kWh). Đổi giá trị chỉ áp dụng cho chỉ số công tơ nhập sau đó; "
+                    + "chỉ số đã ghi giữ đơn giá cũ."),
+    WATER_PRICE_PER_M3(SettingType.MONEY, "FINANCE", "15000", 0, 1_000_000,
+            "Đơn giá nước cho phần vượt định mức (VNĐ/m³). Đổi giá trị chỉ áp dụng cho chỉ số công tơ nhập sau đó; "
+                    + "chỉ số đã ghi giữ đơn giá cũ."),
+    HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
+            "Số giờ giữ chỗ chờ thanh toán sau khi sinh viên đăng ký; quá hạn thì đơn bị hủy và trả suất."),
+    NO_SHOW_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,
+            "Số ngày kể từ ngày bắt đầu kỳ mà sinh viên chưa nhận phòng thì bị coi là không đến, giường được trả lại."),
+    MATCH_WEIGHT_LIFESTYLE(SettingType.PERCENT, "MATCHING", "60", 0, 100,
+            "Trọng số (%) của mức hợp thói quen sinh hoạt khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
+    MATCH_WEIGHT_COHORT(SettingType.PERCENT, "MATCHING", "25", 0, 100,
+            "Trọng số (%) của việc cùng khóa khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
+    MATCH_WEIGHT_MAJOR(SettingType.PERCENT, "MATCHING", "15", 0, 100,
+            "Trọng số (%) của việc cùng ngành khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100.");
+
+    private final SettingType type;
+    private final String group;
+    private final String defaultValue;
+    private final BigDecimal min;
+    private final BigDecimal max;
+    private final String description;
+
+    SettingKey(SettingType type, String group, String defaultValue, long min, long max, String description) {
+        this.type = type;
+        this.group = group;
+        this.defaultValue = defaultValue;
+        this.min = BigDecimal.valueOf(min);
+        this.max = BigDecimal.valueOf(max);
+        this.description = description;
+    }
+
+    public SettingType type() { return type; }
+    public String group() { return group; }
+    public String defaultValue() { return defaultValue; }
+    public BigDecimal min() { return min; }
+    public BigDecimal max() { return max; }
+    public String description() { return description; }
+}

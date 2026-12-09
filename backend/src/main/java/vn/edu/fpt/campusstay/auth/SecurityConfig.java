@@ -5,6 +5,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -51,15 +55,18 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, UserAccountRepository users) throws Exception {
         http.csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/login", "/actuator/health", "/swagger-ui/**",
                                 "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
+                        // Reading the admin API is for any staff member; writes are narrowed per method.
+                        .requestMatchers("/api/v1/admin/**")
+                        .hasAnyRole("DORM_STAFF", "DORM_MANAGER", "ACCOUNTANT", "SUPER_ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
-                        .jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .jwt(j -> j.jwtAuthenticationConverter(enabledUsersOnly(users, jwtAuthenticationConverter())))
                         .authenticationEntryPoint((req, res, e) ->
                                 writeError(res, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", "Bạn cần đăng nhập"))
                         .accessDeniedHandler((req, res, e) ->
@@ -87,6 +94,17 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(authorities);
         return converter;
+    }
+
+    /** A token outlives a lock-out, so every request re-checks the account (one primary-key lookup). */
+    private static Converter<Jwt, AbstractAuthenticationToken> enabledUsersOnly(
+            UserAccountRepository users, JwtAuthenticationConverter delegate) {
+        return jwt -> {
+            if (!users.existsByIdAndEnabledTrue(Long.valueOf(jwt.getSubject()))) {
+                throw new DisabledException("Account disabled");
+            }
+            return delegate.convert(jwt);
+        };
     }
 
     @Bean

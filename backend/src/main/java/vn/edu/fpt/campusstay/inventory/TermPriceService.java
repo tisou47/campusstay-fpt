@@ -1,0 +1,93 @@
+package vn.edu.fpt.campusstay.inventory;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.common.BusinessException;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/** Per-term room type prices (table term_room_prices, plain SQL: a composite-key join table). */
+@Service
+public class TermPriceService {
+
+    public record RoomTypeRef(long id, String code, String name) {}
+
+    public record PriceView(long roomTypeId, String roomTypeCode, String roomTypeName, boolean roomTypeActive,
+                            BigDecimal price) {}
+
+    private static final String UPSERT_CONFLICT = " " + """
+             ON CONFLICT (term_id, room_type_id)
+             DO UPDATE SET price = EXCLUDED.price, updated_at = now(), updated_by = EXCLUDED.updated_by""";
+
+    private final JdbcClient jdbc;
+    private final AcademicTermRepository terms;
+
+    public TermPriceService(JdbcClient jdbc, AcademicTermRepository terms) {
+        this.jdbc = jdbc;
+        this.terms = terms;
+    }
+
+    /** Every room type, with its price in the term or null. */
+    @Transactional(readOnly = true)
+    public List<PriceView> list(long termId) {
+        find(termId);
+        return jdbc.sql("""
+                        SELECT rt.id AS room_type_id, rt.code AS room_type_code, rt.name AS room_type_name,
+                               rt.active AS room_type_active, p.price
+                        FROM room_types rt
+                        LEFT JOIN term_room_prices p ON p.room_type_id = rt.id AND p.term_id = ?
+                        ORDER BY rt.code""")
+                .param(termId).query(PriceView.class).list();
+    }
+
+    /** Upserts the given prices; room types not listed keep theirs. */
+    @Transactional
+    public List<PriceView> put(long termId, List<TermController.PriceRequest> items) {
+        TermService.requireEditable(find(termId));
+        List<Long> ids = items.stream().map(TermController.PriceRequest::roomTypeId).distinct().toList();
+        long known = ids.isEmpty() ? 0 : jdbc.sql("SELECT count(*) FROM room_types WHERE id IN (:ids)")
+                .param("ids", ids).query(Long.class).single();
+        if (known != ids.size()) {
+            throw BusinessException.notFound();
+        }
+        for (TermController.PriceRequest item : items) {
+            jdbc.sql("INSERT INTO term_room_prices (term_id, room_type_id, price, updated_by) VALUES (?, ?, ?, ?)"
+                            + UPSERT_CONFLICT)
+                    .params(termId, item.roomTypeId(), item.price(), CurrentUser.id()).update();
+        }
+        return list(termId);
+    }
+
+    /** Copies every price of the source into the target, overwriting the target's; returns rows copied. */
+    @Transactional
+    public int copy(long targetId, long sourceId) {
+        if (targetId == sourceId) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "SAME_TERM", "Không thể chép giá từ chính kỳ này");
+        }
+        find(sourceId);
+        TermService.requireEditable(find(targetId));
+        return jdbc.sql("""
+                        INSERT INTO term_room_prices (term_id, room_type_id, price, updated_by)
+                        SELECT CAST(? AS BIGINT), room_type_id, price, CAST(? AS BIGINT) FROM term_room_prices WHERE term_id = ?""" + UPSERT_CONFLICT)
+                .params(targetId, CurrentUser.id(), sourceId).update();
+    }
+
+    /** Active room types that have at least one room but no price in the term. */
+    public List<RoomTypeRef> missingPriceRoomTypes(long termId) {
+        return jdbc.sql("""
+                        SELECT rt.id, rt.code, rt.name FROM room_types rt
+                        WHERE rt.active
+                          AND EXISTS (SELECT 1 FROM rooms r WHERE r.room_type_id = rt.id)
+                          AND NOT EXISTS (SELECT 1 FROM term_room_prices p WHERE p.term_id = ? AND p.room_type_id = rt.id)
+                        ORDER BY rt.code""")
+                .param(termId).query(RoomTypeRef.class).list();
+    }
+
+    private AcademicTerm find(long termId) {
+        return terms.findById(termId).orElseThrow(BusinessException::notFound);
+    }
+}

@@ -124,6 +124,20 @@ class AuthIT extends IntegrationTest {
     }
 
     @Test
+    void disabledUser_withOldToken_returns401() throws Exception {
+        String token = jwtService.issue(manager, Duration.ofHours(1)).token();
+        manager.disable();
+        users.save(manager);
+
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mvc.perform(get("/api/v1/test-auth/admin-only").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
     void roleProtectedEndpoint_forbidsOtherRoles() throws Exception {
         UserAccount staff = users.save(new UserAccount("staff@fpt.edu.vn", encoder.encode("x"), Set.of(Role.DORM_STAFF)));
         String token = jwtService.issue(staff, Duration.ofHours(1)).token();

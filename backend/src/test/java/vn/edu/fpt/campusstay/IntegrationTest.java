@@ -5,6 +5,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import vn.edu.fpt.campusstay.auth.JwtService;
+import vn.edu.fpt.campusstay.auth.Role;
+import vn.edu.fpt.campusstay.auth.UserAccount;
+import vn.edu.fpt.campusstay.auth.UserAccountRepository;
+
+import java.util.Set;
+import java.util.UUID;
 
 /** Base for integration tests: real PostgreSQL (Testcontainers) shared across the suite. */
 @SpringBootTest
@@ -14,4 +21,16 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected MockMvc mvc;
+
+    @Autowired
+    private UserAccountRepository userAccounts;
+
+    @Autowired
+    private JwtService jwtService;
+
+    /** A fresh user with the given roles, as an Authorization header value. */
+    protected String bearer(Role... roles) {
+        UserAccount user = userAccounts.save(new UserAccount(UUID.randomUUID() + "@fpt.edu.vn", null, Set.of(roles)));
+        return "Bearer " + jwtService.issue(user).token();
+    }
 }
