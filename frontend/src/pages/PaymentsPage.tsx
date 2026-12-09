@@ -72,6 +72,7 @@ function TransactionsTab({ refundPending, onInvoice }: { refundPending?: boolean
         </Space>
       )}
       <Table
+        scroll={{ x: 'max-content' }}
         rowKey="id"
         size="small"
         loading={isLoading}
@@ -246,6 +247,7 @@ function InvoicesTab({ onInvoice }: { onInvoice: (id: number) => void }) {
         <Select allowClear placeholder="Trạng thái" style={{ width: 180 }} options={invoiceStatusOptions} onChange={(v) => set({ status: v })} />
       </Space>
       <Table
+        scroll={{ x: 'max-content' }}
         rowKey="id"
         size="small"
         loading={isLoading}

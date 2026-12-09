@@ -217,7 +217,7 @@ public class RegistrationService {
                         RETURNING""" + " " + APP_COLUMNS)
                 .params(studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
             groups.leave(stale);
-            invoices.expireForApplication(stale.id());
+            invoices.cancelForApplication(stale.id()); // replaced by a new application: no late restore any more
         }
         if (jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
@@ -338,6 +338,7 @@ public class RegistrationService {
         if (app.status() != ApplicationStatus.EXPIRED && app.status() != ApplicationStatus.PENDING_PAYMENT) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Đơn không ở trạng thái chờ thanh toán");
         }
+        groups.lockOf(app); // group row before the quota bucket: the order create's stale loop takes them in
         quota.lock(app.termId(), app.roomTypeId(), app.gender());
         boolean otherActive = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ? AND id <> ?

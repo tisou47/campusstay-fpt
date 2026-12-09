@@ -204,6 +204,37 @@ class PaymentIT extends PaymentTestBase {
     }
 
     @Test
+    void underpaidThenReapplyAfterTheHoldLapsed_cancelsTheOldInvoice_andRefundsItsMoney() throws Exception {
+        long anId = student("SE180001", Gender.MALE);
+        String an = token(anId);
+        long old = id(applyNew(an, r4));
+        long part = pay(code(old), 1_000_000);
+        clock.set(NOW.plus(DAY.multipliedBy(2)));
+
+        long again = id(applyNew(an, r4).andExpect(status().isCreated()));
+
+        assertThat(invoiceOf(old)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(part).get("refund_due"))).isEqualByComparingTo("1000000");
+        long later = pay(code(old), 500_000); // still short, on the dead invoice
+        assertThat(money(tx(later).get("refund_due"))).isEqualByComparingTo("500000");
+        assertThat(invoiceOf(again)).containsEntry("status", "UNPAID");
+    }
+
+    @Test
+    void managerCancelsAPaidApplication_refundsEverything_andReleasesTheDeposit() throws Exception {
+        long app = newApplication("SE180001");
+        long tx = pay(code(app), TOTAL);
+        long studentId = jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(app).query(Long.class).single();
+
+        call(manager, "POST", "/admin/applications/" + app + "/cancel", "{\"reason\":\"Sai đối tượng\"}")
+                .andExpect(status().isOk());
+
+        assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("3000000");
+        assertThat(heldDeposits(studentId)).isZero();
+    }
+
+    @Test
     void codeIsFoundAnywhereInTheContent_caseInsensitive() throws Exception {
         jdbc.sql("SELECT setval('invoices_id_seq', 841)").query().singleRow();
         long app = newApplication("SE180001");

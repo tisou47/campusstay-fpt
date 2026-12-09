@@ -205,7 +205,7 @@ public class PaymentService {
         Outcome outcome;
         if (inv.status() == InvoiceStatus.PAID) {
             outcome = new Outcome(TransactionResult.OVERPAID, amount, "Hóa đơn đã thanh toán đủ trước đó");
-        } else if (app != null && app.status() == ApplicationStatus.CANCELLED) {
+        } else if (inv.status() == InvoiceStatus.CANCELLED || app != null && app.status() == ApplicationStatus.CANCELLED) {
             outcome = new Outcome(TransactionResult.LATE, amount, "Đơn đã bị hủy, hoàn lại toàn bộ");
         } else if (app == null || !app.late(now)) {
             if (paid.compareTo(inv.amount()) < 0) {
@@ -222,9 +222,7 @@ public class PaymentService {
             }
         } else if (paid.compareTo(inv.amount()) < 0) {
             // Late and still short: kept, waiting for the rest.
-            if (status != InvoiceStatus.CANCELLED) {
-                status = InvoiceStatus.PARTIALLY_PAID;
-            }
+            status = InvoiceStatus.PARTIALLY_PAID;
             outcome = new Outcome(TransactionResult.LATE, BigDecimal.ZERO, "Trả sau hạn giữ chỗ, chưa đủ");
         } else {
             status = InvoiceStatus.PAID;

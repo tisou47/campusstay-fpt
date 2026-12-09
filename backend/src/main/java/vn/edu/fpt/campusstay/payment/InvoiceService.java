@@ -107,26 +107,23 @@ public class InvoiceService {
         return id;
     }
 
-    /** The application was cancelled: its open invoice too. Returns true when money already paid must go back. */
+    /**
+     * The application was cancelled, or its lapsed hold replaced by a new application: its invoice too, paid or not.
+     * Returns true when money already paid must go back; all of it does, the deposit taken from it included.
+     */
     public boolean cancelForApplication(long applicationId) {
         return jdbc.sql("""
                         UPDATE invoices SET status = 'CANCELLED' WHERE application_id = ? AND kind = 'REGISTRATION'
-                            AND status IN ('UNPAID', 'PARTIALLY_PAID') RETURNING id, paid_amount""")
+                            AND status IN ('UNPAID', 'PARTIALLY_PAID', 'PAID') RETURNING id, paid_amount""")
                 .param(applicationId).query((rs, i) -> {
                     boolean paid = rs.getBigDecimal("paid_amount").signum() > 0;
                     if (paid) {
                         refundAll(rs.getLong("id"));
+                        jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = now() WHERE invoice_id = ? AND status = 'HELD'")
+                                .param(rs.getLong("id")).update();
                     }
                     return paid;
                 }).optional().orElse(false);
-    }
-
-    /** The hold ran out with nothing paid. A partly paid invoice stays as it is: a late payment may still complete it. */
-    public void expireForApplication(long applicationId) {
-        jdbc.sql("""
-                        UPDATE invoices SET status = 'CANCELLED' WHERE application_id = ? AND kind = 'REGISTRATION'
-                            AND status = 'UNPAID'""")
-                .param(applicationId).update();
     }
 
     /** Every not-yet-refunded transfer of the invoice goes back in full. */

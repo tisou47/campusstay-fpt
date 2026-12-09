@@ -127,6 +127,13 @@ class GroupService {
             WHERE g.id = ? FOR UPDATE OF g""";
 
     /** For a group a linked application keeps alive (its foreign key prevents the delete). */
+    /** Takes the application's group row lock, if it has a group. */
+    void lockOf(RegistrationService.App app) {
+        if (app.groupId() != null) {
+            lock(app.groupId());
+        }
+    }
+
     private Group lock(long groupId) {
         return jdbc.sql(LOCK).param(groupId).query(Group.class).single();
     }

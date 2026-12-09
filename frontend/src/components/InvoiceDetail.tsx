@@ -57,7 +57,7 @@ export function InvoiceDetail({ invoice, server, showTransactions }: { invoice: 
         </div>
       )}
       {p && <Typography.Text type="secondary">Ghi đúng nội dung <b>{p.content}</b> để hệ thống tự ghi nhận. Trả thiếu thì chuyển thêm phần còn lại với cùng nội dung.</Typography.Text>}
-      {p && invoice.simulateEnabled && <SimulateTransfer invoice={invoice} />}
+      {p && invoice.simulateEnabled && <SimulateTransfer key={invoice.remaining} invoice={invoice} />}
       {showTransactions && <TransactionsTable transactions={invoice.transactions} />}
     </Space>
   )
@@ -67,7 +67,7 @@ function Deadline({ dueAt, server }: { dueAt: string; server: ServerTime }) {
   const left = useCountdown(dueAt, server)
   return (
     <>
-      còn <Typography.Text strong>{formatCountdown(left)}</Typography.Text> ({fmtDateTime(dueAt)})
+      còn <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>{formatCountdown(left)}</Typography.Text> <span style={{ whiteSpace: 'nowrap' }}>({fmtDateTime(dueAt)})</span>
     </>
   )
 }
@@ -98,6 +98,7 @@ function SimulateTransfer({ invoice }: { invoice: Invoice }) {
 export function TransactionsTable({ transactions }: { transactions: PaymentTransaction[] }) {
   return (
     <Table
+      scroll={{ x: 'max-content' }}
       size="small"
       rowKey="id"
       pagination={false}
