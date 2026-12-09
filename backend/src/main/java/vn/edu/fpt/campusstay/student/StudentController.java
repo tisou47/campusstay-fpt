@@ -4,7 +4,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -37,8 +41,10 @@ public class StudentController {
             AcademicStatus academicStatus) {}
 
     private final StudentService service;
+    private final StudentImportService importService;
 
-    public StudentController(StudentService service) {
+    public StudentController(StudentService service, StudentImportService importService) {
+        this.importService = importService;
         this.service = service;
     }
 
@@ -78,5 +84,19 @@ public class StudentController {
     @PreAuthorize(CAN_EDIT)
     void delete(@PathVariable long id) {
         service.delete(id);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(CAN_EDIT)
+    ImportReport importFile(@RequestParam("file") MultipartFile file, @RequestParam(defaultValue = "true") boolean dryRun) {
+        return importService.importFile(file, dryRun);
+    }
+
+    @GetMapping("/import-template")
+    ResponseEntity<byte[]> importTemplate() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"mau-nhap-sinh-vien.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(importService.template());
     }
 }
