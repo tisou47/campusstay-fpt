@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.registration.ApplicationStatus;
 import vn.edu.fpt.campusstay.registration.QuotaService;
@@ -168,5 +169,153 @@ public class DashboardService {
                         waiting.stream().mapToLong(Waiting::n).sum(),
                         waiting.isEmpty() ? "/terms" : "/terms/" + waiting.getFirst().termId() + "?tab=allocation"),
                 new TodoItem("OVERDUE_INVOICES", "Hóa đơn quá hạn", overdue, "/debts?overdue=true"));
+    }
+
+    // ---------------------------------------------------------------- §3.3 revenue (BA 7.1: cash received)
+
+    public record DepositSummary(BigDecimal held, BigDecimal settled, BigDecimal refunded) {}
+
+    public record MonthAmount(String month, BigDecimal amount) {}
+
+    public record Revenue(TermRef term, BigDecimal total, Map<String, BigDecimal> byKind, DepositSummary deposits,
+                          List<MonthAmount> months) {}
+
+    static final List<String> REVENUE_KINDS = List.of("ROOM_FEE", "UTILITY", "DAMAGE", "ROOM_DIFF");
+    static final List<String> INVOICE_KINDS = List.of("REGISTRATION", "UTILITY", "DAMAGE", "ROOM_DIFF");
+
+    private record CashEvent(String kind, long termId, java.time.Instant at, BigDecimal amount) {}
+
+    /**
+     * Plan ruling 4: matched cash by the day it arrived, less refunded overpayments, less the deposit taken through a
+     * registration invoice (held for the student, not revenue), less done room-fee / room-difference refunds.
+     */
+    @Transactional(readOnly = true)
+    public Revenue revenue(Long termId, int months) {
+        if (months < 1 || months > 24) {
+            throw new BusinessException(org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_MONTHS",
+                    "Số tháng phải từ 1 đến 24");
+        }
+        Optional<TermRef> term = term(termId);
+        YearMonth current = YearMonth.from(LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE));
+        YearMonth first = current.minusMonths(months - 1);
+        List<CashEvent> events = jdbc.sql("""
+                        SELECT kind, term_id, at, amount FROM (
+                            SELECT CASE i.kind WHEN 'REGISTRATION' THEN 'ROOM_FEE' ELSE i.kind END AS kind, i.term_id,
+                                   t.received_at AS at, t.amount
+                            FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
+                            UNION ALL
+                            SELECT CASE i.kind WHEN 'REGISTRATION' THEN 'ROOM_FEE' ELSE i.kind END, i.term_id, t.refunded_at,
+                                   -t.refund_due
+                            FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
+                            WHERE t.refunded_at IS NOT NULL AND t.refund_due > 0
+                            UNION ALL
+                            SELECT 'ROOM_FEE', i.term_id, d.created_at, -d.amount
+                            FROM deposits d JOIN invoices i ON i.id = d.invoice_id
+                            UNION ALL
+                            SELECT f.kind, b.term_id, f.refunded_at, -f.amount
+                            FROM refunds f JOIN bookings b ON b.id = f.booking_id
+                            WHERE f.refunded_at IS NOT NULL AND f.kind IN ('ROOM_FEE', 'ROOM_DIFF')) e
+                        WHERE term_id = :term OR at >= :from""")
+                .param("term", term.map(TermRef::id).orElse(-1L))
+                .param("from", Timestamp.from(first.atDay(1).atStartOfDay(ClockConfig.ZONE).toInstant()))
+                .query(CashEvent.class).list();
+        Map<String, BigDecimal> byKind = new LinkedHashMap<>();
+        REVENUE_KINDS.forEach(k -> byKind.put(k, BigDecimal.ZERO));
+        Map<YearMonth, BigDecimal> byMonth = new LinkedHashMap<>();
+        for (YearMonth m = first; !m.isAfter(current); m = m.plusMonths(1)) {
+            byMonth.put(m, BigDecimal.ZERO);
+        }
+        for (CashEvent e : events) {
+            if (term.isPresent() && e.termId() == term.get().id()) {
+                byKind.merge(e.kind(), e.amount(), BigDecimal::add);
+            }
+            byMonth.computeIfPresent(YearMonth.from(e.at().atZone(ClockConfig.ZONE)), (m, v) -> v.add(e.amount()));
+        }
+        DepositSummary deposits = jdbc.sql("""
+                        SELECT coalesce(sum(amount) FILTER (WHERE status = 'HELD'), 0) AS held,
+                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED'), 0) AS settled,
+                               (SELECT coalesce(sum(amount), 0) FROM refunds WHERE kind = 'DEPOSIT' AND refunded_at IS NOT NULL) AS refunded
+                        FROM deposits""")
+                .query(DepositSummary.class).single();
+        return new Revenue(term.orElse(null), byKind.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add), byKind,
+                deposits, byMonth.entrySet().stream().map(e -> new MonthAmount(e.getKey().toString(), e.getValue())).toList());
+    }
+
+    // ---------------------------------------------------------------- §3.4 debts
+
+    public record DebtFilter(Long termId, String kind, Boolean overdue, Boolean staying) {}
+
+    public record Debtor(long studentId, String studentCode, String fullName, long invoiceCount, BigDecimal amount,
+                         Integer oldestOverdueDays, boolean staying) {}
+
+    public record DebtSummary(BigDecimal total, BigDecimal overdue, BigDecimal notDue, Map<String, BigDecimal> byKind,
+                              PageResult<Debtor> debtors) {}
+
+    private record OpenInvoice(long studentId, String studentCode, String fullName, String kind, BigDecimal owed,
+                               java.time.Instant dueAt, boolean overdue, boolean staying) {}
+
+    /** UNPAID / PARTIALLY_PAID invoices (amount − paid) that pass the filter, overdue by business time (ruling 6). */
+    private List<OpenInvoice> openInvoices(DebtFilter f) {
+        if (f.kind() != null && !INVOICE_KINDS.contains(f.kind())) {
+            throw new BusinessException(org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_KIND",
+                    "Loại hóa đơn không hợp lệ");
+        }
+        return jdbc.sql("""
+                        SELECT * FROM (
+                            SELECT i.student_id, s.student_code, s.full_name, i.kind, i.amount - i.paid_amount AS owed, i.due_at,
+                                   coalesce(i.due_at < :now, FALSE) AS overdue,
+                                   EXISTS (SELECT 1 FROM bookings b WHERE b.student_id = i.student_id AND b.status = 'CHECKED_IN') AS staying
+                            FROM invoices i JOIN students s ON s.id = i.student_id
+                            WHERE i.status IN ('UNPAID', 'PARTIALLY_PAID') AND i.amount > i.paid_amount
+                              AND (CAST(:term AS bigint) IS NULL OR i.term_id = :term)
+                              AND (CAST(:kind AS text) IS NULL OR i.kind = :kind)) x
+                        WHERE (CAST(:overdue AS boolean) IS NULL OR overdue = :overdue)
+                          AND (CAST(:staying AS boolean) IS NULL OR staying = :staying)""")
+                .param("now", Timestamp.from(clock.instant())).param("term", f.termId()).param("kind", f.kind())
+                .param("overdue", f.overdue()).param("staying", f.staying())
+                .query(OpenInvoice.class).list();
+    }
+
+    /** One line per student, largest debt first. */
+    private List<Debtor> debtors(List<OpenInvoice> open) {
+        java.time.Instant now = clock.instant();
+        Map<Long, List<OpenInvoice>> byStudent = new LinkedHashMap<>();
+        open.forEach(i -> byStudent.computeIfAbsent(i.studentId(), k -> new ArrayList<>()).add(i));
+        return byStudent.values().stream().map(list -> {
+            OpenInvoice any = list.getFirst();
+            Integer days = list.stream().filter(OpenInvoice::overdue).map(OpenInvoice::dueAt).min(java.util.Comparator.naturalOrder())
+                    .map(d -> (int) java.time.Duration.between(d, now).toDays()).orElse(null);
+            return new Debtor(any.studentId(), any.studentCode(), any.fullName(), list.size(),
+                    list.stream().map(OpenInvoice::owed).reduce(BigDecimal.ZERO, BigDecimal::add), days, any.staying());
+        }).sorted(java.util.Comparator.comparing(Debtor::amount).reversed().thenComparing(Debtor::studentCode)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DebtSummary debts(DebtFilter f, int page, int size) {
+        List<OpenInvoice> open = openInvoices(f);
+        Map<String, BigDecimal> byKind = new LinkedHashMap<>();
+        INVOICE_KINDS.forEach(k -> byKind.put(k, BigDecimal.ZERO));
+        open.forEach(i -> byKind.merge(i.kind(), i.owed(), BigDecimal::add));
+        BigDecimal overdue = open.stream().filter(OpenInvoice::overdue).map(OpenInvoice::owed).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = open.stream().map(OpenInvoice::owed).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<Debtor> all = debtors(open);
+        int p = Math.max(page, 0);
+        int s = Math.clamp(size, 1, 200);
+        List<Debtor> items = all.stream().skip((long) p * s).limit(s).toList();
+        return new DebtSummary(total, overdue, total.subtract(overdue), byKind, new PageResult<>(items, all.size(), p, s));
+    }
+
+    /** §3.4: UTF-8 with BOM so Excel reads Vietnamese, CRLF lines, formula guard on every cell. */
+    @Transactional(readOnly = true)
+    public byte[] debtsCsv(DebtFilter f) {
+        StringBuilder out = new StringBuilder("\uFEFF");
+        out.append(CsvCells.row(List.of("MSSV", "Họ tên", "Số hóa đơn", "Tổng nợ", "Quá hạn lâu nhất (ngày)", "Tình trạng")))
+                .append("\r\n");
+        for (Debtor d : debtors(openInvoices(f))) {
+            out.append(CsvCells.row(java.util.Arrays.asList(d.studentCode(), d.fullName(), String.valueOf(d.invoiceCount()),
+                    d.amount().toPlainString(), d.oldestOverdueDays() == null ? null : String.valueOf(d.oldestOverdueDays()),
+                    d.staying() ? "Đang ở" : "Đã rời"))).append("\r\n");
+        }
+        return out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 }

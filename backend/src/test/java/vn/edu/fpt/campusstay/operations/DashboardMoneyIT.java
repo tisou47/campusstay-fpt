@@ -1,0 +1,164 @@
+package vn.edu.fpt.campusstay.operations;
+
+import org.junit.jupiter.api.Test;
+import vn.edu.fpt.campusstay.common.Gender;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Arrays;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Spec slice 9 §9 tests 3–6: revenue as cash received (7.1 A), debts, the CSV. */
+class DashboardMoneyIT extends OperationsTestBase {
+
+    long invoice(long studentId, long termId, String kind, long amount, long paid, String status, Instant due) {
+        return jdbc.sql("""
+                        INSERT INTO invoices (student_id, term_id, kind, amount, paid_amount, status, due_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                .params(studentId, termId, kind, amount, paid, status, ts(due), ts(NOW.minus(Duration.ofDays(5))))
+                .query(Long.class).single();
+    }
+
+    void tx(Long invoiceId, long amount, Instant at, String result) {
+        jdbc.sql("""
+                        INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id, result, created_at)
+                        VALUES ('DEMO', gen_random_uuid()::text, ?, 'CS', ?, ?, ?, ?)""")
+                .params(amount, ts(at), invoiceId, result, ts(at)).update();
+    }
+
+    void refund(long studentId, long bookingId, String kind, long amount, Instant refundedAt) {
+        jdbc.sql("INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at, refunded_at) VALUES (?, ?, ?, ?, 'x', ?, ?)")
+                .params(studentId, bookingId, kind, amount, ts(NOW.minus(Duration.ofDays(2))), refundedAt == null ? null : ts(refundedAt))
+                .update();
+    }
+
+    long stay(String code) {
+        long s = student(code, Gender.MALE);
+        long room = room(r4, "1" + code.substring(code.length() - 2), Gender.MALE);
+        booking(s, bed(room, "B1"), fall, "CHECKED_IN");
+        return s;
+    }
+
+    long bookingOf(long studentId) {
+        return jdbc.sql("SELECT id FROM bookings WHERE student_id = ?").param(studentId).query(Long.class).single();
+    }
+
+    // ---------------------------------------------------------------- revenue
+
+    @Test
+    void revenue_cashMinusDoneRefunds_unmatchedIgnored() throws Exception {
+        long s = stay("SE180001");
+        long inv = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "PAID", NOW);
+        tx(inv, 3_000_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
+        tx(null, 1_000_000, NOW.minus(Duration.ofDays(3)), "UNMATCHED");
+        refund(s, bookingOf(s), "ROOM_FEE", 500_000, NOW.minus(Duration.ofDays(1)));
+        refund(s, bookingOf(s), "ROOM_FEE", 200_000, null); // still pending: not subtracted
+
+        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2_500_000))
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_500_000))
+                .andExpect(jsonPath("$.byKind.UTILITY").value(0));
+        // Another term's revenue does not leak in.
+        call(accountant, "GET", "/dashboard/revenue?termId=" + spring, null).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
+    void revenue_depositApart() throws Exception {
+        long s = stay("SE180002");
+        long inv = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "PAID", NOW);
+        tx(inv, 3_000_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
+        jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at) VALUES (?, ?, 500000, 'HELD', ?)")
+                .params(s, inv, ts(NOW.minus(Duration.ofDays(3)))).update();
+        long other = student("SE180003", Gender.MALE);
+        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at, settled_at) VALUES (?, 500000, 'SETTLED', ?, ?)")
+                .params(other, ts(NOW), ts(NOW)).update();
+        refund(s, bookingOf(s), "DEPOSIT", 300_000, NOW);
+
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2_500_000))
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_500_000))
+                .andExpect(jsonPath("$.deposits.held").value(500_000))
+                .andExpect(jsonPath("$.deposits.settled").value(500_000))
+                .andExpect(jsonPath("$.deposits.refunded").value(300_000));
+    }
+
+    @Test
+    void revenue_monthByVietnamTime() throws Exception {
+        long s = stay("SE180004");
+        long inv = invoice(s, fall, "UTILITY", 1_000_000, 1_000_000, "PAID", NOW);
+        tx(inv, 1_000_000, Instant.parse("2026-10-31T16:30:00Z"), "MATCHED"); // 23:30 on 31/10 in Vietnam
+
+        call(manager, "GET", "/dashboard/revenue?months=6", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.months.length()").value(6))
+                .andExpect(jsonPath("$.months[0].month").value("2026-07"))
+                .andExpect(jsonPath("$.months[5].month").value("2026-12"))
+                .andExpect(jsonPath("$.months[3].month").value("2026-10"))
+                .andExpect(jsonPath("$.months[3].amount").value(1_000_000))
+                .andExpect(jsonPath("$.months[4].amount").value(0));
+        call(manager, "GET", "/dashboard/revenue?months=0", null).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_MONTHS"));
+    }
+
+    // ---------------------------------------------------------------- debts
+
+    @Test
+    void debts_partialCancelledOverdueStaying() throws Exception {
+        long s1 = stay("SE180011");
+        long s2 = student("SE180012", Gender.MALE);
+        invoice(s1, fall, "ROOM_DIFF", 1_000_000, 400_000, "PARTIALLY_PAID", NOW.plus(Duration.ofDays(2)));
+        invoice(s2, fall, "UTILITY", 300_000, 0, "UNPAID", NOW.minus(Duration.ofDays(3)));
+        invoice(s2, fall, "DAMAGE", 999_000, 0, "CANCELLED", NOW.minus(Duration.ofDays(3)));
+
+        call(accountant, "GET", "/dashboard/debts", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(900_000))
+                .andExpect(jsonPath("$.overdue").value(300_000))
+                .andExpect(jsonPath("$.notDue").value(600_000))
+                .andExpect(jsonPath("$.byKind.ROOM_DIFF").value(600_000))
+                .andExpect(jsonPath("$.debtors.total").value(2))
+                .andExpect(jsonPath("$.debtors.items[0].studentCode").value("SE180011"))
+                .andExpect(jsonPath("$.debtors.items[0].amount").value(600_000))
+                .andExpect(jsonPath("$.debtors.items[0].staying").value(true))
+                .andExpect(jsonPath("$.debtors.items[0].oldestOverdueDays").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.debtors.items[1].invoiceCount").value(1))
+                .andExpect(jsonPath("$.debtors.items[1].oldestOverdueDays").value(3))
+                .andExpect(jsonPath("$.debtors.items[1].staying").value(false));
+        call(accountant, "GET", "/dashboard/debts?staying=true", null)
+                .andExpect(jsonPath("$.debtors.items[*].studentCode").value(org.hamcrest.Matchers.contains("SE180011")));
+        call(accountant, "GET", "/dashboard/debts?staying=false", null)
+                .andExpect(jsonPath("$.total").value(300_000))
+                .andExpect(jsonPath("$.debtors.items[*].studentCode").value(org.hamcrest.Matchers.contains("SE180012")));
+        call(accountant, "GET", "/dashboard/debts?kind=UTILITY", null).andExpect(jsonPath("$.total").value(300_000));
+        call(accountant, "GET", "/dashboard/debts?overdue=false", null).andExpect(jsonPath("$.total").value(600_000));
+        call(accountant, "GET", "/dashboard/debts?kind=FOO", null).andExpect(status().isUnprocessableContent());
+
+        clock.set(NOW.plus(Duration.ofDays(3))); // past the first invoice's due date
+        call(accountant, "GET", "/dashboard/debts", null)
+                .andExpect(jsonPath("$.overdue").value(900_000))
+                .andExpect(jsonPath("$.notDue").value(0));
+    }
+
+    @Test
+    void csv_bomHeaderVietnameseAndFormulaGuard() throws Exception {
+        long s1 = stay("SE180021");
+        long s2 = student("SE180022", Gender.MALE);
+        jdbc.sql("UPDATE students SET full_name = '=HYPERLINK(\"http://x\",\"bấm\")' WHERE id = ?").param(s2).update();
+        jdbc.sql("UPDATE students SET full_name = 'Nguyễn Văn Ánh' WHERE id = ?").param(s1).update();
+        invoice(s1, fall, "UTILITY", 500_000, 0, "UNPAID", NOW.minus(Duration.ofDays(2)));
+        invoice(s2, fall, "UTILITY", 100_000, 0, "UNPAID", NOW.plus(Duration.ofDays(2)));
+
+        byte[] body = call(manager, "GET", "/dashboard/debts.csv", null).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("text/csv")))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("cong-no.csv")))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(Arrays.copyOf(body, 3)).containsExactly(0xEF, 0xBB, 0xBF);
+        String[] lines = new String(body, 3, body.length - 3, StandardCharsets.UTF_8).split("\r\n");
+        assertThat(lines[0]).isEqualTo("MSSV,Họ tên,Số hóa đơn,Tổng nợ,Quá hạn lâu nhất (ngày),Tình trạng");
+        assertThat(lines[1]).isEqualTo("SE180021,Nguyễn Văn Ánh,1,500000,2,Đang ở");
+        assertThat(lines[2]).isEqualTo("SE180022,\"'=HYPERLINK(\"\"http://x\"\",\"\"bấm\"\")\",1,100000,,Đã rời");
+    }
+}
