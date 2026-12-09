@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -11,16 +11,19 @@ export function formatCountdown(ms: number): string {
   return days > 0 ? `${days} ngày ${hms}` : hms
 }
 
-/**
- * Milliseconds left until `target`, ticking every second. `serverNow` is the server's (business) time at fetch,
- * so the count follows the server clock rather than the browser's.
- */
-export function useCountdown(target: string | null | undefined, serverNow: string | undefined): number {
-  const offset = useMemo(() => (serverNow ? new Date(serverNow).getTime() - Date.now() : 0), [serverNow])
-  const [now, setNow] = useState(() => Date.now())
+/** Server (business) time at fetch, and the browser time of that fetch (react-query's dataUpdatedAt). */
+export interface ServerTime {
+  now: string
+  fetchedAt: number
+}
+
+/** Milliseconds left until `target` by the server's clock, ticking every second. */
+export function useCountdown(target: string | null | undefined, server: ServerTime): number {
+  const [tick, setTick] = useState(server.fetchedAt)
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
+    const id = setInterval(() => setTick(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
-  return target ? new Date(target).getTime() - (now + offset) : 0
+  const serverNow = new Date(server.now).getTime() + Math.max(0, tick - server.fetchedAt)
+  return target ? new Date(target).getTime() - serverNow : 0
 }

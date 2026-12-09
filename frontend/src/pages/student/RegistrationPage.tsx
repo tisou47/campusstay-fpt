@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { APPLICATION_STATUS, APPLICATION_TYPE, json, type Application, type Registration, type RoomTypeOption } from '../../api/types'
-import { formatCountdown, useCountdown } from '../../lib/countdown'
+import { formatCountdown, useCountdown, type ServerTime } from '../../lib/countdown'
 import { formatVnd } from '../../lib/format'
 import { useApiError } from '../../lib/useApiError'
 import { fmtDateTime } from './format'
@@ -13,7 +13,7 @@ const KEY = ['me', 'registration']
 
 export function RegistrationPage() {
   const navigate = useNavigate()
-  const { data: reg, isLoading } = useQuery({ queryKey: KEY, queryFn: () => api<Registration>('/me/registration') })
+  const { data: reg, isLoading, dataUpdatedAt } = useQuery({ queryKey: KEY, queryFn: () => api<Registration>('/me/registration') })
   const [holding, setHolding] = useState<RoomTypeOption | null>(null)
   const [showOtherType, setShowOtherType] = useState(false)
 
@@ -31,7 +31,7 @@ export function RegistrationPage() {
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-      <PhaseCard reg={reg} />
+      <PhaseCard reg={reg} server={{ now: reg.now, fetchedAt: dataUpdatedAt }} />
       {!reg.eligible && <Alert type="error" showIcon title="Chỉ sinh viên đang học mới được đăng ký ở ký túc xá." />}
       {!reg.surveyDone && (
         <Alert
@@ -42,7 +42,7 @@ export function RegistrationPage() {
         />
       )}
       {reg.current ? (
-        <CurrentApplication app={reg.current} serverNow={reg.now} />
+        <CurrentApplication app={reg.current} server={{ now: reg.now, fetchedAt: dataUpdatedAt }} />
       ) : (
         <>
           {reg.phase === 'RENEWAL' && renewal && (
@@ -82,8 +82,8 @@ export function RegistrationPage() {
   )
 }
 
-function PhaseCard({ reg }: { reg: Registration }) {
-  const left = useCountdown(reg.phaseClosesAt, reg.now)
+function PhaseCard({ reg, server }: { reg: Registration; server: ServerTime }) {
+  const left = useCountdown(reg.phaseClosesAt, server)
   const label = reg.phase === 'RENEWAL' ? 'Đợt gia hạn' : reg.phase === 'REGISTRATION' ? 'Đợt đăng ký mới' : null
   return (
     <Card>
@@ -192,12 +192,12 @@ function HoldModal({ roomType, termId, onClose }: { roomType: RoomTypeOption | n
   )
 }
 
-function CurrentApplication({ app, serverNow }: { app: Application; serverNow: string }) {
+function CurrentApplication({ app, server }: { app: Application; server: ServerTime }) {
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
   const [code, setCode] = useState('')
-  const left = useCountdown(app.holdExpiresAt, serverNow)
+  const left = useCountdown(app.holdExpiresAt, server)
   const refresh = () => qc.invalidateQueries({ queryKey: ['me'] })
   const cancel = useMutation({
     mutationFn: () => api(`/me/applications/${app.id}/cancel`, { method: 'POST' }),
