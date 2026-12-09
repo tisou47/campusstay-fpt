@@ -228,7 +228,7 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
         <Descriptions.Item label="Giá cả kỳ">{app.price != null ? formatVnd(app.price) : '—'}</Descriptions.Item>
         {pending && (
           <Descriptions.Item label="Hạn giữ chỗ">
-            còn <Typography.Text strong>{formatCountdown(left)}</Typography.Text> ({fmtDateTime(app.holdExpiresAt)})
+            {'còn '}<Typography.Text strong>{formatCountdown(left)}</Typography.Text> ({fmtDateTime(app.holdExpiresAt)})
           </Descriptions.Item>
         )}
       </Descriptions>

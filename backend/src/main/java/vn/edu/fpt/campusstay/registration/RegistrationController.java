@@ -40,7 +40,10 @@ public class RegistrationController {
     @PostMapping("/applications")
     @ResponseStatus(HttpStatus.CREATED)
     RegistrationService.ApplicationView create(@Valid @RequestBody RegistrationService.CreateRequest request) {
-        return service.create(me.currentStudentId(), request);
+        long studentId = me.currentStudentId();
+        // Resolved before (outside) the service transaction on purpose: see resolveGroup.
+        Long group = service.resolveGroup(studentId, request.type() == ApplicationType.NEW ? request.group() : null);
+        return service.create(studentId, request, group);
     }
 
     @PostMapping("/applications/{id}/cancel")
@@ -50,7 +53,8 @@ public class RegistrationController {
 
     @PostMapping("/applications/{id}/group")
     RegistrationService.ApplicationView joinGroup(@PathVariable long id, @RequestBody RegistrationService.GroupRequest request) {
-        return service.joinGroup(me.currentStudentId(), id, request);
+        long studentId = me.currentStudentId();
+        return service.joinGroup(studentId, id, request, service.resolveGroup(studentId, request));
     }
 
     @DeleteMapping("/applications/{id}/group")

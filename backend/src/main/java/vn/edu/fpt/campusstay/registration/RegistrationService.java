@@ -37,8 +37,9 @@ import java.util.stream.Stream;
  * Students hold a place for a term (spec slice 3): renew their bed, or hold a slot of a room type, optionally with a
  * roommate group. Holds stop at "waiting for payment"; slice 4 calls {@link #markPaid}.
  *
- * <p>Locks, always in this order: the student's row → the quota bucket (advisory) → the group's row. An application
- * row is locked on its own only by paths that take no student or bucket lock (cancel, group change, markPaid).
+ * <p>Locks: create takes the student's row (NO KEY UPDATE) → the student's own stale application rows → the quota
+ * bucket (advisory) → the group's row. Cancel, group change and markPaid take an application row → the group's row.
+ * Foreign-key checks only take KEY SHARE on student rows, which NO KEY UPDATE does not block.
  */
 @Service
 public class RegistrationService {
@@ -95,6 +96,10 @@ public class RegistrationService {
 
     private record OldBed(String bedStatus, String roomStatus, boolean buildingActive, Gender gender, long roomTypeId,
                           String roomTypeName, boolean typeActive, BigDecimal price, String label) {}
+
+    // NO KEY UPDATE: queues the same student's requests without blocking foreign-key checks that reference the
+    // student (KEY SHARE), e.g. a leader hand-over or a booking insert running in another transaction.
+    static final String STUDENT_ROW_LOCK = "FOR NO KEY UPDATE";
 
     private static final String APP_COLUMNS = """
             id, student_id, term_id, room_type_id, gender, type, renewal_bed_space_id, renewal_from_booking_id,
@@ -187,11 +192,19 @@ public class RegistrationService {
                 .map(v -> withGroup(v, studentId, now)).toList();
     }
 
+    /**
+     * Turns a typed group code into a group id. Call it before {@link #create} / {@link #joinGroup} and outside any
+     * transaction: a wrong code is recorded in a transaction of its own, which must neither wait on the registration
+     * locks nor hold a second pooled connection while the first one waits.
+     */
+    public Long resolveGroup(long studentId, GroupRequest g) {
+        return g != null && g.hasCode() ? groups.findByCode(studentId, g.code()) : null;
+    }
+
+    /** {@code joinGroupId}: what {@link #resolveGroup} returned for {@code r.group()}, or null. */
     @Transactional
-    public ApplicationView create(long studentId, CreateRequest r) {
+    public ApplicationView create(long studentId, CreateRequest r, Long joinGroupId) {
         GroupRequest group = r.type() == ApplicationType.NEW ? r.group() : null;
-        // Before any write or lock: a wrong code is recorded in its own transaction and must not wait on our locks.
-        Long joinGroupId = group != null && group.hasCode() ? groups.findByCode(studentId, group.code()) : null;
         StudentRow s = student(studentId, true); // same-student requests queue here
         Instant now = clock.instant();
         TermView term = openTerm(r.termId());
@@ -213,7 +226,7 @@ public class RegistrationService {
                     "Chỉ sinh viên đang học mới được đăng ký ở ký túc xá");
         }
         App app = r.type() == ApplicationType.RENEWAL ? createRenewal(s, term, now) : createNew(s, term, r.roomTypeId(), now);
-        if (joinGroupId != null) {
+        if (group != null && joinGroupId != null) {
             groups.join(app, joinGroupId, now);
         } else if (group != null && group.wantsCreate()) {
             groups.create(app, now);
@@ -233,13 +246,12 @@ public class RegistrationService {
         return view(applicationId, studentId, now);
     }
 
-    /** Create a group, or join one by code, for an application that already exists. */
+    /** For an existing application: create a group, or join {@code target} (from {@link #resolveGroup}). */
     @Transactional
-    public ApplicationView joinGroup(long studentId, long applicationId, GroupRequest r) {
+    public ApplicationView joinGroup(long studentId, long applicationId, GroupRequest r, Long target) {
         if (r == null || !r.hasCode() && !r.wantsCreate()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Hãy chọn tạo nhóm hoặc nhập mã nhóm");
         }
-        Long target = r.hasCode() ? groups.findByCode(studentId, r.code()) : null;
         App app = lockOwn(studentId, applicationId);
         Instant now = clock.instant();
         if (app.type() == ApplicationType.RENEWAL) {
@@ -509,7 +521,7 @@ public class RegistrationService {
 
     private StudentRow student(long studentId, boolean lock) {
         return jdbc.sql("SELECT id, student_code, gender, lifestyle_updated_at IS NOT NULL AS survey_done FROM students WHERE id = ?"
-                        + (lock ? " FOR UPDATE" : ""))
+                        + (lock ? " " + STUDENT_ROW_LOCK : ""))
                 .param(studentId).query(StudentRow.class).optional().orElseThrow(BusinessException::notFound);
     }
 

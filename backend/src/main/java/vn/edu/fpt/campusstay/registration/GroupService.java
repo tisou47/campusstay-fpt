@@ -66,7 +66,9 @@ class GroupService {
 
     /** Same term, room type and gender; members (counting the newcomer) never exceed the room type's capacity. */
     void join(RegistrationService.App app, long groupId, Instant now) {
-        Group g = lock(groupId);
+        // The code was resolved before this transaction: the group may have emptied and been deleted since.
+        Group g = jdbc.sql(LOCK).param(groupId).query(Group.class).optional()
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "GROUP_NOT_FOUND", "Nhóm này không còn tồn tại"));
         if (g.termId() != app.termId() || g.roomTypeId() != app.roomTypeId() || g.gender() != app.gender()) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "GROUP_MISMATCH",
                     "Nhóm này thuộc kỳ, loại phòng hoặc giới tính khác với đơn của bạn");
@@ -119,12 +121,14 @@ class GroupService {
         return new GroupView(code, g.leaderStudentId() == viewerStudentId, members);
     }
 
+    private static final String LOCK = """
+            SELECT g.id, g.term_id, g.room_type_id, g.gender, g.leader_student_id, rt.capacity
+            FROM roommate_groups g JOIN room_types rt ON rt.id = g.room_type_id
+            WHERE g.id = ? FOR UPDATE OF g""";
+
+    /** For a group a linked application keeps alive (its foreign key prevents the delete). */
     private Group lock(long groupId) {
-        return jdbc.sql("""
-                        SELECT g.id, g.term_id, g.room_type_id, g.gender, g.leader_student_id, rt.capacity
-                        FROM roommate_groups g JOIN room_types rt ON rt.id = g.room_type_id
-                        WHERE g.id = ? FOR UPDATE OF g""")
-                .param(groupId).query(Group.class).single();
+        return jdbc.sql(LOCK).param(groupId).query(Group.class).single();
     }
 
     private void link(long appId, long groupId, Instant now) {
