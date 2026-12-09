@@ -45,9 +45,10 @@ dữ liệu **giả lập** (2 tòa, 3 loại phòng, 36 phòng, kỳ Fall2026 v
 Dữ liệu mẫu nằm ở `backend/src/main/resources/db/demo/` và không phải số liệu thật của KTX.
 Profile `demo` còn có 100 sinh viên **giả lập** (`sv001`…`sv100@demo.campusstay.local`, MSSV dạng `SE180005`).
 Đăng nhập sinh viên: tab **Sinh viên** → nhập MSSV → mở Mailpit (http://localhost:8025) lấy mã 6 số.
-Kỳ Fall2026 đang diễn ra với 30 sinh viên giả lập đang ở (`sv001`…`sv030`), kỳ Spring2027 mở đăng ký với
-**đợt gia hạn đang mở** (tính theo lúc chạy migration). Ví dụ `AI180001` (sv001) gia hạn được giường cũ.
-Muốn thử đăng ký mới ngay thì quản lý sửa mốc ngày của Spring2027 cho đợt đăng ký mới bao gồm hôm nay.
+Kỳ Fall2026 đang diễn ra với 30 sinh viên giả lập đang ở (`sv001`…`sv030`), kỳ Spring2027 mở đăng ký. Dữ liệu mẫu
+**đặt giờ demo cố định là 08:00 ngày 03/11/2026**, bất kể hôm nay là ngày nào: lúc đó **đợt gia hạn** Spring2027 đang
+mở (đến 17:00 05/11), **đợt đăng ký mới** mở từ 18:00 05/11. Ví dụ `AI180001` (sv001) gia hạn được giường cũ; tua
+3 ngày là sinh viên mới (vd. `SE200035`, sv035) đăng ký được. Kịch bản demo từng bước: [docs/demo/kich-ban-demo.md](docs/demo/kich-ban-demo.md).
 
 **Xếp phòng (lát 6):** `sv061`…`sv100` (40 sinh viên giả lập) đã thanh toán Spring2027 và đang chờ xếp, gồm 4 nhóm
 bạn cùng phòng; nhóm `GRP7MX` có 7 nam ở loại R8_FAN, cố ý quá lớn (giường B7, B8 của phòng R8_FAN nam bị khóa bảo trì)
@@ -66,14 +67,18 @@ Tua thời gian không làm ai bị đăng xuất: hạn đăng nhập và mã O
 Ngoài lúc demo, tác vụ tự chạy mỗi phút.
 
 Giờ demo **chỉ tiến, không lùi**, và được lưu trong database nên khởi động lại backend vẫn giữ. Muốn diễn lại
-demo từ đầu thì xóa hẳn database rồi chạy lại (mất toàn bộ dữ liệu trong database của máy này):
+demo từ đầu thì xóa hẳn database rồi chạy lại (mất toàn bộ dữ liệu trong database của máy này; script hỏi lại
+trước khi xóa, thêm `-Force` / `--force` để bỏ qua câu hỏi):
 
-```bash
-docker compose down -v
-docker compose up -d
+```powershell
+.\scripts\demo-reset.ps1
 ```
 
-Sau đó chạy lại backend với profile `demo` như trên: dữ liệu mẫu được nạp lại và giờ demo về giờ thật.
+```bash
+./scripts/demo-reset.sh
+```
+
+Sau đó chạy lại backend với profile `demo` như trên: dữ liệu mẫu được nạp lại và giờ demo về 08:00 03/11/2026.
 
 ### Đăng nhập sinh viên (OTP)
 
