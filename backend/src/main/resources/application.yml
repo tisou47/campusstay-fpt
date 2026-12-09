@@ -20,6 +20,8 @@ spring:
     time-zone: Asia/Ho_Chi_Minh
 
 app:
+  # Thư mục lưu ảnh biên bản (tên file là UUID ngẫu nhiên).
+  upload-dir: ${UPLOAD_DIR:./data/uploads}
   jwt:
     secret: ${JWT_SECRET:}
     ttl: PT8H

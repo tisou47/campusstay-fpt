@@ -11,3 +11,5 @@ dist/
 # Env & local
 .env
 .superpowers/
+# Uploaded photos (local)
+backend/data/
