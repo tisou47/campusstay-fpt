@@ -31,10 +31,12 @@ public class TermService {
 
     private final AcademicTermRepository terms;
     private final TermPriceService prices;
+    private final InventoryUsage usage;
 
-    public TermService(AcademicTermRepository terms, TermPriceService prices) {
+    public TermService(AcademicTermRepository terms, TermPriceService prices, InventoryUsage usage) {
         this.terms = terms;
         this.prices = prices;
+        this.usage = usage;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +83,9 @@ public class TermService {
         AcademicTerm t = find(id);
         if (t.getStatus() != TermStatus.DRAFT) {
             throw new BusinessException(HttpStatus.CONFLICT, "TERM_NOT_DELETABLE", "Chỉ xóa được kỳ đang ở trạng thái nháp");
+        }
+        if (usage.termHasApplications(id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "IN_USE", "Kỳ đã có đơn đăng ký nên không xóa được");
         }
         terms.delete(t); // prices go with it (ON DELETE CASCADE)
     }
