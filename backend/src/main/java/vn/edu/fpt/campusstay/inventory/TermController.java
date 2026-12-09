@@ -1,6 +1,8 @@
 package vn.edu.fpt.campusstay.inventory;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -17,9 +19,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/admin/terms")
@@ -39,10 +43,15 @@ public class TermController {
 
     public record StatusRequest(@NotNull TermStatus status) {}
 
-    private final TermService service;
+    public record PriceRequest(@NotNull Long roomTypeId,
+                               @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 0) BigDecimal price) {}
 
-    public TermController(TermService service) {
+    private final TermService service;
+    private final TermPriceService prices;
+
+    public TermController(TermService service, TermPriceService prices) {
         this.service = service;
+        this.prices = prices;
     }
 
     @GetMapping
@@ -79,5 +88,22 @@ public class TermController {
     @PreAuthorize("hasRole('DORM_MANAGER')")
     TermService.TermView changeStatus(@PathVariable long id, @Valid @RequestBody StatusRequest request) {
         return service.changeStatus(id, request.status());
+    }
+
+    @GetMapping("/{id}/prices")
+    List<TermPriceService.PriceView> prices(@PathVariable long id) {
+        return prices.list(id);
+    }
+
+    @PutMapping("/{id}/prices")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    List<TermPriceService.PriceView> putPrices(@PathVariable long id, @RequestBody List<@Valid PriceRequest> request) {
+        return prices.put(id, request);
+    }
+
+    @PostMapping("/{id}/prices/copy-from/{sourceTermId}")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    Map<String, Integer> copyPrices(@PathVariable long id, @PathVariable long sourceTermId) {
+        return Map.of("copied", prices.copy(id, sourceTermId));
     }
 }
