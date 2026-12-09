@@ -216,7 +216,7 @@ public class RegistrationService {
                         WHERE student_id = ? AND term_id = ? AND status = 'PENDING_PAYMENT' AND hold_expires_at <= ?
                         RETURNING""" + " " + APP_COLUMNS)
                 .params(studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
-            groups.leave(stale);
+            groups.leave(stale, now);
             invoices.cancelForApplication(stale.id()); // replaced by a new application: no late restore any more
         }
         if (jdbc.sql("""
@@ -282,7 +282,7 @@ public class RegistrationService {
         if (app.groupId() == null) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_IN_GROUP", "Đơn này không ở trong nhóm nào");
         }
-        groups.leave(app);
+        groups.leave(app, now);
         return view(applicationId, studentId, now);
     }
 
@@ -346,7 +346,7 @@ public class RegistrationService {
                 .params(app.studentId(), app.termId(), app.id()).query(Boolean.class).single();
         if (otherActive) {
             jdbc.sql("UPDATE room_applications SET status = 'EXPIRED', updated_at = now() WHERE id = ?").param(app.id()).update();
-            groups.leave(app);
+            groups.leave(app, now);
             return LateOutcome.NONE;
         }
         boolean slot = quota.remaining(app.termId(), app.roomTypeId(), app.gender()) > 0
@@ -357,7 +357,7 @@ public class RegistrationService {
         }
         jdbc.sql("UPDATE room_applications SET status = 'LATE_PAYMENT_HOLD', paid_at = ?, updated_at = now() WHERE id = ?")
                 .params(Timestamp.from(now), app.id()).update();
-        groups.leave(app);
+        groups.leave(app, now);
         return LateOutcome.HOLD;
     }
 
@@ -564,11 +564,15 @@ public class RegistrationService {
 
     /** Returns true when money already paid on its invoice must go back. */
     private boolean cancel(App app, String reason, Instant now) {
+        if (app.status() == ApplicationStatus.PENDING_PAYMENT && !app.holdExpiresAt().isAfter(now)) {
+            // Lapsed but not yet flipped: the expiry job turns it EXPIRED (spec slice 5 §6.3).
+            throw new BusinessException(HttpStatus.CONFLICT, "HOLD_EXPIRED", "Đơn đã quá hạn giữ chỗ, hệ thống sẽ tự chuyển sang hết hạn");
+        }
         jdbc.sql("""
                         UPDATE room_applications SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?,
                             cancel_reason = ?, updated_at = now() WHERE id = ?""")
                 .params(Timestamp.from(now), CurrentUser.id(), reason, app.id()).update();
-        groups.leave(app);
+        groups.leave(app, now);
         return invoices.cancelForApplication(app.id());
     }
 
