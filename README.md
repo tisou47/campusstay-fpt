@@ -53,7 +53,8 @@ Muốn thử đăng ký mới ngay thì quản lý sửa mốc ngày của Sprin
 bạn cùng phòng; nhóm `GRP7MX` có 7 nam ở loại R8_FAN, cố ý quá lớn (giường B7, B8 của phòng R8_FAN nam bị khóa bảo trì)
 để demo ngoại lệ. Quản lý vào **Kỳ → Spring2027 → tab Xếp phòng** → **Xem trước** → **Xác nhận xếp phòng**; ngoại lệ
 được **Xếp tay** hoặc chạy lại với "Cho phép tách nhóm quá lớn". Sinh viên xem ở mục **Phòng của tôi**, email ở Mailpit.
-Nên xếp phòng sau khi đợt gia hạn đã đóng: giường cũ của người chưa nộp đơn gia hạn được coi là giường trống.
+Xếp phòng bị chặn khi đợt gia hạn chưa đóng (mã `RENEWAL_WINDOW_OPEN`), nên trước khi xem trước, quản lý **tua thời gian
+qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục bên dưới). Xếp tay một sinh viên vẫn làm được bất cứ lúc nào.
 
 ### Tua thời gian khi demo (chỉ profile `demo`)
 

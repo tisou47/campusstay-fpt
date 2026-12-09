@@ -95,6 +95,43 @@ class AllocationIT extends AllocationTestBase {
         assertThat(appStatus(a1)).isEqualTo("ALLOCATED");
     }
 
+    // ---------------------------------------------------------------- renewal window (BA ruling on PR #6)
+
+    @Test
+    void previewAndCommit_whileRenewalWindowIsOpen_are422() throws Exception {
+        long room = room(r4, "101", Gender.MALE);
+        long a1 = paidApp(student("SE180001", Gender.MALE), r4);
+        long batch = previewId(); // no window set yet
+        renewalWindow(NOW.minus(DAY), NOW.plus(DAY));
+
+        preview(manager, null).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("RENEWAL_WINDOW_OPEN"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Chưa thể xếp phòng: đợt gia hạn chưa đóng (đóng lúc ")));
+        commit(batch).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("RENEWAL_WINDOW_OPEN"));
+        assertThat(appStatus(a1)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(batchStatus(batch)).isEqualTo("PREVIEW");
+        // Manual assign stays allowed: a deliberate pick of one free bed.
+        postAs(manager, "/admin/applications/" + a1 + "/assign", "{\"bedSpaceId\":" + bed(room, "B1") + "}")
+                .andExpect(status().isOk());
+        assertThat(appStatus(a1)).isEqualTo("ALLOCATED");
+    }
+
+    @Test
+    void previewAndCommit_afterRenewalWindowClosed_work() throws Exception {
+        room(r4, "101", Gender.MALE);
+        long a1 = paidApp(student("SE180001", Gender.MALE), r4);
+        renewalWindow(NOW.minus(DAY.multipliedBy(2)), NOW);
+
+        commit(previewId()).andExpect(status().isOk());
+        assertThat(appStatus(a1)).isEqualTo("ALLOCATED");
+    }
+
+    private void renewalWindow(java.time.Instant open, java.time.Instant close) {
+        jdbc.sql("UPDATE academic_terms SET renewal_open_at = ?, renewal_close_at = ? WHERE id = ?")
+                .params(java.sql.Timestamp.from(open), java.sql.Timestamp.from(close), spring).update();
+    }
+
     // ---------------------------------------------------------------- 11. stale preview
 
     @Test

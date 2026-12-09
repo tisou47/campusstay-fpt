@@ -102,18 +102,31 @@ class DemoSeedIT extends IntegrationTest {
         mvc.perform(get("/api/v1/admin/terms/" + spring + "/applications?status=PAID_WAITING_ALLOCATION")
                         .header("Authorization", manager))
                 .andExpect(jsonPath("$.total").value(40));
-        String preview = mvc.perform(post("/api/v1/admin/terms/" + spring + "/allocation-batches")
+        // The seeded renewal window is still open: allocation waits until the demo clock passes its close.
+        mvc.perform(post("/api/v1/admin/terms/" + spring + "/allocation-batches")
                         .header("Authorization", manager).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.bookingCount").value(33))
-                .andReturn().getResponse().getContentAsString();
-        List<String> codes = JsonPath.read(preview, "$.result.clusters[*].exceptions[*].code");
-        org.assertj.core.api.Assertions.assertThat(codes).hasSize(7).containsOnly("GROUP_TOO_LARGE");
-        // Leave no live preview behind for the other demo tests.
-        int id = JsonPath.read(preview, "$.id");
-        mvc.perform(post("/api/v1/admin/allocation-batches/" + id + "/discard").header("Authorization", manager))
-                .andExpect(status().isOk());
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("RENEWAL_WINDOW_OPEN"));
+        String renewalClose = JsonPath.read(terms, "$[1].renewalCloseAt");
+        clock.set(java.time.Instant.parse(renewalClose).plusSeconds(3600));
+        try {
+            String preview = mvc.perform(post("/api/v1/admin/terms/" + spring + "/allocation-batches")
+                            .header("Authorization", manager).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.bookingCount").value(33))
+                    .andReturn().getResponse().getContentAsString();
+            List<String> codes = JsonPath.read(preview, "$.result.clusters[*].exceptions[*].code");
+            org.assertj.core.api.Assertions.assertThat(codes).hasSize(7).containsOnly("GROUP_TOO_LARGE");
+            // Leave no live preview behind for the other demo tests.
+            int id = JsonPath.read(preview, "$.id");
+            mvc.perform(post("/api/v1/admin/allocation-batches/" + id + "/discard").header("Authorization", manager))
+                    .andExpect(status().isOk());
+        } finally {
+            clock.reset();
+        }
     }
+
+    @org.springframework.beans.factory.annotation.Autowired MutableClock clock;
 
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.JwtService jwtService;
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.UserAccountRepository users;

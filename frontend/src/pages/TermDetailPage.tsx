@@ -91,7 +91,7 @@ export function TermDetailPage() {
           { key: 'prices', label: 'Giá', children: <PricesTab term={term} canEdit={canEdit && editable} /> },
           { key: 'applications', label: 'Đơn đăng ký', children: <ApplicationsTab termId={term.id} /> },
           { key: 'quota', label: 'Suất', children: <QuotaTab termId={term.id} /> },
-          { key: 'allocation', label: 'Xếp phòng', children: <AllocationTab termId={term.id} /> },
+          { key: 'allocation', label: 'Xếp phòng', children: <AllocationTab termId={term.id} renewalCloseAt={term.renewalCloseAt} /> },
         ]}
       />
       <TermFormModal term={editing} onClose={() => setEditing(null)} />

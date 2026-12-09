@@ -41,6 +41,11 @@ Ngoài ra, mọi quy tắc ở mục 9 đều phải có test.
 
 Mỗi lần xếp chạy cho **một kỳ**. Có thể lọc thêm theo loại phòng và/hoặc giới tính. Kỳ phải đang `OPEN` hoặc `ACTIVE`.
 
+**Đợt gia hạn phải đã đóng (BA chốt trên PR #6).** Nếu giờ hệ thống còn trước `renewal_close_at` của kỳ thì tạo bản xem trước
+và xác nhận đều bị từ chối: 422 `RENEWAL_WINDOW_OPEN`, "Chưa thể xếp phòng: đợt gia hạn chưa đóng (đóng lúc …)". Lúc xác nhận
+điều kiện này được kiểm tra lại sau khi khóa bản. Xếp tay (`/admin/applications/{id}/assign`) vẫn được phép: đó là thao tác có
+chủ đích của quản lý trên một giường trống cụ thể. Kỳ không đặt `renewal_close_at` thì không bị chặn.
+
 Dữ liệu được chia thành **cụm** theo (loại phòng × giới tính). Mỗi cụm xếp độc lập.
 
 - **Sinh viên cần xếp:**

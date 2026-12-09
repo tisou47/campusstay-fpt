@@ -15,6 +15,7 @@ import vn.edu.fpt.campusstay.allocation.Allocator.Placement;
 import vn.edu.fpt.campusstay.allocation.Allocator.Report;
 import vn.edu.fpt.campusstay.allocation.Allocator.Unplaced;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.registration.QuotaService;
 
@@ -23,6 +24,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -85,7 +87,7 @@ public class AllocationService {
     public BatchView preview(long termId, PreviewRequest r, Long userId) {
         Options options = new Options(Boolean.TRUE.equals(r.splitOversizedGroups()));
         return tx.execute(s -> {
-            requireAllocatable(termId);
+            requireAllocatable(termId, true);
             if (r.roomTypeId() != null && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_types WHERE id = ?)")
                     .param(r.roomTypeId()).query(Boolean.class).single()) {
                 throw BusinessException.notFound();
@@ -132,7 +134,7 @@ public class AllocationService {
         try {
             placed = tx.execute(s -> {
                 Batch b = lockBatch(batchId);
-                requireAllocatable(b.termId());
+                requireAllocatable(b.termId(), true); // re-checked under the batch lock
                 Scope scope = new Scope(b.termId(), b.roomTypeId(), b.gender());
                 for (long[] bucket : loader.buckets(scope)) {
                     quota.lock(b.termId(), bucket[0], Gender.values()[(int) bucket[1]]);
@@ -186,7 +188,7 @@ public class AllocationService {
         try {
             tx.executeWithoutResult(s -> {
                 TargetApp app = target(applicationId, false);
-                requireAllocatable(app.termId());
+                requireAllocatable(app.termId(), false); // manual assign: a deliberate pick of one free bed, allowed during renewal
                 // Same order as commit: batch rows before the quota bucket (it marks them STALE below).
                 jdbc.sql("SELECT id FROM allocation_batches WHERE term_id = ? AND status = 'PREVIEW' ORDER BY id FOR UPDATE")
                         .param(app.termId()).query(Long.class).list();
@@ -243,14 +245,22 @@ public class AllocationService {
 
     // ---------------------------------------------------------------- helpers
 
-    private void requireAllocatable(long termId) {
-        String status = jdbc.sql("SELECT status FROM academic_terms WHERE id = ?").param(termId).query(String.class)
-                .optional().orElseThrow(BusinessException::notFound);
+    private void requireAllocatable(long termId, boolean renewalClosed) {
+        Map<String, Object> t = jdbc.sql("SELECT status, renewal_close_at FROM academic_terms WHERE id = ?").param(termId)
+                .query().listOfRows().stream().findFirst().orElseThrow(BusinessException::notFound);
+        String status = (String) t.get("status");
         if (!status.equals("OPEN") && !status.equals("ACTIVE")) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_ALLOCATABLE",
                     "Chỉ xếp phòng được cho kỳ đang mở đăng ký hoặc đang diễn ra");
         }
+        // BA ruling (PR #6): batch allocation waits for the renewal window to close, so it never takes a renewer's bed.
+        if (renewalClosed && t.get("renewal_close_at") instanceof Timestamp close && clock.instant().isBefore(close.toInstant())) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "RENEWAL_WINDOW_OPEN",
+                    "Chưa thể xếp phòng: đợt gia hạn chưa đóng (đóng lúc " + CLOSE_AT.format(close.toInstant()) + ")");
+        }
     }
+
+    private static final DateTimeFormatter CLOSE_AT = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ClockConfig.ZONE);
 
     private Batch lockBatch(long batchId) {
         Batch b = jdbc.sql("""

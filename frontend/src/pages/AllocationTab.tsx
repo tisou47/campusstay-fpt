@@ -10,11 +10,13 @@ import {
   type AllocationCluster,
   type AllocationRoom,
   type AssignableBed,
+  type ClockInfo,
   type Gender,
   type RoomType,
   type Unplaced,
 } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { useCountdown } from '../lib/countdown'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from './TermsPage'
 
@@ -24,13 +26,17 @@ const pct = (r: number) => `${Math.round(r * 1000) / 10}%`
 const score = (s: number | null) => (s == null ? '—' : s.toFixed(1))
 
 /** Term detail tab "Xếp phòng": preview → inspect → commit; exceptions are assigned by hand (spec slice 6 §7.2). */
-export function AllocationTab({ termId }: { termId: number }) {
+export function AllocationTab({ termId, renewalCloseAt }: { termId: number; renewalCloseAt: string | null }) {
   const canEdit = useHasRole('DORM_MANAGER')
   const qc = useQueryClient()
   const onError = useApiError()
   const { message, modal } = App.useApp()
   const [filters, setFilters] = useState<Filters>({ splitOversizedGroups: false })
   const [selected, setSelected] = useState<number>()
+  // BA ruling: batch allocation waits until the renewal window closes (server time; manual assign stays allowed).
+  const clock = useQuery({ queryKey: ['clock'], queryFn: () => api<ClockInfo>('/clock') })
+  const left = useCountdown(clock.data ? renewalCloseAt : null, { now: clock.data?.now ?? '', fetchedAt: clock.dataUpdatedAt })
+  const renewalOpen = clock.data ? left > 0 : renewalCloseAt != null // disabled until the server time is known
 
   const { data: roomTypes } = useQuery({ queryKey: ['room-types'], queryFn: () => api<RoomType[]>('/admin/room-types') })
   const batches = useQuery({
@@ -103,12 +109,19 @@ export function AllocationTab({ termId }: { termId: number }) {
             <Switch checked={filters.splitOversizedGroups} onChange={(v) => setFilters({ ...filters, splitOversizedGroups: v })} />
             Cho phép tách nhóm quá lớn
           </Space>
-          <Button type="primary" loading={preview.isPending} onClick={() => preview.mutate(filters)}>
+          <Button type="primary" disabled={renewalOpen} loading={preview.isPending} onClick={() => preview.mutate(filters)}>
             Xem trước
           </Button>
         </Space>
       )}
 
+      {canEdit && renewalOpen && (
+        <Alert
+          type="info"
+          showIcon
+          title={`Chưa thể xếp phòng: đợt gia hạn chưa đóng (đóng lúc ${fmtDateTime(renewalCloseAt)}). Vẫn xếp tay được từng sinh viên.`}
+        />
+      )}
       {!batch && <Empty description="Chưa có bản xếp phòng nào cho kỳ này" />}
       {batch && (
         <Card
@@ -156,7 +169,7 @@ export function AllocationTab({ termId }: { termId: number }) {
               title="Dữ liệu đã thay đổi kể từ lúc xem trước (có đơn mới thanh toán, giường bị khóa, xếp tay…), hãy chạy lại."
               action={
                 canEdit && (
-                  <Button size="small" type="primary" loading={preview.isPending} onClick={() => rerun(batch)}>
+                  <Button size="small" type="primary" disabled={renewalOpen} loading={preview.isPending} onClick={() => rerun(batch)}>
                     Chạy lại
                   </Button>
                 )
