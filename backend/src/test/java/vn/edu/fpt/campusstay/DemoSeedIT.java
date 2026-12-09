@@ -41,9 +41,9 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$[1].status").value("OPEN"))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(get("/api/v1/admin/students?size=100").header("Authorization", manager))
-                .andExpect(jsonPath("$.total").value(60))
-                .andExpect(jsonPath("$.items[?(@.surveyDone == true)]", hasSize(20)))
-                .andExpect(jsonPath("$.items[?(@.gender == 'FEMALE')]", hasSize(30)))
+                .andExpect(jsonPath("$.total").value(100))
+                .andExpect(jsonPath("$.items[?(@.surveyDone == true)]", hasSize(47)))
+                .andExpect(jsonPath("$.items[?(@.gender == 'FEMALE')]", hasSize(50)))
                 .andExpect(jsonPath("$.items[?(@.academicStatus == 'RESERVED')]", hasSize(2)))
                 .andExpect(jsonPath("$.items[?(@.academicStatus == 'DROPPED')].email").value(
                         org.hamcrest.Matchers.contains("sv060@demo.campusstay.local")))
@@ -91,6 +91,28 @@ class DemoSeedIT extends IntegrationTest {
         mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"invoiceCode\":\"CS99999999\",\"amount\":1000}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void demoAllocation_previewShowsTheOversizedGroup() throws Exception {
+        String manager = bearer(Role.DORM_MANAGER);
+        String terms = mvc.perform(get("/api/v1/admin/terms").header("Authorization", manager))
+                .andReturn().getResponse().getContentAsString();
+        int spring = JsonPath.read(terms, "$[1].id");
+        mvc.perform(get("/api/v1/admin/terms/" + spring + "/applications?status=PAID_WAITING_ALLOCATION")
+                        .header("Authorization", manager))
+                .andExpect(jsonPath("$.total").value(40));
+        String preview = mvc.perform(post("/api/v1/admin/terms/" + spring + "/allocation-batches")
+                        .header("Authorization", manager).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.bookingCount").value(33))
+                .andReturn().getResponse().getContentAsString();
+        List<String> codes = JsonPath.read(preview, "$.result.clusters[*].exceptions[*].code");
+        org.assertj.core.api.Assertions.assertThat(codes).hasSize(7).containsOnly("GROUP_TOO_LARGE");
+        // Leave no live preview behind for the other demo tests.
+        int id = JsonPath.read(preview, "$.id");
+        mvc.perform(post("/api/v1/admin/allocation-batches/" + id + "/discard").header("Authorization", manager))
+                .andExpect(status().isOk());
     }
 
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.JwtService jwtService;

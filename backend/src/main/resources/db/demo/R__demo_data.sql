@@ -91,6 +91,31 @@ SELECT (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1] || (17 + i % 4) || lpad(
 FROM generate_series(1, 60) AS i
 ON CONFLICT (student_code) DO NOTHING;
 
+-- Lát 6 — GIẢ LẬP: 40 sinh viên mới sv061..sv100 (cùng cách đặt tên/ngành/khóa như trên, i lẻ là nam),
+-- khoảng 2/3 đã làm khảo sát (i không chia hết cho 3), dùng cho demo xếp phòng.
+INSERT INTO students (student_code, email, full_name, gender, cohort, major, academic_status, lifestyle,
+                      lifestyle_updated_at, imported_at)
+SELECT (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1] || (17 + i % 4) || lpad(i::text, 4, '0'),
+       'sv' || lpad(i::text, 3, '0') || '@demo.campusstay.local',
+       (ARRAY['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng'])[i % 10 + 1] || ' ' ||
+       CASE WHEN i % 2 = 0
+            THEN (ARRAY['Thị', 'Ngọc', 'Thu', 'Khánh'])[i % 4 + 1] || ' ' ||
+                 (ARRAY['Anh', 'Chi', 'Hà', 'Lan', 'Mai', 'Ngân', 'Quỳnh', 'Trang', 'Vy', 'Yến'])[(i / 2) % 10 + 1]
+            ELSE (ARRAY['Văn', 'Minh', 'Quốc', 'Đức'])[i % 4 + 1] || ' ' ||
+                 (ARRAY['An', 'Bình', 'Cường', 'Dũng', 'Huy', 'Khoa', 'Long', 'Nam', 'Phúc', 'Tùng'])[(i / 2) % 10 + 1]
+       END,
+       CASE WHEN i % 2 = 0 THEN 'FEMALE' ELSE 'MALE' END,
+       'K' || (17 + i % 4),
+       (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1],
+       'ACTIVE',
+       CASE WHEN i % 3 <> 0 THEN jsonb_build_object(
+               'SLEEP_TIME', 1 + (i * 7) % 5, 'WAKE_TIME', 1 + (i * 3) % 5, 'CLEANLINESS', 1 + (i * 11) % 5,
+               'NOISE', 1 + (i * 13) % 5, 'GUESTS', 1 + (i * 17) % 5, 'STUDY_IN_ROOM', 1 + (i * 19) % 5) END,
+       CASE WHEN i % 3 <> 0 THEN TIMESTAMPTZ '2026-11-20 20:00+07' END,
+       TIMESTAMPTZ '2026-11-15 09:00+07'
+FROM generate_series(61, 100) AS i
+ON CONFLICT (student_code) DO NOTHING;
+
 -- Tài khoản đăng nhập (OTP, không mật khẩu) cho từng sinh viên giả lập.
 INSERT INTO users (email, student_id, roles, enabled)
 SELECT s.email, s.id, ARRAY['STUDENT'], s.academic_status <> 'DROPPED'
@@ -133,4 +158,62 @@ INSERT INTO deposits (student_id, amount, status, created_at)
 SELECT DISTINCT b.student_id, 500000, 'HELD', TIMESTAMPTZ '2026-08-20 09:00:00+07'
 FROM bookings b JOIN academic_terms t ON t.id = b.term_id
 WHERE t.code = 'FALL_2026' AND NOT EXISTS (SELECT 1 FROM deposits d WHERE d.student_id = b.student_id)
+ON CONFLICT DO NOTHING;
+
+-- Lát 6 — GIẢ LẬP: sv061..sv100 đã đăng ký mới Spring2027 và đã thanh toán đủ (hóa đơn PAID, cọc HELD), đang chờ
+-- xếp phòng. Nhóm: GRP7MX (7 nam, R8_FAN — cố ý quá lớn để demo ngoại lệ), GRP3MX (3 nam, R4_AC),
+-- GRP4FX (4 nữ, R6_AC), GRP2FX (2 nữ, R4_AC). Còn lại là sinh viên lẻ ở cả ba loại phòng.
+-- Để nhóm 7 người không vừa phòng nào, khóa (bảo trì) giường B7, B8 của các phòng R8_FAN nam.
+UPDATE bed_spaces bs SET status = 'MAINTENANCE', note = 'Giả lập: khóa để demo nhóm quá lớn'
+FROM rooms r JOIN buildings b ON b.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
+WHERE bs.room_id = r.id AND b.code = 'DOM_A' AND rt.code = 'R8_FAN' AND bs.label IN ('B7', 'B8') AND bs.status = 'ACTIVE'
+  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = bs.id AND x.status IN ('ASSIGNED', 'CHECKED_IN'));
+
+CREATE TEMP TABLE demo_plan ON COMMIT DROP AS
+SELECT s.id AS student_id, s.gender, i,
+       CASE WHEN i % 2 = 1 THEN CASE WHEN i <= 73 THEN 'R8_FAN' WHEN i <= 87 THEN 'R4_AC' WHEN i <= 93 THEN 'R6_AC' ELSE 'R8_FAN' END
+            ELSE CASE WHEN i <= 68 THEN 'R6_AC' WHEN i <= 84 THEN 'R4_AC' WHEN i <= 92 THEN 'R6_AC' ELSE 'R8_FAN' END
+       END AS room_type,
+       CASE WHEN i % 2 = 1 AND i <= 73 THEN 'GRP7MX' WHEN i % 2 = 1 AND i <= 79 THEN 'GRP3MX'
+            WHEN i % 2 = 0 AND i <= 68 THEN 'GRP4FX' WHEN i % 2 = 0 AND i <= 72 THEN 'GRP2FX' END AS grp,
+       date_trunc('hour', now()) - INTERVAL '3 days' + i * INTERVAL '7 minutes' AS created
+FROM generate_series(61, 100) AS i
+JOIN students s ON s.email = 'sv' || lpad(i::text, 3, '0') || '@demo.campusstay.local';
+
+INSERT INTO roommate_groups (code, term_id, room_type_id, gender, leader_student_id)
+SELECT DISTINCT ON (p.grp) p.grp, t.id, rt.id, p.gender, p.student_id
+FROM demo_plan p JOIN room_types rt ON rt.code = p.room_type CROSS JOIN academic_terms t
+WHERE t.code = 'SPRING_2027' AND p.grp IS NOT NULL
+ORDER BY p.grp, p.i
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, group_id, group_joined_at, status,
+                               hold_expires_at, paid_at, created_at)
+SELECT p.student_id, t.id, rt.id, p.gender, 'NEW', g.id, CASE WHEN g.id IS NOT NULL THEN p.created END,
+       'PAID_WAITING_ALLOCATION', p.created + INTERVAL '24 hours', p.created + INTERVAL '1 hour', p.created
+FROM demo_plan p JOIN room_types rt ON rt.code = p.room_type CROSS JOIN academic_terms t
+LEFT JOIN roommate_groups g ON g.code = p.grp
+WHERE t.code = 'SPRING_2027'
+  AND NOT EXISTS (SELECT 1 FROM room_applications a WHERE a.student_id = p.student_id AND a.term_id = t.id);
+
+INSERT INTO invoices (student_id, term_id, application_id, kind, amount, paid_amount, status, due_at, paid_at, created_at)
+SELECT a.student_id, a.term_id, a.id, 'REGISTRATION', pr.price + 500000, pr.price + 500000, 'PAID', a.hold_expires_at,
+       a.paid_at, a.created_at
+FROM room_applications a JOIN demo_plan p ON p.student_id = a.student_id
+JOIN term_room_prices pr ON pr.term_id = a.term_id AND pr.room_type_id = a.room_type_id
+JOIN academic_terms t ON t.id = a.term_id AND t.code = 'SPRING_2027'
+ON CONFLICT (application_id) WHERE kind = 'REGISTRATION' DO NOTHING;
+
+INSERT INTO invoice_lines (invoice_id, line_type, description, amount)
+SELECT i.id, l.line_type, l.description, CASE l.line_type WHEN 'DEPOSIT' THEN 500000 ELSE i.amount - 500000 END
+FROM invoices i JOIN demo_plan p ON p.student_id = i.student_id
+JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
+CROSS JOIN (VALUES ('ROOM_FEE', 'Tiền phòng kỳ Spring2027'), ('DEPOSIT', 'Tiền cọc')) AS l(line_type, description)
+WHERE i.kind = 'REGISTRATION' AND NOT EXISTS (SELECT 1 FROM invoice_lines x WHERE x.invoice_id = i.id);
+
+INSERT INTO deposits (student_id, invoice_id, amount, status, created_at)
+SELECT i.student_id, i.id, 500000, 'HELD', i.paid_at
+FROM invoices i JOIN demo_plan p ON p.student_id = i.student_id
+JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
+WHERE i.kind = 'REGISTRATION'
 ON CONFLICT DO NOTHING;
