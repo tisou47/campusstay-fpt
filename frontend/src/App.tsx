@@ -26,6 +26,8 @@ import { StudentProfilePage } from './pages/student/StudentProfilePage'
 import { SurveyPage } from './pages/student/SurveyPage'
 import { TermDetailPage } from './pages/TermDetailPage'
 import { TermsPage } from './pages/TermsPage'
+import { UtilityPeriodsPage } from './pages/UtilityPeriodsPage'
+import { UtilityReadingsPage } from './pages/UtilityReadingsPage'
 
 const queryClient = new QueryClient()
 
@@ -58,6 +60,8 @@ export default function App() {
                   <Route path="/survey-questions" element={<SurveyQuestionsPage />} />
                   <Route path="/front-desk" element={<FrontDeskPage />} />
                   <Route path="/inspection-items" element={<InspectionItemsPage />} />
+                  <Route path="/utility-readings" element={<UtilityReadingsPage />} />
+                  <Route path="/utility-periods" element={<UtilityPeriodsPage />} />
                 </Route>
                 <Route
                   element={

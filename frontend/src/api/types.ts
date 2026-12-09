@@ -284,7 +284,7 @@ export type InvoiceStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED'
 export type TransactionResult = 'MATCHED' | 'UNDERPAID' | 'OVERPAID' | 'LATE' | 'UNMATCHED'
 
 export interface InvoiceLine {
-  lineType: 'ROOM_FEE' | 'DEPOSIT' | 'DAMAGE' | 'ROOM_DIFF'
+  lineType: 'ROOM_FEE' | 'DEPOSIT' | 'DAMAGE' | 'ROOM_DIFF' | 'UTILITY'
   description: string
   amount: number
 }
@@ -340,6 +340,8 @@ export interface Invoice {
   payment: PaymentInfo | null
   transactions: PaymentTransaction[]
   simulateEnabled: boolean
+  note: string | null
+  utility: UtilityDetail[]
 }
 
 export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: string }> = {
@@ -642,4 +644,106 @@ export interface Refund {
   refundedAt: string | null
   refundRef: string | null
   refundNote: string | null
+}
+
+// ---- Slice 8: utilities ----
+
+/** One room of a UTILITY invoice: how the student's amount was computed. */
+export interface UtilityDetail {
+  room: string
+  elecUsed: number
+  elecQuota: number
+  elecExcess: number
+  elecPrice: number
+  waterUsed: number
+  waterQuota: number
+  waterExcess: number
+  waterPrice: number
+  roomTotal: number
+  nights: number
+  roomNights: number
+  amount: number
+}
+
+export type UtilityPeriodStatus = 'OPEN' | 'PREVIEWED' | 'ISSUED'
+
+export const UTILITY_PERIOD_STATUS: Record<UtilityPeriodStatus, { label: string; color: string }> = {
+  OPEN: { label: 'Đang nhập chỉ số', color: 'blue' },
+  PREVIEWED: { label: 'Đã xem trước', color: 'gold' },
+  ISSUED: { label: 'Đã phát hành', color: 'green' },
+}
+
+export interface RoomRef {
+  roomId: number
+  buildingCode: string
+  roomNumber: string
+}
+
+export interface UtilityPeriod {
+  id: number
+  month: string
+  status: UtilityPeriodStatus
+  elecPrice: number | null
+  waterPrice: number | null
+  previewedAt: string | null
+  issuedAt: string | null
+  totalAmount: number
+  roomsOver: number
+  invoiceCount: number
+  emptyRoomsWithUsage: RoomRef[]
+}
+
+export interface ReadingRow {
+  roomId: number
+  buildingCode: string
+  roomNumber: string
+  required: boolean
+  nights: number
+  autoElecPrev: number | null
+  autoWaterPrev: number | null
+  avgElec: number | null
+  avgWater: number | null
+  elecPrev: number | null
+  elecCurr: number | null
+  waterPrev: number | null
+  waterCurr: number | null
+  meterReplaced: boolean
+  note: string | null
+  warnings: string[]
+}
+
+export interface ReadingCsvReport {
+  total: number
+  saved: number
+  errors: ImportIssue[]
+  warnings: ImportIssue[]
+}
+
+export interface UtilityRoomResult {
+  roomId: number
+  buildingCode: string
+  roomNumber: string
+  days: number
+  totalNights: number
+  elecUsed: number
+  waterUsed: number
+  elecQuota: number
+  waterQuota: number
+  elecExcess: number
+  waterExcess: number
+  elecPrice: number
+  waterPrice: number
+  elecAmount: number
+  waterAmount: number
+  total: number
+}
+
+export interface UtilityShare {
+  bookingId: number
+  studentId: number
+  studentCode: string
+  fullName: string
+  nights: number
+  amount: number
+  invoiceId: number | null
 }
