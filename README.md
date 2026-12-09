@@ -1,0 +1,52 @@
+# CampusStay FPT
+
+Hệ thống quản lý Ký túc xá Đại học FPT cơ sở Tân Uyên (đồ án tốt nghiệp).
+Thiết kế tổng thể: [docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md](docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md).
+
+## Yêu cầu
+
+- JDK 21
+- Node.js 22 trở lên
+- Docker Desktop (đang chạy) — cho PostgreSQL, Mailpit và test
+
+## Chạy trên máy
+
+1. Tạo file cấu hình: copy `.env.example` thành `.env` (sửa mật khẩu nếu muốn).
+2. Bật cơ sở dữ liệu và hộp thư giả:
+   ```bash
+   docker compose up -d
+   ```
+3. Chạy backend (cổng 8080). Lần đầu chạy, nếu database chưa có tài khoản nào, hệ thống tạo sẵn
+   tài khoản quản trị từ `ADMIN_EMAIL` / `ADMIN_PASSWORD`:
+   ```bash
+   cd backend
+   ./mvnw spring-boot:run "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"
+   ```
+4. Chạy frontend (cổng 5173):
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. Mở http://localhost:5173 và đăng nhập bằng tài khoản quản trị ở bước 3.
+
+| Địa chỉ | Dùng để |
+|---|---|
+| http://localhost:5173 | Giao diện web |
+| http://localhost:8080/swagger-ui.html | Tài liệu API (bấm **Authorize**, dán token từ `/api/v1/auth/login`) |
+| http://localhost:8025 | Mailpit — xem email OTP gửi ra khi dev/demo |
+
+## Chạy test
+
+```bash
+cd backend && ./mvnw verify      # cần Docker: test chạy trên PostgreSQL thật (Testcontainers)
+cd frontend && npm test && npm run build
+```
+
+## Cấu trúc
+
+```
+backend/    Spring Boot (Java 21), package theo nghiệp vụ: common, auth, ...
+frontend/   React + TypeScript + Vite + Ant Design
+docs/       Thiết kế và kế hoạch từng lát
+```
