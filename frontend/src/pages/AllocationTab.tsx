@@ -206,7 +206,7 @@ function ClusterCard({ cluster: c, canAssign, onAssigned }: { cluster: Allocatio
         <Col xs={12} md={6}><Statistic title="Tỷ lệ lấp đầy" value={pct(r.occupancyRate)} /></Col>
         <Col xs={12} md={6}><Statistic title="Điểm tương thích TB" value={score(r.avgScore)} /></Col>
         <Col xs={12} md={6}><Statistic title="Đã xếp / cần xếp" value={`${r.placed} / ${r.toPlace}`} /></Col>
-        <Col xs={12} md={6}><Statistic title="Ngoại lệ" value={c.exceptions.length} valueStyle={c.exceptions.length ? { color: '#cf1322' } : undefined} /></Col>
+        <Col xs={12} md={6}><Statistic title="Ngoại lệ" value={c.exceptions.length} styles={{ content: c.exceptions.length ? { color: '#cf1322' } : undefined }} /></Col>
       </Row>
       <Typography.Paragraph type="secondary">
         Giường trống trước khi xếp: {r.freeBedsBefore} · Phòng còn lẻ chỗ: {r.partialRooms} · Nhóm giữ nguyên {r.groupsKept}, bị tách{' '}
@@ -274,7 +274,7 @@ function RoomDrawer({ cluster: c, room, name, onClose }: { cluster: AllocationCl
     p.pairs.filter((x) => !newcomers.has(x.otherStudentId) || p.studentId < x.otherStudentId).map((x) => ({ a: p.studentId, ...x })),
   )
   return (
-    <Drawer open width={640} title={`Phòng ${room.label} · điểm TB ${score(room.avgScore)}`} onClose={onClose}>
+    <Drawer open size={640} title={`Phòng ${room.label} · điểm TB ${score(room.avgScore)}`} onClose={onClose}>
       <Descriptions column={1} size="small" bordered>
         {room.occupantIds.map((id) => (
           <Descriptions.Item key={id} label={name(id)}>
