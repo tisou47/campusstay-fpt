@@ -14,6 +14,7 @@ import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.inventory.TermService;
 import vn.edu.fpt.campusstay.inventory.TermService.TermView;
 import vn.edu.fpt.campusstay.inventory.TermStatus;
+import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 import vn.edu.fpt.campusstay.student.AcademicStatus;
@@ -132,9 +133,10 @@ public class RegistrationService {
     private final GroupService groups;
     private final SettingsService settings;
     private final AcademicSystemPort academicSystem;
+    private final InvoiceService invoices;
 
     public RegistrationService(JdbcClient jdbc, Clock clock, TermService terms, QuotaService quota, GroupService groups,
-                               SettingsService settings, AcademicSystemPort academicSystem) {
+                               SettingsService settings, AcademicSystemPort academicSystem, InvoiceService invoices) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.terms = terms;
@@ -142,6 +144,7 @@ public class RegistrationService {
         this.groups = groups;
         this.settings = settings;
         this.academicSystem = academicSystem;
+        this.invoices = invoices;
     }
 
     // ---------------------------------------------------------------- student
@@ -214,6 +217,7 @@ public class RegistrationService {
                         RETURNING""" + " " + APP_COLUMNS)
                 .params(studentId, term.id(), Timestamp.from(now)).query(RegistrationService::app).list()) {
             groups.leave(stale);
+            invoices.expireForApplication(stale.id());
         }
         if (jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
@@ -226,6 +230,7 @@ public class RegistrationService {
                     "Chỉ sinh viên đang học mới được đăng ký ở ký túc xá");
         }
         App app = r.type() == ApplicationType.RENEWAL ? createRenewal(s, term, now) : createNew(s, term, r.roomTypeId(), now);
+        invoices.createForApplication(app.id(), s.id(), term.id(), app.roomTypeId(), app.holdExpiresAt(), now);
         if (group != null && joinGroupId != null) {
             groups.join(app, joinGroupId, now);
         } else if (group != null && group.wantsCreate()) {
@@ -358,9 +363,9 @@ public class RegistrationService {
                     "Chỉ hủy được đơn đang chờ thanh toán hoặc đã thanh toán chờ xếp phòng");
         }
         Instant now = clock.instant();
-        cancel(app, reason.trim(), now);
+        boolean refund = cancel(app, reason.trim(), now);
         return new CancelResult(views("a.id = :id", Map.of("id", applicationId), now).getFirst(),
-                app.status() == ApplicationStatus.PAID_WAITING_ALLOCATION);
+                refund || app.status() == ApplicationStatus.PAID_WAITING_ALLOCATION);
     }
 
     // ---------------------------------------------------------------- rules
@@ -475,12 +480,14 @@ public class RegistrationService {
                 bedId, booking.get().id());
     }
 
-    private void cancel(App app, String reason, Instant now) {
+    /** Returns true when money already paid on its invoice must go back. */
+    private boolean cancel(App app, String reason, Instant now) {
         jdbc.sql("""
                         UPDATE room_applications SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?,
                             cancel_reason = ?, updated_at = now() WHERE id = ?""")
                 .params(Timestamp.from(now), CurrentUser.id(), reason, app.id()).update();
         groups.leave(app);
+        return invoices.cancelForApplication(app.id());
     }
 
     private static void requireHolding(App app, Instant now) {

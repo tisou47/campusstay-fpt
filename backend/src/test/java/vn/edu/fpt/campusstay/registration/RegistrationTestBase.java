@@ -49,7 +49,7 @@ abstract class RegistrationTestBase extends IntegrationTest {
     @BeforeEach
     void resetRegistration() {
         jdbc.sql("""
-                TRUNCATE group_code_failures, bookings, room_applications, roommate_groups, term_room_prices,
+                TRUNCATE payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings, room_applications, roommate_groups, term_room_prices,
                          academic_terms, bed_spaces, rooms, room_types, buildings RESTART IDENTITY CASCADE""").update();
         jdbc.sql("DELETE FROM users WHERE student_id IS NOT NULL").update();
         jdbc.sql("DELETE FROM students").update();

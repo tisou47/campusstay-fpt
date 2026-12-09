@@ -26,7 +26,14 @@ public enum SettingKey {
             "Trọng số (%) của việc cùng khóa khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
     MATCH_WEIGHT_MAJOR(SettingType.PERCENT, "MATCHING", "15", 0, 100,
             "Trọng số (%) của việc cùng ngành khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
-    STUDENT_CODE_PATTERN("STUDENTS", "^[A-Z]{2}\\d{6}$",
+    BANK_BIN("FINANCE", "970422", "^\\d{6}$", "Phải gồm đúng 6 chữ số",
+            "Mã BIN 6 chữ số của ngân hàng nhận tiền, dùng để tạo mã QR chuyển khoản (mặc định 970422 là MB Bank, "
+                    + "số giả lập). Đổi giá trị thì mã QR của mọi hóa đơn chưa trả đổi theo."),
+    BANK_ACCOUNT_NO("FINANCE", "0000000000", "^\\d{6,19}$", "Phải gồm 6–19 chữ số",
+            "Số tài khoản nhận tiền của ký túc xá (6–19 chữ số). Mặc định là số giả lập."),
+    BANK_ACCOUNT_NAME("FINANCE", "KTX DAI HOC FPT", "^[A-Z ]+$", "Chỉ gồm chữ in hoa không dấu và khoảng trắng",
+            "Tên chủ tài khoản nhận tiền, chữ in hoa không dấu (ví dụ KTX DAI HOC FPT)."),
+    STUDENT_CODE_PATTERN("STUDENTS", "^[A-Z]{2}\\d{6}$", null, null,
             "Định dạng MSSV (biểu thức chính quy, khớp toàn bộ mã). Mặc định: 2 chữ cái mã ngành + 2 số khóa + 4 số, "
                     + "ví dụ SE180123. Khi MSSV bắt đầu bằng 2 chữ + 2 số thì ngành và khóa được tự suy ra; "
                     + "nếu đổi sang dạng khác thì phải nhập ngành và khóa. Chỉ áp dụng cho sinh viên thêm hoặc nhập sau đó.");
@@ -37,6 +44,8 @@ public enum SettingKey {
     private final BigDecimal min;
     private final BigDecimal max;
     private final String description;
+    private final String textPattern;
+    private final String textProblem;
 
     SettingKey(SettingType type, String group, String defaultValue, long min, long max, String description) {
         this.type = type;
@@ -45,15 +54,20 @@ public enum SettingKey {
         this.min = BigDecimal.valueOf(min);
         this.max = BigDecimal.valueOf(max);
         this.description = description;
+        this.textPattern = null;
+        this.textProblem = null;
     }
 
-    SettingKey(String group, String defaultValue, String description) {
+    /** TEXT; {@code textPattern} null means the value is itself a regex and must compile. */
+    SettingKey(String group, String defaultValue, String textPattern, String textProblem, String description) {
         this.type = SettingType.TEXT;
         this.group = group;
         this.defaultValue = defaultValue;
         this.min = null;
         this.max = null;
         this.description = description;
+        this.textPattern = textPattern;
+        this.textProblem = textProblem;
     }
 
     public SettingType type() { return type; }
@@ -62,4 +76,6 @@ public enum SettingKey {
     public BigDecimal min() { return min; }
     public BigDecimal max() { return max; }
     public String description() { return description; }
+    public String textPattern() { return textPattern; }
+    public String textProblem() { return textProblem; }
 }
