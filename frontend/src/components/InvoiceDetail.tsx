@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { INVOICE_STATUS, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction, type UtilityDetail } from '../api/types'
 import { formatCountdown, useCountdown, type ServerTime } from '../lib/countdown'
 import { formatVnd, moneyInput } from '../lib/format'
+import { shareLabels } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from '../pages/TermsPage'
 
@@ -12,7 +13,12 @@ import { fmtDateTime } from '../pages/TermsPage'
  * One invoice: lines, totals, and while money is owed the VietQR code with the transfer details.
  * `server` turns on the payment deadline countdown (student page); `showTransactions` lists matched transfers (staff).
  */
-export function InvoiceDetail({ invoice, server, showTransactions }: { invoice: Invoice; server?: ServerTime; showTransactions?: boolean }) {
+export function InvoiceDetail({ invoice, server, showTransactions, viewer = 'student' }: {
+  invoice: Invoice
+  server?: ServerTime
+  showTransactions?: boolean
+  viewer?: 'student' | 'staff'
+}) {
   const p = invoice.payment
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
@@ -43,7 +49,7 @@ export function InvoiceDetail({ invoice, server, showTransactions }: { invoice: 
         )}
       />
       {invoice.note && <Typography.Text type="secondary">{invoice.note}</Typography.Text>}
-      {invoice.utility.length > 0 && <UtilityBreakdown rows={invoice.utility} />}
+      {invoice.utility.length > 0 && <UtilityBreakdown rows={invoice.utility} viewer={viewer} />}
       {p && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
           <Image src={p.qrUrl} alt={`Mã QR chuyển khoản ${formatVnd(p.amount)} cho hóa đơn ${invoice.code}`} width={220} preview={false} />
@@ -121,7 +127,8 @@ export function InvoiceStatusTag({ status }: { status: Invoice['status'] }) {
 }
 
 /** How a UTILITY invoice was computed, room by room (spec slice 8 §5): excess over quota × price, split by nights. */
-function UtilityBreakdown({ rows }: { rows: UtilityDetail[] }) {
+function UtilityBreakdown({ rows, viewer }: { rows: UtilityDetail[]; viewer: 'student' | 'staff' }) {
+  const labels = shareLabels(viewer)
   return (
     <Table
       size="small"
@@ -135,8 +142,8 @@ function UtilityBreakdown({ rows }: { rows: UtilityDetail[] }) {
         { title: 'Điện: dùng / định mức / vượt', render: (_: unknown, r: UtilityDetail) => `${r.elecUsed} / ${r.elecQuota} / ${r.elecExcess} kWh × ${formatVnd(r.elecPrice)}` },
         { title: 'Nước: dùng / định mức / vượt', render: (_: unknown, r: UtilityDetail) => `${r.waterUsed} / ${r.waterQuota} / ${r.waterExcess} m³ × ${formatVnd(r.waterPrice)}` },
         { title: 'Cả phòng', dataIndex: 'roomTotal', align: 'right', render: formatVnd },
-        { title: 'Số đêm của bạn', render: (_: unknown, r: UtilityDetail) => `${r.nights}/${r.roomNights}` },
-        { title: 'Phần của bạn', dataIndex: 'amount', align: 'right', render: formatVnd },
+        { title: labels.nights, render: (_: unknown, r: UtilityDetail) => `${r.nights}/${r.roomNights}` },
+        { title: labels.amount, dataIndex: 'amount', align: 'right', render: formatVnd },
       ]}
     />
   )

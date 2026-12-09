@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Input, Modal, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Checkbox, Input, Modal, Select, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { BOOKING_STATUS, json, type Booking, type BookingStatus, type TransferResult, type TransferTarget } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { InspectionForm, emptyInspection, recordBody, type InspectionValue } from '../components/InspectionForm'
 import { bookingLabel } from '../components/StayModals'
 import { formatVnd } from '../lib/format'
 import { fmtDate } from './TermsPage'
@@ -60,6 +61,10 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
   const { message } = App.useApp()
   const [bed, setBed] = useState<number | null>(null)
   const [reason, setReason] = useState('')
+  // Slice 9 §6 item 6: optional check-in record at the new bed, the baseline of the next check-out.
+  const [withRecord, setWithRecord] = useState(false)
+  const [record, setRecord] = useState<InspectionValue>(emptyInspection)
+  const checkedIn = booking?.status === 'CHECKED_IN'
   const { data: targets, isLoading } = useQuery({
     queryKey: ['stays', 'targets', booking?.id],
     queryFn: () => api<TransferTarget[]>(`/admin/bookings/${booking!.id}/transfer-targets`),
@@ -69,10 +74,16 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
   const close = () => {
     setBed(null)
     setReason('')
+    setWithRecord(false)
+    setRecord(emptyInspection)
     onClose()
   }
   const transfer = useMutation({
-    mutationFn: () => api<TransferResult>(`/admin/bookings/${booking!.id}/transfer`, json('POST', { bedSpaceId: bed, reason })),
+    mutationFn: () => api<TransferResult>(`/admin/bookings/${booking!.id}/transfer`, json('POST', {
+      bedSpaceId: bed,
+      reason,
+      inspection: checkedIn && withRecord ? recordBody(record) : undefined,
+    })),
     onSuccess: (r) => {
       message.success(`Đã chuyển sang ${r.booking.buildingCode}-${r.booking.roomNumber} / ${r.booking.bedLabel}`)
       qc.invalidateQueries({ queryKey: ['stays'] })
@@ -82,8 +93,9 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
     onError,
   })
   return (
-    <Modal title="Đổi phòng" open={booking !== null} width={640} onCancel={close} okText="Đổi phòng" onOk={() => transfer.mutate()}
-      confirmLoading={transfer.isPending} okButtonProps={{ disabled: bed === null || !reason.trim() }} destroyOnHidden>
+    <Modal title="Đổi phòng" open={booking !== null} onCancel={close} okText="Đổi phòng" onOk={() => transfer.mutate()}
+      confirmLoading={transfer.isPending} okButtonProps={{ disabled: bed === null || !reason.trim() || (withRecord && record.photos.some((p) => p.status === 'uploading')) }}
+      width={withRecord ? 900 : 640} destroyOnHidden>
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)} ({booking.roomTypeName})</Typography.Paragraph>}
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Select showSearch={{ optionFilterProp: 'label' }} style={{ width: '100%' }} loading={isLoading} placeholder="Chọn giường trống" value={bed} onChange={setBed}
@@ -93,6 +105,12 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
           }))} />
         {chosen && <Alert type={Number(chosen.diff) > 0 ? 'warning' : 'info'} showIcon title={<>Chênh lệch giá: {diffText(chosen.diff)}</>} />}
         <Input.TextArea rows={2} maxLength={500} placeholder="Lý do đổi phòng (bắt buộc)" value={reason} onChange={(e) => setReason(e.target.value)} />
+        {checkedIn && (
+          <Checkbox checked={withRecord} onChange={(e) => setWithRecord(e.target.checked)}>
+            Lập biên bản nhận phòng ở phòng mới (làm mốc so hư hỏng khi trả phòng)
+          </Checkbox>
+        )}
+        {checkedIn && withRecord && <InspectionForm value={record} onChange={setRecord} />}
       </Space>
     </Modal>
   )

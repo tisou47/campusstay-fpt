@@ -8,7 +8,8 @@ import { StaffLayout } from './layouts/StaffLayout'
 import { StudentLayout } from './layouts/StudentLayout'
 import { BuildingsPage } from './pages/BuildingsPage'
 import { FrontDeskPage } from './pages/FrontDeskPage'
-import { HomePage } from './pages/HomePage'
+import { DashboardPage } from './pages/DashboardPage'
+import { DebtsPage } from './pages/DebtsPage'
 import { InspectionItemsPage } from './pages/InspectionItemsPage'
 import { PaymentsPage } from './pages/PaymentsPage'
 import { LoginPage } from './pages/LoginPage'
@@ -47,7 +48,8 @@ export default function App() {
                     </RequireAuth>
                   }
                 >
-                  <Route path="/" element={<HomePage />} />
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/debts" element={<DebtsPage />} />
                   <Route path="/buildings" element={<BuildingsPage />} />
                   <Route path="/room-types" element={<RoomTypesPage />} />
                   <Route path="/rooms" element={<RoomsPage />} />

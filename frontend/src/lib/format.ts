@@ -41,3 +41,9 @@ export function formatZoned(iso: string, zone: string): string {
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`
 }
+
+/** The business (demo clock) day as YYYY-MM-DD in its zone: default dates must follow it, not the browser's clock. */
+export function businessDay(clock: { now: string; zone: string }): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: clock.zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(clock.now))
+}

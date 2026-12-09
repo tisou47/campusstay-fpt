@@ -27,3 +27,9 @@ describe('demo clock', () => {
     expect(formatZoned('2026-12-09T17:05:00Z', 'Asia/Ho_Chi_Minh')).toBe('10/12/2026 00:05')
   })
 })
+
+test('businessDay is the demo clock day in the business zone, not the browser day', async () => {
+  const { businessDay } = await import('./format')
+  expect(businessDay({ now: '2026-11-02T18:30:00Z', zone: 'Asia/Ho_Chi_Minh' })).toBe('2026-11-03')
+  expect(businessDay({ now: '2027-01-19T01:00:00Z', zone: 'Asia/Ho_Chi_Minh' })).toBe('2027-01-19')
+})

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input, Space, Table, Tabs, Tag, Typography } from 'antd'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { BOOKING_STATUS, type Booking, type BookingStatus, type UpcomingNoShow } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
@@ -9,10 +10,12 @@ import { fmtDate } from './TermsPage'
 
 /** "Quầy KTX": find a student's booking and check them in or out; forced check-outs; coming no-shows. */
 export function FrontDeskPage() {
+  const [params] = useSearchParams()
   return (
     <>
       <Typography.Title level={3} style={{ marginTop: 0 }}>Quầy KTX</Typography.Title>
       <Tabs
+        defaultActiveKey={params.get('tab') ?? 'search'}
         items={[
           { key: 'search', label: 'Tra cứu', children: <SearchTab /> },
           { key: 'forced', label: 'Cần check-out bắt buộc', children: <ForcedTab /> },

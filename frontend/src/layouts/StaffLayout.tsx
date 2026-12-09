@@ -19,6 +19,7 @@ const NAV: NavItem[] = [
   { key: '/front-desk', label: 'Quầy KTX', roles: [] },
   { key: '/students', label: 'Sinh viên', roles: [] },
   { key: '/payments', label: 'Thanh toán', roles: [] },
+  { key: '/debts', label: 'Công nợ', roles: ['DORM_MANAGER', 'ACCOUNTANT'] },
   { key: '/utility-readings', label: 'Chỉ số điện nước', roles: [] },
   { key: '/utility-periods', label: 'Chốt điện nước', roles: [] },
   { key: '/survey-questions', label: 'Câu hỏi khảo sát', roles: [] },

@@ -8,6 +8,7 @@ import {
   REFUND_KIND,
   TRANSACTION_RESULT,
   json,
+  type ClockInfo,
   type Invoice,
   type PageResult,
   type PaymentTransaction,
@@ -16,7 +17,7 @@ import {
 } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { InvoiceDetail, InvoiceStatusTag } from '../components/InvoiceDetail'
-import { formatVnd, moneyInput } from '../lib/format'
+import { businessDay, formatVnd, moneyInput } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from './TermsPage'
 
@@ -185,6 +186,8 @@ function RefundModal({ target, onClose }: { target: { path: string; amount: numb
   const onError = useApiError()
   const { message } = App.useApp()
   const [form] = Form.useForm<{ refundedOn: Dayjs; reference: string; note?: string }>()
+  // Default "Ngày hoàn" = today in business time (demo clock), slice 9 §6 item 1.
+  const clock = useQuery({ queryKey: ['clock'], queryFn: () => api<ClockInfo>('/clock') })
   const refund = useMutation({
     mutationFn: (v: { refundedOn: Dayjs; reference: string; note?: string }) =>
       api(target!.path, json('POST', {
@@ -210,7 +213,7 @@ function RefundModal({ target, onClose }: { target: { path: string; amount: numb
       destroyOnHidden
     >
       <Typography.Paragraph type="secondary">Hệ thống không chuyển tiền: hãy chuyển khoản hoàn cho sinh viên trước, rồi ghi lại ở đây.</Typography.Paragraph>
-      <Form form={form} layout="vertical" initialValues={{ refundedOn: dayjs() }} onFinish={(v) => refund.mutate(v)} preserve={false}>
+      <Form form={form} layout="vertical" initialValues={{ refundedOn: dayjs(clock.data ? businessDay(clock.data) : undefined) }} onFinish={(v) => refund.mutate(v)} preserve={false}>
         <Form.Item name="refundedOn" label="Ngày hoàn" rules={[{ required: true, message: 'Chọn ngày hoàn' }]}>
           <DatePicker format="DD/MM/YYYY" />
         </Form.Item>
@@ -285,7 +288,7 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
             <span>Kỳ {invoice.termName}</span>
             <span>Hạn trả {fmtDateTime(invoice.dueAt)}</span>
           </Space>
-          <InvoiceDetail invoice={invoice} showTransactions />
+          <InvoiceDetail invoice={invoice} showTransactions viewer="staff" />
         </Space>
       )}
     </Drawer>

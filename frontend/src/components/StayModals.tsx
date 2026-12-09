@@ -129,7 +129,7 @@ export function SettlementTable({ s }: { s: Settlement }) {
       <Descriptions.Item label="Tiền cọc đang giữ">{formatVnd(s.depositAmount)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng (hệ thống tính)">{formatVnd(s.defaultDamage)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng tính cho sinh viên">{formatVnd(s.damageAmount)}</Descriptions.Item>
-      <Descriptions.Item label="Điện nước chưa trả">{formatVnd(s.unpaidUtilityAmount)} (từ lát điện nước)</Descriptions.Item>
+      <Descriptions.Item label="Nợ điện nước / chênh lệch giá chưa trả">{formatVnd(s.unpaidUtilityAmount)}</Descriptions.Item>
       <Descriptions.Item label="Hoàn tiền phòng">{formatVnd(s.roomRefundAmount)}</Descriptions.Item>
       <Descriptions.Item label={s.continuing ? 'Cọc' : 'Hoàn cọc'}>
         {s.continuing ? 'Giữ lại (sinh viên còn ở kỳ sau)' : formatVnd(s.refundAmount)}

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Card, Descriptions, InputNumber, Popconfirm, Select, Space, Table, Tabs, Tag } from 'antd'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { TERM_STATUS, json, type Term, type TermPrice, type TermStatus } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
@@ -18,6 +18,7 @@ const NEXT: Partial<Record<TermStatus, TermStatus>> = { DRAFT: 'OPEN', OPEN: 'AC
 
 export function TermDetailPage() {
   const id = Number(useParams().id)
+  const [params] = useSearchParams()
   const canEdit = useHasRole('DORM_MANAGER')
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -74,6 +75,7 @@ export function TermDetailPage() {
       }
     >
       <Tabs
+        defaultActiveKey={params.get('tab') ?? undefined}
         items={[
           {
             key: 'info',
