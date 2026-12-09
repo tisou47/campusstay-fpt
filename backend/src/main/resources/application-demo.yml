@@ -1,0 +1,4 @@
+# Profile "demo": dữ liệu mẫu giả lập cho dev/demo. Không bật khi triển khai thật.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo

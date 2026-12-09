@@ -33,6 +33,17 @@ Thiết kế tổng thể: [docs/superpowers/specs/2026-12-09-campusstay-fpt-des
    ```
 5. Mở http://localhost:5173 và đăng nhập bằng tài khoản quản trị ở bước 3.
 
+### Dữ liệu mẫu (tùy chọn, chỉ cho dev/demo)
+
+Mặc định database trống: quản lý tự tạo tòa, loại phòng, phòng, kỳ học, giá trên giao diện. Muốn có sẵn
+dữ liệu **giả lập** (2 tòa, 3 loại phòng, 36 phòng, kỳ Fall2026 và Spring2027), thêm profile `demo` khi chạy backend:
+
+```bash
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"
+```
+
+Dữ liệu mẫu nằm ở `backend/src/main/resources/db/demo/` và không phải số liệu thật của KTX.
+
 | Địa chỉ | Dùng để |
 |---|---|
 | http://localhost:5173 | Giao diện web |
