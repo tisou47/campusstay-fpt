@@ -20,6 +20,9 @@ interface AuthState {
   // /me failed for a reason other than 401 (server down, network): keep the session, offer a retry.
   unreachable: boolean
   login(email: string, password: string): Promise<void>
+  /** Mails a code if the MSSV exists (the answer never says whether it does). */
+  requestOtp(studentCode: string): Promise<void>
+  verifyOtp(studentCode: string, code: string): Promise<void>
   logout(): void
 }
 
@@ -38,13 +41,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false))
   }, [])
 
-  async function login(email: string, password: string) {
-    const result = await api<LoginResult>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    })
+  function start(result: LoginResult) {
     saveSession(result.accessToken, result.expiresAt)
     setUser(result.user)
+  }
+
+  async function login(email: string, password: string) {
+    start(await api<LoginResult>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }))
+  }
+
+  async function requestOtp(studentCode: string) {
+    await api('/auth/otp/request', { method: 'POST', body: JSON.stringify({ studentCode }) })
+  }
+
+  async function verifyOtp(studentCode: string, code: string) {
+    start(await api<LoginResult>('/auth/otp/verify', { method: 'POST', body: JSON.stringify({ studentCode, code }) }))
   }
 
   function logout() {
@@ -52,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }
 
-  return <AuthContext.Provider value={{ user, loading, unreachable, login, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, loading, unreachable, login, requestOtp, verifyOtp, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(): AuthState {

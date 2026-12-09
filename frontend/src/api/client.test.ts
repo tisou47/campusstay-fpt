@@ -23,3 +23,22 @@ describe('api 401 handling', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 })
+
+describe('api requests', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('wrong OTP (401 from verify) does not redirect', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 'INVALID_OTP', message: 'x' }), { status: 401 })))
+    await expect(api('/auth/otp/verify', { method: 'POST', body: '{}' })).rejects.toThrow()
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  test('file uploads keep the browser multipart content type', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await api('/admin/students/import', { method: 'POST', body: new FormData() })
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).has('Content-Type')).toBe(false)
+  })
+})
