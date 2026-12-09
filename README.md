@@ -43,11 +43,18 @@ dữ liệu **giả lập** (2 tòa, 3 loại phòng, 36 phòng, kỳ Fall2026 v
 ```
 
 Dữ liệu mẫu nằm ở `backend/src/main/resources/db/demo/` và không phải số liệu thật của KTX.
-Profile `demo` còn có 60 sinh viên **giả lập** (`sv001`…`sv060@demo.campusstay.local`, MSSV dạng `SE180005`).
+Profile `demo` còn có 100 sinh viên **giả lập** (`sv001`…`sv100@demo.campusstay.local`, MSSV dạng `SE180005`).
 Đăng nhập sinh viên: tab **Sinh viên** → nhập MSSV → mở Mailpit (http://localhost:8025) lấy mã 6 số.
 Kỳ Fall2026 đang diễn ra với 30 sinh viên giả lập đang ở (`sv001`…`sv030`), kỳ Spring2027 mở đăng ký với
 **đợt gia hạn đang mở** (tính theo lúc chạy migration). Ví dụ `AI180001` (sv001) gia hạn được giường cũ.
 Muốn thử đăng ký mới ngay thì quản lý sửa mốc ngày của Spring2027 cho đợt đăng ký mới bao gồm hôm nay.
+
+**Xếp phòng (lát 6):** `sv061`…`sv100` (40 sinh viên giả lập) đã thanh toán Spring2027 và đang chờ xếp, gồm 4 nhóm
+bạn cùng phòng; nhóm `GRP7MX` có 7 nam ở loại R8_FAN, cố ý quá lớn (giường B7, B8 của phòng R8_FAN nam bị khóa bảo trì)
+để demo ngoại lệ. Quản lý vào **Kỳ → Spring2027 → tab Xếp phòng** → **Xem trước** → **Xác nhận xếp phòng**; ngoại lệ
+được **Xếp tay** hoặc chạy lại với "Cho phép tách nhóm quá lớn". Sinh viên xem ở mục **Phòng của tôi**, email ở Mailpit.
+Xếp phòng bị chặn khi đợt gia hạn chưa đóng (mã `RENEWAL_WINDOW_OPEN`), nên trước khi xem trước, quản lý **tua thời gian
+qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục bên dưới). Xếp tay một sinh viên vẫn làm được bất cứ lúc nào.
 
 ### Tua thời gian khi demo (chỉ profile `demo`)
 

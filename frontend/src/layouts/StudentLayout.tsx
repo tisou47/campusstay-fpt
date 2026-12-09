@@ -6,6 +6,7 @@ import { DemoClockBar } from '../components/DemoClockBar'
 const NAV = [
   { key: '/student', label: 'Trang chủ' },
   { key: '/student/registration', label: 'Đăng ký phòng' },
+  { key: '/student/room', label: 'Phòng của tôi' },
   { key: '/student/invoices', label: 'Hóa đơn' },
   { key: '/student/profile', label: 'Hồ sơ' },
   { key: '/student/survey', label: 'Khảo sát' },
