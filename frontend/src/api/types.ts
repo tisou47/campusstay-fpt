@@ -371,3 +371,121 @@ export interface JobReport {
   skipped: boolean
   items: { job: string; date: string | null; summary: string }[]
 }
+
+// ---- Lát 6: xếp phòng ----
+
+export type BatchStatus = 'PREVIEW' | 'COMMITTED' | 'DISCARDED' | 'STALE'
+
+export const BATCH_STATUS: Record<BatchStatus, { label: string; color: string }> = {
+  PREVIEW: { label: 'Xem trước', color: 'blue' },
+  COMMITTED: { label: 'Đã xác nhận', color: 'green' },
+  DISCARDED: { label: 'Đã bỏ', color: 'default' },
+  STALE: { label: 'Đã cũ', color: 'orange' },
+}
+
+export interface PairScore {
+  otherStudentId: number
+  total: number
+  lifestyle: number
+  sameCohort: boolean
+  sameMajor: boolean
+}
+
+export interface Placement {
+  applicationId: number
+  studentId: number
+  bedSpaceId: number
+  roomId: number
+  score: number | null
+  reason: string
+  pairs: PairScore[]
+}
+
+export interface Unplaced {
+  applicationId: number
+  studentId: number
+  code: 'GROUP_TOO_LARGE' | 'NO_BED'
+  message: string
+}
+
+export interface AllocationReport {
+  freeBedsBefore: number
+  toPlace: number
+  placed: number
+  occupancyRate: number
+  avgScore: number | null
+  partialRooms: number
+  groupsKept: number
+  groupsSplit: number
+  groupsException: number
+}
+
+export interface AllocationRoom {
+  roomId: number
+  label: string
+  occupantIds: number[]
+  newcomerIds: number[]
+  avgScore: number | null
+}
+
+export interface StudentInfo {
+  studentCode: string
+  fullName: string
+  cohort: string
+  major: string
+}
+
+export interface AllocationCluster {
+  roomTypeId: number
+  roomTypeCode: string
+  roomTypeName: string
+  gender: Gender
+  report: AllocationReport
+  placements: Placement[]
+  exceptions: Unplaced[]
+  rooms: AllocationRoom[]
+  students: Record<string, StudentInfo>
+  bedLabels: Record<string, string>
+}
+
+export interface AllocationBatch {
+  id: number
+  termId: number
+  roomTypeId: number | null
+  gender: Gender | null
+  options: { splitOversizedGroups: boolean }
+  status: BatchStatus
+  createdBy: string | null
+  createdAt: string
+  committedBy: string | null
+  committedAt: string | null
+  bookingCount: number
+  exceptionCount: number
+  result: { clusters: AllocationCluster[] } | null
+}
+
+export interface AssignableBed {
+  bedSpaceId: number
+  label: string
+  roomId: number
+  occupants: number
+}
+
+export interface Roommate {
+  fullName: string
+  studentCode: string
+  cohort: string
+  major: string
+}
+
+export interface MyRoom {
+  termId: number | null
+  termName: string | null
+  status: 'ALLOCATED' | 'WAITING' | 'NONE'
+  buildingName: string | null
+  roomNumber: string | null
+  floor: number | null
+  bedLabel: string | null
+  roomTypeName: string | null
+  roommates: Roommate[]
+}
