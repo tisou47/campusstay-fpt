@@ -1,6 +1,7 @@
 import { Button, Layout, Menu, Space, Typography } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, type Role } from '../auth/AuthContext'
+import { DemoClockBar } from '../components/DemoClockBar'
 
 interface NavItem {
   key: string
@@ -43,6 +44,7 @@ export function StaffLayout() {
         />
       </Layout.Sider>
       <Layout>
+        <DemoClockBar editable={!!user?.roles.some((r) => r === 'DORM_MANAGER' || r === 'SUPER_ADMIN')} />
         <Layout.Header style={{ background: '#fff', display: 'flex', justifyContent: 'flex-end' }}>
           <Space>
             <Typography.Text>{user?.email}</Typography.Text>

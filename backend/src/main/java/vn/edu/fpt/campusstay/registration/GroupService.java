@@ -85,8 +85,13 @@ class GroupService {
         link(app.id(), groupId, now);
     }
 
-    /** Unlinks the application; the earliest remaining member takes over as leader; an empty group is deleted. */
-    void leave(RegistrationService.App app) {
+    /**
+     * Unlinks the application; an empty group is deleted. A leaving leader hands over to the earliest member still
+     * active and within its hold (spec slice 5 §6.3); only lapsed ones left, the earliest of them leads until the
+     * expiry job unlinks them and the last one out deletes the group. Never writes another member's row: those are
+     * locked application-first everywhere else, and taking them here, after the group row, would deadlock.
+     */
+    void leave(RegistrationService.App app, Instant now) {
         if (app.groupId() == null) {
             return;
         }
@@ -94,8 +99,10 @@ class GroupService {
         jdbc.sql("UPDATE room_applications SET group_id = NULL, group_joined_at = NULL, updated_at = now() WHERE id = ?")
                 .param(app.id()).update();
         List<Long> remaining = jdbc.sql("""
-                        SELECT student_id FROM room_applications WHERE group_id = ? ORDER BY group_joined_at, id""")
-                .param(g.id()).query(Long.class).list();
+                        SELECT student_id FROM room_applications WHERE group_id = ?
+                        ORDER BY (status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
+                                  OR status = 'PENDING_PAYMENT' AND hold_expires_at > ?) DESC, group_joined_at, id""")
+                .params(g.id(), Timestamp.from(now)).query(Long.class).list();
         if (remaining.isEmpty()) {
             jdbc.sql("DELETE FROM roommate_groups WHERE id = ?").param(g.id()).update();
         } else if (g.leaderStudentId() == app.studentId()) {

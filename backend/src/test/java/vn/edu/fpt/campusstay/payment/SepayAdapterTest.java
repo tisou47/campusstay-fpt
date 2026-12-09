@@ -21,7 +21,7 @@ class SepayAdapterTest {
 
     @Test
     void verify_acceptsOnlyTheConfiguredApikey() {
-        SepayAdapter sepay = new SepayAdapter("s3cret", new JsonMapper());
+        SepayAdapter sepay = new SepayAdapter("s3cret", new JsonMapper(), java.time.Clock.systemUTC());
         assertThat(sepay.verify(auth("Apikey s3cret"))).isTrue();
         assertThat(sepay.verify(auth("Apikey s3cre"))).isFalse();
         assertThat(sepay.verify(auth("Bearer s3cret"))).isFalse();
@@ -30,7 +30,7 @@ class SepayAdapterTest {
 
     @Test
     void verify_withNoKeyConfigured_refusesEverything() {
-        SepayAdapter sepay = new SepayAdapter("", new JsonMapper());
+        SepayAdapter sepay = new SepayAdapter("", new JsonMapper(), java.time.Clock.systemUTC());
         assertThat(sepay.verify(auth("Apikey "))).isFalse();
         assertThat(sepay.verify(auth("Apikey"))).isFalse();
         assertThat(sepay.verify(auth(null))).isFalse();
@@ -38,7 +38,7 @@ class SepayAdapterTest {
 
     @Test
     void parse_readsSepayFields_transactionDateIsVietnamTime() {
-        SepayAdapter sepay = new SepayAdapter("k", new JsonMapper());
+        SepayAdapter sepay = new SepayAdapter("k", new JsonMapper(), java.time.Clock.systemUTC());
         var in = sepay.parse("""
                 {"id":92704,"gateway":"Vietcombank","transactionDate":"2024-07-02 11:08:33","accountNumber":"1017588888",
                  "subAccount":"","code":null,"content":"CS00000001 chuyen tien","transferType":"in","description":"",
@@ -51,7 +51,7 @@ class SepayAdapterTest {
 
     @Test
     void parse_moneyOut_isIgnored_malformedIsRejected() {
-        SepayAdapter sepay = new SepayAdapter("k", new JsonMapper());
+        SepayAdapter sepay = new SepayAdapter("k", new JsonMapper(), java.time.Clock.systemUTC());
         assertThat(sepay.parse("""
                 {"id":1,"transferType":"out","transferAmount":100,"content":"x","transactionDate":"2024-07-02 11:08:33"}""")).isEmpty();
         assertThatThrownBy(() -> sepay.parse("""

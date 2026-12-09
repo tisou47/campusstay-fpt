@@ -1,6 +1,7 @@
 import { Button, Layout, Menu, Typography } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { DemoClockBar } from '../components/DemoClockBar'
 
 const NAV = [
   { key: '/student', label: 'Trang chủ' },
@@ -18,6 +19,7 @@ export function StudentLayout() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
+      <DemoClockBar editable={false} />
       <Layout.Header style={{ background: '#fff', display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px' }}>
         <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
           CampusStay

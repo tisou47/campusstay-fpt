@@ -17,6 +17,11 @@ class TestcontainersConfiguration {
 	}
 
 	@Bean
+	CountingDailyJob countingDailyJob() {
+		return new CountingDailyJob();
+	}
+
+	@Bean
 	@Primary
 	MutableClock testClock() {
 		return new MutableClock();

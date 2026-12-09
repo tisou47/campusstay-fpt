@@ -89,7 +89,8 @@ export function RegistrationPage() {
 }
 
 function PhaseCard({ reg, server }: { reg: Registration; server: ServerTime }) {
-  const left = useCountdown(reg.phaseClosesAt, server)
+  const qc = useQueryClient()
+  const left = useCountdown(reg.phaseClosesAt, server, () => qc.invalidateQueries({ queryKey: KEY }))
   const label = reg.phase === 'RENEWAL' ? 'Đợt gia hạn' : reg.phase === 'REGISTRATION' ? 'Đợt đăng ký mới' : null
   return (
     <Card>
@@ -203,8 +204,8 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
   const onError = useApiError()
   const { message } = App.useApp()
   const [code, setCode] = useState('')
-  const left = useCountdown(app.holdExpiresAt, server)
   const refresh = () => qc.invalidateQueries({ queryKey: ['me'] })
+  const left = useCountdown(app.holdExpiresAt, server, refresh)
   const cancel = useMutation({
     mutationFn: () => api(`/me/applications/${app.id}/cancel`, { method: 'POST' }),
     onSuccess: () => {

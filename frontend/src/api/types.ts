@@ -355,3 +355,19 @@ export const TRANSACTION_RESULT: Record<TransactionResult, { label: string; colo
   LATE: { label: 'Trả trễ', color: 'purple' },
   UNMATCHED: { label: 'Không khớp', color: 'red' },
 }
+
+/** GET /clock: business time; demo = time travel is on (demo profile). */
+export interface ClockInfo {
+  now: string
+  zone: string
+  demo: boolean
+  offsetSeconds: number
+}
+
+/** What one run of the jobs did (date: the day a daily job ran for). */
+export interface JobReport {
+  from: string
+  to: string
+  skipped: boolean
+  items: { job: string; date: string | null; summary: string }[]
+}

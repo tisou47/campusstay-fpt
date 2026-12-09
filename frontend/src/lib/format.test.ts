@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatVnd, termName } from './format'
+import { formatOffset, formatVnd, formatZoned, termName } from './format'
 
 describe('format', () => {
   test('formatVnd uses dots and the dong sign', () => {
@@ -10,5 +10,19 @@ describe('format', () => {
   test('termName joins season and year', () => {
     expect(termName('FALL', 2026)).toBe('Fall2026')
     expect(termName('SPRING', 2027)).toBe('Spring2027')
+  })
+})
+
+describe('demo clock', () => {
+  test('formatOffset says how far the demo clock is ahead', () => {
+    expect(formatOffset(0)).toBe('không lệch')
+    expect(formatOffset(3 * 86400)).toBe('+3 ngày')
+    expect(formatOffset(3600)).toBe('+1 giờ')
+    expect(formatOffset(90000)).toBe('+1 ngày 1 giờ')
+  })
+
+  test('formatZoned shows the business time zone, not the browser one', () => {
+    expect(formatZoned('2026-12-09T07:30:00Z', 'Asia/Ho_Chi_Minh')).toBe('09/12/2026 14:30')
+    expect(formatZoned('2026-12-09T17:05:00Z', 'Asia/Ho_Chi_Minh')).toBe('10/12/2026 00:05')
   })
 })
