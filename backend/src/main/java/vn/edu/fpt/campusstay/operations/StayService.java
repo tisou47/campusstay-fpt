@@ -210,13 +210,16 @@ public class StayService {
         boolean continuing = continuing(b);
         Deposit deposit = deposit(b.studentId(), write);
         BigDecimal depositAmount = deposit == null ? BigDecimal.ZERO : deposit.amount();
-        BigDecimal unpaidUtility = BigDecimal.ZERO; // slice 8
+        BigDecimal unpaidUtility = BigDecimal.ZERO;
         BigDecimal refund = BigDecimal.ZERO;
         BigDecimal toInvoice;
         if (continuing) {
             toInvoice = damage;
         } else {
-            BigDecimal net = depositAmount.subtract(damage).subtract(unpaidUtility);
+            // Damage first (its shortfall is the DAMAGE invoice), then open utility invoices (slice 8 §6, ruling 12).
+            BigDecimal afterDamage = depositAmount.subtract(damage);
+            unpaidUtility = payUtility(b.studentId(), afterDamage, write);
+            BigDecimal net = afterDamage.subtract(unpaidUtility);
             refund = net.max(BigDecimal.ZERO);
             toInvoice = net.negate().max(BigDecimal.ZERO);
         }
@@ -237,11 +240,12 @@ public class StayService {
         if (!continuing && deposit != null) {
             settleDeposit(deposit);
         }
-        refunds.create(b.studentId(), bookingId, "DEPOSIT", refund, "Hoàn cọc sau khi trừ hư hỏng");
+        refunds.create(b.studentId(), bookingId, "DEPOSIT", refund, "Hoàn cọc sau khi trừ hư hỏng và điện nước chưa trả");
         String note = Stream.of(reason.isEmpty() ? null : "Lý do sửa tiền hư hỏng: " + reason,
                         input.note() == null || input.note().isBlank() ? null : input.note().trim())
                 .filter(Objects::nonNull).collect(Collectors.joining(". "));
-        recordSettlement(bookingId, continuing ? null : deposit, depositAmount, damage, roomRefund, refund, invoiceId, note);
+        recordSettlement(bookingId, continuing ? null : deposit, depositAmount, damage, unpaidUtility, roomRefund, refund,
+                invoiceId, note);
         return new Settlement(bookingId, "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
                 refund, toInvoice, invoiceId, continuing, changedCodes);
     }
@@ -257,17 +261,20 @@ public class StayService {
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
                 .params(b.studentId(), b.id()).query(Boolean.class).single();
         Deposit deposit = otherBooking ? null : deposit(b.studentId(), write);
-        BigDecimal refund = deposit == null ? BigDecimal.ZERO : deposit.amount();
+        BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), deposit.amount(), write);
+        BigDecimal refund = deposit == null ? BigDecimal.ZERO : deposit.amount().subtract(utility);
         if (write) {
             jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(newStatus, b.id()).update();
             refunds.create(b.studentId(), b.id(), "ROOM_FEE", roomRefund, reason + ": hoàn tiền phòng");
             if (deposit != null) {
                 settleDeposit(deposit);
-                refunds.create(b.studentId(), b.id(), "DEPOSIT", refund, reason + ": hoàn đủ tiền cọc");
+                refunds.create(b.studentId(), b.id(), "DEPOSIT", refund, reason + ": hoàn cọc sau khi trừ điện nước chưa trả");
             }
-            recordSettlement(b.id(), deposit, refund, BigDecimal.ZERO, roomRefund, refund, null, reason);
+            recordSettlement(b.id(), deposit, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO, utility,
+                    roomRefund, refund, null, reason);
         }
-        return new Settlement(b.id(), newStatus, refund, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, roomRefund,
+        return new Settlement(b.id(), newStatus, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO,
+                BigDecimal.ZERO, utility, roomRefund,
                 refund, BigDecimal.ZERO, null, otherBooking, List.of());
     }
 
@@ -312,18 +319,52 @@ public class StayService {
                 .param(studentId).query(Deposit.class).optional().orElse(null);
     }
 
+    private record OpenUtility(long id, BigDecimal amount, BigDecimal paidAmount) {}
+
+    /**
+     * Spec slice 8 §6: up to {@code available} of the deposit pays the student's open UTILITY invoices, oldest first;
+     * what it cannot cover stays on those invoices. Returns the amount taken. Locks the invoices when writing.
+     */
+    private BigDecimal payUtility(long studentId, BigDecimal available, boolean write) {
+        if (available.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        List<OpenUtility> open = jdbc.sql("""
+                        SELECT id, amount, paid_amount FROM invoices WHERE student_id = ? AND kind = 'UTILITY'
+                          AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (write ? " FOR UPDATE" : ""))
+                .param(studentId).query(OpenUtility.class).list();
+        BigDecimal taken = BigDecimal.ZERO;
+        for (OpenUtility inv : open) {
+            BigDecimal take = inv.amount().subtract(inv.paidAmount()).min(available.subtract(taken));
+            if (take.signum() <= 0) {
+                continue;
+            }
+            taken = taken.add(take);
+            if (write) {
+                BigDecimal paid = inv.paidAmount().add(take);
+                boolean full = paid.compareTo(inv.amount()) >= 0;
+                jdbc.sql("""
+                                UPDATE invoices SET paid_amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
+                                    note = 'Trừ vào cọc khi trả phòng' WHERE id = ?""")
+                        .params(paid, full ? "PAID" : "PARTIALLY_PAID", full, Timestamp.from(clock.instant()), inv.id())
+                        .update();
+            }
+        }
+        return taken;
+    }
+
     private void settleDeposit(Deposit d) {
         jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = ? WHERE id = ?")
                 .params(Timestamp.from(clock.instant()), d.id()).update();
     }
 
-    private void recordSettlement(long bookingId, Deposit deposit, BigDecimal depositAmount, BigDecimal damage,
+    private void recordSettlement(long bookingId, Deposit deposit, BigDecimal depositAmount, BigDecimal damage, BigDecimal utility,
                                   BigDecimal roomRefund, BigDecimal refund, Long invoiceId, String note) {
         jdbc.sql("""
                         INSERT INTO checkout_settlements (booking_id, deposit_id, deposit_amount, damage_amount,
                             unpaid_utility_amount, room_refund_amount, refund_amount, damage_invoice_id, note, created_at)
-                        VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)""")
-                .params(bookingId, deposit == null ? null : deposit.id(), depositAmount, damage, roomRefund, refund,
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(bookingId, deposit == null ? null : deposit.id(), depositAmount, damage, utility, roomRefund, refund,
                         invoiceId, note == null || note.isBlank() ? null : note, Timestamp.from(clock.instant()))
                 .update();
     }

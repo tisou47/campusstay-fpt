@@ -45,7 +45,7 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(16)))
+                .andExpect(jsonPath("$", hasSize(17)))
                 .andExpect(jsonPath("$[0].key").value("DEPOSIT_AMOUNT"))
                 .andExpect(jsonPath("$[0].value").value(500000))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))
@@ -53,6 +53,7 @@ class SettingsIT extends IntegrationTest {
                 .andExpect(jsonPath("$[0].description").isNotEmpty());
         assertThat(settings.getMoney(SettingKey.DEPOSIT_AMOUNT)).isEqualByComparingTo("500000");
         assertThat(settings.getInt(SettingKey.HOLD_HOURS)).isEqualTo(24);
+        assertThat(settings.getInt(SettingKey.UTILITY_DUE_DAYS)).isEqualTo(10);
         assertThat(settings.getDecimal(SettingKey.MATCH_WEIGHT_LIFESTYLE)).isEqualByComparingTo("60");
     }
 

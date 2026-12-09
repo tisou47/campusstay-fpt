@@ -279,3 +279,55 @@ FROM demo_assigned d JOIN room_applications a ON a.student_id = d.student_id
 JOIN academic_terms t ON t.id = a.term_id AND t.code = 'SPRING_2027'
 WHERE NOT EXISTS (SELECT 1 FROM bookings x WHERE x.student_id = d.student_id AND x.term_id = a.term_id)
 ON CONFLICT DO NOTHING;
+
+-- Lát 8 — GIẢ LẬP: sv003 đổi phòng giữa tháng 10 (DOM_A-101 → DOM_A-104 ngày 15/10/2026), để demo cách đếm đêm:
+-- phòng cũ 14 đêm, phòng mới 17 đêm. Chỉ chạy khi sv003 còn ở giường cũ và chưa đổi lần nào.
+CREATE TEMP TABLE demo_move ON COMMIT DROP AS
+SELECT b.id AS old_id, b.student_id, b.term_id, b.application_id, nb.id AS new_bed
+FROM bookings b JOIN students s ON s.id = b.student_id
+JOIN bed_spaces bs ON bs.id = b.bed_space_id JOIN rooms r ON r.id = bs.room_id
+JOIN buildings bu ON bu.id = r.building_id AND bu.code = 'DOM_A'
+JOIN academic_terms t ON t.id = b.term_id AND t.code = 'FALL_2026'
+JOIN rooms r2 ON r2.building_id = bu.id AND r2.room_number = '104'
+JOIN bed_spaces nb ON nb.room_id = r2.id AND nb.label = 'B3' AND nb.status = 'ACTIVE'
+WHERE s.email = 'sv003@demo.campusstay.local' AND b.status = 'CHECKED_IN' AND r.room_number = '101'
+  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = nb.id AND x.term_id = t.id
+                                            AND x.status IN ('ASSIGNED', 'CHECKED_IN'));
+
+UPDATE bookings SET status = 'TRANSFERRED', check_out_date = DATE '2026-10-15'
+WHERE id IN (SELECT old_id FROM demo_move);
+
+INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date, previous_booking_id, note)
+SELECT application_id, student_id, new_bed, term_id, 'CHECKED_IN', DATE '2026-10-15', old_id,
+       'Giả lập: đổi phòng giữa tháng để demo điện nước'
+FROM demo_move;
+
+INSERT INTO inspection_records (booking_id, kind, items, note, created_at)
+SELECT b.id, 'CHECK_IN',
+       (SELECT jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name, 'damagePrice', i.damage_price,
+                   'condition', 'OK') ORDER BY i.sort_order) FROM inspection_items i WHERE i.active),
+       'Giả lập: biên bản nhận phòng khi đổi phòng', TIMESTAMPTZ '2026-10-15 09:00+07'
+FROM bookings b JOIN demo_move m ON m.old_id = b.previous_booking_id
+ON CONFLICT (booking_id, kind) DO NOTHING;
+
+-- Lát 8 — GIẢ LẬP: kỳ chốt điện nước tháng 10/2026 đã nhập chỉ số cho mọi phòng có người ở; khoảng 1/3 số phòng
+-- dùng vượt định mức (135%), còn lại dùng 80%. Tháng 11/2026 để trống cho demo nhập tay và nhập CSV.
+INSERT INTO utility_periods (month, status, created_at)
+VALUES (DATE '2026-10-01', 'OPEN', TIMESTAMPTZ '2026-11-01 08:00+07')
+ON CONFLICT (month) DO NOTHING;
+
+INSERT INTO meter_readings (period_id, room_id, elec_prev, elec_curr, water_prev, water_curr, note, entered_at)
+SELECT up.id, r.id, 1000 + r.id % 50 * 37, 1000 + r.id % 50 * 37
+           + round(rt.elec_quota_kwh_per_bed_month * occ.n * CASE WHEN r.id % 3 = 0 THEN 1.35 ELSE 0.8 END),
+       100 + r.id % 20 * 5, 100 + r.id % 20 * 5
+           + round(rt.water_quota_m3_per_bed_month * occ.n * CASE WHEN r.id % 3 = 0 THEN 1.35 ELSE 0.8 END, 1),
+       'Giả lập', TIMESTAMPTZ '2026-11-01 09:00+07'
+FROM utility_periods up
+CROSS JOIN rooms r
+JOIN room_types rt ON rt.id = r.room_type_id
+JOIN (SELECT bs.room_id, count(*) AS n FROM bookings b JOIN bed_spaces bs ON bs.id = b.bed_space_id
+      WHERE b.check_in_date < DATE '2026-11-01' AND coalesce(b.check_out_date, DATE '2026-11-01') > DATE '2026-10-01'
+        AND b.status IN ('CHECKED_IN', 'CHECKED_OUT', 'TRANSFERRED')
+      GROUP BY bs.room_id) occ ON occ.room_id = r.id
+WHERE up.month = DATE '2026-10-01' AND up.status = 'OPEN'
+ON CONFLICT (period_id, room_id) DO NOTHING;

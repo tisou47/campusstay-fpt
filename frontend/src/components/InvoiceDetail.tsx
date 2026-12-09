@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Descriptions, Image, InputNumber, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
-import { INVOICE_STATUS, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction } from '../api/types'
+import { INVOICE_STATUS, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction, type UtilityDetail } from '../api/types'
 import { formatCountdown, useCountdown, type ServerTime } from '../lib/countdown'
 import { formatVnd, moneyInput } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
@@ -19,7 +19,7 @@ export function InvoiceDetail({ invoice, server, showTransactions }: { invoice: 
       <Table
         size="small"
         pagination={false}
-        rowKey={(l) => l.lineType}
+        rowKey={(_, i) => String(i)}
         dataSource={invoice.lines}
         columns={[
           { title: 'Khoản', dataIndex: 'description' },
@@ -42,6 +42,8 @@ export function InvoiceDetail({ invoice, server, showTransactions }: { invoice: 
           </>
         )}
       />
+      {invoice.note && <Typography.Text type="secondary">{invoice.note}</Typography.Text>}
+      {invoice.utility.length > 0 && <UtilityBreakdown rows={invoice.utility} />}
       {p && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
           <Image src={p.qrUrl} alt={`Mã QR chuyển khoản ${formatVnd(p.amount)} cho hóa đơn ${invoice.code}`} width={220} preview={false} />
@@ -116,4 +118,26 @@ export function TransactionsTable({ transactions }: { transactions: PaymentTrans
 
 export function InvoiceStatusTag({ status }: { status: Invoice['status'] }) {
   return <Tag color={INVOICE_STATUS[status].color}>{INVOICE_STATUS[status].label}</Tag>
+}
+
+/** How a UTILITY invoice was computed, room by room (spec slice 8 §5): excess over quota × price, split by nights. */
+function UtilityBreakdown({ rows }: { rows: UtilityDetail[] }) {
+  return (
+    <Table
+      size="small"
+      pagination={false}
+      rowKey="room"
+      dataSource={rows}
+      scroll={{ x: 720 }}
+      title={() => <Typography.Text strong>Cách tính điện nước</Typography.Text>}
+      columns={[
+        { title: 'Phòng', dataIndex: 'room' },
+        { title: 'Điện: dùng / định mức / vượt', render: (_: unknown, r: UtilityDetail) => `${r.elecUsed} / ${r.elecQuota} / ${r.elecExcess} kWh × ${formatVnd(r.elecPrice)}` },
+        { title: 'Nước: dùng / định mức / vượt', render: (_: unknown, r: UtilityDetail) => `${r.waterUsed} / ${r.waterQuota} / ${r.waterExcess} m³ × ${formatVnd(r.waterPrice)}` },
+        { title: 'Cả phòng', dataIndex: 'roomTotal', align: 'right', render: formatVnd },
+        { title: 'Số đêm của bạn', render: (_: unknown, r: UtilityDetail) => `${r.nights}/${r.roomNights}` },
+        { title: 'Phần của bạn', dataIndex: 'amount', align: 'right', render: formatVnd },
+      ]}
+    />
+  )
 }

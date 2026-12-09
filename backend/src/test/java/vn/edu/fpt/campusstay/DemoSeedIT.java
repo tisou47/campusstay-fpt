@@ -79,6 +79,41 @@ class DemoSeedIT extends IntegrationTest {
     }
 
     @Test
+    void demoUtility_octoberReadyToPreview_novemberEmpty() throws Exception {
+        String accountant = bearer(Role.ACCOUNTANT);
+        String periods = mvc.perform(get("/api/v1/admin/utility-periods").header("Authorization", accountant))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].month").value(org.hamcrest.Matchers.contains("2026-10-01")))
+                .andReturn().getResponse().getContentAsString();
+        int october = JsonPath.read(periods, "$[0].id");
+        String buildings = mvc.perform(get("/api/v1/admin/buildings").header("Authorization", accountant))
+                .andReturn().getResponse().getContentAsString();
+        for (int building : JsonPath.<List<Integer>>read(buildings, "$[*].id")) {
+            String rows = mvc.perform(get("/api/v1/admin/utility-periods/" + october + "/readings?buildingId=" + building)
+                    .header("Authorization", accountant)).andReturn().getResponse().getContentAsString();
+            org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Object>>read(rows, "$[?(@.required == true && @.elecCurr == null)]"))
+                    .isEmpty();
+            org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Object>>read(rows, "$[?(@.required == true)]")).isNotEmpty();
+        }
+        mvc.perform(post("/api/v1/admin/utility-periods/" + october + "/preview").header("Authorization", accountant))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roomsOver", greaterThan(0)));
+        // sv003 moved from DOM_A-101 to DOM_A-104 on 15/10: 14 nights in the old room, 17 in the new one.
+        List<Long> nights = sharesOf("sv003@demo.campusstay.local", october);
+        org.assertj.core.api.Assertions.assertThat(nights).containsExactly(14L, 17L);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
+    List<Long> sharesOf(String email, int periodId) {
+        return jdbc.sql("""
+                        SELECT sh.nights FROM utility_shares sh JOIN students s ON s.id = sh.student_id
+                        WHERE s.email = ? AND sh.period_id = ? ORDER BY sh.booking_id""")
+                .params(email, periodId).query(Long.class).list();
+    }
+
+    @Test
     void demoSimulator_paysThroughTheWebhookService() throws Exception {
         // sv002 lives in FALL_2026 with a HELD deposit (seed), renews, and "transfers" the room fee.
         String sv002 = "Bearer " + jwtService.issue(users.findByEmail("sv002@demo.campusstay.local").orElseThrow()).token();
