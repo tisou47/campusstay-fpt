@@ -55,7 +55,7 @@ class ErrorFormatIT extends IntegrationTest {
 
     @Test
     void invalidBody_returns400ValidationError() throws Exception {
-        mvc.perform(post("/api/v1/test-errors/validate").with(csrfIgnored())
+        mvc.perform(post("/api/v1/test-errors/validate")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
@@ -64,7 +64,7 @@ class ErrorFormatIT extends IntegrationTest {
 
     @Test
     void malformedJson_returns400ValidationError() throws Exception {
-        mvc.perform(post("/api/v1/test-errors/validate").with(csrfIgnored())
+        mvc.perform(post("/api/v1/test-errors/validate")
                         .contentType(MediaType.APPLICATION_JSON).content("{bad json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
@@ -85,8 +85,4 @@ class ErrorFormatIT extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
-    // CSRF is disabled in our SecurityConfig (Task 3); until then the default config requires a token.
-    private static org.springframework.test.web.servlet.request.RequestPostProcessor csrfIgnored() {
-        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf();
-    }
 }
