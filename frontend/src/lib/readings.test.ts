@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readingProblem, type ReadingDraft } from './readings'
+import { draftOf, mergeDrafts, readingProblem, type ReadingDraft } from './readings'
 import type { ReadingRow } from '../api/types'
 
 const row = (over: Partial<ReadingRow> = {}): ReadingRow => ({
@@ -42,5 +42,16 @@ describe('readingProblem', () => {
     expect(p?.level).toBe('warning')
     expect(p?.message).toContain('điện')
     expect(readingProblem(row({ avgElec: null }), draft({ elecCurr: 1600 }))).toBeNull()
+  })
+})
+
+describe('mergeDrafts', () => {
+  it('keeps what was typed in other rooms when the list reloads after one save', () => {
+    const typed = { 2: draft({ elecCurr: 2222 }) }
+    const rows = [row({ roomId: 1, elecCurr: 1500, waterCurr: 110 }), row({ roomId: 2 }), row({ roomId: 3 })]
+    const merged = mergeDrafts(typed, rows)
+    expect(merged[2].elecCurr).toBe(2222)
+    expect(merged[1]).toEqual(draftOf(rows[0]))
+    expect(merged[3]).toEqual(draftOf(rows[2]))
   })
 })

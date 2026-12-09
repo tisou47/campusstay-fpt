@@ -4,24 +4,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { json, UTILITY_PERIOD_STATUS, type Building, type ReadingCsvReport, type ReadingRow, type UtilityPeriod } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
-import { monthLabel, readingProblem, type ReadingDraft } from '../lib/readings'
+import { draftOf, mergeDrafts, monthLabel, readingProblem, type ReadingDraft } from '../lib/readings'
 import { useApiError } from '../lib/useApiError'
 
 
-/** prev stays empty (= last month's reading) unless the room has none or its meter was replaced. */
-function draftOf(r: ReadingRow): ReadingDraft {
-  const ownPrev = r.meterReplaced || r.autoElecPrev == null
-  return {
-    elecPrev: ownPrev ? r.elecPrev : null,
-    elecCurr: r.elecCurr,
-    waterPrev: r.meterReplaced || r.autoWaterPrev == null ? r.waterPrev : null,
-    waterCurr: r.waterCurr,
-    meterReplaced: r.meterReplaced,
-    note: r.note ?? '',
-  }
+/** Staff: monthly meter readings of one building (spec slice 8 §10), typed row by row or uploaded as CSV. */
+const LABEL: Partial<Record<keyof ReadingDraft, string>> = {
+  elecPrev: 'Điện đầu', elecCurr: 'Điện cuối', waterPrev: 'Nước đầu', waterCurr: 'Nước cuối',
 }
 
-/** Staff: monthly meter readings of one building (spec slice 8 §10), typed row by row or uploaded as CSV. */
 export function UtilityReadingsPage() {
   const qc = useQueryClient()
   const onError = useApiError()
@@ -43,7 +34,7 @@ export function UtilityReadingsPage() {
     queryFn: () => api<ReadingRow[]>(`/admin/utility-periods/${periodId}/readings?buildingId=${buildingId}`),
   })
   useEffect(() => {
-    if (rows.data) setDrafts(Object.fromEntries(rows.data.map((r) => [r.roomId, draftOf(r)])))
+    if (rows.data) setDrafts((d) => mergeDrafts(d, rows.data))
   }, [rows.data])
 
   const period = periods.data?.find((p) => p.id === periodId)
@@ -55,6 +46,7 @@ export function UtilityReadingsPage() {
     mutationFn: ({ roomId, d }: { roomId: number; d: ReadingDraft }) =>
       api<ReadingRow>(`/admin/utility-periods/${periodId}/readings/${roomId}`, json('PUT', { ...d, note: d.note.trim() || null })),
     onSuccess: (r) => {
+      setDrafts((d) => ({ ...d, [r.roomId]: draftOf(r) }))
       message.success(`Đã lưu phòng ${r.roomNumber}`)
       r.warnings.forEach((w) => message.warning(w))
       qc.invalidateQueries({ queryKey: key })
@@ -69,6 +61,7 @@ export function UtilityReadingsPage() {
     },
     onSuccess: (r) => {
       setReport(r)
+      if (r.saved > 0) setDrafts({})
       qc.invalidateQueries({ queryKey: ['utility-readings'] })
     },
     onError,
@@ -87,7 +80,7 @@ export function UtilityReadingsPage() {
         min={0}
         step={0.01}
         style={{ width: 110 }}
-        aria-label={`${field} phòng ${r.roomNumber}`}
+        aria-label={`${LABEL[field]} phòng ${r.roomNumber}`}
         value={drafts[r.roomId]?.[field] as number | null}
         placeholder={placeholder == null ? undefined : String(placeholder)}
         disabled={!editable || disabled}
@@ -106,10 +99,10 @@ export function UtilityReadingsPage() {
             style={{ width: 220 }}
             placeholder="Chọn tháng"
             value={periodId}
-            onChange={setPeriodId}
+            onChange={(v) => { setDrafts({}); setPeriodId(v) }}
             options={periods.data?.map((p) => ({ value: p.id, label: `Tháng ${monthLabel(p.month)} — ${UTILITY_PERIOD_STATUS[p.status].label}` }))}
           />
-          <Select style={{ width: 160 }} placeholder="Chọn tòa" value={buildingId} onChange={setBuildingId}
+          <Select style={{ width: 160 }} placeholder="Chọn tòa" value={buildingId} onChange={(v) => { setDrafts({}); setBuildingId(v) }}
             options={buildings.data?.map((b) => ({ value: b.id, label: b.name }))} />
           {editable && (
             <Upload accept=".csv" maxCount={1} showUploadList={false} beforeUpload={(f) => { upload.mutate(f); return false }}>
@@ -191,7 +184,7 @@ export function UtilityReadingsPage() {
           />
         </Space>
       )}
-      <Modal open={report != null} title="Kết quả tải file CSV" onCancel={() => setReport(null)} onOk={() => setReport(null)} cancelButtonProps={{ style: { display: 'none' } }}>
+      <Modal open={report != null} title="Kết quả tải file CSV" onCancel={() => setReport(null)} footer={<Button type="primary" onClick={() => setReport(null)}>Đóng</Button>}>
         {report && (
           <Space orientation="vertical" style={{ width: '100%' }}>
             {report.errors.length > 0

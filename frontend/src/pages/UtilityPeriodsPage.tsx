@@ -120,8 +120,8 @@ export function UtilityPeriodsPage() {
               <Row gutter={16}>
                 <Col xs={12} md={6}><Statistic title="Tổng tiền điện nước" value={formatVnd(period.totalAmount)} /></Col>
                 <Col xs={12} md={6}><Statistic title="Phòng vượt định mức" value={period.roomsOver} /></Col>
-                <Col xs={12} md={6}><Statistic title="Đơn giá điện" value={period.elecPrice == null ? '—' : formatVnd(period.elecPrice)} /></Col>
-                <Col xs={12} md={6}><Statistic title="Đơn giá nước" value={period.waterPrice == null ? '—' : formatVnd(period.waterPrice)} /></Col>
+                <Col xs={12} md={6}><Statistic title="Đơn giá điện" value={formatVnd(period.elecPrice ?? rooms.data?.[0]?.elecPrice ?? 0)} /></Col>
+                <Col xs={12} md={6}><Statistic title="Đơn giá nước" value={formatVnd(period.waterPrice ?? rooms.data?.[0]?.waterPrice ?? 0)} /></Col>
               </Row>
             )}
             {period.status !== 'OPEN' && (

@@ -40,3 +40,20 @@ export function readingProblem(row: ReadingRow, d: ReadingDraft): ReadingProblem
 
 /** "2026-10-01" → "10/2026" */
 export const monthLabel = (month: string) => `${month.slice(5, 7)}/${month.slice(0, 4)}`
+
+/** prev stays empty (= last month's reading) unless the room has none or its meter was replaced. */
+export function draftOf(r: ReadingRow): ReadingDraft {
+  return {
+    elecPrev: r.meterReplaced || r.autoElecPrev == null ? r.elecPrev : null,
+    elecCurr: r.elecCurr,
+    waterPrev: r.meterReplaced || r.autoWaterPrev == null ? r.waterPrev : null,
+    waterCurr: r.waterCurr,
+    meterReplaced: r.meterReplaced,
+    note: r.note ?? '',
+  }
+}
+
+/** After a reload, rooms not typed into yet take the server's values; the rest keep what was typed. */
+export function mergeDrafts(drafts: Record<number, ReadingDraft>, rows: ReadingRow[]): Record<number, ReadingDraft> {
+  return Object.fromEntries(rows.map((r) => [r.roomId, drafts[r.roomId] ?? draftOf(r)]))
+}
