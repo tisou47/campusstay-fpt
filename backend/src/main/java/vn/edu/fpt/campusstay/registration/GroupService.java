@@ -86,8 +86,10 @@ class GroupService {
     }
 
     /**
-     * Unlinks the application. A leaving leader hands over to the earliest member still active and within its hold;
-     * with no such member left, the lapsed ones are unlinked too and the group is deleted (spec slice 5 §6.3).
+     * Unlinks the application; an empty group is deleted. A leaving leader hands over to the earliest member still
+     * active and within its hold (spec slice 5 §6.3); only lapsed ones left, the earliest of them leads until the
+     * expiry job unlinks them and the last one out deletes the group. Never writes another member's row: those are
+     * locked application-first everywhere else, and taking them here, after the group row, would deadlock.
      */
     void leave(RegistrationService.App app, Instant now) {
         if (app.groupId() == null) {
@@ -96,21 +98,15 @@ class GroupService {
         Group g = lock(app.groupId());
         jdbc.sql("UPDATE room_applications SET group_id = NULL, group_joined_at = NULL, updated_at = now() WHERE id = ?")
                 .param(app.id()).update();
-        if (g.leaderStudentId() != app.studentId()) {
-            return;
-        }
-        List<Long> live = jdbc.sql("""
-                        SELECT student_id FROM room_applications
-                        WHERE group_id = ? AND (status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
-                            OR (status = 'PENDING_PAYMENT' AND hold_expires_at > ?))
-                        ORDER BY group_joined_at, id""")
+        List<Long> remaining = jdbc.sql("""
+                        SELECT student_id FROM room_applications WHERE group_id = ?
+                        ORDER BY (status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
+                                  OR status = 'PENDING_PAYMENT' AND hold_expires_at > ?) DESC, group_joined_at, id""")
                 .params(g.id(), Timestamp.from(now)).query(Long.class).list();
-        if (live.isEmpty()) {
-            jdbc.sql("UPDATE room_applications SET group_id = NULL, group_joined_at = NULL, updated_at = now() WHERE group_id = ?")
-                    .param(g.id()).update();
+        if (remaining.isEmpty()) {
             jdbc.sql("DELETE FROM roommate_groups WHERE id = ?").param(g.id()).update();
-        } else {
-            jdbc.sql("UPDATE roommate_groups SET leader_student_id = ? WHERE id = ?").params(live.getFirst(), g.id()).update();
+        } else if (g.leaderStudentId() == app.studentId()) {
+            jdbc.sql("UPDATE roommate_groups SET leader_student_id = ? WHERE id = ?").params(remaining.getFirst(), g.id()).update();
         }
     }
 

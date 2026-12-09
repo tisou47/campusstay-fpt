@@ -203,9 +203,11 @@ public class PaymentService {
         BigDecimal paid = inv.paidAmount().add(amount);
         InvoiceStatus status = inv.status();
         Outcome outcome;
-        // Cancelled by the expiry job before any money came: a late payment (slice 4 §5), not a cancelled application.
+        // Cancelled by the expiry job before any money came, now paid in full at once: a late payment (slice 4 §5).
+        // Short of that it stays cancelled and the money goes back, so nothing is left stuck on a dead invoice.
         boolean lapsedUnpaid = inv.status() == InvoiceStatus.CANCELLED && app != null
-                && app.status() == ApplicationStatus.EXPIRED && inv.paidAmount().signum() == 0;
+                && app.status() == ApplicationStatus.EXPIRED && inv.paidAmount().signum() == 0
+                && amount.compareTo(inv.amount()) >= 0;
         if (inv.status() == InvoiceStatus.PAID) {
             outcome = new Outcome(TransactionResult.OVERPAID, amount, "Hóa đơn đã thanh toán đủ trước đó");
         } else if (!lapsedUnpaid && (inv.status() == InvoiceStatus.CANCELLED

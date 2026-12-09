@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Spec slice 5 §6.3: the two slice-3 minors (leader hand-over, cancelling a lapsed hold → test 13). */
 class Slice3MinorsIT extends RegistrationTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.jobs.JobRunner runner;
+
     long r4;
 
     @BeforeEach
@@ -61,9 +63,11 @@ class Slice3MinorsIT extends RegistrationTestBase {
         lapse(b);
 
         call(an, "DELETE", "/me/applications/" + a + "/group", null).andExpect(status().isOk());
+        runner.tick(clock.instant(), false); // the expiry job unlinks the lapsed member, the last one out deletes the group
 
         assertThat(jdbc.sql("SELECT count(*) FROM roommate_groups").query(Long.class).single()).isZero();
         assertThat(jdbc.sql("SELECT group_id FROM room_applications WHERE id = ?").param(b).query(Long.class).optional()).isEmpty();
+        assertThat(jdbc.sql("SELECT status FROM room_applications WHERE id = ?").param(b).query(String.class).single()).isEqualTo("EXPIRED");
     }
 
     @Test

@@ -77,6 +77,48 @@ class JobConcurrencyIT extends PaymentTestBase {
         }
     }
 
+    /**
+     * Review finding 1: leader L and member M both lapsed. Expiring L (L → invoice → group, then the group hand-over)
+     * races M's late payment in full (M → invoice → group). Neither may die in a deadlock.
+     */
+    @Test
+    void expireLeaderVsMemberLatePayment_noDeadlock() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 15; round++) {
+                clock.set(NOW);
+                long type = roomType("G4_" + round, 4);
+                room(buildingA, type, "8" + round, Gender.MALE);
+                price(spring, type, 1_000_000);
+                String leader = token(student("SE17%04d".formatted(round * 2), Gender.MALE));
+                long l = id(call(leader, "POST", "/me/applications", """
+                        {"type":"NEW","roomTypeId":%d,"group":{"create":true}}""".formatted(type)).andExpect(status().isCreated()));
+                String group = read(call(leader, "GET", "/me/applications", null), "$[0].group.code");
+                long m = id(call(token(student("SE17%04d".formatted(round * 2 + 1), Gender.MALE)), "POST", "/me/applications", """
+                        {"type":"NEW","roomTypeId":%d,"group":{"code":"%s"}}""".formatted(type, group)).andExpect(status().isCreated()));
+                String code = code(m);
+                clock.set(NOW.plus(Duration.ofHours(25)));
+
+                CyclicBarrier start = new CyclicBarrier(2);
+                Future<?> expire = pool.submit(() -> {
+                    start.await();
+                    return registration.expireLapsed(l);
+                });
+                Future<Long> payment = pool.submit(() -> {
+                    start.await();
+                    return pay(code, 1_500_000);
+                });
+                expire.get(30, TimeUnit.SECONDS);
+                payment.get(30, TimeUnit.SECONDS);
+
+                assertThat(appStatus(l)).as("round " + round).isEqualTo("EXPIRED");
+                assertThat(appStatus(m)).as("round " + round).isEqualTo("PAID_WAITING_ALLOCATION");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     @Test
     void twoTicksAtOnce_oneSkipped_noDoubleEffect() throws Exception {
         clock.set(NOW);

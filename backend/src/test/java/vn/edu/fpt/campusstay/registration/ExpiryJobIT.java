@@ -115,6 +115,21 @@ class ExpiryJobIT extends PaymentTestBase {
         assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("1500000");
     }
 
+    /** Review finding 2: a short transfer on a job-cancelled invoice must not re-open it with nothing to refund. */
+    @Test
+    void shortMoney_afterJobCancelledInvoice_refundedInFull() throws Exception {
+        long a = apply(token(student("SE180001", Gender.MALE)), "null");
+        clock.set(NOW.plus(HOUR.multipliedBy(25)));
+        tick();
+
+        long tx = pay(code(a), 1_000_000);
+
+        assertThat(tx(tx)).containsEntry("result", "LATE");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("1000000");
+        assertThat(invoiceOf(a)).containsEntry("status", "CANCELLED");
+        assertThat(appStatus(a)).isEqualTo("EXPIRED");
+    }
+
     @Test
     void tickTwice_secondChangesNothing() throws Exception {
         long a = apply(token(student("SE180001", Gender.MALE)), "null");

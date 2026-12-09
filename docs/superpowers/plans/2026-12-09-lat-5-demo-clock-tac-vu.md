@@ -31,13 +31,13 @@
 
 ## Quyết định khi spec không nói (ghi vào PR)
 
-- R1. Late payment vào hóa đơn `CANCELLED` **của đơn `EXPIRED` và chưa nhận đồng nào** (`paid_amount = 0`) → luồng trả trễ của lát 4 (spec lát 4 dòng 109: "hóa đơn đã CANCELLED vì hết hạn"). Hóa đơn `CANCELLED` có tiền trước đó, hoặc của đơn `CANCELLED` → vẫn hoàn toàn bộ như lát 4.
+- R1. Late payment **trả đủ một lần** vào hóa đơn `CANCELLED` **của đơn `EXPIRED` và chưa nhận đồng nào** (`paid_amount = 0`) → luồng trả trễ của lát 4 (spec lát 4 dòng 109: "hóa đơn đã CANCELLED vì hết hạn"). Hóa đơn `CANCELLED` có tiền trước đó, hoặc của đơn `CANCELLED` → vẫn hoàn toàn bộ như lát 4.
 - R2. Test 4 kết thúc ở một trong hai trạng thái nhất quán: (a) webhook trước → hóa đơn `PAID`, đơn đã trả; (b) tác vụ trước → đơn `EXPIRED`, hóa đơn `CANCELLED`, rồi tiền về đi luồng trễ → khôi phục/`LATE_PAYMENT_HOLD`, giao dịch `LATE`. Test dựng hết suất nên (b) cho `LATE_PAYMENT_HOLD` + `LATE`.
 - R3. Thứ tự khóa của tác vụ hết hạn: đơn → hóa đơn → nhóm (đúng thứ tự của `PaymentService.apply`).
 - R4. Cảnh báo "đã tới ngày mở gia hạn nhưng chưa mở" ghi đúng một lần, vào ngày `d` = ngày (giờ VN) của `renewal_open_at`.
 - R5. Báo cáo chỉ ghi mục khi có thay đổi; `from` = giờ nghiệp vụ trước khi tua (lượt thường: `from = to`).
 - R6. `TermPriceService.updated_at = now()` và mọi `updated_at` khác giữ giờ DB (cột kỹ thuật). `AuditedEntity` cũng vậy.
-- R7. Chuyển nhóm trưởng khi không còn ai "đang hoạt động và còn hạn": gỡ các thành viên quá hạn khỏi nhóm rồi xóa nhóm.
+- R7. Chuyển nhóm trưởng khi không còn ai "đang hoạt động và còn hạn": tạm giao cho thành viên quá hạn sớm nhất; tác vụ hết hạn gỡ từng người, người cuối rời thì nhóm bị xóa (không khóa dòng người khác, tránh deadlock — sửa sau review).
 - R8. `HOLD_EXPIRED` (409) áp dụng cả quản lý hủy đơn `PENDING_PAYMENT` đã quá hạn.
 - R9. Bảng `demo_clock` tạo ở mọi profile (migration chung), chỉ profile demo đọc/ghi.
 - R10. Scheduler tắt trong test (`app.jobs.scheduler-enabled=false`), test gọi `tick` trực tiếp.
