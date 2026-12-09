@@ -45,7 +45,14 @@ public class InvoiceService {
                               String termName, Long applicationId, String kind, BigDecimal amount, BigDecimal paidAmount,
                               BigDecimal remaining, InvoiceStatus status, Instant dueAt, Instant paidAt,
                               Instant createdAt, List<Line> lines, PaymentInfo payment,
-                              List<TransactionView> transactions, boolean simulateEnabled) {}
+                              List<TransactionView> transactions, boolean simulateEnabled, String note,
+                              List<UtilityDetail> utility) {}
+
+    /** One room of a UTILITY invoice (spec slice 8 §4): the numbers a student needs to check the amount. */
+    public record UtilityDetail(String room, BigDecimal elecUsed, BigDecimal elecQuota, BigDecimal elecExcess,
+                                BigDecimal elecPrice, BigDecimal waterUsed, BigDecimal waterQuota, BigDecimal waterExcess,
+                                BigDecimal waterPrice, BigDecimal roomTotal, long nights, long roomNights,
+                                BigDecimal amount) {}
 
     static final String TX_SELECT = """
             SELECT t.id, t.gateway, t.gateway_tx_id, t.amount, t.content, t.received_at, t.invoice_id,
@@ -58,7 +65,7 @@ public class InvoiceService {
 
     private static final String SELECT = """
             SELECT i.id, i.code, i.student_id, s.student_code, s.full_name, i.term_id, t.name AS term_name,
-                   i.application_id, i.kind, i.amount, i.paid_amount, i.status, i.due_at, i.paid_at, i.created_at
+                   i.application_id, i.kind, i.amount, i.paid_amount, i.status, i.due_at, i.paid_at, i.created_at, i.note
             FROM invoices i JOIN students s ON s.id = i.student_id JOIN academic_terms t ON t.id = i.term_id
             """;
 
@@ -144,6 +151,36 @@ public class InvoiceService {
         return id;
     }
 
+    /**
+     * A student's UTILITY invoice of one period (spec slice 8 §5), one line per room. The unique index on
+     * (student_id, utility_period_id) keeps it to one per month.
+     */
+    public long createUtility(long studentId, long termId, long periodId, List<Line> lines, Instant dueAt) {
+        BigDecimal amount = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long id = jdbc.sql("""
+                        INSERT INTO invoices (student_id, term_id, utility_period_id, kind, amount, status, due_at, created_at)
+                        VALUES (?, ?, ?, 'UTILITY', ?, 'UNPAID', ?, ?) RETURNING id""")
+                .params(studentId, termId, periodId, amount, Timestamp.from(dueAt), Timestamp.from(clock.instant()))
+                .query(Long.class).single();
+        lines.forEach(l -> addLine(id, l.lineType(), l.description(), l.amount()));
+        return id;
+    }
+
+    private List<UtilityDetail> utility(long invoiceId) {
+        return jdbc.sql("""
+                        SELECT bu.code || '-' || r.room_number AS room, rr.elec_used, rr.elec_quota, rr.elec_excess,
+                               rr.elec_price, rr.water_used, rr.water_quota, rr.water_excess, rr.water_price,
+                               rr.total AS room_total, sum(sh.nights) AS nights, rr.total_nights AS room_nights,
+                               sum(sh.amount) AS amount
+                        FROM utility_shares sh
+                        JOIN utility_room_results rr ON rr.period_id = sh.period_id AND rr.room_id = sh.room_id
+                        JOIN rooms r ON r.id = sh.room_id JOIN buildings bu ON bu.id = r.building_id
+                        WHERE sh.invoice_id = ?
+                        GROUP BY rr.period_id, rr.room_id, r.id, bu.id HAVING sum(sh.amount) > 0
+                        ORDER BY bu.code, r.floor, r.room_number""")
+                .param(invoiceId).query(UtilityDetail.class).list();
+    }
+
     /** Every not-yet-refunded transfer of the invoice goes back in full. */
     void refundAll(long invoiceId) {
         jdbc.sql("UPDATE payment_transactions SET refund_due = amount WHERE invoice_id = ? AND refunded_at IS NULL")
@@ -220,7 +257,7 @@ public class InvoiceService {
                 .param(r.id()).query(InvoiceService::transaction).list() : List.of();
         return new InvoiceView(r.id(), r.code(), r.studentId(), r.studentCode(), r.fullName(), r.termId(), r.termName(),
                 r.applicationId(), r.kind(), r.amount(), r.paidAmount(), remaining, r.status(), r.dueAt(), r.paidAt(),
-                r.createdAt(), lines, payment, txs, demo);
+                r.createdAt(), lines, payment, txs, demo, r.note(), detail && "UTILITY".equals(r.kind()) ? utility(r.id()) : List.of());
     }
 
     private void addLine(long invoiceId, String type, String description, BigDecimal amount) {
@@ -230,14 +267,14 @@ public class InvoiceService {
 
     private record Row(long id, String code, long studentId, String studentCode, String fullName, long termId,
                        String termName, Long applicationId, String kind, BigDecimal amount, BigDecimal paidAmount,
-                       InvoiceStatus status, Instant dueAt, Instant paidAt, Instant createdAt) {}
+                       InvoiceStatus status, Instant dueAt, Instant paidAt, Instant createdAt, String note) {}
 
     private static Row row(ResultSet rs, int i) throws SQLException {
         return new Row(rs.getLong("id"), rs.getString("code"), rs.getLong("student_id"), rs.getString("student_code"),
                 rs.getString("full_name"), rs.getLong("term_id"), rs.getString("term_name"),
                 (Long) rs.getObject("application_id"), rs.getString("kind"), rs.getBigDecimal("amount"),
                 rs.getBigDecimal("paid_amount"), InvoiceStatus.valueOf(rs.getString("status")),
-                instant(rs, "due_at"), instant(rs, "paid_at"), instant(rs, "created_at"));
+                instant(rs, "due_at"), instant(rs, "paid_at"), instant(rs, "created_at"), rs.getString("note"));
     }
 
     static TransactionView transaction(ResultSet rs, int i) throws SQLException {

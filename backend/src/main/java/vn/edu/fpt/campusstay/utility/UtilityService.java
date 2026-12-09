@@ -5,14 +5,23 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,9 +43,14 @@ public class UtilityService {
     private final SettingsService settings;
     private final UtilityPeriodService periods;
     private final UtilityLoader loader;
+    private final InvoiceService invoices;
+    private final UtilityMailer mailer;
 
     public UtilityService(JdbcClient jdbc, JdbcTemplate batch, Clock clock, SettingsService settings,
-                          UtilityPeriodService periods, UtilityLoader loader) {
+                          UtilityPeriodService periods, UtilityLoader loader, InvoiceService invoices,
+                          UtilityMailer mailer) {
+        this.invoices = invoices;
+        this.mailer = mailer;
         this.jdbc = jdbc;
         this.batch = batch;
         this.clock = clock;
@@ -74,6 +88,81 @@ public class UtilityService {
                 VALUES (?, ?, ?, ?, ?, ?)""", shares);
         jdbc.sql("UPDATE utility_periods SET status = 'PREVIEWED', preview_hash = ?, previewed_at = ? WHERE id = ?")
                 .params(in.hash(), Timestamp.from(clock.instant()), p.id()).update();
+        return periods.view(p.id());
+    }
+
+    /**
+     * One UTILITY invoice per student with something to pay, one line per room; prices snapshotted on the period.
+     * Refused when anything the preview read has changed since (ruling 10). Mails go out after the commit.
+     */
+    @Transactional
+    public UtilityPeriodService.PeriodView issue(long periodId) {
+        UtilityPeriodService.Period p = periods.lock(periodId, true);
+        notIssued(p);
+        if (!p.status().equals("PREVIEWED")) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "PREVIEW_REQUIRED",
+                    "Hãy xem trước bảng chia trước khi phát hành");
+        }
+        BigDecimal elecPrice = settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH);
+        BigDecimal waterPrice = settings.getMoney(SettingKey.WATER_PRICE_PER_M3);
+        UtilityLoader.Inputs in = inputs(p);
+        if (!in.hash().equals(p.previewHash())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "STALE_PREVIEW",
+                    "Chỉ số, booking hoặc đơn giá đã thay đổi kể từ lúc xem trước, hãy xem trước lại");
+        }
+        record Part(long studentId, String email, String fullName, String room, long nights, long roomNights,
+                    BigDecimal amount, long latestBooking) {}
+        List<Part> parts = jdbc.sql("""
+                        SELECT sh.student_id, s.email, s.full_name, bu.code || '-' || r.room_number AS room,
+                               sum(sh.nights) AS nights, rr.total_nights AS room_nights, sum(sh.amount) AS amount,
+                               max(sh.booking_id) AS latest_booking
+                        FROM utility_shares sh JOIN students s ON s.id = sh.student_id
+                        JOIN utility_room_results rr ON rr.period_id = sh.period_id AND rr.room_id = sh.room_id
+                        JOIN rooms r ON r.id = sh.room_id JOIN buildings bu ON bu.id = r.building_id
+                        WHERE sh.period_id = ?
+                        GROUP BY sh.student_id, s.id, rr.period_id, rr.room_id, r.id, bu.id
+                        ORDER BY sh.student_id, bu.code, r.floor, r.room_number""")
+                .param(p.id()).query(Part.class).list();
+        String month = p.yearMonth().format(UtilityPeriodService.MONTH);
+        Long monthTerm = jdbc.sql("""
+                        SELECT id FROM academic_terms WHERE start_date <= :d AND end_date >= :d ORDER BY start_date LIMIT 1""")
+                .param("d", p.yearMonth().atEndOfMonth()).query(Long.class).optional().orElse(null);
+        Instant now = clock.instant();
+        Instant due = now.plus(Duration.ofDays(settings.getInt(SettingKey.UTILITY_DUE_DAYS)));
+        List<UtilityMailer.Notice> notices = new ArrayList<>();
+        Map<Long, List<Part>> byStudent = new LinkedHashMap<>();
+        parts.forEach(x -> byStudent.computeIfAbsent(x.studentId(), k -> new ArrayList<>()).add(x));
+        for (List<Part> mine : byStudent.values()) {
+            List<InvoiceService.Line> lines = mine.stream().filter(x -> x.amount().signum() > 0)
+                    .map(x -> new InvoiceService.Line("UTILITY", "Điện nước tháng " + month + " — phòng " + x.room()
+                            + " (" + x.nights() + "/" + x.roomNights() + " đêm)", x.amount()))
+                    .toList();
+            if (lines.isEmpty()) {
+                continue;
+            }
+            Part first = mine.getFirst();
+            long latest = mine.stream().mapToLong(Part::latestBooking).max().orElseThrow();
+            long termId = monthTerm != null ? monthTerm
+                    : in.stayTerms().getOrDefault(latest, jdbc.sql("SELECT term_id FROM bookings WHERE id = ?")
+                            .param(latest).query(Long.class).single());
+            long invoiceId = invoices.createUtility(first.studentId(), termId, p.id(), lines, due);
+            jdbc.sql("UPDATE utility_shares SET invoice_id = ? WHERE period_id = ? AND student_id = ?")
+                    .params(invoiceId, p.id(), first.studentId()).update();
+            BigDecimal total = lines.stream().map(InvoiceService.Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            String code = jdbc.sql("SELECT code FROM invoices WHERE id = ?").param(invoiceId).query(String.class).single();
+            notices.add(new UtilityMailer.Notice(first.email(), first.fullName(), month, code, total,
+                    LocalDate.ofInstant(due, ClockConfig.ZONE)));
+        }
+        jdbc.sql("""
+                        UPDATE utility_periods SET status = 'ISSUED', elec_price = ?, water_price = ?, issued_at = ?,
+                            issued_by = ? WHERE id = ?""")
+                .params(elecPrice, waterPrice, Timestamp.from(now), CurrentUser.id(), p.id()).update();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                notices.forEach(mailer::send);
+            }
+        });
         return periods.view(p.id());
     }
 

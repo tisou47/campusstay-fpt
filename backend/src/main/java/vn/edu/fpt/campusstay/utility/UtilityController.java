@@ -56,6 +56,12 @@ public class UtilityController {
         return utility.preview(id);
     }
 
+    @PostMapping("/{id}/issue")
+    @PreAuthorize("hasRole('ACCOUNTANT')")
+    UtilityPeriodService.PeriodView issue(@PathVariable long id) {
+        return utility.issue(id);
+    }
+
     @GetMapping("/{id}/rooms")
     List<UtilityService.RoomResultView> rooms(@PathVariable long id) {
         return utility.rooms(id);
