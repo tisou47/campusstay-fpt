@@ -192,7 +192,7 @@ public class PaymentService {
 
     private void apply(long transactionId, long invoiceId) {
         Long applicationId = jdbc.sql("SELECT application_id FROM invoices WHERE id = ?").param(invoiceId)
-                .query(Long.class).single();
+                .query().singleRow().get("application_id") instanceof Number n ? n.longValue() : null; // null: a slice-7 charge
         PaymentApp app = applicationId == null ? null : registration.lockForPayment(applicationId);
         Invoice inv = jdbc.sql("""
                         SELECT id, student_id, application_id, amount, paid_amount, status FROM invoices WHERE id = ? FOR UPDATE""")

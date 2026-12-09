@@ -129,6 +129,21 @@ public class InvoiceService {
                 }).optional().orElse(false);
     }
 
+    /**
+     * A one-line charge on a booking, not on an application (slice 7: DAMAGE, ROOM_DIFF). Paying it in full only makes
+     * it PAID: the payment flow sees no application and does nothing more.
+     */
+    public long createCharge(long studentId, long termId, long bookingId, String kind, String description,
+                             BigDecimal amount, Instant dueAt) {
+        long id = jdbc.sql("""
+                        INSERT INTO invoices (student_id, term_id, booking_id, kind, amount, status, due_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, 'UNPAID', ?, ?) RETURNING id""")
+                .params(studentId, termId, bookingId, kind, amount, Timestamp.from(dueAt), Timestamp.from(clock.instant()))
+                .query(Long.class).single();
+        addLine(id, kind, description, amount);
+        return id;
+    }
+
     /** Every not-yet-refunded transfer of the invoice goes back in full. */
     void refundAll(long invoiceId) {
         jdbc.sql("UPDATE payment_transactions SET refund_due = amount WHERE invoice_id = ? AND refunded_at IS NULL")

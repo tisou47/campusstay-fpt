@@ -41,6 +41,23 @@ public class StayController {
         return stays.checkIn(id, r);
     }
 
+    @PostMapping("/bookings/{id}/check-out")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
+    StayService.Settlement checkOut(@PathVariable long id, @Valid @RequestBody StayService.CheckOutInput r) {
+        return stays.checkOut(id, r);
+    }
+
+    @PostMapping("/bookings/{id}/check-out/preview")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
+    StayService.Settlement previewCheckOut(@PathVariable long id, @Valid @RequestBody StayService.CheckOutInput r) {
+        return stays.previewCheckOut(id, r);
+    }
+
+    @GetMapping("/forced-checkouts")
+    List<StayService.BookingView> forcedCheckouts() {
+        return stays.forcedCheckouts();
+    }
+
     @GetMapping("/bookings/{id}/inspections")
     List<InspectionService.RecordView> inspections(@PathVariable long id) {
         stays.get(id);
