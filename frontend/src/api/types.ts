@@ -92,13 +92,70 @@ export interface TermPrice {
 
 export interface Setting {
   key: string
-  type: 'MONEY' | 'DECIMAL' | 'INTEGER' | 'PERCENT'
-  group: 'FINANCE' | 'REGISTRATION' | 'MATCHING'
-  value: number
-  min: number
-  max: number
+  type: 'MONEY' | 'DECIMAL' | 'INTEGER' | 'PERCENT' | 'TEXT'
+  group: 'FINANCE' | 'REGISTRATION' | 'MATCHING' | 'STUDENTS'
+  value: number | string
+  min: number | null
+  max: number | null
   description: string
   updatedAt: string | null
+}
+
+export type AcademicStatus = 'ACTIVE' | 'RESERVED' | 'DROPPED'
+
+export interface Student {
+  id: number
+  studentCode: string
+  email: string
+  fullName: string
+  gender: Gender
+  cohort: string
+  major: string
+  academicStatus: AcademicStatus
+  surveyDone: boolean
+  lifestyle: Record<string, number> | null
+  lifestyleUpdatedAt: string | null
+  importedAt: string | null
+}
+
+export interface SurveyQuestion {
+  id: number
+  code: string
+  text: string
+  lowLabel: string
+  highLabel: string
+  weight: number
+  sortOrder: number
+  active: boolean
+}
+
+export interface SurveyView {
+  questions: SurveyQuestion[]
+  answers: Record<string, number> | null
+  updatedAt: string | null
+  missing: string[]
+}
+
+export interface ImportIssue {
+  row: number
+  column: string
+  value: string
+  message: string
+}
+
+export interface ImportReport {
+  total: number
+  created: number
+  updated: number
+  unchanged: number
+  errors: ImportIssue[]
+  warnings: ImportIssue[]
+}
+
+export const ACADEMIC_STATUS: Record<AcademicStatus, { label: string; color: string }> = {
+  ACTIVE: { label: 'Đang học', color: 'green' },
+  RESERVED: { label: 'Bảo lưu', color: 'orange' },
+  DROPPED: { label: 'Thôi học', color: 'red' },
 }
 
 export const GENDER_LABEL: Record<Gender, string> = { MALE: 'Nam', FEMALE: 'Nữ' }

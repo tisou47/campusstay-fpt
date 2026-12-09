@@ -12,6 +12,7 @@ import vn.edu.fpt.campusstay.auth.Role;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -44,7 +45,7 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(8)))
+                .andExpect(jsonPath("$", hasSize(9)))
                 .andExpect(jsonPath("$[0].key").value("DEPOSIT_AMOUNT"))
                 .andExpect(jsonPath("$[0].value").value(500000))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))
@@ -111,5 +112,35 @@ class SettingsIT extends IntegrationTest {
                 .andExpect(jsonPath("$.details.ELEC_PRICE_PER_KWH").exists())
                 .andExpect(jsonPath("$.details.HOLD_HOURS").exists())
                 .andExpect(jsonPath("$.details.NO_SHOW_DAYS").exists());
+    }
+
+    @Test
+    void studentCodePattern_isText() throws Exception {
+        mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
+                .andExpect(jsonPath("$[?(@.key=='STUDENT_CODE_PATTERN')].type").value(contains("TEXT")))
+                .andExpect(jsonPath("$[?(@.key=='STUDENT_CODE_PATTERN')].value").value(contains("^[A-Z]{2}\\d{6}$")));
+        assertThat(settings.getString(SettingKey.STUDENT_CODE_PATTERN)).isEqualTo("^[A-Z]{2}\\d{6}$");
+    }
+
+    @Test
+    void studentCodePattern_invalidRegexBlankOrNumber_returns422() throws Exception {
+        putSettings("""
+                {"STUDENT_CODE_PATTERN":"[A-Z"}""")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.details.STUDENT_CODE_PATTERN").exists());
+        putSettings("""
+                {"STUDENT_CODE_PATTERN":"  "}""")
+                .andExpect(status().isUnprocessableContent());
+        putSettings("""
+                {"STUDENT_CODE_PATTERN":12}""")
+                .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void studentCodePattern_canBeChanged() throws Exception {
+        putSettings("""
+                {"STUDENT_CODE_PATTERN":"^[A-Z]{2}\\\\d{7}$"}""")
+                .andExpect(status().isOk());
+        assertThat(settings.getString(SettingKey.STUDENT_CODE_PATTERN)).isEqualTo("^[A-Z]{2}\\d{7}$");
     }
 }

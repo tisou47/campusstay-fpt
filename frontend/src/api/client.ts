@@ -13,17 +13,22 @@ export class ApiErrorResponse extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+// A 401 from these is "wrong password / wrong code", not "session gone".
+const LOGIN_PATHS = ['/auth/login', '/auth/otp/verify']
+
+async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  // FormData sets its own multipart Content-Type (with the boundary).
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type'))
+    headers.set('Content-Type', 'application/json')
   const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(`/api/v1${path}`, { ...init, headers })
 
   // Any 401 means the session is gone (also when it expired locally and no token was sent),
-  // except the login call itself, whose 401 is just "wrong password".
-  if (res.status === 401 && path !== '/auth/login') {
+  // except the login calls themselves.
+  if (res.status === 401 && !LOGIN_PATHS.includes(path)) {
     clearSession()
     window.location.assign('/login')
   }
@@ -36,5 +41,21 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       body?.details ?? null,
     )
   }
+  return res
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
   return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+/** Saves a file the API returns (it needs the auth header, so a plain link would not work). */
+export async function download(path: string, filename: string): Promise<void> {
+  const blob = await (await send(path, {})).blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
 }

@@ -78,7 +78,7 @@ Các cột: `id, student_code UNIQUE, email, full_name, gender (MALE|FEMALE), co
 - **Cột cố định, theo thứ tự**, với dòng 1 là tiêu đề: `MSSV, Họ tên, Email, Giới tính, Khóa, Ngành, Trạng thái`. Hai cột Khóa và Ngành được để trống; khi trống thì suy ra từ MSSV. Báo cáo có thêm `warnings: [{ row, column, value, message }]`.
   - Có nút **tải file mẫu** (`GET /admin/students/import-template`).
   - Giới tính nhận `Nam/Nữ/MALE/FEMALE`, không phân biệt hoa thường.
-  - Trạng thái nhận `ACTIVE/RESERVED/DROPPED` hoặc `Đang học/Bảo lưu/Thôi học`. Để trống thì coi là `ACTIVE`.
+  - Trạng thái nhận `ACTIVE/RESERVED/DROPPED` hoặc `Đang học/Bảo lưu/Thôi học`. Để trống: sinh viên mới thì là `ACTIVE`; sinh viên đã có thì **giữ nguyên trạng thái hiện tại** và tài khoản giữ nguyên khóa/mở (sinh viên `DROPPED` không bị mở lại). *(BA chốt 2026-12-09)*
 - **Hai bước:**
   1. `POST /admin/students/import?dryRun=true`: không ghi gì vào DB, trả về báo cáo.
   2. `POST /admin/students/import?dryRun=false` với **cùng file**: ghi vào DB và trả về báo cáo cùng định dạng.

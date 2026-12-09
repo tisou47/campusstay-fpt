@@ -25,7 +25,11 @@ public enum SettingKey {
     MATCH_WEIGHT_COHORT(SettingType.PERCENT, "MATCHING", "25", 0, 100,
             "Trọng số (%) của việc cùng khóa khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
     MATCH_WEIGHT_MAJOR(SettingType.PERCENT, "MATCHING", "15", 0, 100,
-            "Trọng số (%) của việc cùng ngành khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100.");
+            "Trọng số (%) của việc cùng ngành khi ghép phòng. Tổng ba trọng số ghép phòng phải bằng 100."),
+    STUDENT_CODE_PATTERN("STUDENTS", "^[A-Z]{2}\\d{6}$",
+            "Định dạng MSSV (biểu thức chính quy, khớp toàn bộ mã). Mặc định: 2 chữ cái mã ngành + 2 số khóa + 4 số, "
+                    + "ví dụ SE180123. Khi MSSV bắt đầu bằng 2 chữ + 2 số thì ngành và khóa được tự suy ra; "
+                    + "nếu đổi sang dạng khác thì phải nhập ngành và khóa. Chỉ áp dụng cho sinh viên thêm hoặc nhập sau đó.");
 
     private final SettingType type;
     private final String group;
@@ -40,6 +44,15 @@ public enum SettingKey {
         this.defaultValue = defaultValue;
         this.min = BigDecimal.valueOf(min);
         this.max = BigDecimal.valueOf(max);
+        this.description = description;
+    }
+
+    SettingKey(String group, String defaultValue, String description) {
+        this.type = SettingType.TEXT;
+        this.group = group;
+        this.defaultValue = defaultValue;
+        this.min = null;
+        this.max = null;
         this.description = description;
     }
 

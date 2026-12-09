@@ -43,6 +43,15 @@ dữ liệu **giả lập** (2 tòa, 3 loại phòng, 36 phòng, kỳ Fall2026 v
 ```
 
 Dữ liệu mẫu nằm ở `backend/src/main/resources/db/demo/` và không phải số liệu thật của KTX.
+Profile `demo` còn có 60 sinh viên **giả lập** (`sv001`…`sv060@demo.campusstay.local`, MSSV dạng `SE180005`).
+Đăng nhập sinh viên: tab **Sinh viên** → nhập MSSV → mở Mailpit (http://localhost:8025) lấy mã 6 số.
+
+### Đăng nhập sinh viên (OTP)
+
+Sinh viên đăng nhập bằng MSSV + mã gửi qua email. Khi dev, mọi email đi vào Mailpit (`docker compose up -d`).
+Cấu hình máy chủ mail bằng biến môi trường `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` (mặc định `localhost:1025`).
+Thông số bảo mật OTP (hạn 5 phút, sai tối đa 5 lần, xin lại sau 60 giây, tối đa 5 lần/giờ) nằm ở `app.otp.*`
+trong `application.yml`.
 
 | Địa chỉ | Dùng để |
 |---|---|

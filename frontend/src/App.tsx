@@ -5,12 +5,19 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { RequireAuth } from './auth/RequireAuth'
 import { StaffLayout } from './layouts/StaffLayout'
+import { StudentLayout } from './layouts/StudentLayout'
 import { BuildingsPage } from './pages/BuildingsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { RoomTypesPage } from './pages/RoomTypesPage'
 import { RoomsPage } from './pages/RoomsPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { StudentDetailPage } from './pages/StudentDetailPage'
+import { StudentsPage } from './pages/StudentsPage'
+import { SurveyQuestionsPage } from './pages/SurveyQuestionsPage'
+import { StudentHomePage } from './pages/student/StudentHomePage'
+import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import { SurveyPage } from './pages/student/SurveyPage'
 import { TermDetailPage } from './pages/TermDetailPage'
 import { TermsPage } from './pages/TermsPage'
 
@@ -27,7 +34,7 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route
                   element={
-                    <RequireAuth>
+                    <RequireAuth area="staff">
                       <StaffLayout />
                     </RequireAuth>
                   }
@@ -39,6 +46,20 @@ export default function App() {
                   <Route path="/terms" element={<TermsPage />} />
                   <Route path="/terms/:id" element={<TermDetailPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/students" element={<StudentsPage />} />
+                  <Route path="/students/:id" element={<StudentDetailPage />} />
+                  <Route path="/survey-questions" element={<SurveyQuestionsPage />} />
+                </Route>
+                <Route
+                  element={
+                    <RequireAuth area="student">
+                      <StudentLayout />
+                    </RequireAuth>
+                  }
+                >
+                  <Route path="/student" element={<StudentHomePage />} />
+                  <Route path="/student/profile" element={<StudentProfilePage />} />
+                  <Route path="/student/survey" element={<SurveyPage />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

@@ -206,10 +206,14 @@ campusstay-fpt/
 
 **Điểm tương thích** (0–100):
 ```
-lifestyle = 100 × (1 − ‖u − v‖ / √(6 × 4²))     # 6 câu Likert 1–5, khoảng cách Euclid chuẩn hóa
-S(u,v)    = 0.60·lifestyle + 0.25·[cùng khóa]·100 + 0.15·[cùng ngành]·100
+Q         = các câu hỏi đang active mà CẢ HAI sinh viên đều đã trả lời
+lifestyle = 100 × (1 − √(Σ_{q∈Q} w_q·(u_q − v_q)²) / √(Σ_{q∈Q} w_q·4²))   # thang 1–5, w_q = trọng số câu (1–5)
+            nếu Q rỗng (một trong hai chưa làm khảo sát, hoặc không có câu chung): lifestyle = 50 (trung tính)
+S(u,v)    = W_lifestyle·lifestyle + W_khóa·[cùng khóa]·100 + W_ngành·[cùng ngành]·100     # W tính theo %/100
 ```
-Trọng số đặt trong `system_settings`. Sinh viên chưa làm khảo sát: lifestyle = 50 (trung tính).
+Câu hỏi khảo sát quản lý trên giao diện (lát 2): mọi câu là thang 1–5 có trọng số `w_q`; câu bị vô hiệu hóa bị bỏ qua.
+Với 6 câu mặc định, trọng số bằng nhau, công thức trùng với bản cũ `100 × (1 − ‖u − v‖ / √(6 × 4²))`.
+Ba trọng số `W` (mặc định 60/25/15) đặt trong `system_settings`.
 
 **Preview → Commit**
 - Preview chạy trong bộ nhớ, lưu vào `allocation_batches` kèm báo cáo: tỷ lệ lấp đầy, điểm trung bình, số giường lẻ, danh sách ngoại lệ.

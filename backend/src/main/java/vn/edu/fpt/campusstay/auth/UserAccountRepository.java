@@ -10,4 +10,6 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     Optional<UserAccount> findByEmail(String email);
 
     boolean existsByIdAndEnabledTrue(Long id);
+
+    Optional<UserAccount> findByStudentId(Long studentId);
 }

@@ -12,6 +12,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.LinkedHashMap;
@@ -43,6 +44,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TypeMismatchException.class)
     ResponseEntity<ApiError> typeMismatch(TypeMismatchException e) {
         return ResponseEntity.badRequest().body(ApiError.of("VALIDATION_ERROR", "Tham số không hợp lệ: " + e.getPropertyName()));
+    }
+
+    // The servlet container rejects the upload before it reaches the import service.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> uploadTooLarge(MaxUploadSizeExceededException e) {
+        return ResponseEntity.unprocessableContent().body(ApiError.of("INVALID_FILE", "File vượt quá 5 MB"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
