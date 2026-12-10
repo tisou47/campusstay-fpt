@@ -93,14 +93,17 @@ public class StayService {
                 .orElseThrow(BusinessException::notFound);
     }
 
-    /** Front desk: ASSIGNED/CHECKED_IN bookings of open or running terms whose student code or name matches. */
+    /**
+     * Front desk: ASSIGNED bookings of open or running terms, and CHECKED_IN bookings of any term (a student still
+     * in a closed term must be found to be checked out), whose student code or name matches.
+     */
     @Transactional(readOnly = true)
     public List<BookingView> frontDesk(String q) {
         if (!StringUtils.hasText(q)) {
             return List.of();
         }
         return jdbc.sql(BOOKING_SELECT + " " + """
-                         WHERE t.status IN ('OPEN', 'ACTIVE') AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                         WHERE (bk.status = 'CHECKED_IN' OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
                            AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
                          ORDER BY s.student_code, t.start_date LIMIT 50""")
                 .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
@@ -240,7 +243,7 @@ public class StayService {
         if (!continuing && deposit != null) {
             settleDeposit(deposit);
         }
-        refunds.create(b.studentId(), bookingId, "DEPOSIT", refund, "Hoàn cọc sau khi trừ hư hỏng và điện nước chưa trả");
+        refunds.create(b.studentId(), bookingId, "DEPOSIT", refund, depositReason(damage.signum() > 0, unpaidUtility.signum() > 0));
         String note = Stream.of(reason.isEmpty() ? null : "Lý do sửa tiền hư hỏng: " + reason,
                         input.note() == null || input.note().isBlank() ? null : input.note().trim())
                 .filter(Objects::nonNull).collect(Collectors.joining(". "));
@@ -268,7 +271,8 @@ public class StayService {
             refunds.create(b.studentId(), b.id(), "ROOM_FEE", roomRefund, reason + ": hoàn tiền phòng");
             if (deposit != null) {
                 settleDeposit(deposit);
-                refunds.create(b.studentId(), b.id(), "DEPOSIT", refund, reason + ": hoàn cọc sau khi trừ điện nước chưa trả");
+                refunds.create(b.studentId(), b.id(), "DEPOSIT", refund,
+                        reason + ": " + depositReason(false, utility.signum() > 0).toLowerCase(Locale.ROOT));
             }
             recordSettlement(b.id(), deposit, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO, utility,
                     roomRefund, refund, null, reason);
@@ -322,7 +326,8 @@ public class StayService {
     private record OpenUtility(long id, BigDecimal amount, BigDecimal paidAmount) {}
 
     /**
-     * Spec slice 8 §6: up to {@code available} of the deposit pays the student's open UTILITY invoices, oldest first;
+     * Spec slice 8 §6, slice 9 §6 item 2: up to {@code available} of the deposit pays the student's open UTILITY and
+     * ROOM_DIFF invoices, oldest first;
      * what it cannot cover stays on those invoices. Returns the amount taken. Locks the invoices when writing.
      */
     private BigDecimal payUtility(long studentId, BigDecimal available, boolean write) {
@@ -330,7 +335,7 @@ public class StayService {
             return BigDecimal.ZERO;
         }
         List<OpenUtility> open = jdbc.sql("""
-                        SELECT id, amount, paid_amount FROM invoices WHERE student_id = ? AND kind = 'UTILITY'
+                        SELECT id, amount, paid_amount FROM invoices WHERE student_id = ? AND kind IN ('UTILITY', 'ROOM_DIFF')
                           AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (write ? " FOR UPDATE" : ""))
                 .param(studentId).query(OpenUtility.class).list();
         BigDecimal taken = BigDecimal.ZERO;
@@ -345,12 +350,22 @@ public class StayService {
                 boolean full = paid.compareTo(inv.amount()) >= 0;
                 jdbc.sql("""
                                 UPDATE invoices SET paid_amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
-                                    note = 'Trừ vào cọc khi trả phòng' WHERE id = ?""")
+                                    note = CASE WHEN coalesce(note, '') = '' THEN 'Trừ vào cọc khi trả phòng'
+                                                ELSE note || '. Trừ vào cọc khi trả phòng' END WHERE id = ?""")
                         .params(paid, full ? "PAID" : "PARTIALLY_PAID", full, Timestamp.from(clock.instant()), inv.id())
                         .update();
             }
         }
         return taken;
+    }
+
+    /** Names only what was really taken from the deposit (slice 9 §6 item 4). */
+    static String depositReason(boolean damage, boolean debt) {
+        if (!damage && !debt) {
+            return "Hoàn cọc";
+        }
+        return "Hoàn cọc sau khi trừ " + (damage ? "hư hỏng" : "") + (damage && debt ? " và " : "")
+                + (debt ? "nợ điện nước/chênh lệch giá chưa trả" : "");
     }
 
     private void settleDeposit(Deposit d) {

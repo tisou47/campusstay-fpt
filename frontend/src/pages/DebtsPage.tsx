@@ -1,0 +1,70 @@
+import { useQuery } from '@tanstack/react-query'
+import { Button, Card, Col, Row, Select, Space, Statistic, Table, Typography } from 'antd'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { api, download } from '../api/client'
+import { DEBT_KIND, type DebtKind, type DebtSummary, type Debtor, type Term } from '../api/types'
+import { formatVnd } from '../lib/format'
+import { debtorColumns } from './DashboardPage'
+
+interface Filter {
+  termId?: number
+  kind?: DebtKind
+  overdue?: 'true' | 'false'
+  staying?: 'true' | 'false'
+}
+
+function query(f: Filter, extra: Record<string, string> = {}) {
+  const p = new URLSearchParams(extra)
+  Object.entries(f).forEach(([k, v]) => v !== undefined && p.set(k, String(v)))
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
+/** "Công nợ" (spec slice 9 §4): every open invoice by student, filtered, exported as CSV with the same filter. */
+export function DebtsPage() {
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState<Filter>({ overdue: (params.get('overdue') as Filter['overdue']) ?? undefined })
+  const [page, setPage] = useState(0)
+  const set = (patch: Partial<Filter>) => {
+    setFilter({ ...filter, ...patch })
+    setPage(0)
+  }
+  const terms = useQuery({ queryKey: ['terms'], queryFn: () => api<Term[]>('/admin/terms') })
+  const { data, isLoading } = useQuery({
+    queryKey: ['debts', filter, page],
+    queryFn: () => api<DebtSummary>(`/dashboard/debts${query(filter, { page: String(page), size: '50' })}`),
+  })
+
+  return (
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <Typography.Title level={3} style={{ margin: 0 }}>Công nợ</Typography.Title>
+      <Space wrap>
+        <Select allowClear placeholder="Mọi kỳ" style={{ width: 160 }} value={filter.termId}
+          options={(terms.data ?? []).map((t) => ({ value: t.id, label: t.name }))} onChange={(v) => set({ termId: v })} />
+        <Select allowClear placeholder="Mọi loại hóa đơn" style={{ width: 200 }} value={filter.kind}
+          options={(Object.keys(DEBT_KIND) as DebtKind[]).map((k) => ({ value: k, label: DEBT_KIND[k] }))}
+          onChange={(v) => set({ kind: v })} />
+        <Select allowClear placeholder="Quá hạn và chưa tới hạn" style={{ width: 210 }} value={filter.overdue}
+          options={[{ value: 'true', label: 'Đã quá hạn' }, { value: 'false', label: 'Chưa tới hạn' }]}
+          onChange={(v) => set({ overdue: v })} />
+        <Select allowClear placeholder="Còn ở và đã rời" style={{ width: 180 }} value={filter.staying}
+          options={[{ value: 'true', label: 'Còn ở KTX' }, { value: 'false', label: 'Đã rời / chưa ở' }]}
+          onChange={(v) => set({ staying: v })} />
+        <Button type="primary" onClick={() => download(`/dashboard/debts.csv${query(filter)}`, 'cong-no.csv')}>Xuất CSV</Button>
+      </Space>
+      <Row gutter={16}>
+        <Col xs={24} md={8}><Card><Statistic title="Tổng nợ" value={formatVnd(data?.total ?? 0)} /></Card></Col>
+        <Col xs={24} md={8}>
+          <Card><Statistic title="Đã quá hạn" value={formatVnd(data?.overdue ?? 0)} valueStyle={{ color: '#cf1322' }} /></Card>
+        </Col>
+        <Col xs={24} md={8}><Card><Statistic title="Chưa tới hạn" value={formatVnd(data?.notDue ?? 0)} /></Card></Col>
+      </Row>
+      <Typography.Text type="secondary">
+        Theo loại: {(Object.keys(DEBT_KIND) as DebtKind[]).map((k) => `${DEBT_KIND[k]} ${formatVnd(data?.byKind[k] ?? 0)}`).join(' · ')}
+      </Typography.Text>
+      <Table<Debtor> rowKey="studentId" loading={isLoading} dataSource={data?.debtors.items ?? []} columns={debtorColumns}
+        pagination={{ current: page + 1, pageSize: 50, total: data?.debtors.total ?? 0, onChange: (p) => setPage(p - 1), showSizeChanger: false }} />
+    </Space>
+  )
+}

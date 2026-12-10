@@ -161,6 +161,17 @@ class CheckInIT extends OperationsTestBase {
         call(staff, "GET", "/admin/front-desk?q=SE17", null).andExpect(jsonPath("$", hasSize(0)));
     }
 
+    /** After a term closes, students who never checked out must still be found so the desk can check them out. */
+    @Test
+    void frontDesk_closedTerm_findsCheckedInOnly() throws Exception {
+        jdbc.sql("UPDATE academic_terms SET status = 'CLOSED' WHERE id = ?").param(fall).update();
+        long stayed = booking(student("SE175555", Gender.MALE), bed(room(r4, "301", Gender.MALE), "B1"), fall, "CHECKED_IN");
+        booking(student("SE175556", Gender.MALE), bed(room(r4, "302", Gender.MALE), "B1"), fall, "ASSIGNED");
+        call(staff, "GET", "/admin/front-desk?q=SE1755", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(stayed));
+    }
+
     private int statusOf(String token) {
         try {
             return checkIn(token, booking, allOk(), null).andReturn().getResponse().getStatus();

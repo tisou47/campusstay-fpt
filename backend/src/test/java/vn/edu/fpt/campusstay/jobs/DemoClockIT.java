@@ -40,6 +40,7 @@ class DemoClockIT extends IntegrationTest {
     @Autowired MutableClock clock;
     @Autowired DemoClockService demoClock;
 
+    @org.junit.jupiter.api.BeforeEach
     @AfterEach
     void backToRealTime() {
         jdbc.sql("UPDATE demo_clock SET offset_seconds = 0 WHERE id = 1").update();

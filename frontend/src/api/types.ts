@@ -747,3 +747,89 @@ export interface UtilityShare {
   amount: number
   invoiceId: number | null
 }
+
+// ---- Lát 9: Tổng quan (dashboard) ----
+
+export interface TermRef {
+  id: number
+  name: string
+  status: TermStatus
+}
+
+/** rate: (checkedIn + assigned) / usableBeds in %, one decimal. */
+export interface OccupancyBucket {
+  key: string
+  label: string
+  gender: Gender | null
+  usableBeds: number
+  checkedIn: number
+  assigned: number
+  vacant: number
+  maintenanceBeds: number
+  staffOnlyBeds: number
+  rate: number
+}
+
+export interface Occupancy {
+  term: TermRef | null
+  total: OccupancyBucket
+  buildings: OccupancyBucket[]
+  roomTypes: OccupancyBucket[]
+}
+
+export interface ApplicationsSummary {
+  term: TermRef | null
+  byStatus: Record<ApplicationStatus, number>
+  quota: QuotaRow[]
+}
+
+export interface TodoItem {
+  key: string
+  label: string
+  count: number
+  link: string
+}
+
+export type RevenueKind = 'ROOM_FEE' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF'
+
+export const REVENUE_KIND: Record<RevenueKind, string> = {
+  ROOM_FEE: 'Tiền phòng',
+  UTILITY: 'Điện nước',
+  DAMAGE: 'Bồi thường hư hỏng',
+  ROOM_DIFF: 'Chênh lệch đổi phòng',
+}
+
+export interface Revenue {
+  term: TermRef | null
+  total: number
+  byKind: Record<RevenueKind, number>
+  deposits: { held: number; settled: number; refunded: number }
+  months: { month: string; amount: number }[]
+}
+
+export type DebtKind = 'REGISTRATION' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF'
+
+export const DEBT_KIND: Record<DebtKind, string> = {
+  REGISTRATION: 'Tiền phòng',
+  UTILITY: 'Điện nước',
+  DAMAGE: 'Bồi thường hư hỏng',
+  ROOM_DIFF: 'Chênh lệch đổi phòng',
+}
+
+export interface Debtor {
+  studentId: number
+  studentCode: string
+  fullName: string
+  invoiceCount: number
+  amount: number
+  oldestOverdueDays: number | null
+  staying: boolean
+}
+
+export interface DebtSummary {
+  total: number
+  overdue: number
+  notDue: number
+  byKind: Record<DebtKind, number>
+  debtors: PageResult<Debtor>
+}

@@ -19,6 +19,51 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("demo")
 class DemoSeedIT extends IntegrationTest {
 
+    /** Business time the fresh demo seed starts at (slice 9 plan ruling 1). */
+    static final java.time.Instant ANCHOR = java.time.Instant.parse("2026-11-03T01:00:00Z");
+
+    @org.junit.jupiter.api.BeforeEach
+    void pinTheDemoAnchor() {
+        clock.set(ANCHOR);
+        clock.setOffset(java.time.Duration.ZERO);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void unpin() {
+        pinTheDemoAnchor();
+    }
+
+    @Test
+    void clockPinnedAtSeedAnchor() throws Exception {
+        java.time.Instant seeded = jdbc.sql("SELECT now() + offset_seconds * INTERVAL '1 second' FROM demo_clock")
+                .query(java.time.OffsetDateTime.class).single().toInstant();
+        org.assertj.core.api.Assertions.assertThat(seeded).isBetween(ANCHOR, ANCHOR.plusSeconds(1800));
+        String terms = mvc.perform(get("/api/v1/admin/terms").header("Authorization", bearer(Role.DORM_MANAGER)))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(java.time.Instant.parse(JsonPath.read(terms, "$[1].renewalCloseAt")))
+                .isEqualTo(java.time.Instant.parse("2026-11-05T10:00:00Z"));
+        org.assertj.core.api.Assertions.assertThat(java.time.Instant.parse(JsonPath.read(terms, "$[1].registrationOpenAt")))
+                .isEqualTo(java.time.Instant.parse("2026-11-05T11:00:00Z"));
+    }
+
+    @Test
+    void clockPinnedOnlyWhenNeverAdvanced() throws Exception {
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_data.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        int at = seed.indexOf("UPDATE demo_clock");
+        org.assertj.core.api.Assertions.assertThat(at).isNotNegative();
+        String pin = seed.substring(at, seed.indexOf(';', at));
+        long before = jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single();
+        try {
+            jdbc.sql("UPDATE demo_clock SET offset_seconds = 0, updated_by = 1").update();
+            jdbc.sql(pin).update();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single())
+                    .isZero();
+        } finally {
+            jdbc.sql("UPDATE demo_clock SET offset_seconds = ?, updated_by = NULL").param(before).update();
+        }
+    }
+
     @Test
     void demoSeed_loads() throws Exception {
         String manager = bearer(Role.DORM_MANAGER);
@@ -169,7 +214,7 @@ class DemoSeedIT extends IntegrationTest {
             mvc.perform(post("/api/v1/admin/allocation-batches/" + id + "/discard").header("Authorization", manager))
                     .andExpect(status().isOk());
         } finally {
-            clock.reset();
+            pinTheDemoAnchor();
         }
     }
 

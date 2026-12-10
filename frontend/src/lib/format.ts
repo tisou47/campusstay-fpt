@@ -24,15 +24,15 @@ export const moneyInput = {
   parser: (v: string | undefined) => (v ? v.replace(/\D/g, '') : '') as unknown as number,
 }
 
-/** Demo clock offset: 90000 → "+1 ngày 1 giờ"; 0 → "không lệch". */
+/** Demo clock offset: 90000 → "+1 ngày 1 giờ"; -86400 → "-1 ngày" (demo seed pinned before real time); 0 → "không lệch". */
 export function formatOffset(seconds: number): string {
-  if (seconds <= 0) return 'không lệch'
-  const days = Math.floor(seconds / 86400)
-  const hours = Math.floor((seconds % 86400) / 3600)
+  if (seconds === 0) return 'không lệch'
+  const abs = Math.abs(seconds)
+  const days = Math.floor(abs / 86400)
+  const hours = Math.floor((abs % 86400) / 3600)
   const parts = [days ? `${days} ngày` : '', hours ? `${hours} giờ` : ''].filter(Boolean)
-  return '+' + (parts.join(' ') || `${Math.floor(seconds / 60)} phút`)
+  return (seconds > 0 ? '+' : '-') + (parts.join(' ') || `${Math.floor(abs / 60)} phút`)
 }
-
 /** "2026-12-09T07:30:00Z" in Asia/Ho_Chi_Minh → "09/12/2026 14:30", whatever the browser's time zone. */
 export function formatZoned(iso: string, zone: string): string {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -40,4 +40,10 @@ export function formatZoned(iso: string, zone: string): string {
   }).formatToParts(new Date(iso))
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`
+}
+
+/** The business (demo clock) day as YYYY-MM-DD in its zone: default dates must follow it, not the browser's clock. */
+export function businessDay(clock: { now: string; zone: string }): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: clock.zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(clock.now))
 }
