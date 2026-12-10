@@ -68,7 +68,7 @@ class JobConcurrencyIT extends PaymentTestBase {
 
                 assertThat(report.items()).allSatisfy(i -> assertThat(i.summary()).doesNotStartWith("Lỗi"));
                 assertThat(appStatus(app)).as("round " + round).isEqualTo("LATE_PAYMENT_HOLD");
-                assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+                assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED"); // all of it goes back (bug 27)
                 assertThat(tx(tx)).containsEntry("result", "LATE");
                 assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("1500000");
             }
