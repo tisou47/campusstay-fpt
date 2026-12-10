@@ -86,7 +86,8 @@ for L in warmup "${LEVELS[@]}"; do
   (umask 077; vps "python3 -" < loadtest/mint-tokens.py > "$TOKENS")
 
   # CPU/RAM từng container và số kết nối Postgres, mỗi 2 giây, cho tới khi ngắt ssh.
-  vps "while true; do date +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; \
+  # ssh chạy trực tiếp (không qua hàm vps) để $! là chính tiến trình ssh.
+  ssh -i "$SSH_KEY" -o BatchMode=yes "$VPS" "cd /opt/campusstay && while true; do date +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; \
        echo pg_connections \$($PSQL -c 'SELECT count(*) FROM pg_stat_activity'); sleep 2; done" < /dev/null > "$OUT/stats-$L.txt" 2>&1 &
   stats_pid=$!
   since=$(vps "date -u +%Y-%m-%dT%H:%M:%SZ")
@@ -97,6 +98,7 @@ for L in warmup "${LEVELS[@]}"; do
     -e WEBHOOK_KEY="$WEBHOOK_KEY" -e TOKENS="$ROOT/$TOKENS" -e OUT="$ROOT/$OUT/summary-$L.json" \
     loadtest/registration.js > "$OUT/k6-$L.txt" 2>&1 || rc=$?
   kill "$stats_pid" 2>/dev/null || true
+  vps "pkill -u \$(id -u) -f '[d]ocker stats --no-stream --format' || true" # vòng lặp trên VPS không tự dừng khi ssh bị ngắt
   sed -n '/^VU:/,$p' "$OUT/k6-$L.txt" | tee -a "$OUT/run.log"
 
   log "6. Hậu kiểm"
