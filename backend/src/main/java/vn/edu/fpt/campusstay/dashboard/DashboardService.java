@@ -211,6 +211,7 @@ public class DashboardService {
                             UNION ALL
                             SELECT 'ROOM_FEE', i.term_id, d.created_at, -d.amount
                             FROM deposits d JOIN invoices i ON i.id = d.invoice_id
+                            WHERE i.status <> 'CANCELLED' -- a cancelled invoice's deposit goes back inside refund_due
                             UNION ALL
                             SELECT f.kind, b.term_id, f.refunded_at, -f.amount
                             FROM refunds f JOIN bookings b ON b.id = f.booking_id
@@ -232,10 +233,16 @@ public class DashboardService {
             byMonth.computeIfPresent(YearMonth.from(e.at().atZone(ClockConfig.ZONE)), (m, v) -> v.add(e.amount()));
         }
         DepositSummary deposits = jdbc.sql("""
+                        WITH d AS (
+                            SELECT d.amount, d.status, coalesce(i.status = 'CANCELLED', false) AS cancelled,
+                                   NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = d.invoice_id
+                                               AND t.refund_due > 0 AND t.refunded_at IS NULL) AS sent_back
+                            FROM deposits d LEFT JOIN invoices i ON i.id = d.invoice_id)
                         SELECT coalesce(sum(amount) FILTER (WHERE status = 'HELD'), 0) AS held,
-                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED'), 0) AS settled,
-                               (SELECT coalesce(sum(amount), 0) FROM refunds WHERE kind = 'DEPOSIT' AND refunded_at IS NOT NULL) AS refunded
-                        FROM deposits""")
+                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0) AS settled,
+                               (SELECT coalesce(sum(amount), 0) FROM refunds WHERE kind = 'DEPOSIT' AND refunded_at IS NOT NULL)
+                                   + coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND cancelled AND sent_back), 0) AS refunded
+                        FROM d""")
                 .query(DepositSummary.class).single();
         return new Revenue(term.orElse(null), byKind.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add), byKind,
                 deposits, byMonth.entrySet().stream().map(e -> new MonthAmount(e.getKey().toString(), e.getValue())).toList());
