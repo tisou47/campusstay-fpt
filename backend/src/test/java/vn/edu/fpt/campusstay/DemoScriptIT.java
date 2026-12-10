@@ -261,8 +261,9 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(money(revenue, "$.total")).isEqualByComparingTo(springRevenue0.add(new BigDecimal(4_500_000)));
         assertThat(money(revenue, "$.byKind.ROOM_DIFF")).isZero(); // invoiced, not paid
         assertThat(money(revenue, "$.deposits.refunded")).isEqualByComparingTo(refund);
-        // The November bill was paid from sv004's deposit, not in cash: no utility revenue for Fall.
-        assertThat(money(ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null), "$.byKind.UTILITY")).isZero();
+        // The November bill was paid from sv004's deposit: a DEPOSIT payment, so Fall utility revenue (BA 5.3 A, slice 11).
+        assertThat(money(ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null), "$.byKind.UTILITY"))
+                .isEqualByComparingTo(sv004Utility);
         String debts = ok(accountant, "GET", "/dashboard/debts?overdue=true", null);
         assertThat(JsonPath.<List<Number>>read(debts, "$.debtors.items[?(@.studentCode == 'SE200035')].amount"))
                 .singleElement().satisfies(a -> assertThat(new BigDecimal(a.toString())).isEqualByComparingTo(diff));

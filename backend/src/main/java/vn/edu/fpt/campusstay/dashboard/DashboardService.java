@@ -178,7 +178,7 @@ public class DashboardService {
     public record MonthAmount(String month, BigDecimal amount) {}
 
     public record Revenue(TermRef term, BigDecimal total, Map<String, BigDecimal> byKind, DepositSummary deposits,
-                          List<MonthAmount> months) {}
+                          List<MonthAmount> months, BigDecimal pendingRefund) {}
 
     static final List<String> REVENUE_KINDS = List.of("ROOM_FEE", "UTILITY", "DAMAGE", "ROOM_DIFF");
     static final List<String> INVOICE_KINDS = List.of("REGISTRATION", "UTILITY", "DAMAGE", "ROOM_DIFF");
@@ -196,8 +196,10 @@ public class DashboardService {
     private record CashEvent(String kind, long termId, java.time.Instant at, BigDecimal amount) {}
 
     /**
-     * Plan ruling 4: matched cash by the day it arrived, less refunded overpayments, less the deposit taken through a
-     * registration invoice (held for the student, not revenue), less done room-fee / room-difference refunds.
+     * Matched cash by the day it arrived, less whatever of it was decided to go back (refund_due, sent or not: BA 5.4 A,
+     * slice 11), less the deposit taken through a registration invoice (held for the student, not revenue), less
+     * room-fee / room-difference refunds from the day they were decided. {@code pendingRefund}: the whole "Cần hoàn"
+     * queue, money held for students until the accountant sends it.
      */
     @Transactional(readOnly = true)
     public Revenue revenue(Long termId, int months) {
@@ -211,21 +213,16 @@ public class DashboardService {
         List<CashEvent> events = jdbc.sql("""
                         SELECT kind, term_id, at, amount FROM (
                             SELECT CASE i.kind WHEN 'REGISTRATION' THEN 'ROOM_FEE' ELSE i.kind END AS kind, i.term_id,
-                                   t.received_at AS at, t.amount
+                                   t.received_at AS at, t.amount - t.refund_due AS amount
                             FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
-                            UNION ALL
-                            SELECT CASE i.kind WHEN 'REGISTRATION' THEN 'ROOM_FEE' ELSE i.kind END, i.term_id, t.refunded_at,
-                                   -t.refund_due
-                            FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
-                            WHERE t.refunded_at IS NOT NULL AND t.refund_due > 0
                             UNION ALL
                             SELECT 'ROOM_FEE', i.term_id, d.created_at, -d.amount
                             FROM deposits d JOIN invoices i ON i.id = d.invoice_id
                             WHERE i.status <> 'CANCELLED' -- a cancelled invoice's deposit goes back inside refund_due
                             UNION ALL
-                            SELECT f.kind, b.term_id, f.refunded_at, -f.amount
+                            SELECT f.kind, b.term_id, f.created_at, -f.amount
                             FROM refunds f JOIN bookings b ON b.id = f.booking_id
-                            WHERE f.refunded_at IS NOT NULL AND f.kind IN ('ROOM_FEE', 'ROOM_DIFF')) e
+                            WHERE f.kind IN ('ROOM_FEE', 'ROOM_DIFF')) e
                         WHERE term_id = :term OR at >= :from""")
                 .param("term", term.map(TermRef::id).orElse(-1L))
                 .param("from", Timestamp.from(first.atDay(1).atStartOfDay(ClockConfig.ZONE).toInstant()))
@@ -246,16 +243,24 @@ public class DashboardService {
                         WITH d AS (
                             SELECT d.amount, d.status, coalesce(i.status = 'CANCELLED', false) AS cancelled,
                                    NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = d.invoice_id
-                                               AND t.refund_due > 0 AND t.refunded_at IS NULL) AS sent_back
+                                               AND t.refund_due > t.refunded_amount) AS sent_back
                             FROM deposits d LEFT JOIN invoices i ON i.id = d.invoice_id)
                         SELECT coalesce(sum(amount) FILTER (WHERE status = 'HELD'), 0) AS held,
-                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0) AS settled,
+                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0)
+                                   -- what the deposit paid on invoices is revenue now (slice 11, bug 55)
+                                   - (SELECT coalesce(sum(amount), 0) FROM payment_transactions WHERE gateway = 'DEPOSIT') AS settled,
                                (SELECT coalesce(sum(amount), 0) FROM refunds WHERE kind = 'DEPOSIT' AND refunded_at IS NOT NULL)
                                    + coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND cancelled AND sent_back), 0) AS refunded
                         FROM d""")
                 .query(DepositSummary.class).single();
+        BigDecimal pendingRefund = jdbc.sql("""
+                        SELECT (SELECT coalesce(sum(refund_due - refunded_amount), 0) FROM payment_transactions
+                                WHERE refund_due > refunded_amount)
+                             + (SELECT coalesce(sum(amount), 0) FROM refunds WHERE refunded_at IS NULL)""")
+                .query(BigDecimal.class).single();
         return new Revenue(term.orElse(null), byKind.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add), byKind,
-                deposits, byMonth.entrySet().stream().map(e -> new MonthAmount(e.getKey().toString(), e.getValue())).toList());
+                deposits, byMonth.entrySet().stream().map(e -> new MonthAmount(e.getKey().toString(), e.getValue())).toList(),
+                pendingRefund);
     }
 
     // ---------------------------------------------------------------- §3.4 debts

@@ -60,4 +60,15 @@ class SepayAdapterTest {
                 {"id":2,"transferType":"in","transferAmount":0,"content":"x"}""")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> sepay.parse("not json")).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void parse_transferTypeMustBeInOrOut() {
+        SepayAdapter sepay = new SepayAdapter("k", new JsonMapper(), java.time.Clock.systemUTC());
+        for (String type : new String[] {null, "", "IN ", "xyz"}) {
+            String field = type == null ? "" : "\"transferType\":\"" + type + "\",";
+            assertThatThrownBy(() -> sepay.parse("{" + field + "\"id\":1,\"transferAmount\":100,\"content\":\"x\"}"))
+                    .as("transferType %s", type).isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(sepay.parse("{\"transferType\":\"in\",\"id\":1,\"transferAmount\":100,\"content\":\"x\"}")).isPresent();
+    }
 }

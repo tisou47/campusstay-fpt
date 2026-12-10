@@ -39,7 +39,7 @@ public class InvoiceService {
     public record TransactionView(long id, String gateway, String gatewayTxId, BigDecimal amount, String content,
                                   Instant receivedAt, Long invoiceId, String invoiceCode, String studentCode,
                                   String fullName, TransactionResult result, String note, BigDecimal refundDue,
-                                  Instant refundedAt, String refundNote, Instant matchedAt, Instant createdAt) {}
+                                  BigDecimal refundedAmount, Instant refundedAt, String refundNote, Instant matchedAt, Instant createdAt) {}
 
     public record InvoiceView(long id, String code, long studentId, String studentCode, String fullName, long termId,
                               String termName, Long applicationId, String kind, BigDecimal amount, BigDecimal paidAmount,
@@ -56,8 +56,8 @@ public class InvoiceService {
 
     static final String TX_SELECT = """
             SELECT t.id, t.gateway, t.gateway_tx_id, t.amount, t.content, t.received_at, t.invoice_id,
-                   i.code AS invoice_code, s.student_code, s.full_name, t.result, t.note, t.refund_due, t.refunded_at,
-                   t.refund_note, t.matched_at, t.created_at
+                   i.code AS invoice_code, s.student_code, s.full_name, t.result, t.note, t.refund_due,
+                   t.refunded_amount, t.refunded_at, t.refund_note, t.matched_at, t.created_at
             FROM payment_transactions t
             LEFT JOIN invoices i ON i.id = t.invoice_id
             LEFT JOIN students s ON s.id = i.student_id
@@ -181,9 +181,9 @@ public class InvoiceService {
                 .param(invoiceId).query(UtilityDetail.class).list();
     }
 
-    /** Every not-yet-refunded transfer of the invoice goes back in full. */
+    /** Every transfer of the invoice goes back in full; what was already refunded (an overpayment) stays counted. */
     void refundAll(long invoiceId) {
-        jdbc.sql("UPDATE payment_transactions SET refund_due = amount WHERE invoice_id = ? AND refunded_at IS NULL")
+        jdbc.sql("UPDATE payment_transactions SET refund_due = amount WHERE invoice_id = ?")
                 .param(invoiceId).update();
     }
 
@@ -284,8 +284,8 @@ public class InvoiceService {
                 rs.getBigDecimal("amount"), rs.getString("content"), instant(rs, "received_at"),
                 (Long) rs.getObject("invoice_id"), rs.getString("invoice_code"), rs.getString("student_code"),
                 rs.getString("full_name"), TransactionResult.valueOf(rs.getString("result")), rs.getString("note"),
-                rs.getBigDecimal("refund_due"), instant(rs, "refunded_at"), rs.getString("refund_note"),
-                instant(rs, "matched_at"), instant(rs, "created_at"));
+                rs.getBigDecimal("refund_due"), rs.getBigDecimal("refunded_amount"), instant(rs, "refunded_at"),
+                rs.getString("refund_note"), instant(rs, "matched_at"), instant(rs, "created_at"));
     }
 
     static Instant instant(ResultSet rs, String column) throws SQLException {

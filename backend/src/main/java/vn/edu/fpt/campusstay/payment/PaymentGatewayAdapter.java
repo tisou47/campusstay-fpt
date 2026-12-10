@@ -9,8 +9,11 @@ import java.util.Optional;
 /** One payment intermediary's webhook (SePay today; Casso would be another implementation). */
 public interface PaymentGatewayAdapter {
 
-    /** Incoming money in the core's terms. {@code txId} is the gateway's own id, unique per gateway. */
-    record Incoming(String txId, BigDecimal amount, String content, Instant receivedAt) {}
+    /**
+     * Incoming money in the core's terms. {@code txId} is the gateway's own id, unique per gateway. {@code raw}: the
+     * payload as it is stored (JSONB), already cleaned of what PostgreSQL refuses.
+     */
+    record Incoming(String txId, BigDecimal amount, String content, Instant receivedAt, String raw) {}
 
     /** Stored in payment_transactions.gateway and used in the webhook path (lower-cased). */
     String gateway();

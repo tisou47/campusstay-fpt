@@ -58,10 +58,10 @@ public class RefundService {
     public List<QueueItem> queue() {
         return jdbc.sql("""
                         SELECT 'TRANSACTION' AS source, t.id, s.student_code, s.full_name, 'TRANSFER' AS kind,
-                               t.refund_due AS amount, coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at
+                               t.refund_due - t.refunded_amount AS amount, coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at
                         FROM payment_transactions t LEFT JOIN invoices i ON i.id = t.invoice_id
                         LEFT JOIN students s ON s.id = i.student_id
-                        WHERE t.refund_due > 0 AND t.refunded_at IS NULL
+                        WHERE t.refund_due > t.refunded_amount
                         UNION ALL
                         SELECT 'REFUND', f.id, s.student_code, s.full_name, f.kind, f.amount, f.reason, f.created_at
                         FROM refunds f JOIN students s ON s.id = f.student_id WHERE f.refunded_at IS NULL

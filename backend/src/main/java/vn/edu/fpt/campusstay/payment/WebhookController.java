@@ -43,7 +43,7 @@ public class WebhookController {
         }
         try {
             adapter.parse(body == null ? "" : body).ifPresent(in -> payments.receive(adapter.gateway(), in.txId(),
-                    in.amount(), in.content(), in.receivedAt(), body));
+                    in.amount(), in.content(), in.receivedAt(), in.raw()));
         } catch (IllegalArgumentException e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", e.getMessage());
         }

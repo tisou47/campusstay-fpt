@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Descriptions, Image, InputNumber, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
-import { INVOICE_STATUS, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction, type UtilityDetail } from '../api/types'
+import { INVOICE_STATUS, invoiceStatusLabel, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction, type UtilityDetail } from '../api/types'
 import { formatCountdown, useCountdown, type ServerTime } from '../lib/countdown'
 import { formatVnd, moneyInput } from '../lib/format'
 import { shareLabels } from '../lib/invoice'
@@ -116,14 +116,14 @@ export function TransactionsTable({ transactions }: { transactions: PaymentTrans
         { title: 'Thời gian', dataIndex: 'receivedAt', render: fmtDateTime },
         { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
         { title: 'Kết quả', dataIndex: 'result', render: (r: PaymentTransaction['result']) => <Tag color={TRANSACTION_RESULT[r].color}>{TRANSACTION_RESULT[r].label}</Tag> },
-        { title: 'Cần hoàn', dataIndex: 'refundDue', align: 'right', render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAt ? ' (đã hoàn)' : ''}` : '—') },
+        { title: 'Cần hoàn', dataIndex: 'refundDue', align: 'right', render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAmount >= v ? ' (đã hoàn)' : ''}` : '—') },
       ]}
     />
   )
 }
 
-export function InvoiceStatusTag({ status }: { status: Invoice['status'] }) {
-  return <Tag color={INVOICE_STATUS[status].color}>{INVOICE_STATUS[status].label}</Tag>
+export function InvoiceStatusTag({ status, paidAmount }: { status: Invoice['status']; paidAmount?: number }) {
+  return <Tag color={INVOICE_STATUS[status].color}>{invoiceStatusLabel(status, paidAmount)}</Tag>
 }
 
 /** How a UTILITY invoice was computed, room by room (spec slice 8 §5): excess over quota × price, split by nights. */

@@ -112,6 +112,27 @@ class UtilityCheckOutIT extends UtilityTestBase {
         call(staff, "POST", "/admin/bookings/" + booking + "/check-out/preview", body(null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(120000)).andExpect(jsonPath("$.refundAmount").value(380000));
         assertThat(invoice(inv)).containsEntry("status", "UNPAID");
+        assertThat(count("SELECT count(*) FROM payment_transactions")).isZero();
+    }
+
+    /** Bug 47 (BA 5.3 A): what the deposit pays is an internal DEPOSIT transaction on the invoice. */
+    @Test
+    void depositPaysUtility_recordsDepositTransaction() throws Exception {
+        long inv = utilityInvoice(200_000, 80_000);
+        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", body(null)).andExpect(status().isOk());
+
+        Map<String, Object> tx = jdbc.sql("""
+                        SELECT gateway, gateway_tx_id, invoice_id, amount, result, refund_due, received_at, content
+                        FROM payment_transactions""").query().singleRow();
+        assertThat(tx).containsEntry("gateway", "DEPOSIT").containsEntry("gateway_tx_id", "CO" + booking + "-" + inv)
+                .containsEntry("result", "MATCHED").containsEntry("content", "Trừ vào cọc khi trả phòng");
+        assertThat(((Number) tx.get("invoice_id")).longValue()).isEqualTo(inv);
+        assertThat(money(tx.get("amount"))).isEqualByComparingTo("120000");
+        assertThat(money(tx.get("refund_due"))).isZero();
+        assertThat(((java.sql.Timestamp) tx.get("received_at")).toInstant()).isEqualTo(LAST_DAY);
+        call(accountant, "GET", "/admin/refund-queue", null)
+                .andExpect(jsonPath("$[?(@.source == 'TRANSACTION')]").isEmpty());
+        call(accountant, "GET", "/admin/payments/transactions?result=UNMATCHED", null).andExpect(jsonPath("$.total").value(0));
     }
 
     @Test

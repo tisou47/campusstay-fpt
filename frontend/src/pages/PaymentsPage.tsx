@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import {
   INVOICE_STATUS,
+  invoiceStatusLabel,
   REFUND_KIND,
   TRANSACTION_RESULT,
   json,
@@ -100,7 +101,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
             title: 'Cần hoàn',
             dataIndex: 'refundDue',
             align: 'right',
-            render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAt ? ' (đã hoàn)' : ''}` : '—'),
+            render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAmount >= v ? ' (đã hoàn)' : ''}` : '—'),
           },
           ...(canEdit
             ? [{
@@ -109,7 +110,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
                 render: (_: unknown, t: PaymentTransaction) => (
                   <Space>
                     {t.result === 'UNMATCHED' && <Button size="small" onClick={() => setMatching(t)}>Ghép</Button>}
-                    {t.refundDue > 0 && !t.refundedAt && <Button size="small" onClick={() => setRefunding(t)}>Đã hoàn</Button>}
+                    {t.refundDue > t.refundedAmount && <Button size="small" onClick={() => setRefunding(t)}>Đã hoàn</Button>}
                   </Space>
                 ),
               }]
@@ -117,7 +118,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
         ]}
       />
       <MatchModal tx={matching} onClose={() => setMatching(null)} />
-      <RefundModal target={refunding && { path: `/admin/payments/transactions/${refunding.id}/refund`, amount: refunding.refundDue }} onClose={() => setRefunding(null)} />
+      <RefundModal target={refunding && { path: `/admin/payments/transactions/${refunding.id}/refund`, amount: refunding.refundDue - refunding.refundedAmount }} onClose={() => setRefunding(null)} />
     </>
   )
 }
@@ -173,7 +174,7 @@ function MatchModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: (
         notFoundContent={q.trim().length < 2 ? 'Nhập ít nhất 2 ký tự' : 'Không có hóa đơn'}
         options={(found?.items ?? []).map((i) => ({
           value: i.id,
-          label: `${i.code} — ${i.studentCode} ${i.fullName} — kỳ ${i.termName} — còn ${formatVnd(i.remaining)} (${INVOICE_STATUS[i.status].label})`,
+          label: `${i.code} — ${i.studentCode} ${i.fullName} — kỳ ${i.termName} — còn ${formatVnd(i.remaining)} (${invoiceStatusLabel(i.status, i.paidAmount)})`,
         }))}
       />
     </Modal>
@@ -264,7 +265,7 @@ function InvoicesTab({ onInvoice }: { onInvoice: (id: number) => void }) {
           { title: 'Kỳ', dataIndex: 'termName' },
           { title: 'Tổng', dataIndex: 'amount', align: 'right', render: formatVnd },
           { title: 'Đã trả', dataIndex: 'paidAmount', align: 'right', render: formatVnd },
-          { title: 'Trạng thái', dataIndex: 'status', render: (s: Invoice['status']) => <InvoiceStatusTag status={s} /> },
+          { title: 'Trạng thái', dataIndex: 'status', render: (s: Invoice['status'], i: Invoice) => <InvoiceStatusTag status={s} paidAmount={i.paidAmount} /> },
           { title: 'Hạn trả', dataIndex: 'dueAt', render: fmtDateTime },
         ]}
       />
@@ -284,7 +285,7 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
       {invoice && (
         <Space orientation="vertical" style={{ width: '100%' }}>
           <Space wrap>
-            <InvoiceStatusTag status={invoice.status} />
+            <InvoiceStatusTag status={invoice.status} paidAmount={invoice.paidAmount} />
             <span>Kỳ {invoice.termName}</span>
             <span>Hạn trả {fmtDateTime(invoice.dueAt)}</span>
           </Space>
