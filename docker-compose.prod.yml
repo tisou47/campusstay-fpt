@@ -53,7 +53,8 @@ services:
     depends_on:
       - backend
     volumes:
-      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Gắn cả thư mục, không gắn từng file: git pull ghi file mới (inode mới), mount một file sẽ giữ bản cũ.
+      - ./deploy/nginx:/etc/nginx/conf.d:ro
 
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0
@@ -70,7 +71,7 @@ networks:
   default:
     ipam:
       config:
-        # Cố định để deploy/nginx.conf chỉ tin CF-Connecting-IP từ đúng dải này.
+        # Cố định để deploy/nginx/default.conf chỉ tin CF-Connecting-IP từ đúng dải này.
         - subnet: 172.30.0.0/24
 
 volumes:
