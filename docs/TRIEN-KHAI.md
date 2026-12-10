@@ -226,6 +226,7 @@ deploy/restore.sh 20261211-0200
 | Ngày | Nơi | Cách | Thời gian phục hồi | Kết quả |
 |---|---|---|---|---|
 | 2026-12-10 | Máy dev (stack prod, docker) | `dropdb` → `restore.sh` | 8 giây | Số dòng khớp, ảnh về đủ, đăng nhập được |
+| 2026-12-11 | VPS Cloudzone (demo) | Xóa bản cục bộ, `dropdb` → `restore.sh 20261211-0120` (tải từ R2) | 5 giây phục hồi; 20 giây từ lúc xóa database tới đăng nhập được qua `https://campusstay.bid` | Số dòng khớp (101 users / 35 bookings / 44 invoices), đăng nhập nhân viên 200 |
 
 ## 4. Đặt lại demo
 
