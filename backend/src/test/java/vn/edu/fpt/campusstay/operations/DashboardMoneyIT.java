@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -158,6 +159,45 @@ class DashboardMoneyIT extends OperationsTestBase {
         call(accountant, "GET", "/dashboard/debts", null)
                 .andExpect(jsonPath("$.overdue").value(900_000))
                 .andExpect(jsonPath("$.notDue").value(0));
+    }
+
+    /** A registration invoice of an application in {@code status} (ux_invoices_application: one per application). */
+    long registration(String code, String appStatus, long amount, long paid, String invoiceStatus, Instant due) {
+        long s = student(code, Gender.MALE);
+        long app = jdbc.sql("""
+                        INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at)
+                        VALUES (?, ?, ?, 'MALE', 'NEW', ?, ?, ?) RETURNING id""")
+                .params(s, spring, r4, appStatus, ts(due), ts(NOW.minus(Duration.ofDays(1)))).query(Long.class).single();
+        jdbc.sql("""
+                        INSERT INTO invoices (student_id, term_id, application_id, kind, amount, paid_amount, status, due_at, created_at)
+                        VALUES (?, ?, ?, 'REGISTRATION', ?, ?, ?, ?, ?)""")
+                .params(s, spring, app, amount, paid, invoiceStatus, ts(due), ts(NOW.minus(Duration.ofDays(1)))).update();
+        return s;
+    }
+
+    /** BA: an unpaid hold is not a debt (not paying only loses the hold); only a committed application's invoice is. */
+    @Test
+    void debts_registrationHolds_notDebt() throws Exception {
+        registration("SE180031", "PENDING_PAYMENT", 3_500_000, 0, "UNPAID", NOW.minus(Duration.ofHours(1))); // hold past due, job not run yet
+        registration("SE180032", "PENDING_PAYMENT", 3_500_000, 1_000_000, "PARTIALLY_PAID", NOW.plus(Duration.ofHours(12))); // short, in the hold
+        registration("SE180033", "EXPIRED", 3_500_000, 1_000_000, "PARTIALLY_PAID", NOW.minus(Duration.ofDays(1))); // late and short
+        registration("SE180034", "PAID_WAITING_ALLOCATION", 3_500_000, 3_000_000, "PARTIALLY_PAID", NOW.minus(Duration.ofDays(1)));
+        long u = student("SE180035", Gender.MALE);
+        invoice(u, fall, "UTILITY", 200_000, 0, "UNPAID", NOW.minus(Duration.ofDays(1)));
+
+        call(accountant, "GET", "/dashboard/debts", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(700_000))
+                .andExpect(jsonPath("$.overdue").value(700_000))
+                .andExpect(jsonPath("$.byKind.REGISTRATION").value(500_000))
+                .andExpect(jsonPath("$.debtors.total").value(2))
+                .andExpect(jsonPath("$.debtors.items[*].studentCode")
+                        .value(org.hamcrest.Matchers.contains("SE180034", "SE180035")));
+        String csv = call(accountant, "GET", "/dashboard/debts.csv", null).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).contains("SE180034", "SE180035").doesNotContain("SE180031", "SE180032", "SE180033");
+        String todo = call(manager, "GET", "/dashboard/todo", null).andReturn().getResponse().getContentAsString();
+        assertThat(com.jayway.jsonpath.JsonPath.<List<Number>>read(todo, "$[?(@.key == 'OVERDUE_INVOICES')].count")
+                .getFirst().longValue()).isEqualTo(2);
     }
 
     @Test

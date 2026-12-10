@@ -56,6 +56,7 @@ Mọi số liệu tính **tại thời điểm xem, theo giờ nghiệp vụ** (
 
 ### 3.4 Công nợ
 - Gồm các hóa đơn `UNPAID` hoặc `PARTIALLY_PAID` (không tính `CANCELLED`). Số tiền nợ = `amount − paid_amount`.
+- Không tính hóa đơn giữ chỗ chưa trả (BA chốt).
 - Tách theo loại hóa đơn, và theo **đã quá hạn** hay **chưa tới hạn** (so `due_at` với giờ nghiệp vụ).
 - Danh sách sinh viên nợ, sắp theo số tiền giảm dần: MSSV, họ tên, số hóa đơn, tổng nợ, khoản quá hạn lâu nhất, và sinh viên còn ở KTX hay đã rời.
 - **Xuất CSV** danh sách này, bằng UTF-8 có BOM để mở bằng Excel không lỗi tiếng Việt.

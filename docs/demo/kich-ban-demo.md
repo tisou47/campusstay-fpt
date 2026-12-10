@@ -77,6 +77,7 @@ Tổng ≈ 15 phút. Khi chạy thử, các bước bấm đều không phải c
 | Tỷ lệ lấp đầy tính thế nào? | Đang ở + đã xếp trên số giường dùng được (không tính giường bảo trì, dành cho nhân viên) | `operations/DashboardOccupancyIT.handComputed` |
 | File CSV công nợ có an toàn khi mở bằng Excel? | Có BOM để Excel đọc đúng tiếng Việt; ô bắt đầu bằng `= + - @` được chặn thành chữ | `operations/DashboardMoneyIT.csv_bomHeaderVietnameseAndFormulaGuard`, `dashboard/CsvCellsTest` |
 | Tổng quan có chậm khi dữ liệu lớn? | 2.000 sinh viên, 5.000 hóa đơn: mỗi API dưới 1 giây | `operations/DashboardPerfIT` |
+| Sinh viên giữ chỗ mà chưa trả có tính là nợ không? | Không. Chưa trả chỉ mất chỗ giữ; hóa đơn đăng ký chỉ tính là nợ khi đơn đã được nhận (chờ xếp phòng hoặc đã xếp) | `operations/DashboardMoneyIT.debts_registrationHolds_notDebt` |
 | Ai xem được tiền? | Quản lý và kế toán; nhân viên quầy chỉ xem lấp đầy, đơn và việc hôm nay | `operations/DashboardPermissionIT` |
 | Tua giờ có làm sai hạn đăng nhập/OTP? | Không, hạn đăng nhập và OTP theo giờ thật | `jobs/DemoClockIT`, `common/RealTimeGuardTest` |
 | Kịch bản này có chắc chạy được? | Có, cả kịch bản được chạy tự động bằng API mỗi lần build | `DemoScriptIT` |

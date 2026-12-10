@@ -155,7 +155,7 @@ public class DashboardService {
                         SELECT a.term_id, count(*) AS n FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                         WHERE a.status = 'PAID_WAITING_ALLOCATION' AND t.renewal_close_at < ? GROUP BY a.term_id ORDER BY a.term_id""")
                 .param(now).query(Waiting.class).list();
-        long overdue = jdbc.sql("SELECT count(*) FROM invoices WHERE status IN ('UNPAID', 'PARTIALLY_PAID') AND due_at < ?")
+        long overdue = jdbc.sql("SELECT count(*) FROM invoices i WHERE " + DEBT_INVOICE + " AND i.due_at < ?")
                 .param(now).query(Long.class).single();
         String month = String.format("%02d/%d", lastMonth.getMonthValue(), lastMonth.getYear());
         return List.of(
@@ -182,6 +182,16 @@ public class DashboardService {
 
     static final List<String> REVENUE_KINDS = List.of("ROOM_FEE", "UTILITY", "DAMAGE", "ROOM_DIFF");
     static final List<String> INVOICE_KINDS = List.of("REGISTRATION", "UTILITY", "DAMAGE", "ROOM_DIFF");
+
+    /**
+     * Invoice {@code i} is a debt: money still owed on an open invoice. BA ruling: a registration invoice is owed only
+     * once its application is committed (PAID_WAITING_ALLOCATION / ALLOCATED); during the hold (PENDING_PAYMENT, paid
+     * short or not at all) or after it lapsed (EXPIRED, LATE_PAYMENT_HOLD, CANCELLED) not paying only loses the hold.
+     */
+    static final String DEBT_INVOICE = """
+            i.status IN ('UNPAID', 'PARTIALLY_PAID') AND i.amount > i.paid_amount
+            AND (i.kind <> 'REGISTRATION' OR EXISTS (SELECT 1 FROM room_applications a WHERE a.id = i.application_id
+                                                     AND a.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')))""";
 
     private record CashEvent(String kind, long termId, java.time.Instant at, BigDecimal amount) {}
 
@@ -273,7 +283,8 @@ public class DashboardService {
                                    coalesce(i.due_at < :now, FALSE) AS overdue,
                                    EXISTS (SELECT 1 FROM bookings b WHERE b.student_id = i.student_id AND b.status = 'CHECKED_IN') AS staying
                             FROM invoices i JOIN students s ON s.id = i.student_id
-                            WHERE i.status IN ('UNPAID', 'PARTIALLY_PAID') AND i.amount > i.paid_amount
+                            WHERE""" + " " + DEBT_INVOICE + """
+
                               AND (CAST(:term AS bigint) IS NULL OR i.term_id = :term)
                               AND (CAST(:kind AS text) IS NULL OR i.kind = :kind)) x
                         WHERE (CAST(:overdue AS boolean) IS NULL OR overdue = :overdue)
