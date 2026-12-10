@@ -109,6 +109,8 @@ class WebhookIT extends PaymentTestBase {
         webhook(KEY, sepay(9, "out", 1_000, "rut tien")).andExpect(status().isOk()).andExpect(content().json("{\"success\":true}"));
         webhook(KEY, sepay(10, "in", 0, "x")).andExpect(status().isBadRequest());
         webhook(KEY, "{\"transferType\":\"in\",\"transferAmount\":5}").andExpect(status().isBadRequest());
+        webhook(KEY, sepay(10, "in", 1_000, "x").replace("\"transferType\":\"in\",", ""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         assertThat(transactions()).isZero();
     }
 

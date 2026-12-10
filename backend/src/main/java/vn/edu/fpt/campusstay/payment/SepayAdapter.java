@@ -69,8 +69,12 @@ public class SepayAdapter implements PaymentGatewayAdapter {
         if (n == null || !n.isObject()) {
             throw new IllegalArgumentException("Không đọc được dữ liệu webhook");
         }
-        if (!"in".equals(n.path("transferType").asString(""))) {
+        String type = n.path("transferType").asString("");
+        if ("out".equals(type)) {
             return Optional.empty();
+        }
+        if (!"in".equals(type)) {
+            throw new IllegalArgumentException("Loại giao dịch (transferType) phải là \"in\" hoặc \"out\"");
         }
         JsonNode id = n.path("id");
         JsonNode amount = n.path("transferAmount");
