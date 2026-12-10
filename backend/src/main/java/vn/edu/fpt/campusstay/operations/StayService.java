@@ -23,6 +23,7 @@ import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -368,6 +369,46 @@ public class StayService {
         return taken;
     }
 
+    private record OpenDiff(long id, BigDecimal amount, BigDecimal paidAmount) {}
+
+    /**
+     * BA 5.2 A (slice 11): money owed back to the student first cancels what they still owe on their open ROOM_DIFF
+     * invoices of the term, oldest first; only the rest is paid back in cash. Each invoice loses at most its unpaid
+     * part (amount and line both), with a note why: nothing left owed makes it PAID, nothing at all CANCELLED.
+     * Returns the amount offset. Locks the invoices when writing.
+     */
+    private BigDecimal offsetRoomDiff(long studentId, long termId, BigDecimal owedBack, String why, boolean write) {
+        if (owedBack.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        List<OpenDiff> open = jdbc.sql("""
+                        SELECT id, amount, paid_amount FROM invoices WHERE student_id = ? AND term_id = ? AND kind = 'ROOM_DIFF'
+                          AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (write ? " FOR UPDATE" : ""))
+                .params(studentId, termId).query(OpenDiff.class).list();
+        BigDecimal used = BigDecimal.ZERO;
+        for (OpenDiff inv : open) {
+            BigDecimal take = inv.amount().subtract(inv.paidAmount()).min(owedBack.subtract(used));
+            if (take.signum() <= 0) {
+                continue;
+            }
+            used = used.add(take);
+            if (write) {
+                BigDecimal amount = inv.amount().subtract(take);
+                String status = amount.signum() == 0 ? "CANCELLED" : amount.compareTo(inv.paidAmount()) <= 0 ? "PAID"
+                        : inv.paidAmount().signum() > 0 ? "PARTIALLY_PAID" : "UNPAID";
+                String note = "Giảm " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(take)
+                        + " ₫ do bù trừ khi " + why;
+                jdbc.sql("""
+                                UPDATE invoices SET amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
+                                    note = CASE WHEN coalesce(note, '') = '' THEN ? ELSE note || '. ' || ? END WHERE id = ?""")
+                        .params(amount, status, status.equals("PAID"), Timestamp.from(clock.instant()), note, note, inv.id())
+                        .update();
+                jdbc.sql("UPDATE invoice_lines SET amount = amount - ? WHERE invoice_id = ?").params(take, inv.id()).update();
+            }
+        }
+        return used;
+    }
+
     /** Names only what was really taken from the deposit (slice 9 §6 item 4). */
     static String depositReason(boolean damage, boolean debt) {
         if (!damage && !debt) {
@@ -461,7 +502,9 @@ public class StayService {
             invoiceId = invoices.createCharge(b.studentId(), b.termId(), newId, "ROOM_DIFF",
                     "Chênh lệch giá khi đổi sang phòng đắt hơn", diff, clock.instant().plus(Duration.ofDays(7)));
         } else {
-            refunds.create(b.studentId(), newId, "ROOM_DIFF", diff.negate(), "Chênh lệch giá khi đổi sang phòng rẻ hơn");
+            BigDecimal owed = diff.negate();
+            owed = owed.subtract(offsetRoomDiff(b.studentId(), b.termId(), owed, "đổi sang phòng rẻ hơn", true));
+            refunds.create(b.studentId(), newId, "ROOM_DIFF", owed, "Chênh lệch giá khi đổi sang phòng rẻ hơn");
         }
         return new TransferResult(get(newId), diff, invoiceId);
     }
