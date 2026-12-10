@@ -101,11 +101,12 @@ v1 là bản trình diễn cho đồ án. Muốn đưa vào vận hành thật t
 
 Tất cả đều được reviewer hoặc người làm đánh giá là **mức nhỏ**: không mất dữ liệu, không bán vượt suất, không sai tổng tiền. Những mục đã sửa ở lát sau không còn trong danh sách. Cột "Nguồn" là PR ghi nhận lỗi.
 
+> **Đã sửa ở lát 11 (PR #11):** các lỗi 1, 12, 21, 22, 26, 27, 38, 43, 47, 55, 57. Mỗi lỗi có test tái hiện viết trước khi sửa. Quy tắc tiền mới theo đặc tả lát 11 (BA chọn A cho mục 5): tiền đã quyết phải hoàn không tính là tiền thu; khoản phải trả lại bù trừ hóa đơn chênh lệch còn mở trước; cọc trả hóa đơn khi trả phòng là giao dịch `DEPOSIT` và tính là tiền thu. Số thứ tự các lỗi còn lại giữ nguyên.
+
 ### 6.1 Không gian, kỳ học, cấu hình
 
 | # | Lỗi | Nguồn |
 |---|---|---|
-| 1 | Hai yêu cầu tạo trùng cùng lúc (cùng mã hoặc cùng số phòng): yêu cầu thua nhận 500 thay vì 409. Dữ liệu vẫn đúng | #1 |
 | 2 | Số phòng phân biệt hoa/thường: `a101` và `A101` có thể cùng tồn tại | #1 |
 | 3 | Bấm "Thêm phòng" ngay sau khi sửa một phòng: form còn giữ giá trị cũ. Hộp tạo hàng loạt cũng vậy | #1 |
 | 4 | Xóa trắng ô giá trong tab Giá: báo "Đã lưu" nhưng giá cũ vẫn còn. Chưa có chức năng xóa giá | #1 |
@@ -121,7 +122,6 @@ Tất cả đều được reviewer hoặc người làm đánh giá là **mức
 | 9 | Chưa đo thời gian nhập 5.000 dòng; có thể mất vài chục giây | #2 |
 | 10 | File .xlsx có nhiều dòng trống đã định dạng có thể bị báo nhầm vượt 5.000 dòng | #2 |
 | 11 | CSV không phải UTF-8 hoặc dùng dấu chấm phẩy chỉ nhận thông báo chung | #2 |
-| 12 | Hai người tạo cùng một email đúng cùng lúc: người sau nhận 500 thay vì 409 | #2 |
 | 13 | Xóa sinh viên từ trang chi tiết, trang vẫn hiện sinh viên vừa xóa | #2 |
 | 14 | Tìm kiếm sinh viên chưa xử lý riêng ký tự `%` và `_` | #2 |
 | 15 | Bảng sinh viên phải cuộn ngang khi màn hình hẹp; hộp sửa câu hỏi đổi tiêu đề khi đang đóng | #2 |
@@ -135,13 +135,9 @@ Tất cả đều được reviewer hoặc người làm đánh giá là **mức
 | 18 | Trang sinh viên chưa tự tải lại khi đồng hồ giữ chỗ về 0 | #3 |
 | 19 | "Đăng ký loại phòng khác" hiện danh sách rỗng nếu loại phòng cũ không có giá ở kỳ mới | #3 |
 | 20 | Hộp giữ chỗ còn giữ lựa chọn cũ sau khi Hủy; ngăn chi tiết đơn của quản lý không cập nhật sau khi hủy | #3 |
-| 21 | Webhook thiếu `transferType` bị coi là tiền ra (trả 200) thay vì 400 | #4 |
-| 22 | Số tiền ≥ 10^12, `id` dài hơn 100 ký tự hoặc ký tự NUL gây lỗi 500 (SePay gửi lại tối đa 8 lần) | #4 |
 | 23 | Đúng giây hết hạn, xác nhận thanh toán có thể báo hết hạn và quay lui (SePay gửi lại sẽ đi luồng trả trễ) | #4 |
 | 24 | SePay thiếu ngày giao dịch thì dùng giờ máy thay vì giờ nghiệp vụ | #4 |
 | 25 | Ngày hoàn tiền nhận cả ngày trong tương lai | #4 |
-| 26 | Giao dịch trả thừa đã hoàn phần thừa, nếu sau đó đơn bị hủy, không được đưa lại vào "Cần hoàn" | #4 |
-| 27 | Hóa đơn hiện "Đã thanh toán" dù toàn bộ tiền đang được hoàn (trả đủ nhưng trễ cho đơn đã bị đơn mới thay thế) | #5 |
 
 ### 6.4 Tác vụ, đồng hồ demo
 
@@ -167,12 +163,10 @@ Tất cả đều được reviewer hoặc người làm đánh giá là **mức
 
 | # | Lỗi | Nguồn |
 |---|---|---|
-| 38 | Đổi lên phòng đắt hơn (hóa đơn chênh lệch chưa trả) rồi đổi xuống lại: vẫn tạo khoản hoàn trong khi hóa đơn cũ còn mở | #7 |
 | 39 | Check-in sớm booking gia hạn đúng giường khi booking kỳ cũ còn "Đang ở": tác vụ chuyển kỳ bỏ qua, phải trả phòng kỳ cũ bằng tay | #7 |
 | 40 | Đổi mã một mục tài sản đã có trong biên bản làm hỏng mốc tính hư hỏng | #7 |
 | 41 | Ảnh xem trước có thể rò bộ nhớ trình duyệt nếu đóng trang trước khi ảnh tải xong | #7 |
 | 42 | Hai biên bản tạo cùng lúc có thể dùng chung một ảnh (chỉ nhân viên làm được) | #7 |
-| 43 | Người vừa đổi lên phòng đắt hơn mà chưa trả chênh lệch, nếu rời sớm, được hoàn theo giá mới | #7 |
 
 ### 6.7 Điện nước
 
@@ -181,7 +175,6 @@ Tất cả đều được reviewer hoặc người làm đánh giá là **mức
 | 44 | Phòng bị vô hiệu sau tháng nhưng vẫn có đêm ở không hiện trên màn hình nhập chỉ số (CSV vẫn nhập được) | #8 |
 | 45 | Nhập nhầm chỉ số tháng trước sau khi tháng sau đã nhập thì không sửa được (`READING_USED_LATER`), phải xử lý tay | #8 |
 | 46 | Một lượt trả phòng trong tháng sau cũng buộc xem trước lại tháng đang chờ phát hành | #8 |
-| 47 | Cọc trả hóa đơn điện nước chỉ ghi qua ghi chú và bảng quyết toán, không tạo giao dịch thanh toán | #8 |
 | 48 | `UtilityService.issue` chạy một truy vấn mặc định thừa | #8 |
 | 49 | Thiếu test trả thừa trên hóa đơn điện nước và test hai người lưu chỉ số cùng lúc | #8 |
 
@@ -194,9 +187,7 @@ Tất cả đều được reviewer hoặc người làm đánh giá là **mức
 | 52 | CSV công nợ chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng | #9 |
 | 53 | "Quá hạn lâu nhất" ghi 0 ngày với hóa đơn mới quá hạn chưa đủ 24 giờ | #9 |
 | 54 | Thẻ "Cọc" tính cả KTX, không lọc theo kỳ | #9 |
-| 55 | Tiền điện nước trừ vào cọc không tính là "tiền thu" mà nằm trong "cọc đã quyết toán" | #9 |
 | 56 | Khi tải số liệu lỗi, trang Công nợ và thẻ Tổng quan hiện 0 ₫ thay vì báo lỗi | #9 |
-| 57 | Khoản trả muộn đang chờ hoàn tạm thời vẫn tính là tiền thu | #9 |
 
 ## 7. Quyết định kỹ thuật cần biết khi phát triển tiếp
 
