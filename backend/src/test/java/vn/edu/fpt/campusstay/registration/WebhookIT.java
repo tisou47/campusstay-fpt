@@ -72,6 +72,30 @@ class WebhookIT extends PaymentTestBase {
     }
 
     @Test
+    void outOfRangeAmount_longOrNulId_nulElsewhere_are400_andWriteNothing() throws Exception {
+        webhook(KEY, sepay(51, "in", 1_000_000_000_000L, "x")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        webhook(KEY, sepay(52, "in", 1_000, "x").replace("\"id\":52", "\"id\":\"" + "9".repeat(101) + "\""))
+                .andExpect(status().isBadRequest());
+        webhook(KEY, sepay(53, "in", 1_000, "x").replace("\"id\":53", "\"id\":\"AB\\u0000C\""))
+                .andExpect(status().isBadRequest());
+        webhook(KEY, sepay(54, "in", 1_000, "x").replace("\"description\":\"\"", "\"description\":\"x\\u0000y\""))
+                .andExpect(status().isBadRequest());
+        assertThat(transactions()).isZero();
+    }
+
+    @Test
+    void nulInContent_isDropped_andTheMoneyKept() throws Exception {
+        long app = application("SE180001");
+        webhook(KEY, sepay(55, "in", 1_000_000, "SEVQR " + code(app) + "\\u0000 abc")).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT content FROM payment_transactions").query(String.class).single())
+                .isEqualTo("SEVQR " + code(app) + " abc");
+        assertThat(jdbc.sql("SELECT raw->>'content' FROM payment_transactions").query(String.class).single())
+                .isEqualTo("SEVQR " + code(app) + " abc");
+        assertThat(jdbc.sql("SELECT result FROM payment_transactions").query(String.class).single()).isEqualTo("UNDERPAID");
+    }
+
+    @Test
     void sameTransactionTwice_isRecordedOnce() throws Exception {
         long app = application("SE180001");
         String body = sepay(7, "in", 1_000_000, "thanh toan " + code(app));
