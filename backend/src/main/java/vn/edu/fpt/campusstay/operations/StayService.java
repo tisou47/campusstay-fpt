@@ -27,8 +27,10 @@ import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -212,8 +214,9 @@ public class StayService {
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), MoneyPolicy.remaining(b.startDate(), b.endDate(), today),
                 MoneyPolicy.total(b.startDate(), b.endDate()), settings.getInt(SettingKey.REFUND_PERCENT_LEAVE));
         // What the student never paid of a room difference is not paid back (BA 5.2 A, slice 11).
+        Map<Long, BigDecimal> offsets = new HashMap<>();
         roomRefund = roomRefund.subtract(
-                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, "trả phòng trước hạn", write));
+                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, "trả phòng trước hạn", offsets, write));
         boolean continuing = continuing(b);
         Deposit deposit = deposit(b.studentId(), write);
         BigDecimal depositAmount = deposit == null ? BigDecimal.ZERO : deposit.amount();
@@ -225,7 +228,7 @@ public class StayService {
         } else {
             // Damage first (its shortfall is the DAMAGE invoice), then open utility invoices (slice 8 §6, ruling 12).
             BigDecimal afterDamage = depositAmount.subtract(damage);
-            unpaidUtility = payUtility(b.studentId(), bookingId, afterDamage, write);
+            unpaidUtility = payUtility(b.studentId(), bookingId, afterDamage, offsets, write);
             BigDecimal net = afterDamage.subtract(unpaidUtility);
             refund = net.max(BigDecimal.ZERO);
             toInvoice = net.negate().max(BigDecimal.ZERO);
@@ -264,13 +267,15 @@ public class StayService {
     Settlement leaveUnused(Locked b, String newStatus, int percent, String reason, boolean write) {
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
+        Map<Long, BigDecimal> offsets = new HashMap<>();
         roomRefund = roomRefund.subtract(
-                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write));
+                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), offsets, write));
         boolean otherBooking = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
                 .params(b.studentId(), b.id()).query(Boolean.class).single();
         Deposit deposit = otherBooking ? null : deposit(b.studentId(), write);
-        BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), b.id(), deposit.amount(), write);
+        BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), b.id(), deposit.amount(),
+                offsets, write);
         BigDecimal refund = deposit == null ? BigDecimal.ZERO : deposit.amount().subtract(utility);
         if (write) {
             jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(newStatus, b.id()).update();
@@ -336,9 +341,11 @@ public class StayService {
      * ROOM_DIFF invoices, oldest first;
      * what it cannot cover stays on those invoices. Returns the amount taken. Locks the invoices when writing. Each
      * payment is an internal DEPOSIT transaction on the invoice, dated at check-out (BA 5.3 A, slice 11), so it counts as
-     * revenue like any other payment; never refundable, so never in "Cần hoàn".
+     * revenue like any other payment; never refundable, so never in "Cần hoàn". {@code offsets}: what
+     * {@link #offsetRoomDiff} just took off each invoice; a preview wrote nothing, so it subtracts them here.
      */
-    private BigDecimal payUtility(long studentId, long bookingId, BigDecimal available, boolean write) {
+    private BigDecimal payUtility(long studentId, long bookingId, BigDecimal available, Map<Long, BigDecimal> offsets,
+                                  boolean write) {
         if (available.signum() <= 0) {
             return BigDecimal.ZERO;
         }
@@ -348,7 +355,8 @@ public class StayService {
                 .param(studentId).query(OpenUtility.class).list();
         BigDecimal taken = BigDecimal.ZERO;
         for (OpenUtility inv : open) {
-            BigDecimal take = inv.amount().subtract(inv.paidAmount()).min(available.subtract(taken));
+            BigDecimal offset = write ? BigDecimal.ZERO : offsets.getOrDefault(inv.id(), BigDecimal.ZERO);
+            BigDecimal take = inv.amount().subtract(inv.paidAmount()).subtract(offset).min(available.subtract(taken));
             if (take.signum() <= 0) {
                 continue;
             }
@@ -380,9 +388,10 @@ public class StayService {
      * BA 5.2 A (slice 11): money owed back to the student first cancels what they still owe on their open ROOM_DIFF
      * invoices of the term, oldest first; only the rest is paid back in cash. Each invoice loses at most its unpaid
      * part (amount and line both), with a note why: nothing left owed makes it PAID, nothing at all CANCELLED.
-     * Returns the amount offset. Locks the invoices when writing.
+     * Returns the amount offset and records it per invoice in {@code taken}. Locks the invoices when writing.
      */
-    private BigDecimal offsetRoomDiff(long studentId, long termId, BigDecimal owedBack, String why, boolean write) {
+    private BigDecimal offsetRoomDiff(long studentId, long termId, BigDecimal owedBack, String why,
+                                      Map<Long, BigDecimal> taken, boolean write) {
         if (owedBack.signum() <= 0) {
             return BigDecimal.ZERO;
         }
@@ -397,6 +406,7 @@ public class StayService {
                 continue;
             }
             used = used.add(take);
+            taken.put(inv.id(), take);
             if (write) {
                 BigDecimal amount = inv.amount().subtract(take);
                 String status = amount.signum() == 0 ? "CANCELLED" : amount.compareTo(inv.paidAmount()) <= 0 ? "PAID"
@@ -508,7 +518,8 @@ public class StayService {
                     "Chênh lệch giá khi đổi sang phòng đắt hơn", diff, clock.instant().plus(Duration.ofDays(7)));
         } else {
             BigDecimal owed = diff.negate();
-            owed = owed.subtract(offsetRoomDiff(b.studentId(), b.termId(), owed, "đổi sang phòng rẻ hơn", true));
+            owed = owed.subtract(
+                    offsetRoomDiff(b.studentId(), b.termId(), owed, "đổi sang phòng rẻ hơn", new HashMap<>(), true));
             refunds.create(b.studentId(), newId, "ROOM_DIFF", owed, "Chênh lệch giá khi đổi sang phòng rẻ hơn");
         }
         return new TransferResult(get(newId), diff, invoiceId);

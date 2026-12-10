@@ -97,6 +97,27 @@ class RoomDiffOffsetIT extends OperationsTestBase {
         assertThat(refunds(student)).noneMatch(f -> f.get("kind").equals("ROOM_FEE"));
     }
 
+    /**
+     * Review I1: with a held deposit 500,000 the preview must match the check-out. 561,000 offset → 59,000 left on the
+     * invoice, paid from the deposit → 441,000 of the deposit back.
+     */
+    @Test
+    void upUnpaidThenLeaveEarly_withDeposit_previewEqualsCheckOut() throws Exception {
+        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, 500000, 'HELD', now())")
+                .param(student).update();
+        long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
+        clock.set(Instant.parse("2027-03-30T03:00:00Z"));
+        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
+
+        for (String path : new String[] {"/check-out/preview", "/check-out"}) {
+            call(staff, "POST", "/admin/bookings/" + onR2 + path, body).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.roomRefundAmount").value(0))
+                    .andExpect(jsonPath("$.unpaidUtilityAmount").value(59000))
+                    .andExpect(jsonPath("$.refundAmount").value(441000));
+        }
+        assertThat(roomDiff()).containsEntry("status", "PAID");
+    }
+
     @Test
     void upPayHalfThenDown_refundsOnlyWhatWasPaid() throws Exception {
         long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
