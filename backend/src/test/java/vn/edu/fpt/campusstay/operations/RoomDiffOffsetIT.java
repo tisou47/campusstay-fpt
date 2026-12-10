@@ -72,6 +72,31 @@ class RoomDiffOffsetIT extends OperationsTestBase {
         assertThat(refunds(student)).isEmpty();
     }
 
+    /**
+     * Bug 43. Leaving on 2027-03-30, 31 days left, at REFUND_PERCENT_LEAVE 50%: room refund at the R2 price
+     * 4,200,000 × 31/116 × 50% = 561,206 → 561,000, all of it offset against the unpaid 620,000 → 59,000 still owed,
+     * no cash back. By hand: 56 days R4 1,448,275 + 29 days R2 1,050,000 + half of 31 days R2 561,206 = 3,059,481
+     * against 3,000,000 paid → about 59,000 owed.
+     */
+    @Test
+    void upUnpaidThenLeaveEarly_refundOffsetsTheDiff() throws Exception {
+        long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
+        clock.set(Instant.parse("2027-03-30T03:00:00Z"));
+        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
+
+        call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out/preview", body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.roomRefundAmount").value(0));
+        assertThat(money(roomDiff().get("amount"))).isEqualByComparingTo("620000");
+
+        call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out", body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.roomRefundAmount").value(0));
+
+        Map<String, Object> inv = roomDiff();
+        assertThat(money(inv.get("amount"))).isEqualByComparingTo("59000");
+        assertThat(inv).containsEntry("status", "UNPAID");
+        assertThat(refunds(student)).noneMatch(f -> f.get("kind").equals("ROOM_FEE"));
+    }
+
     @Test
     void upPayHalfThenDown_refundsOnlyWhatWasPaid() throws Exception {
         long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);

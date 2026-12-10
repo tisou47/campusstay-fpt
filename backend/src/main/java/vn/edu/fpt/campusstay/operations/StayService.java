@@ -211,6 +211,9 @@ public class StayService {
         LocalDate today = today();
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), MoneyPolicy.remaining(b.startDate(), b.endDate(), today),
                 MoneyPolicy.total(b.startDate(), b.endDate()), settings.getInt(SettingKey.REFUND_PERCENT_LEAVE));
+        // What the student never paid of a room difference is not paid back (BA 5.2 A, slice 11).
+        roomRefund = roomRefund.subtract(
+                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, "trả phòng trước hạn", write));
         boolean continuing = continuing(b);
         Deposit deposit = deposit(b.studentId(), write);
         BigDecimal depositAmount = deposit == null ? BigDecimal.ZERO : deposit.amount();
@@ -261,6 +264,8 @@ public class StayService {
     Settlement leaveUnused(Locked b, String newStatus, int percent, String reason, boolean write) {
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
+        roomRefund = roomRefund.subtract(
+                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write));
         boolean otherBooking = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
                 .params(b.studentId(), b.id()).query(Boolean.class).single();
