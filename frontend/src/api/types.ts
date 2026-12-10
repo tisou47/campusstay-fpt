@@ -313,6 +313,7 @@ export interface PaymentTransaction {
   result: TransactionResult
   note: string | null
   refundDue: number
+  refundedAmount: number
   refundedAt: string | null
   refundNote: string | null
   matchedAt: string | null

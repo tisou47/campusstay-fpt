@@ -115,21 +115,21 @@ public class PaymentService {
     public InvoiceService.TransactionView markRefunded(long transactionId, LocalDate refundedOn, String reference,
                                                        String note) {
         boolean open = jdbc.sql("""
-                        SELECT refund_due > 0 AND refunded_at IS NULL FROM payment_transactions WHERE id = ? FOR UPDATE""")
+                        SELECT refund_due > refunded_amount FROM payment_transactions WHERE id = ? FOR UPDATE""")
                 .param(transactionId).query(Boolean.class).optional().orElseThrow(BusinessException::notFound);
         if (!open) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOTHING_TO_REFUND",
                     "Giao dịch này không có khoản nào cần hoàn");
         }
         String text = "Mã tham chiếu: " + reference.trim() + (note == null || note.isBlank() ? "" : ". " + note.trim());
-        jdbc.sql("UPDATE payment_transactions SET refunded_at = ?, refund_note = ?, refunded_by = ? WHERE id = ?")
+        jdbc.sql("UPDATE payment_transactions SET refunded_amount = refund_due, refunded_at = ?, refund_note = ?, refunded_by = ? WHERE id = ?")
                 .params(Timestamp.from(refundedOn.atStartOfDay(ClockConfig.ZONE).toInstant()), text, CurrentUser.id(),
                         transactionId)
                 .update();
         return transaction(transactionId);
     }
 
-    /** Newest first. {@code refundPending}: refund_due > 0 and not yet refunded. */
+    /** Newest first. {@code refundPending}: part of refund_due not yet refunded. */
     @Transactional(readOnly = true)
     public PageResult<InvoiceService.TransactionView> search(TransactionResult result, LocalDate from, LocalDate to,
                                                             BigDecimal minAmount, BigDecimal maxAmount, String q,
@@ -162,7 +162,7 @@ public class PaymentService {
             params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
         }
         if (refundPending) {
-            where.append(" AND t.refund_due > 0 AND t.refunded_at IS NULL");
+            where.append(" AND t.refund_due > t.refunded_amount");
         }
         long total = jdbc.sql("SELECT count(*) FROM (" + InvoiceService.TX_SELECT + " WHERE " + where + ") AS x")
                 .params(params).query(Long.class).single();

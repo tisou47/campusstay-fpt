@@ -94,7 +94,7 @@ class DashboardMoneyIT extends OperationsTestBase {
         long s = student("SE180009", Gender.MALE);
         long inv = invoice(s, fall, "REGISTRATION", 3_500_000, 3_500_000, "CANCELLED", NOW);
         tx(inv, 3_500_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
-        jdbc.sql("UPDATE payment_transactions SET refund_due = amount, refunded_at = ? WHERE invoice_id = ?")
+        jdbc.sql("UPDATE payment_transactions SET refund_due = amount, refunded_amount = amount, refunded_at = ? WHERE invoice_id = ?")
                 .params(ts(NOW.minus(Duration.ofDays(1))), inv).update();
         jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at, settled_at) VALUES (?, ?, 500000, 'SETTLED', ?, ?)")
                 .params(s, inv, ts(NOW.minus(Duration.ofDays(3))), ts(NOW.minus(Duration.ofDays(2)))).update();

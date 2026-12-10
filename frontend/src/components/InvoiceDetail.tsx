@@ -116,7 +116,7 @@ export function TransactionsTable({ transactions }: { transactions: PaymentTrans
         { title: 'Thời gian', dataIndex: 'receivedAt', render: fmtDateTime },
         { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
         { title: 'Kết quả', dataIndex: 'result', render: (r: PaymentTransaction['result']) => <Tag color={TRANSACTION_RESULT[r].color}>{TRANSACTION_RESULT[r].label}</Tag> },
-        { title: 'Cần hoàn', dataIndex: 'refundDue', align: 'right', render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAt ? ' (đã hoàn)' : ''}` : '—') },
+        { title: 'Cần hoàn', dataIndex: 'refundDue', align: 'right', render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAmount >= v ? ' (đã hoàn)' : ''}` : '—') },
       ]}
     />
   )

@@ -100,7 +100,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
             title: 'Cần hoàn',
             dataIndex: 'refundDue',
             align: 'right',
-            render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAt ? ' (đã hoàn)' : ''}` : '—'),
+            render: (v: number, t) => (v > 0 ? `${formatVnd(v)}${t.refundedAmount >= v ? ' (đã hoàn)' : ''}` : '—'),
           },
           ...(canEdit
             ? [{
@@ -109,7 +109,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
                 render: (_: unknown, t: PaymentTransaction) => (
                   <Space>
                     {t.result === 'UNMATCHED' && <Button size="small" onClick={() => setMatching(t)}>Ghép</Button>}
-                    {t.refundDue > 0 && !t.refundedAt && <Button size="small" onClick={() => setRefunding(t)}>Đã hoàn</Button>}
+                    {t.refundDue > t.refundedAmount && <Button size="small" onClick={() => setRefunding(t)}>Đã hoàn</Button>}
                   </Space>
                 ),
               }]
@@ -117,7 +117,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
         ]}
       />
       <MatchModal tx={matching} onClose={() => setMatching(null)} />
-      <RefundModal target={refunding && { path: `/admin/payments/transactions/${refunding.id}/refund`, amount: refunding.refundDue }} onClose={() => setRefunding(null)} />
+      <RefundModal target={refunding && { path: `/admin/payments/transactions/${refunding.id}/refund`, amount: refunding.refundDue - refunding.refundedAmount }} onClose={() => setRefunding(null)} />
     </>
   )
 }

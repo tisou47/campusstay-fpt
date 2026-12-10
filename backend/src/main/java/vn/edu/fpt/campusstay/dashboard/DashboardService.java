@@ -215,9 +215,9 @@ public class DashboardService {
                             FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
                             UNION ALL
                             SELECT CASE i.kind WHEN 'REGISTRATION' THEN 'ROOM_FEE' ELSE i.kind END, i.term_id, t.refunded_at,
-                                   -t.refund_due
+                                   -t.refunded_amount
                             FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
-                            WHERE t.refunded_at IS NOT NULL AND t.refund_due > 0
+                            WHERE t.refunded_amount > 0
                             UNION ALL
                             SELECT 'ROOM_FEE', i.term_id, d.created_at, -d.amount
                             FROM deposits d JOIN invoices i ON i.id = d.invoice_id
@@ -246,7 +246,7 @@ public class DashboardService {
                         WITH d AS (
                             SELECT d.amount, d.status, coalesce(i.status = 'CANCELLED', false) AS cancelled,
                                    NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = d.invoice_id
-                                               AND t.refund_due > 0 AND t.refunded_at IS NULL) AS sent_back
+                                               AND t.refund_due > t.refunded_amount) AS sent_back
                             FROM deposits d LEFT JOIN invoices i ON i.id = d.invoice_id)
                         SELECT coalesce(sum(amount) FILTER (WHERE status = 'HELD'), 0) AS held,
                                coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0) AS settled,

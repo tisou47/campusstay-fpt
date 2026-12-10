@@ -191,6 +191,29 @@ class WebhookIT extends PaymentTestBase {
     }
 
     @Test
+    void overpaidRefunded_thenCancelled_queueShowsTheRest() throws Exception {
+        long app = application("SE180001");
+        webhook(KEY, sepay(32, "in", TOTAL + 100_000, code(app))).andExpect(status().isOk());
+        long tx = jdbc.sql("SELECT id FROM payment_transactions").query(Long.class).single();
+        String refund = """
+                {"refundedOn":"2026-12-10","reference":"FT1"}""";
+        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk());
+
+        call(manager, "POST", "/admin/applications/" + app + "/cancel", "{\"reason\":\"Thôi học\"}").andExpect(status().isOk());
+
+        call(accountant, "GET", "/admin/refund-queue", null)
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(jsonPath("$[0].source").value("TRANSACTION"))
+                .andExpect(jsonPath("$[0].id").value(tx))
+                .andExpect(jsonPath("$[0].amount").value(TOTAL));
+        call(accountant, "GET", "/admin/payments/transactions?refundPending=true", null).andExpect(jsonPath("$.total").value(1));
+        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", """
+                {"refundedOn":"2026-12-11","reference":"FT2"}""").andExpect(status().isOk())
+                .andExpect(jsonPath("$.refundedAmount").value(TOTAL + 100_000));
+        call(accountant, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(0)));
+    }
+
+    @Test
     void staffSeeInvoices_studentsOnlyTheirOwn_simulatorIsAbsentOutsideDemo() throws Exception {
         long app = application("SE180001");
         String binh = token(student("SE180002", Gender.MALE));
