@@ -74,8 +74,10 @@ key_swapped=true
 vps "sed -i 's/^SEPAY_WEBHOOK_KEY=.*/SEPAY_WEBHOOK_KEY=$WEBHOOK_KEY/' .env && grep -q '^SEPAY_WEBHOOK_KEY=$WEBHOOK_KEY\$' .env && $COMPOSE up -d backend" >> "$OUT/run.log" 2>&1
 wait_backend
 
-for L in "${LEVELS[@]}"; do
-  log "=== Bậc $L VU ==="
+# Lượt "warmup" 50 VU trước: backend vừa khởi động lại (đổi khóa) nên JVM còn nguội; số của lượt này không vào bảng.
+for L in warmup "${LEVELS[@]}"; do
+  VUS=$L; [ "$L" = warmup ] && VUS=50
+  log "=== Bậc $L ($VUS VU) ==="
   log "3. Nạp / đặt lại dữ liệu kiểm thử"
   ids=$(vps "$PSQL -v students=$STUDENTS -v rooms=$ROOMS" < loadtest/seed.sql)
   TERM_ID=$(sed -n 's/^TERM_ID=//p' <<< "$ids"); ROOM_TYPE_ID=$(sed -n 's/^ROOM_TYPE_ID=//p' <<< "$ids")
@@ -91,7 +93,7 @@ for L in "${LEVELS[@]}"; do
 
   log "5. k6"
   rc=0
-  "$K6" run -e BASE_URL="$BASE_URL" -e VUS="$L" -e TERM_ID="$TERM_ID" -e ROOM_TYPE_ID="$ROOM_TYPE_ID" \
+  "$K6" run -e BASE_URL="$BASE_URL" -e VUS="$VUS" -e TERM_ID="$TERM_ID" -e ROOM_TYPE_ID="$ROOM_TYPE_ID" \
     -e WEBHOOK_KEY="$WEBHOOK_KEY" -e TOKENS="$ROOT/$TOKENS" -e OUT="$ROOT/$OUT/summary-$L.json" \
     loadtest/registration.js > "$OUT/k6-$L.txt" 2>&1 || rc=$?
   kill "$stats_pid" 2>/dev/null || true
