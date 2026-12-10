@@ -193,7 +193,11 @@ SePay → Tích hợp WebHooks → Thêm:
 - Kiểu chứng thực: **API Key**, khóa = giá trị `SEPAY_WEBHOOK_KEY` trong `.env` (`grep SEPAY_WEBHOOK_KEY .env`).
 - Sự kiện: tiền vào, tài khoản VietinBank đã liên kết.
 
-Thử: chuyển khoản nhỏ với nội dung đúng mã hóa đơn → hóa đơn chuyển "đã thanh toán". Lịch sử gọi webhook xem trên SePay.
+**Tài khoản VietinBank cá nhân:** SePay chỉ nhận giao dịch có nội dung **bắt đầu bằng `SEVQR`** ([docs.sepay.vn/ket-noi-vietinbank.html](https://docs.sepay.vn/ket-noi-vietinbank.html)). Chuyển khoản khác vẫn vào tài khoản nhưng SePay không thấy, nên không có webhook. Vì vậy nội dung chuyển khoản và mã QR của hệ thống luôn là `SEVQR <mã hóa đơn>`, ví dụ `SEVQR CS00000045`. Sinh viên tự gõ tay thì phải giữ đúng thứ tự này.
+
+Ở my.sepay.vn → Cấu hình chung → Cấu trúc mã thanh toán, có thể thêm mẫu tiền tố `CS`, hậu tố 8 chữ số để SePay hiển thị mã trong lịch sử giao dịch (không bắt buộc: backend tự tìm mã trong nội dung).
+
+Thử: quét QR của một hóa đơn và chuyển đúng số tiền → hóa đơn chuyển "đã thanh toán". Lịch sử gọi webhook xem trên SePay.
 
 ## 2. Cập nhật phiên bản mới
 

@@ -54,8 +54,10 @@ class InvoiceIT extends PaymentTestBase {
                 .andExpect(jsonPath("$[0].remaining").value(3_000_000))
                 .andExpect(jsonPath("$[0].applicationId").value(app))
                 .andExpect(jsonPath("$[0].lines.length()").value(2))
+                // SePay only hears VietinBank personal-account transfers whose content starts with SEVQR.
+                .andExpect(jsonPath("$[0].payment.content").value("SEVQR " + inv.get("code")))
                 .andExpect(jsonPath("$[0].payment.qrUrl").value(
-                        "https://img.vietqr.io/image/970422-0000000000-compact2.png?amount=3000000&addInfo="
+                        "https://img.vietqr.io/image/970422-0000000000-compact2.png?amount=3000000&addInfo=SEVQR%20"
                                 + inv.get("code") + "&accountName=KTX%20DAI%20HOC%20FPT"));
     }
 
@@ -68,7 +70,7 @@ class InvoiceIT extends PaymentTestBase {
                 .andExpect(status().isOk());
         call(an, "GET", "/me/invoices", null)
                 .andExpect(jsonPath("$[0].payment.qrUrl").value(org.hamcrest.Matchers.startsWith(
-                        "https://img.vietqr.io/image/970436-1234567890123-compact2.png?amount=3000000&addInfo=CS")))
+                        "https://img.vietqr.io/image/970436-1234567890123-compact2.png?amount=3000000&addInfo=SEVQR%20CS")))
                 .andExpect(jsonPath("$[0].payment.accountNo").value("1234567890123"))
                 .andExpect(jsonPath("$[0].payment.accountName").value("KTX FPT"));
     }
