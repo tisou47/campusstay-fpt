@@ -92,7 +92,7 @@ class PaymentIT extends PaymentTestBase {
                 .isEqualTo(hold);
         InvoiceService.InvoiceView view = invoices.get(invoiceId(app));
         assertThat(view.remaining()).isEqualByComparingTo("2000000");
-        assertThat(view.payment().qrUrl()).contains("amount=2000000&addInfo=" + code(app));
+        assertThat(view.payment().qrUrl()).contains("amount=2000000&addInfo=SEVQR%20" + code(app));
 
         long second = pay("chuyen them " + code(app), 2_000_000);
         assertThat(tx(second)).containsEntry("result", "MATCHED");
