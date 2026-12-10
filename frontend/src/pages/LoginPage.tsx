@@ -93,7 +93,8 @@ function StudentLogin({ from }: { from?: string }) {
           {notice && <Alert type="info" title={notice} showIcon style={{ marginBottom: 16 }} />}
           <Form.Item label={`Mã 6 số cho ${studentCode}`} name="code"
             rules={[{ required: true, pattern: /^\d{6}$/, message: 'Mã gồm 6 chữ số' }]}>
-            <Input.OTP length={6} autoFocus />
+            {/* numeric: điện thoại giữ bàn phím số khi chuyển ô; one-time-code: gợi ý mã từ thư/tin nhắn */}
+            <Input.OTP length={6} autoFocus inputMode="numeric" autoComplete="one-time-code" />
           </Form.Item>
           <Button type="primary" htmlType="submit" block loading={busy}>
             Đăng nhập
