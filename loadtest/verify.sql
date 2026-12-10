@@ -1,7 +1,10 @@
 -- Hậu kiểm sau một bậc tải (lát 12, đặc tả §4.3). Chỉ xét kỳ LOADTEST và giao dịch LT-%.
 -- Đạt khi mọi dòng vi phạm bằng 0. Dòng "info:" chỉ để ghi vào báo cáo.
 \set ON_ERROR_STOP on
+-- Hạn giữ suất tính theo GIỜ NGHIỆP VỤ như backend (BusinessClock = giờ thật + demo_clock.offset_seconds); trên demo
+-- giờ này lùi hàng chục ngày so với now(), so với now() thì mọi đơn đang giữ suất bị coi là hết hạn.
 WITH term AS (SELECT id FROM academic_terms WHERE code = 'LOADTEST'),
+biz AS (SELECT now() + coalesce((SELECT offset_seconds FROM demo_clock WHERE id = 1), 0) * interval '1 second' AS now),
 beds AS (
     SELECT r.room_type_id, r.gender, count(*) AS n FROM bed_spaces bs
     JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
@@ -10,7 +13,7 @@ beds AS (
 apps AS (SELECT a.* FROM room_applications a JOIN term ON term.id = a.term_id),
 held AS (
     SELECT room_type_id, gender, count(*) AS n FROM apps
-    WHERE (status = 'PENDING_PAYMENT' AND hold_expires_at > now()) OR status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
+    WHERE (status = 'PENDING_PAYMENT' AND hold_expires_at > (SELECT now FROM biz)) OR status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
     GROUP BY room_type_id, gender),
 inv AS (SELECT i.* FROM invoices i JOIN term ON term.id = i.term_id),
 tx AS (SELECT * FROM payment_transactions WHERE gateway = 'SEPAY' AND gateway_tx_id LIKE 'LT-%')
@@ -37,4 +40,7 @@ UNION ALL SELECT 'paid_status_mismatch', count(*)
 UNION ALL SELECT 'info: holding', count(*) FROM apps WHERE status = 'PENDING_PAYMENT'
 UNION ALL SELECT 'info: paid', count(*) FROM apps WHERE status = 'PAID_WAITING_ALLOCATION'
 UNION ALL SELECT 'info: transactions', count(*) FROM tx
+UNION ALL SELECT 'info: held ' || h.gender || ' / beds ' || coalesce(b.n, 0), h.n
+    FROM held h JOIN room_types rt ON rt.id = h.room_type_id AND rt.code = 'LT_R10'
+    LEFT JOIN beds b USING (room_type_id, gender)
 UNION ALL SELECT 'info: beds', coalesce(sum(n), 0) FROM beds JOIN room_types rt ON rt.id = beds.room_type_id WHERE rt.code = 'LT_R10';

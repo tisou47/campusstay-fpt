@@ -31,15 +31,19 @@ log() { echo "[$(date +%T)] $*" | tee -a "$OUT/run.log"; }
 
 key_swapped=false
 ok=false
+restore_failed() {
+  log "KHÔNG trả được khóa webhook thật (xem $OUT/run.log). Làm tay ngay theo docs/TRIEN-KHAI.md mục 7."
+  exit 1
+}
 cleanup() {
   rm -f "$TOKENS"
   [ "$key_swapped" = true ] || return 0
   if [ "$ok" = true ]; then
     log "Trả khóa webhook thật và đặt lại demo"
-    vps "mv .env.before-loadtest .env && deploy/demo-reset.sh --force" >> "$OUT/run.log" 2>&1
+    vps "mv .env.before-loadtest .env && deploy/demo-reset.sh --force" >> "$OUT/run.log" 2>&1 || restore_failed
   else
     log "LỖI: trả khóa webhook thật, GIỮ dữ liệu kiểm thử để điều tra. Đặt lại demo sau: deploy/demo-reset.sh"
-    vps "mv .env.before-loadtest .env && $COMPOSE up -d backend" >> "$OUT/run.log" 2>&1
+    vps "mv .env.before-loadtest .env && $COMPOSE up -d backend" >> "$OUT/run.log" 2>&1 || restore_failed
   fi
 }
 trap cleanup EXIT
