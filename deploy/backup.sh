@@ -3,6 +3,7 @@
 # Dùng: deploy/backup.sh   (cron 02:00, xem docs/TRIEN-KHAI.md)
 # Biến tùy chọn: BACKUP_DIR (mặc định /opt/campusstay/backups), ENV_FILE (mặc định .env), COMPOSE_PROJECT_NAME.
 set -euo pipefail
+umask 077  # bản sao lưu chứa toàn bộ dữ liệu: chỉ chủ file đọc được
 cd "$(dirname "$0")/.."
 
 ENV_FILE=${ENV_FILE:-.env}
