@@ -42,7 +42,7 @@ Kiểm tra từ máy quản trị: `ssh -i ~/.ssh/campusstay_vps root@<IP> true`
 # Cập nhật, múi giờ, công cụ
 apt-get update && apt-get -y upgrade
 timedatectl set-timezone Asia/Ho_Chi_Minh
-apt-get install -y ufw fail2ban unattended-upgrades git rclone
+apt-get install -y ufw fail2ban unattended-upgrades git
 
 # User deploy (sudo), dùng chung khóa SSH của root
 adduser --disabled-password --gecos "" deploy
@@ -160,7 +160,16 @@ Mở `https://campusstay.bid`. Docker tự bật lại mọi container khi VPS k
 
 1. Cloudflare → R2 → tạo bucket `campusstay-backup` (nếu chưa có). Bucket → Settings → Object lifecycle rules → thêm quy tắc xóa object sau **30 ngày**.
 2. R2 → Manage API tokens → Create API token: quyền **Object Read & Write**, chỉ áp cho bucket `campusstay-backup`. Ghi lại Access Key ID, Secret Access Key và endpoint `https://<account-id>.r2.cloudflarestorage.com`.
-3. Trên VPS (user `deploy`), tự gõ (giá trị không qua chat):
+3. Cài rclone bản chính thức (bản 1.60 trong apt của Ubuntu 24.04 bị R2 trả lỗi 501 khi tải lên):
+
+   ```bash
+   cd /tmp && V=$(curl -fsSL https://downloads.rclone.org/version.txt | awk '{print $2}')
+   curl -fsSL https://downloads.rclone.org/$V/SHA256SUMS -o rclone.sums
+   curl -fsSLO https://downloads.rclone.org/$V/rclone-$V-linux-amd64.deb
+   grep "rclone-$V-linux-amd64.deb" rclone.sums | sha256sum -c - && sudo dpkg -i rclone-$V-linux-amd64.deb
+   ```
+
+   Rồi tự gõ (giá trị không qua chat):
 
    ```bash
    rclone config create r2 s3 provider Cloudflare env_auth false \

@@ -13,3 +13,5 @@ dist/
 .superpowers/
 # Uploaded photos (local)
 backend/data/
+# Bản sao lưu trên VPS (deploy/backup.sh)
+/backups/
