@@ -209,7 +209,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml logs -f backend
 ```
 
-Migration Flyway tự chạy khi backend khởi động. Đổi `deploy/nginx.conf` thì chỉ cần `docker compose -f docker-compose.prod.yml restart nginx`. nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
+Migration Flyway tự chạy khi backend khởi động. Đổi `deploy/nginx/default.conf` thì sau `git pull` kiểm tra rồi nạp lại: `docker compose -f docker-compose.prod.yml exec nginx nginx -t && docker compose -f docker-compose.prod.yml exec nginx nginx -s reload`. Container thấy ngay file mới vì `deploy/nginx/` được gắn nguyên thư mục (gắn từng file thì giữ bản cũ sau `git pull`). nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
 
 ## 3. Sao lưu và phục hồi
 
@@ -271,7 +271,7 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 - Sinh viên dữ liệu mẫu có email `@demo.campusstay.local`, thư gửi tới họ không đến được: muốn thử OTP thì đổi email một sinh viên sang hộp thư thật.
 
 **Bị 429 khi đăng nhập.**
-Giới hạn theo IP ở `deploy/nginx.conf`: xin mã OTP và nhập mã mỗi loại 5 lần/phút, đăng nhập mật khẩu 10 lần/phút. Chờ một phút. Nếu mọi người cùng bị chặn: log nginx (`logs nginx`) phải ghi IP thật của người dùng; nếu chỉ thấy IP `172.30.0.x` thì `real_ip_header` không còn hoạt động.
+Giới hạn theo IP ở `deploy/nginx/default.conf`: xin mã OTP và nhập mã mỗi loại 5 lần/phút, đăng nhập mật khẩu 10 lần/phút. Chờ một phút. Nếu mọi người cùng bị chặn: log nginx (`logs nginx`) phải ghi IP thật của người dùng; nếu chỉ thấy IP `172.30.0.x` thì `real_ip_header` không còn hoạt động.
 
 **Ổ đĩa đầy.**
 `df -h`, `docker system df`. Dọn image cũ sau khi cập nhật: `docker image prune -f`. Bản sao lưu cục bộ chỉ giữ 7.
@@ -290,7 +290,7 @@ K6="/c/Program Files/k6/k6.exe" bash loadtest/run.sh 100         # chỉ một b
 `run.sh` lần lượt:
 1. `deploy/backup.sh` trên VPS.
 2. Chép `.env` thành `.env.before-loadtest`, thay `SEPAY_WEBHOOK_KEY` bằng khóa ngẫu nhiên, khởi động lại backend. Khóa thật không rời VPS. Giao dịch SePay thật đến trong lúc đo bị 401 và SePay tự gửi lại sau.
-3. Với lượt khởi động 50 VU và từng bậc: nạp lại `loadtest/seed.sql` (kỳ `LOADTEST`, 500 giường, 3.000 sinh viên `LT…@loadtest.invalid`); ký token trên VPS bằng `loadtest/mint-tokens.py` qua stdin của ssh, token đi thẳng về `loadtest/out/tokens.json` trên máy đo; chạy k6; chạy `loadtest/verify.sql`; trích thời gian xử lý từ log nginx (định dạng `timed` trong `deploy/nginx.conf`).
+3. Với lượt khởi động 50 VU và từng bậc: nạp lại `loadtest/seed.sql` (kỳ `LOADTEST`, 500 giường, 3.000 sinh viên `LT…@loadtest.invalid`); ký token trên VPS bằng `loadtest/mint-tokens.py` qua stdin của ssh, token đi thẳng về `loadtest/out/tokens.json` trên máy đo; chạy k6; chạy `loadtest/verify.sql`; trích thời gian xử lý từ log nginx (định dạng `timed` trong `deploy/nginx/default.conf`).
 4. Xong: trả `.env` gốc rồi `deploy/demo-reset.sh --force`, xóa file token.
 
 Kết quả nằm ở `loadtest/out/<thời điểm>/` (không commit).

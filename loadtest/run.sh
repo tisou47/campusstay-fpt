@@ -56,7 +56,7 @@ wait_backend() {
   log "Backend không lên sau 180 giây"; return 1
 }
 
-# p50/p95/p99 của cột request_time (log_format "timed" trong deploy/nginx.conf) cho các dòng khớp mẫu.
+# p50/p95/p99 của cột request_time (log_format "timed" trong deploy/nginx/default.conf) cho các dòng khớp mẫu.
 pct() {
   grep -F "$2" "$1" | awk '{print $7}' | sort -n | awk -v name="$3" '
     { v[NR] = $1 }
