@@ -209,13 +209,13 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml logs -f backend
 ```
 
-Migration Flyway tự chạy khi backend khởi động. Đổi `deploy/nginx.conf` thì chỉ cần `docker compose -f docker-compose.prod.yml restart nginx`.
+Migration Flyway tự chạy khi backend khởi động. Đổi `deploy/nginx.conf` thì chỉ cần `docker compose -f docker-compose.prod.yml restart nginx`. nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
 
 ## 3. Sao lưu và phục hồi
 
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.
 - Ảnh được nén sau khi dump database, nên bản sao lưu có thể thừa ảnh vừa tải lên, không thiếu ảnh mà database nhắc tới.
-- `deploy/restore.sh <bản>`: thiếu file trên VPS thì tải từ R2; hỏi xác nhận (gõ `khoiphuc`); dừng backend, tạo lại database trống, nạp bản dump, chép lại ảnh, bật backend, in số dòng các bảng chính. Không tìm thấy bản thì báo lỗi và không đụng gì.
+- `deploy/restore.sh <bản>`: thiếu file trên VPS thì tải từ R2; kiểm file ảnh không hỏng; hỏi xác nhận (gõ `khoiphuc`); dừng backend, **đổi tên database hiện tại thành `campusstay_fpt_truoc_<giờ>`** (giữ lại, không xóa), nạp bản dump vào database mới trong một giao dịch, chép lại ảnh, bật backend, in số dòng các bảng chính. Nạp lỗi (bản dump hỏng) thì tự trả database cũ về và bật lại backend. Không tìm thấy bản thì báo lỗi và không đụng gì. Kiểm tra xong thì xóa database cũ theo lệnh script in ra.
 
 ```bash
 ls /opt/campusstay/backups          # bản trên VPS
