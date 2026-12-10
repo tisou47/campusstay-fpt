@@ -61,7 +61,8 @@ services:
     mem_limit: 128m
     depends_on:
       - nginx
-    command: tunnel --no-autoupdate run
+    # http2 (TCP): mạng VPS Cloudzone chặn QUIC (UDP 7844) ra ngoài.
+    command: tunnel --no-autoupdate --protocol http2 run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
 
