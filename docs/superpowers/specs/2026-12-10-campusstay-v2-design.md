@@ -6,7 +6,7 @@
 | Nền | v1.0.0 (xem [biên bản bàn giao v1](../../BAN-GIAO-V1.md)) |
 | Nguồn ý tưởng | Trao đổi của BA với Gemini "Tự phục vụ ký túc xá" (50 trang), đã lọc theo quyết định của BA |
 | Vai trò | BA: chủ dự án · Senior dev: Claude |
-| Trạng thái | Bản nháp chờ BA duyệt |
+| Trạng thái | BA đã duyệt (2026-12-10) |
 
 Ký hiệu: **[BA]** = BA đã chốt trong buổi trao đổi 2026-12-10 · **[Senior]** = senior tự quyết, BA kiểm tra ở mục 13.
 
@@ -191,7 +191,7 @@ Không thêm vai trò **[BA]**. Ánh xạ việc theo Gemini:
 - **App:** thư mục `mobile/` trong cùng repo. Flutter, ưu tiên Android. Đăng nhập OTP như web, lưu JWT trong `flutter_secure_storage`. Camera bằng gói `camera` (không dùng `image_picker` thư viện). In dấu và băm ảnh trong isolate nền.
 - **Ảnh:** giữ lưu file cục bộ như v1 (`FileStorage`). Không dùng S3/MinIO **[Senior]**: một VPS, sao lưu thư mục là đủ.
 - **Giờ:** mọi hạn mới (24 giờ, 72 giờ, ân hạn) theo `BusinessClock`, tua được khi demo. Nhật ký kiểm toán dùng giờ thật.
-- **Triển khai:** `docker-compose.prod.yml` gồm nginx, backend, postgres. Chỉ nginx mở cổng 80/443. Certbot tự gia hạn.
+- **Triển khai:** `docker-compose.prod.yml` gồm cloudflared, nginx, backend, postgres. Không container nào mở cổng ra máy chủ; HTTPS do Cloudflare Tunnel đảm nhận (xem đặc tả lát 10).
 
 ## 8. Mô hình dữ liệu (thay đổi so với v1)
 
@@ -213,8 +213,8 @@ Tên bảng là gợi ý; người làm chốt khi viết đặc tả lát.
 
 ## 9. Hạ tầng & chịu tải **[BA]**
 
-- **VPS** Ubuntu LTS, tên miền, HTTPS Let's Encrypt tự gia hạn, tường lửa chỉ mở 22/80/443, Fail2ban.
-- **Sao lưu** hằng ngày: `pg_dump -Fc` + thư mục ảnh, giữ 7 bản trên máy và một bản ngoài VPS. **Diễn tập phục hồi** một lần, ghi lại thời gian.
+- **VPS** Ubuntu 24.04 (Cloudzone, 2 CPU · 4GB RAM), tên miền `campusstay.bid` (Cloudflare), HTTPS qua Cloudflare Tunnel, tường lửa chỉ mở 22, Fail2ban.
+- **Sao lưu** hằng ngày: `pg_dump -Fc` + thư mục ảnh, giữ 7 bản trên máy và một bản trên Cloudflare R2. **Diễn tập phục hồi** một lần, ghi lại thời gian.
 - **Nginx:** giới hạn tần suất cho đăng nhập OTP theo IP (đóng lỗi bảo mật mục 5.3 biên bản v1), giới hạn kích thước tải lên.
 - **Làm cứng** theo mục 5 biên bản v1: `JWT_SECRET`, `SEPAY_WEBHOOK_KEY`, SMTP thật, không bật profile `demo` trên môi trường thật. **Môi trường demo** là một VPS riêng hoặc một bản chạy riêng bật profile `demo` **[Senior, cần BA xem: mục 12]**.
 - **k6:**
@@ -250,8 +250,8 @@ Lát 13–15 làm backend trước để app (16–17) dùng API đã ổn đị
 ## 12. Câu hỏi mở cho BA (hỏi khi tới lát liên quan)
 
 1. Mỗi phòng có những tài sản dùng chung nào, và tài sản dùng chung có cần biên bản riêng theo phòng không, hay chỉ cần nằm trong biên bản của từng người? (lát 13–14)
-2. Môi trường demo và môi trường thật: một VPS chạy hai bản, hay một VPS chỉ cho demo tới khi bảo vệ xong? (lát 10)
-3. Tên miền: KTX/trường cấp, hay nhóm tự mua? (lát 10)
+2. ~~Môi trường demo và thật~~ — **Đã chốt:** một VPS cho demo tới khi bảo vệ (đặc tả lát 10).
+3. ~~Tên miền~~ — **Đã chốt:** nhóm tự mua `campusstay.bid` tại Cloudflare.
 4. Ngày bảo vệ dự kiến, để cân phạm vi lát 16–18. (trước lát 13)
 
 ## 13. Các quyết định senior tự đưa ra (BA kiểm tra)
