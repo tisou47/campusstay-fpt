@@ -93,14 +93,17 @@ public class StayService {
                 .orElseThrow(BusinessException::notFound);
     }
 
-    /** Front desk: ASSIGNED/CHECKED_IN bookings of open or running terms whose student code or name matches. */
+    /**
+     * Front desk: ASSIGNED bookings of open or running terms, and CHECKED_IN bookings of any term (a student still
+     * in a closed term must be found to be checked out), whose student code or name matches.
+     */
     @Transactional(readOnly = true)
     public List<BookingView> frontDesk(String q) {
         if (!StringUtils.hasText(q)) {
             return List.of();
         }
         return jdbc.sql(BOOKING_SELECT + " " + """
-                         WHERE t.status IN ('OPEN', 'ACTIVE') AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                         WHERE (bk.status = 'CHECKED_IN' OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
                            AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
                          ORDER BY s.student_code, t.start_date LIMIT 50""")
                 .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
