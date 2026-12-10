@@ -80,9 +80,11 @@ systemctl enable --now fail2ban && systemctl restart fail2ban
 # Cập nhật bảo mật tự động
 dpkg-reconfigure -f noninteractive -plow unattended-upgrades
 
-# Swap 2GB (phòng lúc build Maven)
-fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
+# Swap 2GB (phòng lúc build Maven). Ubuntu thường đã có /swap.img 2GB: xem `swapon --show`, có rồi thì bỏ qua.
+if ! swapon --show | grep -q .; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
 ```
 
 Kiểm tra: `ufw status` (chỉ 22), `fail2ban-client status sshd`, `swapon --show`, `timedatectl | grep zone`, và `ssh root@<IP>` phải bị từ chối.
