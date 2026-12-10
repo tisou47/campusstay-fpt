@@ -16,10 +16,10 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Spec tests 1–2: real parallel requests, each its own transaction on the Testcontainers PostgreSQL. */
-class ConcurrencyIT extends RegistrationTestBase {
+public class ConcurrencyIT extends RegistrationTestBase {
 
     /** Starts every call at the same moment on its own thread; returns the results in call order. */
-    static List<MvcResult> race(List<Callable<MvcResult>> calls) throws Exception {
+    public static List<MvcResult> race(List<Callable<MvcResult>> calls) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(calls.size());
         CountDownLatch ready = new CountDownLatch(calls.size());
         CountDownLatch go = new CountDownLatch(1);

@@ -29,10 +29,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(e.status()).body(new ApiError(e.code(), e.getMessage(), e.details()));
     }
 
-    private static final Map<String, ApiError> CONSTRAINT_ERRORS = Map.of(
-            "ux_applications_student_term", ApiError.of("ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này"),
-            "ux_applications_renewal_bed", ApiError.of("RENEWAL_BED_UNAVAILABLE", "Giường này đã có người giữ trong kỳ mới"),
-            "ux_bookings_bed_term", ApiError.of("BED_TAKEN", "Giường này đã có người trong kỳ"));
+    private static final ApiError DUPLICATE_CODE = ApiError.of("DUPLICATE_CODE", "Mã này đã được dùng");
+
+    // Same codes as the services' own sequential checks, for the loser of a race that slipped past them.
+    private static final Map<String, ApiError> CONSTRAINT_ERRORS = Map.ofEntries(
+            Map.entry("ux_applications_student_term", ApiError.of("ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này")),
+            Map.entry("ux_applications_renewal_bed", ApiError.of("RENEWAL_BED_UNAVAILABLE", "Giường này đã có người giữ trong kỳ mới")),
+            Map.entry("ux_bookings_bed_term", ApiError.of("BED_TAKEN", "Giường này đã có người trong kỳ")),
+            Map.entry("buildings_code_key", DUPLICATE_CODE),
+            Map.entry("room_types_code_key", DUPLICATE_CODE),
+            Map.entry("survey_questions_code_key", DUPLICATE_CODE),
+            Map.entry("inspection_items_code_key", DUPLICATE_CODE),
+            Map.entry("rooms_building_id_room_number_key", ApiError.of("DUPLICATE_ROOM_NUMBER", "Số phòng đã tồn tại trong tòa")));
 
     /**
      * The database's last line of defence (partial unique indexes, foreign keys) caught a race the service checks
