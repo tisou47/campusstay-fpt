@@ -299,7 +299,7 @@ function ApplicationPayment({ app, server }: { app: Application; server: ServerT
   }
   if (!pending || !invoice) return null
   return (
-    <Card size="small" type="inner" style={box} title={`Hóa đơn ${invoice.code}`} extra={<InvoiceStatusTag status={invoice.status} />}>
+    <Card size="small" type="inner" style={box} title={`Hóa đơn ${invoice.code}`} extra={<InvoiceStatusTag status={invoice.status} paidAmount={invoice.paidAmount} />}>
       <InvoiceDetail invoice={invoice} server={server} />
     </Card>
   )

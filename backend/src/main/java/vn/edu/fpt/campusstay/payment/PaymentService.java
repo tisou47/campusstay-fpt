@@ -237,6 +237,8 @@ public class PaymentService {
                 outcome = new Outcome(TransactionResult.LATE, paid.subtract(inv.amount()).add(holdDeposit(inv, now)),
                         "Trả sau hạn giữ chỗ, còn suất nên đơn được khôi phục");
             } else {
+                // Every đồng goes back: the invoice bought nothing, so it is cancelled, not paid (BA 5.1 A, slice 11).
+                status = InvoiceStatus.CANCELLED;
                 invoices.refundAll(inv.id());
                 outcome = new Outcome(TransactionResult.LATE, amount, late == LateOutcome.HOLD
                         ? "Trả sau hạn giữ chỗ nhưng đã hết suất, hoàn lại toàn bộ"

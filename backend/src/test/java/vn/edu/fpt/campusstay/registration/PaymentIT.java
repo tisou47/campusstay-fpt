@@ -144,7 +144,7 @@ class PaymentIT extends PaymentTestBase {
         long rest = pay(code(app), 1_100_000);
 
         assertThat(appStatus(app)).isEqualTo("LATE_PAYMENT_HOLD");
-        assertThat(invoiceOf(app)).containsEntry("status", "PAID");
+        assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED"); // all of it goes back (bug 27)
         assertThat(tx(rest)).containsEntry("result", "LATE");
         assertThat(money(tx(rest).get("refund_due"))).isEqualByComparingTo("1100000");
         assertThat(money(tx(part).get("refund_due"))).isEqualByComparingTo("400000");

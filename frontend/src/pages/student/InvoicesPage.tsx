@@ -20,7 +20,7 @@ export function InvoicesPage() {
                 <Typography.Text strong>{i.code}</Typography.Text>
                 <span>Kỳ {i.termName}</span>
                 <span>{formatVnd(i.amount)}</span>
-                <InvoiceStatusTag status={i.status} />
+                <InvoiceStatusTag status={i.status} paidAmount={i.paidAmount} />
               </Space>
             ),
             children: <InvoiceDetail invoice={i} showTransactions />,

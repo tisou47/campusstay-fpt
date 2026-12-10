@@ -9,8 +9,10 @@ import vn.edu.fpt.campusstay.jobs.JobRunner;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Spec slice 5 §7 tests 1, 2, 3 and 7: the hold-expiry job. */
@@ -82,6 +84,28 @@ class ExpiryJobIT extends PaymentTestBase {
                 .query(java.math.BigDecimal.class).single()).isEqualByComparingTo("1000000");
     }
 
+    /** Bug 27: all of the money goes back, so the invoice is no longer "Đã thanh toán". */
+    @Test
+    void latePaidInFull_studentHasNewerApplication_invoiceCancelledRefundAll() throws Exception {
+        String an = token(student("SE180001", Gender.MALE));
+        long a = apply(an, "null");
+        clock.set(NOW.plus(HOUR.multipliedBy(25)));
+        tick();
+        apply(an, "null"); // B replaces the lapsed A
+
+        long tx = pay(code(a), 2_500_000);
+
+        Map<String, Object> inv = invoiceOf(a);
+        assertThat(inv).containsEntry("status", "CANCELLED");
+        assertThat(inv.get("paid_at")).isNull();
+        assertThat(money(inv.get("paid_amount"))).isEqualByComparingTo("2500000");
+        assertThat(tx(tx)).containsEntry("result", "LATE");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("2500000");
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$[0].id").value(tx))
+                .andExpect(jsonPath("$[0].amount").value(2_500_000));
+        call(manager, "GET", "/dashboard/revenue?termId=" + spring, null).andExpect(jsonPath("$.byKind.ROOM_FEE").value(0));
+    }
+
     @Test
     void lateMoney_afterJobCancelledInvoice_slotLeft_restored() throws Exception {
         long a = apply(token(student("SE180001", Gender.MALE)), "null");
@@ -110,7 +134,7 @@ class ExpiryJobIT extends PaymentTestBase {
         long tx = pay(code(a), 1_500_000);
 
         assertThat(appStatus(a)).isEqualTo("LATE_PAYMENT_HOLD");
-        assertThat(invoiceOf(a)).containsEntry("status", "PAID");
+        assertThat(invoiceOf(a)).containsEntry("status", "CANCELLED"); // all of it goes back (bug 27)
         assertThat(tx(tx)).containsEntry("result", "LATE");
         assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("1500000");
     }

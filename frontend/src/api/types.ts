@@ -351,6 +351,10 @@ export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: strin
   PAID: { label: 'Đã thanh toán', color: 'green' },
   CANCELLED: { label: 'Đã hủy', color: 'default' },
 }
+
+// A cancelled invoice that still took money: all of it is being refunded (slice 11, bug 27).
+export const invoiceStatusLabel = (status: InvoiceStatus, paidAmount = 0) =>
+  status === 'CANCELLED' && paidAmount > 0 ? 'Đã hủy — hoàn tiền' : INVOICE_STATUS[status].label
 export const TRANSACTION_RESULT: Record<TransactionResult, { label: string; color: string }> = {
   MATCHED: { label: 'Khớp', color: 'green' },
   UNDERPAID: { label: 'Trả thiếu', color: 'gold' },
