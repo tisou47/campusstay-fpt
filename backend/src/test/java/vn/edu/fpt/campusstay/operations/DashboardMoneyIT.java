@@ -94,6 +94,24 @@ class DashboardMoneyIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.pendingRefund").value(0));
     }
 
+    /** Bug 55 (BA 5.3 A): utility paid from the deposit is revenue, once, and no longer "cọc đã quyết toán". */
+    @Test
+    void depositPaidUtility_isRevenue_notSettledDeposit() throws Exception {
+        long s = stay("SE180006");
+        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, 500000, 'HELD', ?)")
+                .params(s, ts(NOW.minus(Duration.ofDays(30)))).update();
+        long inv = invoice(s, fall, "UTILITY", 120_000, 0, "UNPAID", NOW);
+        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'UTILITY', 'Điện nước', 120000)")
+                .param(inv).update();
+        call(staff, "POST", "/admin/bookings/" + bookingOf(s) + "/check-out", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.unpaidUtilityAmount").value(120000));
+
+        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.byKind.UTILITY").value(120_000))
+                .andExpect(jsonPath("$.deposits.held").value(0))
+                .andExpect(jsonPath("$.deposits.settled").value(380_000));
+    }
+
     @Test
     void revenue_depositApart() throws Exception {
         long s = stay("SE180002");

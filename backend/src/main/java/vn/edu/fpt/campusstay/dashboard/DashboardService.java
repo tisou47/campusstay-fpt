@@ -246,7 +246,9 @@ public class DashboardService {
                                                AND t.refund_due > t.refunded_amount) AS sent_back
                             FROM deposits d LEFT JOIN invoices i ON i.id = d.invoice_id)
                         SELECT coalesce(sum(amount) FILTER (WHERE status = 'HELD'), 0) AS held,
-                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0) AS settled,
+                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0)
+                                   -- what the deposit paid on invoices is revenue now (slice 11, bug 55)
+                                   - (SELECT coalesce(sum(amount), 0) FROM payment_transactions WHERE gateway = 'DEPOSIT') AS settled,
                                (SELECT coalesce(sum(amount), 0) FROM refunds WHERE kind = 'DEPOSIT' AND refunded_at IS NOT NULL)
                                    + coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND cancelled AND sent_back), 0) AS refunded
                         FROM d""")
