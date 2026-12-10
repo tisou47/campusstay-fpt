@@ -1,0 +1,9 @@
+# Chỉ để thử stack prod trên máy dev, không dùng trên VPS:
+#   docker compose -p cs-prodtest --env-file <file .env thử> -f docker-compose.prod.yml -f deploy/docker-compose.local.yml up -d --build
+# Mở nginx ở localhost:8088, gửi thư vào Mailpit của docker-compose.yml, không chạy cloudflared.
+services:
+  nginx:
+    ports:
+      - "8088:80"
+  cloudflared:
+    profiles: [tunnel]

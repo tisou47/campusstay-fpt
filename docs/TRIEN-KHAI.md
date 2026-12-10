@@ -1,0 +1,277 @@
+# Triển khai CampusStay lên VPS
+
+Tài liệu này dựng CampusStay từ một VPS Ubuntu 24.04 trắng tới `https://campusstay.bid`, rồi hướng dẫn cập nhật, sao lưu/phục hồi, xoay vòng khóa và xử lý sự cố. Đặc tả: [lát 10](superpowers/specs/2026-12-10-lat-10-vps-lam-cung.md).
+
+```
+Người dùng ──HTTPS──► Cloudflare (campusstay.bid) ◄── tunnel ra ngoài ── cloudflared
+                                                         │ mạng docker 172.30.0.0/24
+                                       nginx:80 ──┬── /      → file tĩnh React
+                                                  └── /api/  → backend:8080 ── postgres:5432, volume uploads
+```
+
+- Không container nào mở cổng ra máy chủ. Tường lửa chỉ cho vào cổng 22 (SSH).
+- Mã nguồn ở `/opt/campusstay`, bí mật ở `/opt/campusstay/.env` (quyền 600, không vào git), bản sao lưu ở `/opt/campusstay/backups` và bucket R2 `campusstay-backup`.
+- Mọi lệnh `docker compose` dưới đây chạy trong `/opt/campusstay`, dạng `docker compose -f docker-compose.prod.yml ...`. Đặt bí danh cho gọn: `alias dc='docker compose -f /opt/campusstay/docker-compose.prod.yml'` (thêm vào `~/.bashrc` của `deploy`).
+
+**Không bao giờ** gửi mật khẩu, App Password, token Tunnel hay khóa R2 qua chat/email. Dán thẳng vào `.env` hoặc `rclone config` trên VPS.
+
+## 1. Từ VPS trắng tới chạy được
+
+### 1.1 Truy cập bằng khóa SSH
+
+Trên máy quản trị (một lần):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/campusstay_vps -C campusstay-admin
+cat ~/.ssh/campusstay_vps.pub
+```
+
+Trên VPS, đăng nhập root (console nhà cung cấp hoặc SSH mật khẩu lần cuối), dán khóa công khai:
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+echo 'ssh-ed25519 AAAA... campusstay-admin' >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+```
+
+Kiểm tra từ máy quản trị: `ssh -i ~/.ssh/campusstay_vps root@<IP> true`.
+
+### 1.2 Làm cứng (chạy bằng root)
+
+```bash
+# Cập nhật, múi giờ, công cụ
+apt-get update && apt-get -y upgrade
+timedatectl set-timezone Asia/Ho_Chi_Minh
+apt-get install -y ufw fail2ban unattended-upgrades git
+
+# User deploy (sudo), dùng chung khóa SSH của root
+adduser --disabled-password --gecos "" deploy
+usermod -aG sudo deploy
+echo 'deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/deploy && chmod 440 /etc/sudoers.d/deploy
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+install -m 600 -o deploy -g deploy ~/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+```
+
+**Trước khi tắt mật khẩu/root**, mở cửa sổ thứ hai và kiểm `ssh -i ~/.ssh/campusstay_vps deploy@<IP> sudo true`. Được rồi mới chạy:
+
+```bash
+# Tên 00-... để đứng trước 50-cloud-init.conf (sshd lấy giá trị gặp đầu tiên).
+cat > /etc/ssh/sshd_config.d/00-campusstay.conf <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+EOF
+sshd -t && systemctl restart ssh
+
+# Tường lửa: chặn mọi cổng vào trừ 22
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 22/tcp
+ufw --force enable
+
+# Fail2ban cho sshd (Ubuntu 24.04 đọc log qua journald)
+cat > /etc/fail2ban/jail.local <<'EOF'
+[sshd]
+enabled = true
+backend = systemd
+EOF
+systemctl enable --now fail2ban && systemctl restart fail2ban
+
+# Cập nhật bảo mật tự động
+dpkg-reconfigure -f noninteractive -plow unattended-upgrades
+
+# Swap 2GB (phòng lúc build Maven). Ubuntu thường đã có /swap.img 2GB: xem `swapon --show`, có rồi thì bỏ qua.
+if ! swapon --show | grep -q .; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+```
+
+Kiểm tra: `ufw status` (chỉ 22), `fail2ban-client status sshd`, `swapon --show`, `timedatectl | grep zone`, và `ssh root@<IP>` phải bị từ chối.
+
+> Docker có thể vượt qua UFW với các cổng được `ports:` mở. File `docker-compose.prod.yml` cố ý không mở cổng nào; đừng thêm `ports:` vào đó.
+
+### 1.3 Docker
+
+Từ đây đăng nhập bằng `deploy`.
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker deploy   # đăng xuất rồi vào lại để có hiệu lực
+docker compose version
+```
+
+### 1.4 Mã nguồn
+
+Repo GitHub là private: tạo deploy key chỉ đọc trên VPS.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C campusstay-vps
+cat ~/.ssh/github_deploy.pub
+```
+
+Thêm khóa này ở GitHub → repo `tisou47/campusstay-fpt` → Settings → Deploy keys → Add (không tick "Allow write access"). Rồi:
+
+```bash
+cat >> ~/.ssh/config <<'EOF'
+Host github.com
+  IdentityFile ~/.ssh/github_deploy
+EOF
+sudo install -d -o deploy -g deploy /opt/campusstay
+git clone git@github.com:tisou47/campusstay-fpt.git /opt/campusstay
+```
+
+### 1.5 File bí mật `.env`
+
+```bash
+cd /opt/campusstay
+cp deploy/.env.example .env && chmod 600 .env
+# Sinh các giá trị ngẫu nhiên ngay trên VPS:
+sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=$(openssl rand -hex 24)|" .env
+sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')|" .env
+sed -i "s|^SEPAY_WEBHOOK_KEY=.*|SEPAY_WEBHOOK_KEY=$(openssl rand -hex 32)|" .env
+sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -base64 18)|" .env
+sed -i "s|^ADMIN_EMAIL=.*|ADMIN_EMAIL=manager.tanuyen@fpt.edu.vn|" .env
+nano .env   # tự dán MAIL_PASSWORD (App Password Gmail) và TUNNEL_TOKEN (mục 1.6)
+```
+
+`ADMIN_PASSWORD` là mật khẩu đăng nhập nhân viên: xem bằng `grep ADMIN_PASSWORD .env`. Chỉ có tác dụng khi database chưa có tài khoản nhân viên nào (lần chạy đầu, hoặc sau đặt lại demo).
+
+### 1.6 Cloudflare Tunnel
+
+Cloudflare → Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared → đặt tên `campusstay`. Ở bước cài connector, chỉ sao chép **token** (chuỗi dài sau `--token`), dán vào `TUNNEL_TOKEN=` trong `.env`. Không chạy lệnh cài trên VPS: `cloudflared` đã chạy trong docker.
+
+Tab Public Hostname: hostname `campusstay.bid` (để trống subdomain), Service `HTTP` → `nginx:80`.
+
+Ở Cloudflare → `campusstay.bid` → Security: **không** bật Bot Fight Mode (chặn webhook SePay).
+
+### 1.7 Chạy
+
+```bash
+cd /opt/campusstay
+docker compose -f docker-compose.prod.yml up -d --build   # lần đầu 3–5 phút
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f backend   # chờ "Started CampusstayApplication"
+```
+
+Mở `https://campusstay.bid`. Docker tự bật lại mọi container khi VPS khởi động lại.
+
+### 1.8 Sao lưu lên R2
+
+1. Cloudflare → R2 → tạo bucket `campusstay-backup` (nếu chưa có). Bucket → Settings → Object lifecycle rules → thêm quy tắc xóa object sau **30 ngày**.
+2. R2 → Manage API tokens → Create API token: quyền **Object Read & Write**, chỉ áp cho bucket `campusstay-backup`. Ghi lại Access Key ID, Secret Access Key và endpoint `https://<account-id>.r2.cloudflarestorage.com`.
+3. Cài rclone bản chính thức (bản 1.60 trong apt của Ubuntu 24.04 bị R2 trả lỗi 501 khi tải lên):
+
+   ```bash
+   cd /tmp && V=$(curl -fsSL https://downloads.rclone.org/version.txt | awk '{print $2}')
+   curl -fsSL https://downloads.rclone.org/$V/SHA256SUMS -o rclone.sums
+   curl -fsSLO https://downloads.rclone.org/$V/rclone-$V-linux-amd64.deb
+   grep "rclone-$V-linux-amd64.deb" rclone.sums | sha256sum -c - && sudo dpkg -i rclone-$V-linux-amd64.deb
+   ```
+
+   Rồi tự gõ (giá trị không qua chat):
+
+   ```bash
+   rclone config create r2 s3 provider Cloudflare env_auth false \
+     access_key_id <ACCESS_KEY_ID> secret_access_key <SECRET_ACCESS_KEY> \
+     endpoint https://<account-id>.r2.cloudflarestorage.com no_check_bucket true
+   history -c   # xóa lịch sử lệnh có chứa khóa
+   chmod 600 ~/.config/rclone/rclone.conf
+   ```
+
+4. Chạy thử và đặt lịch 02:00 hằng đêm:
+
+   ```bash
+   /opt/campusstay/deploy/backup.sh && rclone ls r2:campusstay-backup
+   (crontab -l 2>/dev/null; echo '0 2 * * * /opt/campusstay/deploy/backup.sh >> /opt/campusstay/backups/backup.log 2>&1') | crontab -
+   ```
+
+### 1.9 Webhook SePay
+
+SePay → Tích hợp WebHooks → Thêm:
+- URL: `https://campusstay.bid/api/v1/payments/webhook/sepay`
+- Kiểu chứng thực: **API Key**, khóa = giá trị `SEPAY_WEBHOOK_KEY` trong `.env` (`grep SEPAY_WEBHOOK_KEY .env`).
+- Sự kiện: tiền vào, tài khoản VietinBank đã liên kết.
+
+**Tài khoản VietinBank cá nhân:** SePay chỉ nhận giao dịch có nội dung **bắt đầu bằng `SEVQR`** ([docs.sepay.vn/ket-noi-vietinbank.html](https://docs.sepay.vn/ket-noi-vietinbank.html)). Chuyển khoản khác vẫn vào tài khoản nhưng SePay không thấy, nên không có webhook. Vì vậy nội dung chuyển khoản và mã QR của hệ thống luôn là `SEVQR <mã hóa đơn>`, ví dụ `SEVQR CS00000045`. Sinh viên tự gõ tay thì phải giữ đúng thứ tự này.
+
+Ở my.sepay.vn → Cấu hình chung → Cấu trúc mã thanh toán, có thể thêm mẫu tiền tố `CS`, hậu tố 8 chữ số để SePay hiển thị mã trong lịch sử giao dịch (không bắt buộc: backend tự tìm mã trong nội dung).
+
+Thử: quét QR của một hóa đơn và chuyển đúng số tiền → hóa đơn chuyển "đã thanh toán". Lịch sử gọi webhook xem trên SePay.
+
+## 2. Cập nhật phiên bản mới
+
+```bash
+cd /opt/campusstay
+deploy/backup.sh                       # sao lưu trước khi cập nhật
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml logs -f backend
+```
+
+Migration Flyway tự chạy khi backend khởi động. Đổi `deploy/nginx.conf` thì chỉ cần `docker compose -f docker-compose.prod.yml restart nginx`. nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
+
+## 3. Sao lưu và phục hồi
+
+- `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.
+- Ảnh được nén sau khi dump database, nên bản sao lưu có thể thừa ảnh vừa tải lên, không thiếu ảnh mà database nhắc tới.
+- `deploy/restore.sh <bản>`: thiếu file trên VPS thì tải từ R2; kiểm file ảnh không hỏng; hỏi xác nhận (gõ `khoiphuc`); dừng backend, **đổi tên database hiện tại thành `campusstay_fpt_truoc_<giờ>`** (giữ lại, không xóa), nạp bản dump vào database mới trong một giao dịch, chép lại ảnh, bật backend, in số dòng các bảng chính. Nạp lỗi (bản dump hỏng) thì tự trả database cũ về và bật lại backend. Không tìm thấy bản thì báo lỗi và không đụng gì. Kiểm tra xong thì xóa database cũ theo lệnh script in ra.
+
+```bash
+ls /opt/campusstay/backups          # bản trên VPS
+rclone ls r2:campusstay-backup      # bản trên R2
+deploy/restore.sh 20261211-0200
+```
+
+**Phục hồi sang VPS mới** (VPS cũ hỏng): làm mục 1.1–1.8 trên VPS mới (cùng token Tunnel, cùng `.env` nếu còn, nếu không thì tạo mới và cập nhật khóa SePay), `docker compose ... up -d --build`, rồi `deploy/restore.sh <bản mới nhất trên R2>`.
+
+### Diễn tập phục hồi
+
+| Ngày | Nơi | Cách | Thời gian phục hồi | Kết quả |
+|---|---|---|---|---|
+| 2026-12-10 | Máy dev (stack prod, docker) | `dropdb` → `restore.sh` | 8 giây | Số dòng khớp, ảnh về đủ, đăng nhập được |
+| 2026-12-11 | VPS Cloudzone (demo) | Xóa bản cục bộ, `dropdb` → `restore.sh 20261211-0120` (tải từ R2) | 5 giây phục hồi; 20 giây từ lúc xóa database tới đăng nhập được qua `https://campusstay.bid` | Số dòng khớp (101 users / 35 bookings / 44 invoices), đăng nhập nhân viên 200 |
+
+## 4. Đặt lại demo
+
+```bash
+deploy/demo-reset.sh    # gõ 'xoa' để xác nhận
+```
+
+Xóa volume database và ảnh, khởi động lại; profile `demo` nạp lại dữ liệu mẫu (giờ demo 03/11/2026 08:00). `.env` giữ nguyên, tài khoản nhân viên được tạo lại từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+
+## 5. Xoay vòng khóa bí mật
+
+Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose tạo lại container có biến đổi).
+
+| Khóa | Cách đổi | Ảnh hưởng |
+|---|---|---|
+| `JWT_SECRET` | `openssl rand -base64 64 \| tr -d '\n'` | Mọi người bị đăng xuất |
+| `SEPAY_WEBHOOK_KEY` | `openssl rand -hex 32`, rồi dán khóa mới vào webhook SePay **ngay sau đó** | Webhook giữa hai bước bị 401; SePay gửi lại được từ lịch sử |
+| `MAIL_PASSWORD` | Google Account → Security → App passwords: tạo mới, xóa cái cũ | Không |
+| `TUNNEL_TOKEN` | Zero Trust → Tunnels → `campusstay` → Refresh token | Site gián đoạn vài giây |
+| `DB_PASSWORD` | Đổi trong Postgres trước: `docker compose ... exec postgres psql -U campusstay -d campusstay_fpt -c "ALTER USER campusstay PASSWORD '<mới>'"`, rồi sửa `.env` | Backend khởi động lại |
+| `ADMIN_PASSWORD` | Chỉ dùng lúc tạo tài khoản đầu tiên; đổi mật khẩu tài khoản đã có trên giao diện | Không |
+| Khóa R2 | Tạo token mới, `rclone config update r2 access_key_id ... secret_access_key ...`, xóa token cũ | Không |
+
+## 6. Sự cố thường gặp
+
+**Site báo lỗi 1033 / 502 của Cloudflare (tunnel đứt).**
+`docker compose -f docker-compose.prod.yml logs --tail 50 cloudflared`. Token sai/hết hạn → lấy token mới (mục 5). Container nginx chết → `ps`, `logs nginx`. Mạng VPS ra ngoài bị chặn → `curl -I https://cloudflare.com`. Thường chỉ cần `docker compose ... restart cloudflared`.
+
+**Hết RAM (backend bị kill, `docker compose ps` thấy Restarting).**
+`free -h`, `docker stats --no-stream`, `dmesg | grep -i oom`. Giới hạn: backend 1536 MB (heap 50%), postgres 768 MB, nginx và cloudflared mỗi cái 128 MB. Build trên VPS tốn RAM nhất: nếu build bị kill, kiểm swap (`swapon --show`), hoặc `docker compose ... stop backend` rồi build lại.
+
+**Gmail từ chối thư (OTP không đến).**
+`docker compose ... logs backend | grep -i mail`.
+- `535 Username and Password not accepted`: App Password sai/bị thu hồi, hoặc tài khoản chưa bật xác minh 2 bước → tạo App Password mới.
+- `550`/giới hạn: Gmail gửi tối đa khoảng 500 thư/ngày; chờ 24 giờ.
+- Thư vào Spam: lần đầu thường bị; đánh dấu "Không phải spam".
+- `MAIL_FROM` phải trùng `MAIL_USERNAME`, nếu không Gmail tự đổi người gửi.
+- Sinh viên dữ liệu mẫu có email `@demo.campusstay.local`, thư gửi tới họ không đến được: muốn thử OTP thì đổi email một sinh viên sang hộp thư thật.
+
+**Bị 429 khi đăng nhập.**
+Giới hạn theo IP ở `deploy/nginx.conf`: xin mã OTP và nhập mã mỗi loại 5 lần/phút, đăng nhập mật khẩu 10 lần/phút. Chờ một phút. Nếu mọi người cùng bị chặn: log nginx (`logs nginx`) phải ghi IP thật của người dùng; nếu chỉ thấy IP `172.30.0.x` thì `real_ip_header` không còn hoạt động.
+
+**Ổ đĩa đầy.**
+`df -h`, `docker system df`. Dọn image cũ sau khi cập nhật: `docker image prune -f`. Bản sao lưu cục bộ chỉ giữ 7.

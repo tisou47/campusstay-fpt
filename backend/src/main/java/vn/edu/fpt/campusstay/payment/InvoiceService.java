@@ -246,10 +246,12 @@ public class InvoiceService {
             String bin = settings.getString(SettingKey.BANK_BIN);
             String account = settings.getString(SettingKey.BANK_ACCOUNT_NO);
             String name = settings.getString(SettingKey.BANK_ACCOUNT_NAME);
+            // SePay only hears VietinBank personal-account transfers whose content starts with SEVQR; the code is found anywhere.
+            String content = "SEVQR " + r.code();
             String qr = "https://img.vietqr.io/image/" + bin + "-" + account + "-compact2.png?amount="
-                    + remaining.toPlainString() + "&addInfo=" + r.code() + "&accountName="
-                    + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
-            payment = new PaymentInfo(bin, account, name, r.code(), remaining, qr);
+                    + remaining.toPlainString() + "&addInfo=" + URLEncoder.encode(content, StandardCharsets.UTF_8).replace("+", "%20")
+                    + "&accountName=" + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+            payment = new PaymentInfo(bin, account, name, content, remaining, qr);
         }
         List<Line> lines = detail ? jdbc.sql("SELECT line_type, description, amount FROM invoice_lines WHERE invoice_id = ? ORDER BY id")
                 .param(r.id()).query(Line.class).list() : List.of();

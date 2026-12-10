@@ -93,6 +93,10 @@ trong `application.yml`.
 | http://localhost:8080/swagger-ui.html | Tài liệu API (bấm **Authorize**, dán token từ `/api/v1/auth/login`) |
 | http://localhost:8025 | Mailpit — xem email OTP gửi ra khi dev/demo |
 
+## Triển khai lên VPS
+
+Xem [docs/TRIEN-KHAI.md](docs/TRIEN-KHAI.md) (Cloudflare Tunnel, `docker-compose.prod.yml`, sao lưu R2).
+
 ## Chạy test
 
 ```bash
