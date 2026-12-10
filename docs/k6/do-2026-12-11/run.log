@@ -1,0 +1,224 @@
+[03:59:24] Bắt đầu: bậc 100 300 600 1000, kết quả ở loadtest/out/20261211-035924
+[03:59:24] 1. Sao lưu
+Đã lưu cục bộ: /opt/campusstay/backups/20261211-0359.{db.dump,uploads.tar.gz} (128K)
+Đã đẩy lên r2:campusstay-backup. Bản: 20261211-0359. Thời gian: 4s
+[03:59:29] 2. Khóa webhook tạm
+ Container campusstay-postgres-1 Running 
+ Container campusstay-backend-1 Recreate 
+ Container campusstay-backend-1 Recreated 
+ Container campusstay-postgres-1 Waiting 
+ Container campusstay-postgres-1 Healthy 
+ Container campusstay-backend-1 Starting 
+ Container campusstay-backend-1 Started 
+[03:59:45] === Bậc warmup (50 VU) ===
+[03:59:45] 3. Nạp / đặt lại dữ liệu kiểm thử
+[03:59:46] 4. Ký token (hạn 1 giờ)
+[03:59:47] 5. k6
+VU: 50   yêu cầu: 219   yêu cầu/giây: 8.8
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=50  409 hết suất=0  khác=0
+trả tiền thành công: 19
+view    p50 1195 ms  p95 1392 ms  p99 1396 ms  max 1397 ms
+create  p50 158 ms  p95 200 ms  p99 266 ms  max 287 ms
+mine    p50 137 ms  p95 156 ms  p99 177 ms  max 180 ms
+pay     p50 143 ms  p95 163 ms  p99 173 ms  max 176 ms
+Mọi ngưỡng đạt.
+
+running (0m24.8s), 00/50 VUs, 50 complete and 0 interrupted iterations
+open ✓ [ 100% ] 50 VUs  0m24.8s/5m0s  50/50 iters, 1 per VU
+[04:00:13] 6. Hậu kiểm
+oversold|0
+negative_remaining|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|31
+info: paid|19
+info: transactions|19
+info: beds|500
+nginx tạo đơn: n=50 p50=39 ms p95=60 ms p99=171 ms max=171 ms
+nginx mọi yêu cầu: n=219 p50=27 ms p95=1172 ms p99=1259 ms max=1276 ms
+nginx 5xx: 0
+[04:00:15] === Bậc 100 (100 VU) ===
+[04:00:15] 3. Nạp / đặt lại dữ liệu kiểm thử
+[04:00:16] 4. Ký token (hạn 1 giờ)
+[04:00:17] 5. k6
+VU: 100   yêu cầu: 450   yêu cầu/giây: 17.7
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=100  409 hết suất=0  khác=0
+trả tiền thành công: 50
+view    p50 679 ms  p95 939 ms  p99 947 ms  max 947 ms
+create  p50 144 ms  p95 176 ms  p99 398 ms  max 403 ms
+mine    p50 132 ms  p95 147 ms  p99 291 ms  max 339 ms
+pay     p50 135 ms  p95 150 ms  p99 157 ms  max 158 ms
+Mọi ngưỡng đạt.
+
+running (0m25.4s), 000/100 VUs, 100 complete and 0 interrupted iterations
+open ✓ [ 100% ] 100 VUs  0m25.4s/5m0s  100/100 iters, 1 per VU
+[04:00:44] 6. Hậu kiểm
+oversold|0
+negative_remaining|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|50
+info: paid|50
+info: transactions|50
+info: beds|500
+nginx tạo đơn: n=100 p50=23 ms p95=51 ms p99=282 ms max=284 ms
+nginx mọi yêu cầu: n=450 p50=18 ms p95=726 ms p99=818 ms max=828 ms
+nginx 5xx: 0
+[04:00:45] === Bậc 300 (300 VU) ===
+[04:00:45] 3. Nạp / đặt lại dữ liệu kiểm thử
+[04:00:46] 4. Ký token (hạn 1 giờ)
+[04:00:48] 5. k6
+VU: 300   yêu cầu: 1356   yêu cầu/giây: 53.1
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=300  409 hết suất=0  khác=0
+trả tiền thành công: 156
+view    p50 1105 ms  p95 1739 ms  p99 1861 ms  max 1929 ms
+create  p50 144 ms  p95 204 ms  p99 229 ms  max 243 ms
+mine    p50 128 ms  p95 150 ms  p99 169 ms  max 189 ms
+pay     p50 132 ms  p95 157 ms  p99 173 ms  max 256 ms
+Mọi ngưỡng đạt.
+
+running (0m25.5s), 000/300 VUs, 300 complete and 0 interrupted iterations
+open ✓ [ 100% ] 300 VUs  0m25.5s/5m0s  300/300 iters, 1 per VU
+[04:01:14] 6. Hậu kiểm
+oversold|0
+negative_remaining|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|144
+info: paid|156
+info: transactions|156
+info: beds|500
+nginx tạo đơn: n=300 p50=26 ms p95=81 ms p99=110 ms max=124 ms
+nginx mọi yêu cầu: n=1356 p50=18 ms p95=1214 ms p99=1500 ms max=1649 ms
+nginx 5xx: 0
+[04:01:16] === Bậc 600 (600 VU) ===
+[04:01:16] 3. Nạp / đặt lại dữ liệu kiểm thử
+[04:01:17] 4. Ký token (hạn 1 giờ)
+[04:01:18] 5. k6
+VU: 600   yêu cầu: 2447   yêu cầu/giây: 97.4
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=500  409 hết suất=100  khác=0
+trả tiền thành công: 247
+view    p50 1127 ms  p95 2474 ms  p99 2750 ms  max 3123 ms
+create  p50 153 ms  p95 287 ms  p99 351 ms  max 903 ms
+mine    p50 132 ms  p95 180 ms  p99 232 ms  max 770 ms
+pay     p50 137 ms  p95 188 ms  p99 221 ms  max 320 ms
+Mọi ngưỡng đạt.
+
+running (0m25.1s), 000/600 VUs, 600 complete and 0 interrupted iterations
+open ✓ [ 100% ] 600 VUs  0m25.1s/5m0s  600/600 iters, 1 per VU
+[04:01:45] 6. Hậu kiểm
+oversold|0
+negative_remaining|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|253
+info: paid|247
+info: transactions|247
+info: beds|500
+nginx tạo đơn: n=600 p50=35 ms p95=160 ms p99=199 ms max=237 ms
+nginx mọi yêu cầu: n=2447 p50=28 ms p95=1564 ms p99=2255 ms max=2579 ms
+nginx 5xx: 0
+[04:01:46] === Bậc 1000 (1000 VU) ===
+[04:01:46] 3. Nạp / đặt lại dữ liệu kiểm thử
+[04:01:47] 4. Ký token (hạn 1 giờ)
+[04:01:49] 5. k6
+VU: 1000   yêu cầu: 3251   yêu cầu/giây: 128.4
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=500  409 hết suất=500  khác=0
+trả tiền thành công: 251
+view    p50 2194 ms  p95 3491 ms  p99 3793 ms  max 4097 ms
+create  p50 811 ms  p95 2339 ms  p99 2895 ms  max 4185 ms
+mine    p50 764 ms  p95 2203 ms  p99 2866 ms  max 3894 ms
+pay     p50 637 ms  p95 1563 ms  p99 1882 ms  max 2005 ms
+Mọi ngưỡng đạt.
+
+running (0m25.3s), 0000/1000 VUs, 1000 complete and 0 interrupted iterations
+open ✓ [ 100% ] 1000 VUs  0m25.3s/5m0s  1000/1000 iters, 1 per VU
+[04:02:15] 6. Hậu kiểm
+oversold|0
+negative_remaining|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|249
+info: paid|251
+info: transactions|251
+info: beds|500
+nginx tạo đơn: n=1000 p50=689 ms p95=2216 ms p99=2775 ms max=4065 ms
+nginx mọi yêu cầu: n=3251 p50=893 ms p95=2812 ms p99=3376 ms max=4065 ms
+nginx 5xx: 0
+[04:02:17] Xong mọi bậc, kết quả ở loadtest/out/20261211-035924
+[04:02:17] Trả khóa webhook thật và đặt lại demo
+ Container campusstay-cloudflared-1 Stopping 
+ Container campusstay-cloudflared-1 Stopped 
+ Container campusstay-cloudflared-1 Removing 
+ Container campusstay-cloudflared-1 Removed 
+ Container campusstay-nginx-1 Stopping 
+ Container campusstay-nginx-1 Stopped 
+ Container campusstay-nginx-1 Removing 
+ Container campusstay-nginx-1 Removed 
+ Container campusstay-backend-1 Stopping 
+ Container campusstay-backend-1 Stopped 
+ Container campusstay-backend-1 Removing 
+ Container campusstay-backend-1 Removed 
+ Container campusstay-postgres-1 Stopping 
+ Container campusstay-postgres-1 Stopped 
+ Container campusstay-postgres-1 Removing 
+ Container campusstay-postgres-1 Removed 
+ Volume campusstay_uploads Removing 
+ Network campusstay_default Removing 
+ Volume campusstay_pgdata Removing 
+ Volume campusstay_uploads Removed 
+ Volume campusstay_pgdata Removed 
+ Network campusstay_default Removed 
+ Network campusstay_default Creating 
+ Volume campusstay_pgdata Creating 
+ Volume campusstay_uploads Creating 
+ Volume campusstay_pgdata Created 
+ Volume campusstay_uploads Created 
+ Network campusstay_default Created 
+ Container campusstay-postgres-1 Creating 
+ Container campusstay-postgres-1 Created 
+ Container campusstay-backend-1 Creating 
+ Container campusstay-backend-1 Created 
+ Container campusstay-nginx-1 Creating 
+ Container campusstay-nginx-1 Created 
+ Container campusstay-cloudflared-1 Creating 
+ Container campusstay-cloudflared-1 Created 
+ Container campusstay-postgres-1 Starting 
+ Container campusstay-postgres-1 Started 
+ Container campusstay-postgres-1 Waiting 
+ Container campusstay-postgres-1 Healthy 
+ Container campusstay-backend-1 Starting 
+ Container campusstay-backend-1 Started 
+ Container campusstay-nginx-1 Starting 
+ Container campusstay-nginx-1 Started 
+ Container campusstay-cloudflared-1 Starting 
+ Container campusstay-cloudflared-1 Started 
+
+Đã đặt lại demo (giờ demo bắt đầu 03/11/2026 08:00). Backend cần khoảng 30 giây để nạp dữ liệu mẫu.
+Đăng nhập nhân viên bằng ADMIN_EMAIL; mật khẩu xem trên VPS: grep ADMIN_PASSWORD /opt/campusstay/.env
+Kịch bản: docs/demo/kich-ban-demo.md

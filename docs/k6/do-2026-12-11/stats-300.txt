@@ -1,0 +1,36 @@
+04:00:47
+campusstay-backend-1 117.56% 401.3MiB / 1.5GiB
+campusstay-cloudflared-1 7.86% 31.04MiB / 128MiB
+campusstay-nginx-1 3.20% 6.555MiB / 128MiB
+campusstay-postgres-1 21.91% 80MiB / 768MiB
+pg_connections 16
+04:00:51
+campusstay-backend-1 0.24% 401.2MiB / 1.5GiB
+campusstay-cloudflared-1 0.05% 30.98MiB / 128MiB
+campusstay-nginx-1 0.00% 3.871MiB / 128MiB
+campusstay-postgres-1 0.12% 79.79MiB / 768MiB
+pg_connections 16
+04:00:56
+campusstay-backend-1 0.31% 401.1MiB / 1.5GiB
+campusstay-cloudflared-1 0.84% 30.99MiB / 128MiB
+campusstay-nginx-1 0.00% 3.871MiB / 128MiB
+campusstay-postgres-1 0.03% 79.8MiB / 768MiB
+pg_connections 16
+04:01:00
+campusstay-backend-1 0.24% 401.1MiB / 1.5GiB
+campusstay-cloudflared-1 0.04% 30.99MiB / 128MiB
+campusstay-nginx-1 0.00% 3.871MiB / 128MiB
+campusstay-postgres-1 1.33% 83.18MiB / 768MiB
+pg_connections 16
+04:01:04
+campusstay-backend-1 104.19% 409.4MiB / 1.5GiB
+campusstay-cloudflared-1 6.88% 32.93MiB / 128MiB
+campusstay-nginx-1 3.03% 3.938MiB / 128MiB
+campusstay-postgres-1 32.83% 85.11MiB / 768MiB
+pg_connections 16
+04:01:09
+campusstay-backend-1 96.43% 416.4MiB / 1.5GiB
+campusstay-cloudflared-1 8.48% 37.35MiB / 128MiB
+campusstay-nginx-1 3.96% 3.992MiB / 128MiB
+campusstay-postgres-1 26.31% 87.21MiB / 768MiB
+pg_connections 16

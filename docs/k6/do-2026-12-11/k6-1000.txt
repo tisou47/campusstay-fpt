@@ -1,0 +1,103 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/registration.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 1000 max VUs, 5m30s max duration (incl. graceful stop):
+              * open: 1 iterations for each of 1000 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m00.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m00.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m01.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m01.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m02.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m02.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m03.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m03.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m04.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m04.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m05.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m05.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m06.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m06.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m07.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m07.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m08.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m08.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m09.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m09.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m10.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m10.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m11.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m11.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m12.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m12.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m13.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m13.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m14.9s), 1000/1000 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 1000 VUs  0m14.9s/5m0s  0000/1000 iters, 1 per VU
+
+running (0m15.9s), 0993/1000 VUs, 7 complete and 0 interrupted iterations
+open   [   1% ] 1000 VUs  0m15.9s/5m0s  0007/1000 iters, 1 per VU
+
+running (0m16.9s), 0938/1000 VUs, 62 complete and 0 interrupted iterations
+open   [   6% ] 1000 VUs  0m16.9s/5m0s  0062/1000 iters, 1 per VU
+
+running (0m17.9s), 0887/1000 VUs, 113 complete and 0 interrupted iterations
+open   [  11% ] 1000 VUs  0m17.9s/5m0s  0113/1000 iters, 1 per VU
+
+running (0m18.9s), 0822/1000 VUs, 178 complete and 0 interrupted iterations
+open   [  18% ] 1000 VUs  0m18.9s/5m0s  0178/1000 iters, 1 per VU
+
+running (0m19.9s), 0782/1000 VUs, 218 complete and 0 interrupted iterations
+open   [  22% ] 1000 VUs  0m19.9s/5m0s  0218/1000 iters, 1 per VU
+
+running (0m20.9s), 0749/1000 VUs, 251 complete and 0 interrupted iterations
+open   [  25% ] 1000 VUs  0m20.9s/5m0s  0251/1000 iters, 1 per VU
+
+running (0m21.9s), 0668/1000 VUs, 332 complete and 0 interrupted iterations
+open   [  33% ] 1000 VUs  0m21.9s/5m0s  0332/1000 iters, 1 per VU
+
+running (0m22.9s), 0486/1000 VUs, 514 complete and 0 interrupted iterations
+open   [  51% ] 1000 VUs  0m22.9s/5m0s  0514/1000 iters, 1 per VU
+
+running (0m23.9s), 0276/1000 VUs, 724 complete and 0 interrupted iterations
+open   [  72% ] 1000 VUs  0m23.9s/5m0s  0724/1000 iters, 1 per VU
+
+running (0m24.9s), 0082/1000 VUs, 918 complete and 0 interrupted iterations
+open   [  92% ] 1000 VUs  0m24.9s/5m0s  0918/1000 iters, 1 per VU
+
+VU: 1000   yêu cầu: 3251   yêu cầu/giây: 128.4
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=500  409 hết suất=500  khác=0
+trả tiền thành công: 251
+view    p50 2194 ms  p95 3491 ms  p99 3793 ms  max 4097 ms
+create  p50 811 ms  p95 2339 ms  p99 2895 ms  max 4185 ms
+mine    p50 764 ms  p95 2203 ms  p99 2866 ms  max 3894 ms
+pay     p50 637 ms  p95 1563 ms  p99 1882 ms  max 2005 ms
+Mọi ngưỡng đạt.
+
+running (0m25.3s), 0000/1000 VUs, 1000 complete and 0 interrupted iterations
+open ✓ [ 100% ] 1000 VUs  0m25.3s/5m0s  1000/1000 iters, 1 per VU
