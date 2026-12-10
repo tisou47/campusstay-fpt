@@ -15,3 +15,5 @@ dist/
 backend/data/
 # Bản sao lưu trên VPS (deploy/backup.sh)
 /backups/
+# Kết quả đo tải và token (lát 12): không commit
+/loadtest/out/
