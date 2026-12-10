@@ -12,6 +12,12 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    # Mặc định là Mailpit trên máy dev; VPS đặt Gmail SMTP (587, auth + STARTTLS) qua .env.
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
   servlet:
     multipart:
       max-file-size: 5MB
