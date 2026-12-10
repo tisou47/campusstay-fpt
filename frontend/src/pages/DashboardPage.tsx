@@ -135,6 +135,8 @@ function Dashboard() {
                   <br />
                   Cọc: đang giữ {formatVnd(revenue.data.deposits.held)} · đã quyết toán {formatVnd(revenue.data.deposits.settled)} · đã hoàn{' '}
                   {formatVnd(revenue.data.deposits.refunded)}
+                  <br />
+                  Chờ hoàn (đang giữ hộ, chưa chuyển trả): {formatVnd(revenue.data.pendingRefund)}
                 </Typography.Paragraph>
               )}
             </Card>

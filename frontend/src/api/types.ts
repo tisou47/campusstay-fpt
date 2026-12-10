@@ -806,6 +806,7 @@ export interface Revenue {
   byKind: Record<RevenueKind, number>
   deposits: { held: number; settled: number; refunded: number }
   months: { month: string; amount: number }[]
+  pendingRefund: number
 }
 
 export type DebtKind = 'REGISTRATION' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF'

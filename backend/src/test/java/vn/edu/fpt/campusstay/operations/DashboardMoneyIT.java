@@ -52,20 +52,46 @@ class DashboardMoneyIT extends OperationsTestBase {
     // ---------------------------------------------------------------- revenue
 
     @Test
-    void revenue_cashMinusDoneRefunds_unmatchedIgnored() throws Exception {
+    void revenue_cashMinusDecidedRefunds_unmatchedIgnored() throws Exception {
         long s = stay("SE180001");
         long inv = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "PAID", NOW);
         tx(inv, 3_000_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
         tx(null, 1_000_000, NOW.minus(Duration.ofDays(3)), "UNMATCHED");
         refund(s, bookingOf(s), "ROOM_FEE", 500_000, NOW.minus(Duration.ofDays(1)));
-        refund(s, bookingOf(s), "ROOM_FEE", 200_000, null); // still pending: not subtracted
+        refund(s, bookingOf(s), "ROOM_FEE", 200_000, null); // decided, not yet sent: subtracted all the same (BA 5.4 A)
 
         call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2_500_000))
-                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_500_000))
+                .andExpect(jsonPath("$.total").value(2_300_000))
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_300_000))
+                .andExpect(jsonPath("$.pendingRefund").value(200_000))
                 .andExpect(jsonPath("$.byKind.UTILITY").value(0));
         // Another term's revenue does not leak in.
         call(accountant, "GET", "/dashboard/revenue?termId=" + spring, null).andExpect(jsonPath("$.total").value(0));
+    }
+
+    /** Bug 57: a late payment decided to go back is never revenue, before or after the accountant sends it. */
+    @Test
+    void revenue_pendingRefund_notRevenue_countedInItsMonth() throws Exception {
+        long s = stay("SE180005");
+        long inv = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "CANCELLED", NOW);
+        tx(inv, 3_000_000, Instant.parse("2026-11-15T03:00:00Z"), "LATE");
+        jdbc.sql("UPDATE payment_transactions SET refund_due = amount WHERE invoice_id = ?").param(inv).update();
+        long tx = jdbc.sql("SELECT id FROM payment_transactions WHERE invoice_id = ?").param(inv).query(Long.class).single();
+
+        call(accountant, "GET", "/dashboard/revenue?termId=" + fall + "&months=2", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0))
+                .andExpect(jsonPath("$.months[0].month").value("2026-11"))
+                .andExpect(jsonPath("$.months[0].amount").value(0))
+                .andExpect(jsonPath("$.pendingRefund").value(3_000_000));
+
+        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", """
+                {"refundedOn":"2026-12-09","reference":"FT9"}""").andExpect(status().isOk());
+
+        call(accountant, "GET", "/dashboard/revenue?termId=" + fall + "&months=2", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0))
+                .andExpect(jsonPath("$.months[0].amount").value(0))
+                .andExpect(jsonPath("$.months[1].amount").value(0))
+                .andExpect(jsonPath("$.pendingRefund").value(0));
     }
 
     @Test
