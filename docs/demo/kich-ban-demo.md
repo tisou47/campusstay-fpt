@@ -101,3 +101,10 @@ Các lỗi nhỏ đã biết, chưa sửa, không gặp trong kịch bản trên
 - Biểu đồ tiền thu theo tháng tính mọi kỳ, còn thẻ "Tiền thu kỳ …" chỉ tính kỳ đang chọn; khi hai kỳ chồng tháng thì
   hai số khác nhau.
 - Thời điểm "cập nhật lúc" do database tự ghi theo giờ thật, không theo giờ demo.
+- File CSV công nợ chặn ô bắt đầu bằng `= + - @`, nhưng chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng.
+- Cột "Quá hạn lâu nhất (ngày)" ghi 0 ngày với hóa đơn mới quá hạn chưa đủ 24 giờ.
+- Thẻ "Cọc" tính cả KTX, không lọc theo kỳ như "Tiền thu kỳ …" bên cạnh.
+- Tiền điện nước trừ vào cọc khi trả phòng không tính là "tiền thu" (không có tiền chuyển vào), mà nằm trong "cọc đã quyết toán".
+- Khi tải số liệu lỗi, trang Công nợ và các thẻ Tổng quan hiện 0 ₫ thay vì báo lỗi.
+- Đặt lại demo nên làm ngay trước buổi demo: giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì
+  bắt đầu ở 05/11, sát giờ đóng gia hạn).
