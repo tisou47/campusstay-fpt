@@ -1,0 +1,33 @@
+# Tổng hợp từ stats-<bậc>.txt (CPU % của một nhân, máy 2 nhân = 200%) và nginx-<bậc>.log (không commit vì chứa IP máy đo).
+== Bậc 100
+  04:13:00 tổng=111% backend=63% postgres=45% cloudflared=2% nginx=1%
+  04:13:04 tổng=0% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:13:09 tổng=0% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:13:13 tổng=0% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:13:17 tổng=104% backend=79% postgres=18% cloudflared=4% nginx=2%
+  04:13:22 tổng=42% backend=23% postgres=14% cloudflared=3% nginx=1%
+  tạo đơn/giây (đỉnh, theo log nginx): 18 lúc 2026-12-10T21:13:17 UTC
+== Bậc 300
+  04:13:31 tổng=156% backend=121% postgres=25% cloudflared=8% nginx=3%
+  04:13:35 tổng=7% backend=0% postgres=7% cloudflared=0% nginx=0%
+  04:13:39 tổng=0% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:13:44 tổng=0% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:13:48 tổng=160% backend=112% postgres=35% cloudflared=10% nginx=4%
+  04:13:53 tổng=105% backend=62% postgres=31% cloudflared=8% nginx=4%
+  tạo đơn/giây (đỉnh, theo log nginx): 36 lúc 2026-12-10T21:13:51 UTC
+== Bậc 600
+  04:14:01 tổng=148% backend=109% postgres=22% cloudflared=12% nginx=5%
+  04:14:06 tổng=7% backend=0% postgres=7% cloudflared=0% nginx=0%
+  04:14:10 tổng=0% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:14:15 tổng=21% backend=19% postgres=0% cloudflared=2% nginx=1%
+  04:14:19 tổng=198% backend=108% postgres=68% cloudflared=16% nginx=6%
+  04:14:24 tổng=112% backend=68% postgres=29% cloudflared=8% nginx=6%
+  tạo đơn/giây (đỉnh, theo log nginx): 72 lúc 2026-12-10T21:14:20 UTC
+== Bậc 1000
+  04:14:32 tổng=139% backend=89% postgres=18% cloudflared=23% nginx=8%
+  04:14:37 tổng=39% backend=22% postgres=13% cloudflared=1% nginx=3%
+  04:14:41 tổng=1% backend=0% postgres=0% cloudflared=0% nginx=0%
+  04:14:45 tổng=23% backend=20% postgres=0% cloudflared=2% nginx=1%
+  04:14:50 tổng=186% backend=92% postgres=67% cloudflared=19% nginx=7%
+  04:14:55 tổng=215% backend=122% postgres=74% cloudflared=13% nginx=6%
+  tạo đơn/giây (đỉnh, theo log nginx): 161 lúc 2026-12-10T21:14:55 UTC

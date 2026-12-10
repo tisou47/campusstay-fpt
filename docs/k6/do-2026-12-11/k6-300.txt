@@ -59,44 +59,44 @@ open   [   0% ] 300 VUs  0m14.0s/5m0s  000/300 iters, 1 per VU
 running (0m15.0s), 300/300 VUs, 0 complete and 0 interrupted iterations
 open   [   0% ] 300 VUs  0m15.0s/5m0s  000/300 iters, 1 per VU
 
-running (0m16.0s), 277/300 VUs, 23 complete and 0 interrupted iterations
-open   [   8% ] 300 VUs  0m16.0s/5m0s  023/300 iters, 1 per VU
+running (0m16.0s), 278/300 VUs, 22 complete and 0 interrupted iterations
+open   [   7% ] 300 VUs  0m16.0s/5m0s  022/300 iters, 1 per VU
 
-running (0m17.0s), 246/300 VUs, 54 complete and 0 interrupted iterations
-open   [  18% ] 300 VUs  0m17.0s/5m0s  054/300 iters, 1 per VU
+running (0m17.0s), 258/300 VUs, 42 complete and 0 interrupted iterations
+open   [  14% ] 300 VUs  0m17.0s/5m0s  042/300 iters, 1 per VU
 
-running (0m18.0s), 212/300 VUs, 88 complete and 0 interrupted iterations
-open   [  29% ] 300 VUs  0m18.0s/5m0s  088/300 iters, 1 per VU
+running (0m18.0s), 228/300 VUs, 72 complete and 0 interrupted iterations
+open   [  24% ] 300 VUs  0m18.0s/5m0s  072/300 iters, 1 per VU
 
-running (0m19.0s), 190/300 VUs, 110 complete and 0 interrupted iterations
-open   [  37% ] 300 VUs  0m19.0s/5m0s  110/300 iters, 1 per VU
+running (0m19.0s), 196/300 VUs, 104 complete and 0 interrupted iterations
+open   [  35% ] 300 VUs  0m19.0s/5m0s  104/300 iters, 1 per VU
 
-running (0m20.0s), 166/300 VUs, 134 complete and 0 interrupted iterations
-open   [  45% ] 300 VUs  0m20.0s/5m0s  134/300 iters, 1 per VU
+running (0m20.0s), 161/300 VUs, 139 complete and 0 interrupted iterations
+open   [  46% ] 300 VUs  0m20.0s/5m0s  139/300 iters, 1 per VU
 
-running (0m21.0s), 131/300 VUs, 169 complete and 0 interrupted iterations
-open   [  56% ] 300 VUs  0m21.0s/5m0s  169/300 iters, 1 per VU
+running (0m21.0s), 124/300 VUs, 176 complete and 0 interrupted iterations
+open   [  59% ] 300 VUs  0m21.0s/5m0s  176/300 iters, 1 per VU
 
-running (0m22.0s), 105/300 VUs, 195 complete and 0 interrupted iterations
-open   [  65% ] 300 VUs  0m22.0s/5m0s  195/300 iters, 1 per VU
+running (0m22.0s), 098/300 VUs, 202 complete and 0 interrupted iterations
+open   [  67% ] 300 VUs  0m22.0s/5m0s  202/300 iters, 1 per VU
 
-running (0m23.0s), 081/300 VUs, 219 complete and 0 interrupted iterations
-open   [  73% ] 300 VUs  0m23.0s/5m0s  219/300 iters, 1 per VU
+running (0m23.0s), 065/300 VUs, 235 complete and 0 interrupted iterations
+open   [  78% ] 300 VUs  0m23.0s/5m0s  235/300 iters, 1 per VU
 
-running (0m24.0s), 048/300 VUs, 252 complete and 0 interrupted iterations
-open   [  84% ] 300 VUs  0m24.0s/5m0s  252/300 iters, 1 per VU
+running (0m24.0s), 042/300 VUs, 258 complete and 0 interrupted iterations
+open   [  86% ] 300 VUs  0m24.0s/5m0s  258/300 iters, 1 per VU
 
-running (0m25.0s), 013/300 VUs, 287 complete and 0 interrupted iterations
-open   [  96% ] 300 VUs  0m25.0s/5m0s  287/300 iters, 1 per VU
+running (0m25.0s), 012/300 VUs, 288 complete and 0 interrupted iterations
+open   [  96% ] 300 VUs  0m25.0s/5m0s  288/300 iters, 1 per VU
 
-VU: 300   yêu cầu: 1356   yêu cầu/giây: 53.1
+VU: 300   yêu cầu: 1341   yêu cầu/giây: 52.7
 5xx + lỗi mạng: 0.00%
 tạo đơn: 201=300  409 hết suất=0  khác=0
-trả tiền thành công: 156
-view    p50 1105 ms  p95 1739 ms  p99 1861 ms  max 1929 ms
-create  p50 144 ms  p95 204 ms  p99 229 ms  max 243 ms
-mine    p50 128 ms  p95 150 ms  p99 169 ms  max 189 ms
-pay     p50 132 ms  p95 157 ms  p99 173 ms  max 256 ms
+trả tiền thành công: 141
+view    p50 1169 ms  p95 1846 ms  p99 1932 ms  max 1971 ms
+create  p50 135 ms  p95 225 ms  p99 298 ms  max 541 ms
+mine    p50 118 ms  p95 141 ms  p99 178 ms  max 199 ms
+pay     p50 123 ms  p95 153 ms  p99 194 ms  max 199 ms
 Mọi ngưỡng đạt.
 
 running (0m25.5s), 000/300 VUs, 300 complete and 0 interrupted iterations

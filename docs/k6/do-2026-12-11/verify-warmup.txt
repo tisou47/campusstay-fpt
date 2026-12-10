@@ -6,7 +6,9 @@ application_without_invoice|0
 tx_not_one_invoice|0
 invoice_double_paid|0
 paid_status_mismatch|0
-info: holding|31
-info: paid|19
-info: transactions|19
+info: holding|18
+info: paid|32
+info: transactions|32
+info: held FEMALE / beds 250|25
+info: held MALE / beds 250|25
 info: beds|500
