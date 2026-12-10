@@ -221,7 +221,7 @@ public class StayService {
         } else {
             // Damage first (its shortfall is the DAMAGE invoice), then open utility invoices (slice 8 §6, ruling 12).
             BigDecimal afterDamage = depositAmount.subtract(damage);
-            unpaidUtility = payUtility(b.studentId(), afterDamage, write);
+            unpaidUtility = payUtility(b.studentId(), bookingId, afterDamage, write);
             BigDecimal net = afterDamage.subtract(unpaidUtility);
             refund = net.max(BigDecimal.ZERO);
             toInvoice = net.negate().max(BigDecimal.ZERO);
@@ -264,7 +264,7 @@ public class StayService {
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
                 .params(b.studentId(), b.id()).query(Boolean.class).single();
         Deposit deposit = otherBooking ? null : deposit(b.studentId(), write);
-        BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), deposit.amount(), write);
+        BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), b.id(), deposit.amount(), write);
         BigDecimal refund = deposit == null ? BigDecimal.ZERO : deposit.amount().subtract(utility);
         if (write) {
             jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(newStatus, b.id()).update();
@@ -328,9 +328,11 @@ public class StayService {
     /**
      * Spec slice 8 §6, slice 9 §6 item 2: up to {@code available} of the deposit pays the student's open UTILITY and
      * ROOM_DIFF invoices, oldest first;
-     * what it cannot cover stays on those invoices. Returns the amount taken. Locks the invoices when writing.
+     * what it cannot cover stays on those invoices. Returns the amount taken. Locks the invoices when writing. Each
+     * payment is an internal DEPOSIT transaction on the invoice, dated at check-out (BA 5.3 A, slice 11), so it counts as
+     * revenue like any other payment; never refundable, so never in "Cần hoàn".
      */
-    private BigDecimal payUtility(long studentId, BigDecimal available, boolean write) {
+    private BigDecimal payUtility(long studentId, long bookingId, BigDecimal available, boolean write) {
         if (available.signum() <= 0) {
             return BigDecimal.ZERO;
         }
@@ -353,6 +355,13 @@ public class StayService {
                                     note = CASE WHEN coalesce(note, '') = '' THEN 'Trừ vào cọc khi trả phòng'
                                                 ELSE note || '. Trừ vào cọc khi trả phòng' END WHERE id = ?""")
                         .params(paid, full ? "PAID" : "PARTIALLY_PAID", full, Timestamp.from(clock.instant()), inv.id())
+                        .update();
+                jdbc.sql("""
+                                INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id,
+                                    result, created_at)
+                                VALUES ('DEPOSIT', ?, ?, 'Trừ vào cọc khi trả phòng', ?, ?, 'MATCHED', ?)""")
+                        .params("CO" + bookingId + "-" + inv.id(), take, Timestamp.from(clock.instant()), inv.id(),
+                                Timestamp.from(clock.instant()))
                         .update();
             }
         }
