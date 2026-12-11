@@ -64,7 +64,9 @@ public class CheckoutReviewService {
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
                        String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage,
-                       Instant disputedAt) {}
+                       Instant disputedAt, BigDecimal overstayOverride) {}
+
+    private static final int OVERSTAY_REASON_MIN = 20;
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ClockConfig.ZONE);
 
@@ -142,8 +144,22 @@ public class CheckoutReviewService {
     @Transactional
     public StayService.Settlement staffCheckOut(long bookingId, StayService.CheckOutInput in) {
         StayService.Locked b = stays.lock(bookingId);
-        if (!b.status().equals("CHECKED_IN")) {
+        boolean overstay = b.status().equals("OVERSTAY");
+        if (!b.status().equals("CHECKED_IN") && !overstay) {
             return stays.checkOut(bookingId, in);
+        }
+        String why = in.note() == null ? "" : in.note().trim();
+        if (overstay) {
+            // Slice 14 spec 5.2: the student is not there to agree, so staff leave a photo and a reason.
+            if (in.photoIds() == null || in.photoIds().isEmpty()) {
+                throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "PHOTO_REQUIRED",
+                        "Trả phòng hộ đơn quá hạn phải có ít nhất một ảnh hiện trạng");
+            }
+            if (why.length() < OVERSTAY_REASON_MIN) {
+                throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "REASON_TOO_SHORT",
+                        "Lý do trả phòng hộ đơn quá hạn cần ít nhất " + OVERSTAY_REASON_MIN + " ký tự",
+                        Map.of("min", OVERSTAY_REASON_MIN));
+            }
         }
         InspectionService.RecordInput record = new InspectionService.RecordInput(
                 in.items() == null ? List.of() : in.items(), in.photoIds(), in.note());
@@ -157,8 +173,9 @@ public class CheckoutReviewService {
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
         Instant due = sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.openDoorCode(roomOf(b), bookingId);
-        audit.record("STAFF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", "CHECKED_IN"),
-                Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount()), null);
+        audit.record(overstay ? "STAFF_CHECKOUT_OVERSTAY" : "STAFF_CHECKOUT", AuditTarget.booking(bookingId),
+                Map.of("status", b.status()), Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount()),
+                overstay ? why : null);
         charges.announce(b, written, due);
         return statement;
     }
@@ -178,8 +195,7 @@ public class CheckoutReviewService {
                     "Bảng kê đang được khiếu nại, chờ quản lý quyết định");
         }
         StayService.Settlement sent = json.readValue(r.statement(), StayService.Settlement.class);
-        StayService.SettlementPlan p = stays.plan(b, basis(List.of(json.readValue(r.items(), InspectionService.Item[].class)),
-                r.legacyDamage() ? null : charges.ownDamage(bookingId), r.damageAmount(), r.damageReason(), r.note()),
+        StayService.SettlementPlan p = stays.plan(b, basis(r, r.legacyDamage() ? null : charges.ownDamage(bookingId)),
                 leaveDate(bookingId), true);
         String changes = changes(sent, p.settlement());
         if (!changes.isEmpty()) {
@@ -194,7 +210,9 @@ public class CheckoutReviewService {
         notifications.notify(b.studentId(), "Đã quyết toán trả phòng",
                 "Hoàn cọc " + vnd(done.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(done.roomRefundAmount()) + " ₫."
                         + (done.damageInvoiceAmount().signum() > 0
-                        ? " Hóa đơn bồi thường " + vnd(done.damageInvoiceAmount()) + " ₫." : ""));
+                        ? " Hóa đơn bồi thường " + vnd(done.damageInvoiceAmount()) + " ₫." : "")
+                        + (done.overstayInvoice().signum() > 0
+                        ? " Hóa đơn tiền ở quá hạn " + vnd(done.overstayInvoice()) + " ₫." : ""));
         audit.record("SETTLEMENT", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_REVIEW"), done, trigger);
         return done;
     }
@@ -209,9 +227,8 @@ public class CheckoutReviewService {
             clearHandSetDamage(b.id());
         }
         Row r = row(b.id()).orElseThrow();
-        StayService.Settlement statement = withStatus(stays.plan(b, basis(List.of(json.readValue(r.items(),
-                        InspectionService.Item[].class)), charges.ownDamage(b.id()), r.damageAmount(), r.damageReason(),
-                r.note()), leaveDate(b.id()), false).settlement(), "CHECKOUT_REVIEW");
+        StayService.Settlement statement = withStatus(stays.plan(b, basis(r, charges.ownDamage(b.id())), leaveDate(b.id()), false)
+                .settlement(), "CHECKOUT_REVIEW");
         Instant due = clock.instant().plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
         jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb) WHERE booking_id = ?")
                 .params(json.writeValueAsString(statement), b.id()).update();
@@ -278,7 +295,13 @@ public class CheckoutReviewService {
 
     private static StayService.CheckoutBasis basis(List<InspectionService.Item> items, BigDecimal own, BigDecimal damage, String reason,
                                                    String note) {
-        return new StayService.CheckoutBasis(items, own, damage, reason, note);
+        return new StayService.CheckoutBasis(items, own, damage, reason, note, null);
+    }
+
+    /** A sent statement recomputed: its items and the clerk's and manager's amounts. */
+    private StayService.CheckoutBasis basis(Row r, BigDecimal own) {
+        return new StayService.CheckoutBasis(List.of(json.readValue(r.items(), InspectionService.Item[].class)), own,
+                r.damageAmount(), r.damageReason(), r.note(), r.overstayOverride());
     }
 
     private LocalDate leaveDate(long bookingId) {
@@ -292,11 +315,12 @@ public class CheckoutReviewService {
     private Optional<Row> row(long bookingId) {
         return jdbc.sql("""
                         SELECT r.items::text, r.photo_paths, r.damage_amount, r.damage_reason, r.note, r.statement::text,
-                               r.final_statement::text, r.reviewed_at, b.review_due_at, r.legacy_damage, r.disputed_at
+                               r.final_statement::text, r.reviewed_at, b.review_due_at, r.legacy_damage, r.disputed_at,
+                               r.overstay_override
                         FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.booking_id = ?""")
                 .param(bookingId).query((rs, i) -> new Row(rs.getString(1), strings(rs.getArray(2)), rs.getBigDecimal(3),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8).toInstant(),
-                        instant(rs.getTimestamp(9)), rs.getBoolean(10), instant(rs.getTimestamp(11))))
+                        instant(rs.getTimestamp(9)), rs.getBoolean(10), instant(rs.getTimestamp(11)), rs.getBigDecimal(12)))
                 .optional();
     }
 
@@ -318,10 +342,12 @@ public class CheckoutReviewService {
     static String changes(StayService.Settlement sent, StayService.Settlement now) {
         List<String> out = new ArrayList<>();
         diff(out, "hư hỏng", sent.damageAmount(), now.damageAmount());
+        diff(out, "tiền quá hạn", sent.overstay(), now.overstay());
         diff(out, "nợ điện nước/chênh lệch", sent.unpaidUtilityAmount(), now.unpaidUtilityAmount());
         diff(out, "hoàn tiền phòng", sent.roomRefundAmount(), now.roomRefundAmount());
         diff(out, "hoàn cọc", sent.refundAmount(), now.refundAmount());
         diff(out, "hóa đơn bồi thường", sent.damageInvoiceAmount(), now.damageInvoiceAmount());
+        diff(out, "hóa đơn quá hạn", sent.overstayInvoice(), now.overstayInvoice());
         return String.join(", ", out);
     }
 
@@ -338,7 +364,8 @@ public class CheckoutReviewService {
     private static StayService.Settlement withStatus(StayService.Settlement s, String status) {
         return new StayService.Settlement(s.bookingId(), status, s.depositAmount(), s.defaultDamage(), s.damageAmount(),
                 s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), s.damageInvoiceAmount(),
-                s.damageInvoiceId(), s.continuing(), s.changedItems());
+                s.damageInvoiceId(), s.continuing(), s.changedItems(), s.overstayDays(), s.overstayAmount(),
+                s.overstayInvoiceAmount(), s.overstayInvoiceId());
     }
 
     private static String blankToNull(String s) {

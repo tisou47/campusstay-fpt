@@ -86,14 +86,14 @@ public class SelfStayService {
     @Transactional
     public StayService.BookingView checkOut(long studentId, long bookingId, InspectionService.StudentRecordInput record) {
         StayService.Locked b = own(studentId, bookingId);
-        StayService.requireStatus(b, "CHECKED_IN");
+        StayService.requireStatus(b, "CHECKED_IN", "OVERSTAY");
         inspections.closeDueCheckIn(bookingId);
         inspections.insertStudentRecord(bookingId, "CHECK_OUT", record);
         jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_PENDING', check_out_date = ? WHERE id = ?")
                 .params(stays.today(), bookingId).update();
         long room = jdbc.sql("SELECT room_id FROM bed_spaces WHERE id = ?").param(b.bedSpaceId()).query(Long.class).single();
         tasks.openRoomCheck(room, bookingId);
-        audit.record("SELF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", "CHECKED_IN"),
+        audit.record("SELF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", b.status()),
                 Map.of("status", "CHECKOUT_PENDING", "checkOutDate", stays.today().toString()), null);
         return stays.get(bookingId);
     }

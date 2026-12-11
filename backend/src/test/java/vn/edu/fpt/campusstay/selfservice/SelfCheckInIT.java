@@ -73,7 +73,7 @@ class SelfCheckInIT extends SelfServiceTestBase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CHECKED_IN", "CHECKOUT_PENDING", "CHECKOUT_REVIEW"})
+    @ValueSource(strings = {"CHECKED_IN", "CHECKOUT_PENDING", "CHECKOUT_REVIEW", "OVERSTAY"})
     void bedStillOccupied(String previousStatus) throws Exception {
         room = room(r4, "101", Gender.MALE);
         long x = student("SE130009", Gender.MALE);

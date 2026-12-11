@@ -88,7 +88,7 @@ class JobsIT extends OperationsTestBase {
         Map<String, Object> n = jdbc.sql("SELECT status, check_in_date FROM bookings WHERE id = ?").param(renewed).query().singleRow();
         assertThat(n).containsEntry("status", "CHECKED_IN");
         assertThat(n.get("check_in_date").toString()).isEqualTo("2027-01-04");
-        assertThat(bookingStatus(otherOld)).isEqualTo("CHECKED_IN");
+        assertThat(bookingStatus(otherOld)).isEqualTo("OVERSTAY"); // slice 14 spec 5.1: another bed next term is no grace
         assertThat(bookingStatus(otherNew)).isEqualTo("ASSIGNED");
         assertThat(count("SELECT count(*) FROM inspection_records")).isZero();
         assertThat(count("SELECT count(*) FROM refunds")).isZero();

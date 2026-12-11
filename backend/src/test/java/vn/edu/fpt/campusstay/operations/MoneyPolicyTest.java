@@ -41,6 +41,30 @@ class MoneyPolicyTest {
         assertThat(MoneyPolicy.roomDiff(money(3_000_000), money(4_200_000), 0, 116)).isEqualByComparingTo("0");
     }
 
+    /** Slice 14 plan, variant (b): FALL ends 31/12/2026, 24 grace hours → the grace day is 02/01/2027. */
+    @Test
+    void overstayDays_fromTheGraceDay() {
+        LocalDate grace = MoneyPolicy.graceDay(LocalDate.parse("2026-12-31"), 24);
+        assertThat(grace).isEqualTo(LocalDate.parse("2027-01-02"));
+        assertThat(MoneyPolicy.graceDay(LocalDate.parse("2026-12-31"), 36)).isEqualTo(LocalDate.parse("2027-01-02"));
+        assertThat(MoneyPolicy.graceDay(LocalDate.parse("2026-12-31"), 0)).isEqualTo(LocalDate.parse("2027-01-01"));
+        assertThat(MoneyPolicy.overstayDays(grace, LocalDate.parse("2027-01-01"))).isZero();
+        assertThat(MoneyPolicy.overstayDays(grace, LocalDate.parse("2027-01-02"))).isZero();
+        assertThat(MoneyPolicy.overstayDays(grace, LocalDate.parse("2027-01-03"))).isEqualTo(1);
+        assertThat(MoneyPolicy.overstayDays(grace, LocalDate.parse("2027-01-05"))).isEqualTo(3);
+    }
+
+    @Test
+    void overstay_dayRateRoundedThenTimesRate() {
+        // 3,000,000 / 115 = 26,086.9 → 26,000 a day; × 3 days × 1.5 = 117,000; × 1 day × 1.5 = 39,000
+        assertThat(MoneyPolicy.overstay(money(3_000_000), 115, 3, new BigDecimal("1.5"))).isEqualByComparingTo("117000");
+        assertThat(MoneyPolicy.overstay(money(3_000_000), 115, 1, new BigDecimal("1.5"))).isEqualByComparingTo("39000");
+        assertThat(MoneyPolicy.overstay(money(3_000_000), 115, 0, new BigDecimal("1.5"))).isEqualByComparingTo("0");
+        assertThat(MoneyPolicy.overstay(money(3_000_000), 0, 3, new BigDecimal("1.5"))).isEqualByComparingTo("0");
+        // 26,000 × 1 × 1.25 = 32,500 → 32,000
+        assertThat(MoneyPolicy.overstay(money(3_000_000), 115, 1, new BigDecimal("1.25"))).isEqualByComparingTo("32000");
+    }
+
     static BigDecimal money(long v) {
         return BigDecimal.valueOf(v);
     }
