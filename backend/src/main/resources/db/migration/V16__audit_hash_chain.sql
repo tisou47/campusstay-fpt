@@ -4,11 +4,12 @@ ALTER TABLE audit_log ADD COLUMN prev_hash CHAR(64), ADD COLUMN hash CHAR(64);
 
 -- Nơi duy nhất tính băm: ghi, kiểm tra và đưa dòng cũ vào chuỗi đều gọi hàm này.
 -- Thời điểm đổi ra micro giây vì chữ của timestamptz phụ thuộc múi giờ của phiên kết nối.
+-- Không ép sang bigint: dòng bị sửa thành 'infinity' sẽ làm cả lần kiểm tra lỗi, nên không báo được gì.
 CREATE FUNCTION audit_log_hash(p_id BIGINT, p_at TIMESTAMPTZ, p_actor BIGINT, p_roles TEXT, p_action TEXT, p_type TEXT,
                                p_target TEXT, p_before JSONB, p_after JSONB, p_reason TEXT, p_prev TEXT)
     RETURNS TEXT LANGUAGE sql STABLE AS $$
     SELECT encode(sha256(convert_to(
-        jsonb_build_array(p_id, (extract(epoch FROM p_at) * 1000000)::bigint, p_actor, p_roles, p_action, p_type, p_target,
+        jsonb_build_array(p_id, extract(epoch FROM p_at) * 1000000, p_actor, p_roles, p_action, p_type, p_target,
                           p_before, p_after, p_reason)::text || p_prev, 'UTF8')), 'hex')
 $$;
 

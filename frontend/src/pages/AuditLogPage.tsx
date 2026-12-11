@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, DatePicker, Input, Select, Space, Table, Typography } from 'antd'
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -49,6 +50,7 @@ export function AuditLogPage() {
           <Input.Search allowClear placeholder="Mã đối tượng" style={{ width: 160 }} defaultValue={filters.targetId} onSearch={(v) => set({ targetId: v })} />
           <Input.Search allowClear placeholder="Người làm: email, MSSV" style={{ width: 220 }} defaultValue={filters.actor} onSearch={(v) => set({ actor: v })} />
           <DatePicker.RangePicker format="DD/MM/YYYY" allowEmpty={[true, true]}
+            value={[filters.from ? dayjs(filters.from) : null, filters.to ? dayjs(filters.to) : null]}
             onChange={(r) => set({ from: r?.[0]?.format('YYYY-MM-DD'), to: r?.[1]?.format('YYYY-MM-DD') })} />
         </Space>
       )}

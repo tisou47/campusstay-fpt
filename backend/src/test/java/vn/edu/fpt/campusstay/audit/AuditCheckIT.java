@@ -109,7 +109,7 @@ class AuditCheckIT extends OperationsTestBase {
 
     @Test
     void editedRow() {
-        for (String set : new String[] {"occurred_at = occurred_at + interval '1 microsecond'", "actor_id = 9",
+        for (String set : new String[] {"occurred_at = occurred_at + interval '1 microsecond'", "occurred_at = 'infinity'", "actor_id = 9",
                 "actor_roles = 'X'", "action = 'OTHER'", "target_type = 'ROOM'", "target_id = '2'", "before_state = NULL",
                 "after_state = '{\"n\": 4}'", "reason = NULL"}) {
             clearAudit();
@@ -117,6 +117,21 @@ class AuditCheckIT extends OperationsTestBase {
             tamper("UPDATE audit_log SET " + set + " WHERE id = 3");
             assertBroken("CONTENT", 3L);
         }
+    }
+
+    /** Dropping NOT NULL and blanking a column must not hide the row, nor crash the check before it saves the failure. */
+    @Test
+    void blankedColumns() throws Exception {
+        photo();
+        for (String column : new String[] {"hash", "prev_hash", "target_id"}) {
+            tx.executeWithoutResult(s -> {
+                s.setRollbackOnly();
+                jdbc.sql("ALTER TABLE audit_log DISABLE TRIGGER USER, ALTER COLUMN " + column + " DROP NOT NULL").update();
+                jdbc.sql("UPDATE audit_log SET reason = 'sửa lén', " + column + " = NULL WHERE id = 6").update();
+                assertBroken("CONTENT", 6L);
+            });
+        }
+        assertPasses();
     }
 
     @Test
@@ -211,6 +226,19 @@ class AuditCheckIT extends OperationsTestBase {
         String id = photo();
         Files.delete(uploadDir.resolve(id));
         assertBadPhoto(id, "MISSING");
+    }
+
+    /** A photo lost for good fails every later check; the tail must stay protected all the same. */
+    @Test
+    void tailStillWatchedWhenAPhotoIsLost() throws Exception {
+        photo();
+        String id = photo();
+        Files.delete(uploadDir.resolve(id));
+        write("TEST", null, null);
+        assertBadPhoto(id, "MISSING");
+        tamper("DELETE FROM audit_log WHERE id = 8");
+        assertBroken("TAIL", 8L);
+        assertBroken("TAIL", 8L);
     }
 
     /** A tampered row must never make the check read outside the photo folder, nor crash it. */

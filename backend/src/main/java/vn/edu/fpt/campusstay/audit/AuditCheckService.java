@@ -28,7 +28,7 @@ public class AuditCheckService {
 
     /**
      * {@code checkedBy}: email, null for the daily job. {@code errorKind}: CONTENT, LINK, TAIL or PHOTO; {@code brokenId}
-     * the first broken row (LINK: the row right after the gap; TAIL: the last row a passed check saw), null for PHOTO.
+     * the first broken row (LINK: the row right after the gap; TAIL: the last row seen by the last check whose rows were fine), null for PHOTO.
      */
     public record CheckView(long id, Instant checkedAt, String checkedBy, long rowCount, Long lastId, String lastHash,
                             long photoCount, long oldPhotoCount, boolean passed, Long brokenId, String errorKind,
@@ -56,8 +56,8 @@ public class AuditCheckService {
         Chain chain = jdbc.sql("""
                         SELECT count(*) AS row_count, max(id) AS last_id,
                                (SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1) AS last_hash,
-                               min(id) FILTER (WHERE hash <> actual) AS bad_content,
-                               min(id) FILTER (WHERE prev_hash <> expected_prev) AS bad_link
+                               min(id) FILTER (WHERE hash IS DISTINCT FROM actual) AS bad_content,
+                               min(id) FILTER (WHERE prev_hash IS DISTINCT FROM expected_prev) AS bad_link
                         FROM (SELECT id, hash::text AS hash, prev_hash::text AS prev_hash,
                                      lag(hash::text, 1, repeat('0', 64)) OVER (ORDER BY id) AS expected_prev,
                                      audit_log_hash(id, occurred_at, actor_id, actor_roles, action, target_type, target_id,
@@ -74,7 +74,10 @@ public class AuditCheckService {
             kind = "LINK";
         } else {
             // The chain alone cannot show that its last rows were cut off, or that all of it was recomputed.
-            Mark mark = jdbc.sql("SELECT last_id, last_hash FROM audit_checks WHERE passed AND last_id IS NOT NULL ORDER BY id DESC LIMIT 1")
+            // A PHOTO failure also means the rows were fine: one photo lost for good must not freeze the mark.
+            Mark mark = jdbc.sql("""
+                            SELECT last_id, last_hash FROM audit_checks
+                            WHERE (passed OR error_kind = 'PHOTO') AND last_id IS NOT NULL ORDER BY id DESC LIMIT 1""")
                     .query(Mark.class).optional().orElse(null);
             if (mark != null && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM audit_log WHERE id = ? AND hash = ?)")
                     .params(mark.lastId(), mark.lastHash()).query(Boolean.class).single()) {
@@ -114,6 +117,9 @@ public class AuditCheckService {
 
     /** A tampered target id may be anything: only a UUID ever names a file. */
     private Optional<String> stored(String photoId) {
+        if (photoId == null) {
+            return Optional.empty();
+        }
         try {
             return files.storedSha256(UUID.fromString(photoId));
         } catch (IllegalArgumentException e) {

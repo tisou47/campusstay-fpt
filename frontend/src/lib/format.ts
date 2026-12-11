@@ -35,6 +35,7 @@ export function formatOffset(seconds: number): string {
 }
 /** "2026-12-09T07:30:00Z" in Asia/Ho_Chi_Minh → "09/12/2026 14:30", whatever the browser's time zone. */
 export function formatZoned(iso: string, zone: string): string {
+  if (Number.isNaN(Date.parse(iso))) return iso
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: zone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(iso))
