@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Input, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Button, DatePicker, Input, Select, Space, Table, Typography } from 'antd'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -70,7 +70,8 @@ export function AuditLogPage() {
           {
             title: 'Vai trò',
             dataIndex: 'actorRoles',
-            render: (r: string | null) => r?.split(',').map((x) => <Tag key={x}>{ROLE_LABELS[x] ?? x}</Tag>) ?? '—',
+            // Wrapped: an account with every role must not push the action off the screen.
+            render: (r: string | null) => <div style={{ width: 130 }}>{r?.split(',').map((x) => ROLE_LABELS[x] ?? x).join(', ') ?? '—'}</div>,
           },
           { title: 'Hành động', dataIndex: 'action', render: (a: string) => AUDIT_ACTION_LABELS[a] ?? a },
           { title: 'Đối tượng', dataIndex: 'targetType', render: (t: string, e) => `${AUDIT_TARGET_LABELS[t] ?? t} ${e.targetId}` },
