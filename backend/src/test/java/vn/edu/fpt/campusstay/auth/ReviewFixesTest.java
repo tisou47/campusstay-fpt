@@ -22,7 +22,7 @@ class ReviewFixesTest {
         SecurityConfig first = new SecurityConfig("");
         SecurityConfig second = new SecurityConfig("");
         UserAccount user = new UserAccount("a@fpt.edu.vn", "x", Set.of(Role.DORM_STAFF));
-        String token = new JwtService(first.jwtEncoder(), Duration.ofHours(1)).issue(user).token();
+        String token = new JwtService(first.jwtEncoder(), Duration.ofHours(1), Duration.ofDays(30)).issue(user).token();
 
         assertThat(first.jwtDecoder().decode(token)).isNotNull();
         assertThatThrownBy(() -> second.jwtDecoder().decode(token)).isInstanceOf(JwtException.class);

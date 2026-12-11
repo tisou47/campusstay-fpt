@@ -34,6 +34,8 @@ app:
   jwt:
     secret: ${JWT_SECRET:}
     ttl: PT8H
+    # App sinh viên: không phải lấy OTP mỗi ngày. Khóa tài khoản vẫn có tác dụng ngay.
+    app-ttl: P30D
   bootstrap-admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

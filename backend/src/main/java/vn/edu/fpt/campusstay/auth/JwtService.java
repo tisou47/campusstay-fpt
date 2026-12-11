@@ -19,14 +19,21 @@ public class JwtService {
 
     private final JwtEncoder encoder;
     private final Duration ttl;
+    private final Duration appTtl;
 
-    public JwtService(JwtEncoder encoder, @Value("${app.jwt.ttl}") Duration ttl) {
+    public JwtService(JwtEncoder encoder, @Value("${app.jwt.ttl}") Duration ttl,
+                      @Value("${app.jwt.app-ttl}") Duration appTtl) {
         this.encoder = encoder;
         this.ttl = ttl;
+        this.appTtl = appTtl;
     }
 
     public IssuedToken issue(UserAccount user) {
         return issue(user, ttl);
+    }
+
+    public IssuedToken issueForApp(UserAccount user) {
+        return issue(user, appTtl);
     }
 
     IssuedToken issue(UserAccount user, Duration validFor) {
