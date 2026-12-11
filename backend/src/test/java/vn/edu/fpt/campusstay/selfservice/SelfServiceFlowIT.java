@@ -23,6 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SelfServiceFlowIT extends SelfServiceTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.jobs.JobRunner jobs;
+
     static final Instant DEC_11 = Instant.parse("2026-12-11T03:00:00Z");
     static final Instant DEC_12 = Instant.parse("2026-12-12T03:00:00Z");
 
@@ -127,6 +129,53 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
      * / 2,667,000 / 2,666,000; B disputes; the manager reduces to 6,000,000 → 2,000,000 each; A's deposit 500,000
      * leaves a DAMAGE invoice of 1,500,000; room refund 260,000.
      */
+    /**
+     * Slice 14 variant (b), the plan's hand-worked amounts: grace ends 00:00 02/01/2027; leaving 05/01 = 3 days ×
+     * 26,000 × 1.5 = 117,000; damage set to 450,000 leaves 50,000 of the deposit for it → OVERSTAY invoice 67,000, no refund.
+     */
+    @Test
+    void overstayWithDebt() throws Exception {
+        long room = room(r4, "101", Gender.MALE);
+        long a = student("SE130001", Gender.MALE);
+        long booking = booking(a, bed(room, "B1"), fall, "ASSIGNED");
+        heldDeposit(a);
+        call(token(a), "POST", "/me/bookings/" + booking + "/check-in", null).andExpect(status().isOk());
+        call(token(a), "POST", "/me/bookings/" + booking + "/inspections",
+                withKind(studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_IN", 2)), "CHECK_IN"))
+                .andExpect(status().isCreated());
+
+        // The grace ends on the minute.
+        clock.set(Instant.parse("2027-01-01T16:59:59Z"));
+        jobs.tick(clock.instant(), true);
+        assertThat(bookingStatus(booking)).isEqualTo("CHECKED_IN");
+        clock.set(Instant.parse("2027-01-01T17:00:00Z"));
+        jobs.tick(clock.instant(), true);
+        assertThat(bookingStatus(booking)).isEqualTo("OVERSTAY");
+        call(staff, "GET", "/admin/tasks", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].type", hasItem("OVERSTAY_CONTACT")));
+        assertThat(count("SELECT count(*) FROM notifications WHERE student_id = ? AND title = 'Bạn đang ở quá hạn trả phòng'", a))
+                .isEqualTo(1);
+
+        clock.set(Instant.parse("2027-01-05T03:00:00Z"));
+        call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_OUT", 2))).andExpect(status().isOk());
+        call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review",
+                "{\"items\":%s,\"photoIds\":[],\"damageAmount\":450000,\"damageReason\":\"Tường bẩn, phải sơn lại toàn bộ\"}"
+                        .formatted(allOk()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.review.statement.overstayDays").value(3))
+                .andExpect(jsonPath("$.review.statement.overstayAmount").value(117000))
+                .andExpect(jsonPath("$.review.statement.overstayInvoiceAmount").value(67000))
+                .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
+                .andExpect(jsonPath("$.review.statement.roomRefundAmount").value(0));
+        call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isOk());
+        assertThat(count("SELECT count(*) FROM invoices WHERE student_id = ? AND kind = 'OVERSTAY' AND amount = 67000", a))
+                .isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM refunds WHERE student_id = ?", a)).isZero();
+        call(token(a), "GET", "/me/bookings/" + booking + "/refund-progress", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statement.overstayAmount").value(117000));
+    }
+
     @Test
     void sharedDamageDisputedAndReduced() throws Exception {
         long room = room(r4, "101", Gender.MALE);
