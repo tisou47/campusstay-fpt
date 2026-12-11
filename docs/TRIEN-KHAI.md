@@ -218,6 +218,19 @@ docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d
 
 Migration Flyway tự chạy khi backend khởi động. Lát 14a thêm V13 (bồi thường dùng chung, khiếu nại), không có khóa cấu hình mới; bảng kê trả phòng gửi trước khi cập nhật vẫn quyết toán theo cách tính cũ. Lát 14b thêm V14 (trạng thái quá hạn trả phòng, hóa đơn `OVERSTAY`, bảng `refund_accounts` số tài khoản nhận hoàn) và hai khóa cấu hình, sửa trong màn Cấu hình: `OVERSTAY_GRACE_HOURS` (mặc định 24, số giờ ân hạn sau ngày kết thúc kỳ trước khi đơn thành quá hạn) và `OVERSTAY_RATE` (mặc định 1,5, hệ số nhân đơn giá ngày khi tính tiền quá hạn). Sau khi deploy, lần chạy tác vụ đầu tiên chuyển ngay mọi sinh viên kỳ đã kết thúc quá ân hạn mà chưa trả phòng sang quá hạn và gửi nhắc. Bảng kê gửi trước khi cập nhật không có tiền quá hạn và vẫn quyết toán với tiền quá hạn 0 (V15). Đổi `deploy/nginx/default.conf` thì sau `git pull` kiểm tra rồi nạp lại: `docker compose -f docker-compose.prod.yml exec nginx nginx -t && docker compose -f docker-compose.prod.yml exec nginx nginx -s reload`. Container thấy ngay file mới vì `deploy/nginx/` được gắn nguyên thư mục (gắn từng file thì giữ bản cũ sau `git pull`). nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
 
+Lát 15 thêm V16 (nhật ký kiểm toán chống sửa: chuỗi băm, trigger chặn sửa/xóa, bảng `audit_checks`), không có khóa cấu hình mới. Các dòng nhật ký đang có giữ nguyên nội dung và được đưa vào chuỗi. **Sao lưu trước khi cập nhật**, rồi sau khi deploy:
+
+1. Vào **Nhật ký kiểm toán** (quản lý hoặc quản trị), bấm **Kiểm tra toàn vẹn** một lần để có mốc đầu tiên. Từ đó hệ thống tự kiểm tra mỗi ngày nghiệp vụ.
+2. Ảnh tải lên trước lát này hiện là "ảnh cũ chưa được nhật ký phủ". Đó không phải lỗi.
+
+Giới hạn cần biết:
+
+- Dòng nhật ký có trước V16 chỉ được bảo vệ kể từ lúc chạy V16.
+- Các dòng cuối bị xóa trước khi có lần kiểm tra nào thì không phát hiện được; khoảng hở tối đa là một ngày.
+- Người có quyền quản trị database tắt được trigger, tính lại cả chuỗi và sửa bảng `audit_checks`.
+
+Không xóa dữ liệu thử trong `audit_log` bằng tay: lần kiểm tra sau sẽ báo lỗi, và chỉ hết khi phục hồi đúng dữ liệu cũ.
+
 ## 3. Sao lưu và phục hồi
 
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.
@@ -231,6 +244,8 @@ deploy/restore.sh 20261211-0200
 ```
 
 **Phục hồi sang VPS mới** (VPS cũ hỏng): làm mục 1.1–1.8 trên VPS mới (cùng token Tunnel, cùng `.env` nếu còn, nếu không thì tạo mới và cập nhật khóa SePay), `docker compose ... up -d --build`, rồi `deploy/restore.sh <bản mới nhất trên R2>`.
+
+**Sau mỗi lần phục hồi:** vào **Nhật ký kiểm toán**, bấm **Kiểm tra toàn vẹn**. Không đạt nghĩa là bản sao lưu đã hỏng hoặc bị sửa từ trước, hoặc thiếu file ảnh.
 
 ### Diễn tập phục hồi
 
