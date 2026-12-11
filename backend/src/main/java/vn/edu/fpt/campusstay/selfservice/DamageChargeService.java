@@ -215,6 +215,13 @@ public class DamageChargeService {
                 .param(leaver.id()).update();
     }
 
+    /** New amounts for existing shares of a charge (booking id → amount). */
+    void setShares(long chargeId, Map<Long, BigDecimal> amounts) {
+        amounts.forEach((booking, amount) -> jdbc.sql(
+                        "UPDATE damage_charge_shares SET amount = ? WHERE charge_id = ? AND booking_id = ?")
+                .params(amount, chargeId, booking).update());
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /**
