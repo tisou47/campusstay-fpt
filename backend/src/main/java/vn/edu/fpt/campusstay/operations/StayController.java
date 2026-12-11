@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.edu.fpt.campusstay.selfservice.CheckoutReviewService;
 
 import java.util.List;
 
@@ -19,8 +20,10 @@ public class StayController {
 
     private final StayService stays;
     private final InspectionService inspections;
+    private final CheckoutReviewService reviews;
 
-    public StayController(StayService stays, InspectionService inspections) {
+    public StayController(StayService stays, InspectionService inspections, CheckoutReviewService reviews) {
+        this.reviews = reviews;
         this.stays = stays;
         this.inspections = inspections;
     }
@@ -44,7 +47,7 @@ public class StayController {
     @PostMapping("/bookings/{id}/check-out")
     @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
     StayService.Settlement checkOut(@PathVariable long id, @Valid @RequestBody StayService.CheckOutInput r) {
-        return stays.checkOut(id, r);
+        return reviews.staffCheckOut(id, r);
     }
 
     @PostMapping("/bookings/{id}/check-out/preview")

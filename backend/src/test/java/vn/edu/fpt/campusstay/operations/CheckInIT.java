@@ -50,7 +50,7 @@ class CheckInIT extends OperationsTestBase {
     void success_checkedInWithRecordAndPhotos() throws Exception {
         String p1 = photo();
         String p2 = photo();
-        checkIn(staff, booking, items(Map.of("FAN", "DAMAGED")), "[\"%s\",\"%s\"]".formatted(p1, p2))
+        checkIn(staff, booking, items(Map.of("CURTAIN", "DAMAGED")), "[\"%s\",\"%s\"]".formatted(p1, p2))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CHECKED_IN"))
                 .andExpect(jsonPath("$.checkInDate").value("2027-01-02"));
@@ -59,10 +59,10 @@ class CheckInIT extends OperationsTestBase {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].kind").value("CHECK_IN"))
                 .andExpect(jsonPath("$[0].photoIds", containsInAnyOrder(p1, p2)))
-                .andExpect(jsonPath("$[0].items", hasSize(9)))
-                .andExpect(jsonPath("$[0].items[?(@.code == 'FAN')].condition").value("DAMAGED"))
-                .andExpect(jsonPath("$[0].items[?(@.code == 'FAN')].name").value("Quạt"))
-                .andExpect(jsonPath("$[0].items[?(@.code == 'FAN')].damagePrice").value(400000));
+                .andExpect(jsonPath("$[0].items", hasSize(17)))
+                .andExpect(jsonPath("$[0].items[?(@.code == 'CURTAIN')].condition").value("DAMAGED"))
+                .andExpect(jsonPath("$[0].items[?(@.code == 'CURTAIN')].name").value("Rèm"))
+                .andExpect(jsonPath("$[0].items[?(@.code == 'CURTAIN')].damagePrice").value(500000));
         // the manager checks in too
         long other = booking(student("SE180002", Gender.MALE), bed(room(r4, "102", Gender.MALE), "B1"), spring, "ASSIGNED");
         checkIn(manager, other, allOk(), null).andExpect(status().isOk());
@@ -70,16 +70,16 @@ class CheckInIT extends OperationsTestBase {
 
     @Test
     void missingItem_422WithTheList() throws Exception {
-        String partial = jdbc.sql("SELECT code FROM inspection_items WHERE code NOT IN ('KEY', 'LAMP')").query(String.class)
+        String partial = jdbc.sql("SELECT code FROM inspection_items WHERE code NOT IN ('WARDROBE_KEY', 'CEILING_LIGHT')").query(String.class)
                 .list().stream().map(c -> "{\"code\":\"%s\",\"condition\":\"OK\"}".formatted(c))
                 .collect(Collectors.joining(",", "[", "]"));
         checkIn(staff, booking, partial, null).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MISSING_ITEMS"))
-                .andExpect(jsonPath("$.details.missing", containsInAnyOrder("KEY", "LAMP")));
-        checkIn(staff, booking, items(Map.of()).replace("\"LAMP\"", "\"NOPE\""), null)
+                .andExpect(jsonPath("$.details.missing", containsInAnyOrder("WARDROBE_KEY", "CEILING_LIGHT")));
+        checkIn(staff, booking, items(Map.of()).replace("\"CEILING_LIGHT\"", "\"NOPE\""), null)
                 .andExpect(status().isUnprocessableContent());
         // an inactive item is no longer required
-        jdbc.sql("UPDATE inspection_items SET active = FALSE WHERE code IN ('KEY', 'LAMP')").update();
+        jdbc.sql("UPDATE inspection_items SET active = FALSE WHERE code IN ('WARDROBE_KEY', 'CEILING_LIGHT')").update();
         checkIn(staff, booking, partial, null).andExpect(status().isOk());
     }
 

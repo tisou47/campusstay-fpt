@@ -24,6 +24,17 @@ public enum SettingKey {
             "Số ngày kể từ ngày bắt đầu kỳ mà sinh viên chưa nhận phòng thì bị coi là không đến, giường được trả lại."),
     CHECKIN_EARLY_DAYS(SettingType.INTEGER, "REGISTRATION", "3", 0, 14,
             "Số ngày trước ngày bắt đầu kỳ mà sinh viên đã được nhận phòng (check-in)."),
+    CHECKIN_REPORT_HOURS(SettingType.INTEGER, "SELF_SERVICE", "24", 1, 168,
+            "Số giờ sinh viên có để nộp biên bản nhận phòng sau khi tự nhận phòng; quá hạn thì hệ thống tự chốt biên bản "
+                    + "với mọi mục Tốt."),
+    MIN_OVERVIEW_PHOTOS(SettingType.INTEGER, "SELF_SERVICE", "2", 0, 10,
+            "Số ảnh toàn cảnh phòng tối thiểu trong biên bản nhận phòng và trả phòng sinh viên tự lập."),
+    CAPTURE_TOKEN_MINUTES(SettingType.INTEGER, "SELF_SERVICE", "5", 1, 60,
+            "Số phút một mã chụp ảnh còn hiệu lực; mỗi mã chỉ dùng cho một ảnh."),
+    CHECKOUT_TASK_HOURS(SettingType.INTEGER, "SELF_SERVICE", "24", 1, 168,
+            "Hạn (giờ) để nhân viên kiểm tra phòng và đổi mã cửa sau khi có người trả phòng hoặc nhận phòng chưa có mã."),
+    DISPUTE_HOURS(SettingType.INTEGER, "SELF_SERVICE", "72", 1, 720,
+            "Số giờ sinh viên có để xem bảng kê trả phòng; hết hạn mà không phản hồi thì hệ thống tự quyết toán."),
     REFUND_PERCENT_LEAVE(SettingType.PERCENT, "FINANCE", "50", 0, 100,
             "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên rời giữa kỳ (bảo lưu, thôi học, tự xin rời). "
                     + "0% là không hoàn, 100% là hoàn đủ phần ngày còn lại."),

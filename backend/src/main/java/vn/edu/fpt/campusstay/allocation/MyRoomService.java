@@ -3,6 +3,8 @@ package vn.edu.fpt.campusstay.allocation;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +38,8 @@ public class MyRoomService {
             FROM bookings bk JOIN students s ON s.id = bk.student_id JOIN academic_terms t ON t.id = bk.term_id
             JOIN bed_spaces bs ON bs.id = bk.bed_space_id JOIN rooms r ON r.id = bs.room_id
             JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
-            WHERE bk.status IN ('ASSIGNED', 'CHECKED_IN')""";
+            WHERE bk.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+            )""";
 
     private final JdbcClient jdbc;
 
@@ -49,7 +52,8 @@ public class MyRoomService {
         Long term = termId != null ? termId : jdbc.sql("""
                         SELECT t.id FROM academic_terms t
                         WHERE EXISTS (SELECT 1 FROM bookings b WHERE b.term_id = t.id AND b.student_id = :s
-                                          AND b.status IN ('ASSIGNED', 'CHECKED_IN'))
+                                          AND b.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                          ))
                            OR EXISTS (SELECT 1 FROM room_applications a WHERE a.term_id = t.id AND a.student_id = :s
                                           AND a.status = 'PAID_WAITING_ALLOCATION')
                         ORDER BY t.start_date DESC LIMIT 1""")

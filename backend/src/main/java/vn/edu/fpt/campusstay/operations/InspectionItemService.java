@@ -14,9 +14,10 @@ import java.util.List;
 @Service
 public class InspectionItemService {
 
-    public record ItemView(long id, String code, String name, int sortOrder, boolean active, BigDecimal damagePrice) {}
+    public record ItemView(long id, String code, String name, int sortOrder, boolean active, BigDecimal damagePrice,
+                           String scope, String category) {}
 
-    private static final String SELECT = "SELECT id, code, name, sort_order, active, damage_price FROM inspection_items";
+    private static final String SELECT = "SELECT id, code, name, sort_order, active, damage_price, scope, category FROM inspection_items";
 
     private final JdbcClient jdbc;
 
@@ -38,9 +39,10 @@ public class InspectionItemService {
     public ItemView create(InspectionItemController.ItemRequest r) {
         try {
             long id = jdbc.sql("""
-                            INSERT INTO inspection_items (code, name, sort_order, active, damage_price)
-                            VALUES (?, ?, ?, ?, ?) RETURNING id""")
-                    .params(r.code(), r.name().trim(), r.sortOrder(), r.active() == null || r.active(), r.damagePrice())
+                            INSERT INTO inspection_items (code, name, sort_order, active, damage_price, scope, category)
+                            VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                    .params(r.code(), r.name().trim(), r.sortOrder(), r.active() == null || r.active(), r.damagePrice(), r.scope(),
+                            r.category().trim())
                     .query(Long.class).single();
             return get(id);
         } catch (DuplicateKeyException e) {
@@ -52,8 +54,11 @@ public class InspectionItemService {
     public ItemView update(long id, InspectionItemController.ItemRequest r) {
         get(id);
         try {
-            jdbc.sql("UPDATE inspection_items SET code = ?, name = ?, sort_order = ?, active = ?, damage_price = ? WHERE id = ?")
-                    .params(r.code(), r.name().trim(), r.sortOrder(), r.active() == null || r.active(), r.damagePrice(), id)
+            jdbc.sql("""
+                            UPDATE inspection_items SET code = ?, name = ?, sort_order = ?, active = ?, damage_price = ?, scope = ?,
+                                category = ? WHERE id = ?""")
+                    .params(r.code(), r.name().trim(), r.sortOrder(), r.active() == null || r.active(), r.damagePrice(), r.scope(),
+                            r.category().trim(), id)
                     .update();
         } catch (DuplicateKeyException e) {
             throw duplicate(r.code());

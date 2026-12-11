@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.Allocator.Applicant;
 import vn.edu.fpt.campusstay.allocation.Allocator.Bed;
 import vn.edu.fpt.campusstay.allocation.Allocator.ClusterInput;
@@ -49,7 +50,8 @@ class AllocationLoader {
      */
     static final String TAKEN = """
             (EXISTS (SELECT 1 FROM bookings bk WHERE bk.bed_space_id = bs.id AND bk.term_id = :term
-                        AND bk.status IN ('ASSIGNED', 'CHECKED_IN'))
+                        AND bk.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                        ))
              OR EXISTS (SELECT 1 FROM room_applications ra WHERE ra.renewal_bed_space_id = bs.id AND ra.term_id = :term
                         AND ra.id <> :self AND (ra.status = 'PAID_WAITING_ALLOCATION'
                             OR ra.status = 'PENDING_PAYMENT' AND ra.hold_expires_at > :now)))""";

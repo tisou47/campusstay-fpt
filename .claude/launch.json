@@ -5,14 +5,14 @@
       "name": "backend",
       "runtimeExecutable": "backend/mvnw.cmd",
       "runtimeArgs": ["-q", "-f", "backend/pom.xml", "spring-boot:run",
-        "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"],
+        "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123 --app.door-code.key=Y2FtcHVzc3RheS1kZXYtZG9vci1jb2RlLWtleS0zMmI="],
       "port": 8080
     },
     {
       "name": "backend-demo",
       "runtimeExecutable": "backend/mvnw.cmd",
       "runtimeArgs": ["-q", "-f", "backend/pom.xml", "spring-boot:run", "-Dspring-boot.run.profiles=demo",
-        "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"],
+        "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123 --app.door-code.key=Y2FtcHVzc3RheS1kZXYtZG9vci1jb2RlLWtleS0zMmI="],
       "port": 8080
     },
     {

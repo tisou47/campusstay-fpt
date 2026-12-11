@@ -66,4 +66,19 @@ class DashboardTodoIT extends OperationsTestBase {
         assertThat(count(body, "WAITING_ALLOCATION")).isEqualTo(1);
         assertThat(count(body, "OVERDUE_INVOICES")).isEqualTo(2);
     }
+
+    /** Slice 13 spec 7: one overdue task, one still in time; the card opens the task list filtered to overdue. */
+    @Test
+    void overdueStaffTasks() throws Exception {
+        long room = room(r4, "101", Gender.MALE);
+        jdbc.sql("""
+                        INSERT INTO staff_tasks (type, room_id, due_at, created_at)
+                        VALUES ('ROOM_CHECK', ?, ?, ?), ('ROOM_CHECK', ?, ?, ?)""")
+                .params(room, ts(NOW.minusSeconds(60)), ts(NOW), room, ts(NOW.plusSeconds(3600)), ts(NOW)).update();
+        String body = todo();
+        assertThat(count(body, "STAFF_TASKS_OVERDUE")).isEqualTo(1);
+        assertThat(JsonPath.<List<String>>read(body, "$[?(@.key == 'STAFF_TASKS_OVERDUE')].label")).containsExactly("Việc quá hạn");
+        assertThat(JsonPath.<List<String>>read(body, "$[?(@.key == 'STAFF_TASKS_OVERDUE')].link"))
+                .containsExactly("/tasks?overdue=true");
+    }
 }

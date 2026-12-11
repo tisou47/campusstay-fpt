@@ -55,15 +55,14 @@ class SettlementMinorsIT extends OperationsTestBase {
     }
 
     String checkOut(Map<String, String> conditions) throws Exception {
-        return call(staff, "POST", "/admin/bookings/" + booking + "/check-out",
-                "{\"items\":%s,\"photoIds\":[]}".formatted(items(conditions))).andExpect(status().isOk())
+        return checkOutAndSettle(booking, "{\"items\":%s,\"photoIds\":[]}".formatted(items(conditions))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
 
     @Test
     void unpaidRoomDiffDeductedFromDeposit() throws Exception {
         long diff = openInvoice("ROOM_DIFF", 300_000, null);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        checkOutAndSettle(booking, "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(300_000))
                 .andExpect(jsonPath("$.refundAmount").value(200_000));
@@ -79,14 +78,14 @@ class SettlementMinorsIT extends OperationsTestBase {
 
     @Test
     void damageOnly_reasonNamesDamageOnly() throws Exception {
-        checkOut(Map.of("LAMP", "MISSING"));
+        checkOut(Map.of("CEILING_LIGHT", "MISSING"));
         assertThat(depositReason()).isEqualTo("Hoàn cọc sau khi trừ hư hỏng");
     }
 
     @Test
     void damageAndUtility_reasonNamesBoth_noteAppended() throws Exception {
         long utility = openInvoice("UTILITY", 50_000, "Ghi chú cũ");
-        checkOut(Map.of("LAMP", "MISSING"));
+        checkOut(Map.of("CEILING_LIGHT", "MISSING"));
         assertThat(depositReason()).isEqualTo("Hoàn cọc sau khi trừ hư hỏng và nợ điện nước/chênh lệch giá chưa trả");
         assertThat(invoice(utility)).containsEntry("status", "PAID")
                 .containsEntry("note", "Ghi chú cũ. Trừ vào cọc khi trả phòng");

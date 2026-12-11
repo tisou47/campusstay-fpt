@@ -12,6 +12,7 @@ const GROUPS: { key: Setting['group']; title: string }[] = [
   { key: 'REGISTRATION', title: 'Đăng ký' },
   { key: 'MATCHING', title: 'Ghép phòng' },
   { key: 'STUDENTS', title: 'Sinh viên' },
+  { key: 'SELF_SERVICE', title: 'Tự phục vụ' },
 ]
 
 const LABELS: Record<string, string> = {

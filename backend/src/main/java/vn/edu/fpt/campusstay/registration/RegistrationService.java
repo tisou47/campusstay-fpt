@@ -415,7 +415,8 @@ public class RegistrationService {
                         SELECT bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND b.active AND r.gender = :gender
                                AND r.room_type_id = :type
                                AND NOT EXISTS (SELECT 1 FROM bookings WHERE bed_space_id = bs.id AND term_id = :term
-                                                   AND status IN ('ASSIGNED', 'CHECKED_IN'))
+                                                   AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                                   ))
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
                         WHERE bs.id = :bed""")
                 .param("gender", app.gender().name()).param("type", app.roomTypeId()).param("term", app.termId())
@@ -567,7 +568,8 @@ public class RegistrationService {
                 .params(term.id(), bedId).query(OldBed.class).single();
         boolean taken = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE bed_space_id = :bed AND term_id = :term
-                                          AND status IN ('ASSIGNED', 'CHECKED_IN') AND student_id <> :student)
+                                          AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                          ) AND student_id <> :student)
                             OR EXISTS (SELECT 1 FROM room_applications WHERE renewal_bed_space_id = :bed AND term_id = :term
                                           AND student_id <> :student AND (status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')
                                               OR status = 'PENDING_PAYMENT' AND hold_expires_at > :now))""")

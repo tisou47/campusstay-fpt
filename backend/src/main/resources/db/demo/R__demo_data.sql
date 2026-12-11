@@ -3,6 +3,7 @@
 -- của KTX Tân Uyên. Số liệu thật được nhập qua giao diện quản lý.
 -- Migration "repeatable": chạy sau mọi migration có số, chạy lại khi file đổi.
 -- Mọi lệnh đều idempotent (chạy lại không nhân đôi dữ liệu).
+-- Không gieo sẵn mã cửa phòng: mã được mã hóa bằng DOOR_CODE_KEY của từng máy, nhân viên nhập qua màn Phòng → "Mã cửa".
 -- ============================================================================
 
 INSERT INTO buildings (code, name, note) VALUES
@@ -169,7 +170,7 @@ ON CONFLICT DO NOTHING;
 UPDATE bed_spaces bs SET status = 'MAINTENANCE', note = 'Giả lập: khóa để demo nhóm quá lớn'
 FROM rooms r JOIN buildings b ON b.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
 WHERE bs.room_id = r.id AND b.code = 'DOM_A' AND rt.code = 'R8_FAN' AND bs.label IN ('B7', 'B8') AND bs.status = 'ACTIVE'
-  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = bs.id AND x.status IN ('ASSIGNED', 'CHECKED_IN'));
+  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = bs.id AND x.status IN ('ASSIGNED', 'CHECKED_IN', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'));
 
 CREATE TEMP TABLE demo_plan ON COMMIT DROP AS
 SELECT s.id AS student_id, s.gender, i,
@@ -221,11 +222,11 @@ WHERE i.kind = 'REGISTRATION'
 ON CONFLICT DO NOTHING;
 
 -- Lát 7 — GIẢ LẬP: biên bản nhận phòng cho 30 booking đang ở Fall2026 (không ảnh). Sinh viên có số chia hết cho 5
--- nhận phòng khi quạt đã hỏng sẵn, để demo "hư hỏng có từ trước không tính cho sinh viên".
+-- nhận phòng khi bàn học đã hỏng sẵn, để demo "hư hỏng có từ trước không tính cho sinh viên".
 INSERT INTO inspection_records (booking_id, kind, items, note, created_at)
 SELECT b.id, 'CHECK_IN',
        (SELECT jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name, 'damagePrice', i.damage_price,
-                   'condition', CASE WHEN i.code = 'FAN' AND substring(s.email, 3, 3)::int % 5 = 0 THEN 'DAMAGED' ELSE 'OK' END)
+                   'condition', CASE WHEN i.code = 'DESK' AND substring(s.email, 3, 3)::int % 5 = 0 THEN 'DAMAGED' ELSE 'OK' END)
                    ORDER BY i.sort_order)
         FROM inspection_items i WHERE i.active),
        'Giả lập: biên bản nhận phòng đầu kỳ', TIMESTAMPTZ '2026-09-07 09:00+07'
@@ -294,7 +295,7 @@ JOIN rooms r2 ON r2.building_id = bu.id AND r2.room_number = '104'
 JOIN bed_spaces nb ON nb.room_id = r2.id AND nb.label = 'B3' AND nb.status = 'ACTIVE'
 WHERE s.email = 'sv003@demo.campusstay.local' AND b.status = 'CHECKED_IN' AND r.room_number = '101'
   AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = nb.id AND x.term_id = t.id
-                                            AND x.status IN ('ASSIGNED', 'CHECKED_IN'));
+                                            AND x.status IN ('ASSIGNED', 'CHECKED_IN', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'));
 
 UPDATE bookings SET status = 'TRANSFERRED', check_out_date = DATE '2026-10-15'
 WHERE id IN (SELECT old_id FROM demo_move);

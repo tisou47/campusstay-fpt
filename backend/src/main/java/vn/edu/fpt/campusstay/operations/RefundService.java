@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
@@ -14,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Refunds not tied to one incoming transfer (spec slice 7 §9): room fee, deposit, room price difference. The
@@ -36,10 +39,12 @@ public class RefundService {
             FROM refunds f JOIN students s ON s.id = f.student_id""";
 
     private final JdbcClient jdbc;
+    private final AuditService audit;
     private final Clock clock;
 
-    public RefundService(JdbcClient jdbc, Clock clock) {
+    public RefundService(JdbcClient jdbc, Clock clock, AuditService audit) {
         this.jdbc = jdbc;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -86,6 +91,8 @@ public class RefundService {
                 .params(Timestamp.from(refundedOn.atStartOfDay(ClockConfig.ZONE).toInstant()), reference.trim(),
                         note == null || note.isBlank() ? null : note.trim(), CurrentUser.id(), id)
                 .update();
+        audit.record("REFUND_MARKED", AuditTarget.refund(id), null,
+                Map.of("refundedOn", refundedOn.toString(), "reference", reference.trim()), null);
         return jdbc.sql(SELECT + " WHERE f.id = ?").param(id).query(RefundView.class).single();
     }
 }

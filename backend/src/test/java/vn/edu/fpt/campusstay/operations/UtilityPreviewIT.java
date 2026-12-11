@@ -82,7 +82,7 @@ class UtilityPreviewIT extends UtilityTestBase {
         clock.set(Instant.parse("2026-11-10T03:00:00Z"));
         checkIn(staff, b, allOk(), null).andExpect(status().isOk());
         clock.set(Instant.parse("2026-11-20T03:00:00Z"));
-        call(staff, "POST", "/admin/bookings/" + b + "/check-out", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        checkOutAndSettle(b, "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk());
         clock.set(NOW);
         long p = period("2026-11", "OPEN");

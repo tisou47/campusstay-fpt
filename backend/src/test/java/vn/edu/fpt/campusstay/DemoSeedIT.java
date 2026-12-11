@@ -112,7 +112,7 @@ class DemoSeedIT extends IntegrationTest {
         org.assertj.core.api.Assertions.assertThat(fallBookings).hasSize(30);
         for (int b : fallBookings) {
             mvc.perform(get("/api/v1/admin/bookings/" + b + "/inspections").header("Authorization", manager))
-                    .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].items", hasSize(9)));
+                    .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].items", hasSize(17)));
         }
 
         // sv001 (AI180001) lives in FALL_2026 and SPRING_2027's renewal window is open now.

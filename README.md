@@ -25,6 +25,8 @@ Thiết kế tổng thể: [docs/superpowers/specs/2026-12-09-campusstay-fpt-des
    Khóa ký JWT lấy từ biến môi trường `JWT_SECRET` (≥ 32 ký tự). Không đặt thì backend tự sinh khóa
    ngẫu nhiên mỗi lần khởi động — tiện khi dev, nhưng mọi người bị đăng xuất khi server khởi động lại.
    Khi triển khai thật **bắt buộc** đặt `JWT_SECRET`.
+   Biến `DOOR_CODE_KEY` (khóa mã hóa mã cửa phòng, 32 byte base64) **luôn bắt buộc**, kể cả khi dev; thiếu thì
+   backend không khởi động. Dev có thể đặt một khóa bất kỳ, ví dụ `export DOOR_CODE_KEY=$(openssl rand -base64 32)`.
 4. Chạy frontend (cổng 5173):
    ```bash
    cd frontend

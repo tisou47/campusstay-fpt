@@ -31,7 +31,8 @@ public class QuotaService {
             cap AS (SELECT room_type_id, gender, count(*) AS n FROM beds GROUP BY room_type_id, gender),
             booked AS (
                 SELECT beds.room_type_id, beds.gender, count(*) AS n FROM bookings bk JOIN beds ON beds.id = bk.bed_space_id
-                WHERE bk.term_id = :term AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                WHERE bk.term_id = :term AND bk.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                )
                 GROUP BY beds.room_type_id, beds.gender),
             apps AS (
                 SELECT room_type_id, gender,

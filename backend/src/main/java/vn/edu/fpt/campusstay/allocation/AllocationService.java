@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationLoader.Cluster;
 import vn.edu.fpt.campusstay.allocation.AllocationLoader.Scope;
 import vn.edu.fpt.campusstay.allocation.AllocationLoader.Snapshot;
@@ -235,7 +236,8 @@ public class AllocationService {
         return jdbc.sql("""
                         SELECT bs.id, bu.code || '-' || r.room_number || ' / ' || bs.label AS label, r.id AS room_id,
                                (SELECT count(*) FROM bookings x JOIN bed_spaces y ON y.id = x.bed_space_id
-                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN ('ASSIGNED', 'CHECKED_IN')) AS occupants
+                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                )) AS occupants
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active AND r.room_type_id = :type
                           AND r.gender = :gender AND NOT %s

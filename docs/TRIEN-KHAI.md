@@ -129,6 +129,7 @@ cp deploy/.env.example .env && chmod 600 .env
 # Sinh các giá trị ngẫu nhiên ngay trên VPS:
 sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=$(openssl rand -hex 24)|" .env
 sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')|" .env
+sed -i "s|^DOOR_CODE_KEY=.*|DOOR_CODE_KEY=$(openssl rand -base64 32)|" .env
 sed -i "s|^SEPAY_WEBHOOK_KEY=.*|SEPAY_WEBHOOK_KEY=$(openssl rand -hex 32)|" .env
 sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -base64 18)|" .env
 sed -i "s|^ADMIN_EMAIL=.*|ADMIN_EMAIL=manager.tanuyen@fpt.edu.vn|" .env
@@ -247,6 +248,7 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 | Khóa | Cách đổi | Ảnh hưởng |
 |---|---|---|
 | `JWT_SECRET` | `openssl rand -base64 64 \| tr -d '\n'` | Mọi người bị đăng xuất |
+| `DOOR_CODE_KEY` | `openssl rand -base64 32` | Mọi mã cửa đã lưu không đọc được nữa: nhân viên nhập lại mã từng phòng (màn Phòng → "Mã cửa"); sinh viên thấy "Liên hệ nhân viên" tới khi nhập lại |
 | `SEPAY_WEBHOOK_KEY` | `openssl rand -hex 32`, rồi dán khóa mới vào webhook SePay **ngay sau đó** | Webhook giữa hai bước bị 401; SePay gửi lại được từ lịch sử |
 | `MAIL_PASSWORD` | Google Account → Security → App passwords: tạo mới, xóa cái cũ | Không |
 | `TUNNEL_TOKEN` | Zero Trust → Tunnels → `campusstay` → Refresh token | Site gián đoạn vài giây |
@@ -255,6 +257,9 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 | Khóa R2 | Tạo token mới, `rclone config update r2 access_key_id ... secret_access_key ...`, xóa token cũ | Không |
 
 ## 6. Sự cố thường gặp
+
+**Backend không khởi động, log có "DOOR_CODE_KEY phải là 32 byte mã hóa base64".**
+`.env` thiếu `DOOR_CODE_KEY` hoặc giá trị không phải 32 byte base64. Sinh bằng `openssl rand -base64 32`, dán vào `.env`, rồi `docker compose -f docker-compose.prod.yml up -d`. Nếu đây là khóa **mới** thay cho khóa cũ đã mất, nhân viên phải nhập lại mã cửa mọi phòng (mục 5).
 
 **Site báo lỗi 1033 / 502 của Cloudflare (tunnel đứt).**
 `docker compose -f docker-compose.prod.yml logs --tail 50 cloudflared`. Token sai/hết hạn → lấy token mới (mục 5). Container nginx chết → `ps`, `logs nginx`. Mạng VPS ra ngoài bị chặn → `curl -I https://cloudflare.com`. Thường chỉ cần `docker compose ... restart cloudflared`.

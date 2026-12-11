@@ -12,12 +12,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationService;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.registration.QuotaService;
+import vn.edu.fpt.campusstay.selfservice.StaffTaskService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -27,10 +29,9 @@ import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -66,7 +67,7 @@ public class StayService {
             JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id""";
 
     /** The locked booking with its term. */
-    record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
+    public record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
                   LocalDate startDate, LocalDate endDate, String termStatus) {}
 
     private final JdbcClient jdbc;
@@ -76,9 +77,11 @@ public class StayService {
     private final InvoiceService invoices;
     private final RefundService refunds;
     private final QuotaService quota;
+    private final StaffTaskService tasks;
 
     public StayService(JdbcClient jdbc, Clock clock, SettingsService settings, InspectionService inspections,
-                       InvoiceService invoices, RefundService refunds, QuotaService quota) {
+                       InvoiceService invoices, RefundService refunds, QuotaService quota, StaffTaskService tasks) {
+        this.tasks = tasks;
         this.quota = quota;
         this.invoices = invoices;
         this.refunds = refunds;
@@ -106,7 +109,8 @@ public class StayService {
             return List.of();
         }
         return jdbc.sql(BOOKING_SELECT + " " + """
-                         WHERE (bk.status = 'CHECKED_IN' OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
+                         WHERE (bk.status IN (""" + BookingStatuses.STAYING_SQL + """
+                         ) OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
                            AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
                          ORDER BY s.student_code, t.start_date LIMIT 50""")
                 .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
@@ -137,6 +141,14 @@ public class StayService {
     @Transactional
     public BookingView checkIn(long bookingId, InspectionService.RecordInput input) {
         Locked b = lock(bookingId);
+        requireCheckInAllowed(b);
+        inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today(), bookingId).update();
+        return get(bookingId);
+    }
+
+    /** The v1 check-in rules, shared with the student's own check-in (slice 13 spec 5.1). */
+    public void requireCheckInAllowed(Locked b) {
         if (b.status().equals("NO_SHOW")) {
             throw new BusinessException(HttpStatus.CONFLICT, "NO_SHOW", "Booking đã bị đánh dấu không đến nhận phòng");
         }
@@ -144,15 +156,11 @@ public class StayService {
         if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN", "Kỳ của booking này đã đóng");
         }
-        LocalDate today = today();
         LocalDate from = b.startDate().minusDays(settings.getInt(SettingKey.CHECKIN_EARLY_DAYS));
-        if (today.isBefore(from)) {
+        if (today().isBefore(from)) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_EARLY",
                     "Chưa tới ngày nhận phòng: được nhận từ " + from.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
-        inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
-        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today, bookingId).update();
-        return get(bookingId);
     }
 
     // ---------------------------------------------------------------- check-out (§8.2, §8.3)
@@ -173,21 +181,54 @@ public class StayService {
                              BigDecimal refundAmount, BigDecimal damageInvoiceAmount, Long damageInvoiceId,
                              boolean continuing, List<String> changedItems) {}
 
-    private record Deposit(long id, BigDecimal amount) {}
+    public record Deposit(long id, BigDecimal amount) {}
 
+    /** What a check-out is settled on: the final item list, an optional damage amount by hand with its reason, a note. */
+    public record CheckoutBasis(List<InspectionService.Item> items, BigDecimal damageOverride, String damageReason, String note) {}
+
+    /** A ROOM_DIFF invoice cut by money owed back (BA 5.2 A, slice 11): its new amount, status and note. */
+    public record RoomDiffOffset(long invoiceId, BigDecimal take, BigDecimal newAmount, String status, String note) {}
+
+    /** Part of the deposit paying an open UTILITY/ROOM_DIFF invoice. */
+    public record UtilityTake(long invoiceId, BigDecimal take, BigDecimal newPaid, boolean full) {}
+
+    /** Every number of a check-out and every write it needs, computed without writing ({@link #apply} writes it). */
+    public record SettlementPlan(Locked booking, LocalDate leaveDate, Settlement settlement, Deposit deposit,
+                                 List<RoomDiffOffset> offsets, List<UtilityTake> utilityTakes, String note) {}
+
+    /**
+     * v1 staff check-out of a CHECKED_IN booking, settled at once; an ASSIGNED booking of a RESERVED/DROPPED student
+     * leaves unused. Slice 13 sends staff check-outs of CHECKED_IN bookings through the review instead.
+     */
     @Transactional
     public Settlement checkOut(long bookingId, CheckOutInput input) {
-        return settle(bookingId, input, true);
+        Locked b = lock(bookingId);
+        Settlement forced = forcedLeave(b, true);
+        if (forced != null) {
+            return forced;
+        }
+        requireStatus(b, "CHECKED_IN");
+        List<InspectionService.Item> items = inspections.items(input.record());
+        SettlementPlan p = plan(b, basis(items, input), today(), true);
+        inspections.insert(bookingId, "CHECK_OUT", items, input.record());
+        jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(p.leaveDate(), bookingId).update();
+        return apply(p, "CHECKED_OUT");
     }
 
     /** The same numbers without writing anything (the form shows them before the clerk confirms). */
     @Transactional(readOnly = true)
     public Settlement previewCheckOut(long bookingId, CheckOutInput input) {
-        return settle(bookingId, input, false);
+        Locked b = find(bookingId);
+        Settlement forced = forcedLeave(b, false);
+        if (forced != null) {
+            return forced;
+        }
+        requireStatus(b, "CHECKED_IN");
+        return plan(b, basis(inspections.items(input.record()), input), today(), false).settlement();
     }
 
-    private Settlement settle(long bookingId, CheckOutInput input, boolean write) {
-        Locked b = write ? lock(bookingId) : find(bookingId);
+    /** An ASSIGNED booking of a RESERVED/DROPPED student leaves before moving in; null for any other booking. */
+    public Settlement forcedLeave(Locked b, boolean write) {
         if (b.status().equals("ASSIGNED")) {
             String academic = jdbc.sql("SELECT academic_status FROM students WHERE id = ?").param(b.studentId())
                     .query(String.class).single();
@@ -196,68 +237,92 @@ public class StayService {
                         "Buộc rời trước khi nhận phòng", write);
             }
         }
-        requireStatus(b, "CHECKED_IN");
-        List<InspectionService.Item> items = inspections.items(input.record());
-        Set<String> okBefore = inspections.baseline(bookingId).stream()
+        return null;
+    }
+
+    private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input) {
+        return new CheckoutBasis(items, input.damageAmount(), input.damageReason(), input.note());
+    }
+
+    /**
+     * Spec slice 7 §8.2 and slices 8–11: what leaving on {@code leaveDate} settles. Reads only; {@code lock} locks the
+     * invoices and the deposit it will write ({@code FOR UPDATE}, after the booking the caller locked).
+     */
+    public SettlementPlan plan(Locked b, CheckoutBasis basis, LocalDate leaveDate, boolean lock) {
+        Set<String> okBefore = inspections.baseline(b.id()).stream()
                 .filter(i -> i.condition() == InspectionService.Condition.OK).map(InspectionService.Item::code)
                 .collect(Collectors.toSet());
-        List<InspectionService.Item> changed = items.stream()
+        List<InspectionService.Item> changed = basis.items().stream()
                 .filter(i -> i.condition() != InspectionService.Condition.OK && okBefore.contains(i.code())).toList();
         BigDecimal defaultDamage = changed.stream().map(InspectionService.Item::damagePrice).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal damage = input.damageAmount() == null ? defaultDamage : input.damageAmount();
-        String reason = input.damageReason() == null ? "" : input.damageReason().trim();
+        BigDecimal damage = basis.damageOverride() == null ? defaultDamage : basis.damageOverride();
+        String reason = basis.damageReason() == null ? "" : basis.damageReason().trim();
         if (damage.compareTo(defaultDamage) != 0 && reason.isEmpty()) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "DAMAGE_REASON_REQUIRED",
                     "Sửa tiền hư hỏng khác mức hệ thống tính thì phải ghi lý do");
         }
-        LocalDate today = today();
-        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), MoneyPolicy.remaining(b.startDate(), b.endDate(), today),
+        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate),
                 MoneyPolicy.total(b.startDate(), b.endDate()), settings.getInt(SettingKey.REFUND_PERCENT_LEAVE));
         // What the student never paid of a room difference is not paid back (BA 5.2 A, slice 11).
-        Map<Long, BigDecimal> offsets = new HashMap<>();
-        roomRefund = roomRefund.subtract(
-                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, "trả phòng trước hạn", offsets, write));
+        List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, "trả phòng trước hạn", lock);
+        roomRefund = roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
         boolean continuing = continuing(b);
-        Deposit deposit = deposit(b.studentId(), write);
+        Deposit deposit = deposit(b.studentId(), lock);
         BigDecimal depositAmount = deposit == null ? BigDecimal.ZERO : deposit.amount();
         BigDecimal unpaidUtility = BigDecimal.ZERO;
         BigDecimal refund = BigDecimal.ZERO;
         BigDecimal toInvoice;
+        List<UtilityTake> takes = List.of();
         if (continuing) {
             toInvoice = damage;
         } else {
             // Damage first (its shortfall is the DAMAGE invoice), then open utility invoices (slice 8 §6, ruling 12).
             BigDecimal afterDamage = depositAmount.subtract(damage);
-            unpaidUtility = payUtility(b.studentId(), bookingId, afterDamage, offsets, write);
+            takes = payUtility(b.studentId(), afterDamage, offsets, lock);
+            unpaidUtility = sum(takes.stream().map(UtilityTake::take));
             BigDecimal net = afterDamage.subtract(unpaidUtility);
             refund = net.max(BigDecimal.ZERO);
             toInvoice = net.negate().max(BigDecimal.ZERO);
         }
-        List<String> changedCodes = changed.stream().map(InspectionService.Item::code).toList();
-        if (!write) {
-            return new Settlement(bookingId, "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
-                    refund, toInvoice, null, continuing, changedCodes);
-        }
-        inspections.insert(bookingId, "CHECK_OUT", items, input.record());
-        jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT', check_out_date = ? WHERE id = ?").params(today, bookingId).update();
-        refunds.create(b.studentId(), bookingId, "ROOM_FEE", roomRefund, "Hoàn tiền phòng khi trả phòng trước ngày kết thúc kỳ");
-        Long invoiceId = null;
-        if (toInvoice.signum() > 0) {
-            invoiceId = invoices.createCharge(b.studentId(), b.termId(), bookingId, "DAMAGE",
-                    continuing ? "Bồi thường hư hỏng tài sản khi trả phòng" : "Bồi thường hư hỏng vượt quá tiền cọc",
-                    toInvoice, clock.instant().plus(Duration.ofDays(14)));
-        }
-        if (!continuing && deposit != null) {
-            settleDeposit(deposit);
-        }
-        refunds.create(b.studentId(), bookingId, "DEPOSIT", refund, depositReason(damage.signum() > 0, unpaidUtility.signum() > 0));
         String note = Stream.of(reason.isEmpty() ? null : "Lý do sửa tiền hư hỏng: " + reason,
-                        input.note() == null || input.note().isBlank() ? null : input.note().trim())
+                        basis.note() == null || basis.note().isBlank() ? null : basis.note().trim())
                 .filter(Objects::nonNull).collect(Collectors.joining(". "));
-        recordSettlement(bookingId, continuing ? null : deposit, depositAmount, damage, unpaidUtility, roomRefund, refund,
-                invoiceId, note);
-        return new Settlement(bookingId, "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
-                refund, toInvoice, invoiceId, continuing, changedCodes);
+        Settlement s = new Settlement(b.id(), "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
+                refund, toInvoice, null, continuing, changed.stream().map(InspectionService.Item::code).toList());
+        return new SettlementPlan(b, leaveDate, s, deposit, offsets, takes, note);
+    }
+
+    /**
+     * Writes a plan: offsets, the deposit paying debts, the refunds, the DAMAGE invoice, the settled deposit, the
+     * settlement row, and the booking's {@code finalStatus}. Never the inspection record nor {@code check_out_date}.
+     */
+    public Settlement apply(SettlementPlan p, String finalStatus) {
+        Locked b = p.booking();
+        Settlement s = p.settlement();
+        writeOffsets(p.offsets());
+        writeUtility(b.id(), p.utilityTakes());
+        jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(finalStatus, b.id()).update();
+        refunds.create(b.studentId(), b.id(), "ROOM_FEE", s.roomRefundAmount(), "Hoàn tiền phòng khi trả phòng trước ngày kết thúc kỳ");
+        Long invoiceId = null;
+        if (s.damageInvoiceAmount().signum() > 0) {
+            invoiceId = invoices.createCharge(b.studentId(), b.termId(), b.id(), "DAMAGE",
+                    s.continuing() ? "Bồi thường hư hỏng tài sản khi trả phòng" : "Bồi thường hư hỏng vượt quá tiền cọc",
+                    s.damageInvoiceAmount(), clock.instant().plus(Duration.ofDays(14)));
+        }
+        if (!s.continuing() && p.deposit() != null) {
+            settleDeposit(p.deposit());
+        }
+        refunds.create(b.studentId(), b.id(), "DEPOSIT", s.refundAmount(),
+                depositReason(s.damageAmount().signum() > 0, s.unpaidUtilityAmount().signum() > 0));
+        recordSettlement(b.id(), s.continuing() ? null : p.deposit(), s.depositAmount(), s.damageAmount(),
+                s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), invoiceId, p.note());
+        return new Settlement(s.bookingId(), finalStatus, s.depositAmount(), s.defaultDamage(), s.damageAmount(),
+                s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), s.damageInvoiceAmount(), invoiceId,
+                s.continuing(), s.changedItems());
+    }
+
+    private static BigDecimal sum(Stream<BigDecimal> values) {
+        return values.reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**
@@ -267,17 +332,19 @@ public class StayService {
     Settlement leaveUnused(Locked b, String newStatus, int percent, String reason, boolean write) {
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
-        Map<Long, BigDecimal> offsets = new HashMap<>();
-        roomRefund = roomRefund.subtract(
-                offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), offsets, write));
+        List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write);
+        roomRefund = roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
         boolean otherBooking = jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
+                        SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                        ))""")
                 .params(b.studentId(), b.id()).query(Boolean.class).single();
         Deposit deposit = otherBooking ? null : deposit(b.studentId(), write);
-        BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), b.id(), deposit.amount(),
-                offsets, write);
+        List<UtilityTake> takes = deposit == null ? List.of() : payUtility(b.studentId(), deposit.amount(), offsets, write);
+        BigDecimal utility = sum(takes.stream().map(UtilityTake::take));
         BigDecimal refund = deposit == null ? BigDecimal.ZERO : deposit.amount().subtract(utility);
         if (write) {
+            writeOffsets(offsets);
+            writeUtility(b.id(), takes);
             jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(newStatus, b.id()).update();
             refunds.create(b.studentId(), b.id(), "ROOM_FEE", roomRefund, reason + ": hoàn tiền phòng");
             if (deposit != null) {
@@ -314,7 +381,8 @@ public class StayService {
     private boolean continuing(Locked b) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings x JOIN academic_terms t ON t.id = x.term_id
-                                       WHERE x.student_id = :s AND x.status IN ('ASSIGNED', 'CHECKED_IN') AND t.start_date > :start)
+                                       WHERE x.student_id = :s AND x.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                       ) AND t.start_date > :start)
                             OR EXISTS (SELECT 1 FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
                                            ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
@@ -338,48 +406,54 @@ public class StayService {
 
     /**
      * Spec slice 8 §6, slice 9 §6 item 2: up to {@code available} of the deposit pays the student's open UTILITY and
-     * ROOM_DIFF invoices, oldest first;
-     * what it cannot cover stays on those invoices. Returns the amount taken. Locks the invoices when writing. Each
-     * payment is an internal DEPOSIT transaction on the invoice, dated at check-out (BA 5.3 A, slice 11), so it counts as
-     * revenue like any other payment; never refundable, so never in "Cần hoàn". {@code offsets}: what
-     * {@link #offsetRoomDiff} just took off each invoice; a preview wrote nothing, so it subtracts them here.
+     * ROOM_DIFF invoices, oldest first; what it cannot cover stays on those invoices. Reads only ({@link #writeUtility}
+     * writes); {@code lock} locks the invoices. {@code offsets}: what {@link #offsetRoomDiff} takes off each invoice first.
      */
-    private BigDecimal payUtility(long studentId, long bookingId, BigDecimal available, Map<Long, BigDecimal> offsets,
-                                  boolean write) {
+    private List<UtilityTake> payUtility(long studentId, BigDecimal available, List<RoomDiffOffset> offsets, boolean lock) {
         if (available.signum() <= 0) {
-            return BigDecimal.ZERO;
+            return List.of();
         }
         List<OpenUtility> open = jdbc.sql("""
                         SELECT id, amount, paid_amount FROM invoices WHERE student_id = ? AND kind IN ('UTILITY', 'ROOM_DIFF')
-                          AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (write ? " FOR UPDATE" : ""))
+                          AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (lock ? " FOR UPDATE" : ""))
                 .param(studentId).query(OpenUtility.class).list();
+        List<UtilityTake> out = new ArrayList<>();
         BigDecimal taken = BigDecimal.ZERO;
         for (OpenUtility inv : open) {
-            BigDecimal offset = write ? BigDecimal.ZERO : offsets.getOrDefault(inv.id(), BigDecimal.ZERO);
-            BigDecimal take = inv.amount().subtract(inv.paidAmount()).subtract(offset).min(available.subtract(taken));
+            BigDecimal amount = inv.amount().subtract(
+                    sum(offsets.stream().filter(o -> o.invoiceId() == inv.id()).map(RoomDiffOffset::take)));
+            BigDecimal take = amount.subtract(inv.paidAmount()).min(available.subtract(taken));
             if (take.signum() <= 0) {
                 continue;
             }
             taken = taken.add(take);
-            if (write) {
-                BigDecimal paid = inv.paidAmount().add(take);
-                boolean full = paid.compareTo(inv.amount()) >= 0;
-                jdbc.sql("""
-                                UPDATE invoices SET paid_amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
-                                    note = CASE WHEN coalesce(note, '') = '' THEN 'Trừ vào cọc khi trả phòng'
-                                                ELSE note || '. Trừ vào cọc khi trả phòng' END WHERE id = ?""")
-                        .params(paid, full ? "PAID" : "PARTIALLY_PAID", full, Timestamp.from(clock.instant()), inv.id())
-                        .update();
-                jdbc.sql("""
-                                INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id,
-                                    result, created_at)
-                                VALUES ('DEPOSIT', ?, ?, 'Trừ vào cọc khi trả phòng', ?, ?, 'MATCHED', ?)""")
-                        .params("CO" + bookingId + "-" + inv.id(), take, Timestamp.from(clock.instant()), inv.id(),
-                                Timestamp.from(clock.instant()))
-                        .update();
-            }
+            BigDecimal paid = inv.paidAmount().add(take);
+            out.add(new UtilityTake(inv.id(), take, paid, paid.compareTo(amount) >= 0));
         }
-        return taken;
+        return out;
+    }
+
+    /**
+     * Each payment is an internal DEPOSIT transaction on the invoice, dated at check-out (BA 5.3 A, slice 11), so it
+     * counts as revenue like any other payment; never refundable, so never in "Cần hoàn".
+     */
+    private void writeUtility(long bookingId, List<UtilityTake> takes) {
+        for (UtilityTake t : takes) {
+            jdbc.sql("""
+                            UPDATE invoices SET paid_amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
+                                note = CASE WHEN coalesce(note, '') = '' THEN 'Trừ vào cọc khi trả phòng'
+                                            ELSE note || '. Trừ vào cọc khi trả phòng' END WHERE id = ?""")
+                    .params(t.newPaid(), t.full() ? "PAID" : "PARTIALLY_PAID", t.full(), Timestamp.from(clock.instant()),
+                            t.invoiceId())
+                    .update();
+            jdbc.sql("""
+                            INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id,
+                                result, created_at)
+                            VALUES ('DEPOSIT', ?, ?, 'Trừ vào cọc khi trả phòng', ?, ?, 'MATCHED', ?)""")
+                    .params("CO" + bookingId + "-" + t.invoiceId(), t.take(), Timestamp.from(clock.instant()), t.invoiceId(),
+                            Timestamp.from(clock.instant()))
+                    .update();
+        }
     }
 
     private record OpenDiff(long id, BigDecimal amount, BigDecimal paidAmount) {}
@@ -388,17 +462,17 @@ public class StayService {
      * BA 5.2 A (slice 11): money owed back to the student first cancels what they still owe on their open ROOM_DIFF
      * invoices of the term, oldest first; only the rest is paid back in cash. Each invoice loses at most its unpaid
      * part (amount and line both), with a note why: nothing left owed makes it PAID, nothing at all CANCELLED.
-     * Returns the amount offset and records it per invoice in {@code taken}. Locks the invoices when writing.
+     * Reads only ({@link #writeOffsets} writes); {@code lock} locks the invoices.
      */
-    private BigDecimal offsetRoomDiff(long studentId, long termId, BigDecimal owedBack, String why,
-                                      Map<Long, BigDecimal> taken, boolean write) {
+    private List<RoomDiffOffset> offsetRoomDiff(long studentId, long termId, BigDecimal owedBack, String why, boolean lock) {
         if (owedBack.signum() <= 0) {
-            return BigDecimal.ZERO;
+            return List.of();
         }
         List<OpenDiff> open = jdbc.sql("""
                         SELECT id, amount, paid_amount FROM invoices WHERE student_id = ? AND term_id = ? AND kind = 'ROOM_DIFF'
-                          AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (write ? " FOR UPDATE" : ""))
+                          AND status IN ('UNPAID', 'PARTIALLY_PAID') ORDER BY id""" + (lock ? " FOR UPDATE" : ""))
                 .params(studentId, termId).query(OpenDiff.class).list();
+        List<RoomDiffOffset> out = new ArrayList<>();
         BigDecimal used = BigDecimal.ZERO;
         for (OpenDiff inv : open) {
             BigDecimal take = inv.amount().subtract(inv.paidAmount()).min(owedBack.subtract(used));
@@ -406,22 +480,26 @@ public class StayService {
                 continue;
             }
             used = used.add(take);
-            taken.put(inv.id(), take);
-            if (write) {
-                BigDecimal amount = inv.amount().subtract(take);
-                String status = amount.signum() == 0 ? "CANCELLED" : amount.compareTo(inv.paidAmount()) <= 0 ? "PAID"
-                        : inv.paidAmount().signum() > 0 ? "PARTIALLY_PAID" : "UNPAID";
-                String note = "Giảm " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(take)
-                        + " ₫ do bù trừ khi " + why;
-                jdbc.sql("""
-                                UPDATE invoices SET amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
-                                    note = CASE WHEN coalesce(note, '') = '' THEN ? ELSE note || '. ' || ? END WHERE id = ?""")
-                        .params(amount, status, status.equals("PAID"), Timestamp.from(clock.instant()), note, note, inv.id())
-                        .update();
-                jdbc.sql("UPDATE invoice_lines SET amount = amount - ? WHERE invoice_id = ?").params(take, inv.id()).update();
-            }
+            BigDecimal amount = inv.amount().subtract(take);
+            String status = amount.signum() == 0 ? "CANCELLED" : amount.compareTo(inv.paidAmount()) <= 0 ? "PAID"
+                    : inv.paidAmount().signum() > 0 ? "PARTIALLY_PAID" : "UNPAID";
+            String note = "Giảm " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(take)
+                    + " ₫ do bù trừ khi " + why;
+            out.add(new RoomDiffOffset(inv.id(), take, amount, status, note));
         }
-        return used;
+        return out;
+    }
+
+    private void writeOffsets(List<RoomDiffOffset> offsets) {
+        for (RoomDiffOffset o : offsets) {
+            jdbc.sql("""
+                            UPDATE invoices SET amount = ?, status = ?, paid_at = CASE WHEN ? THEN CAST(? AS timestamptz) END,
+                                note = CASE WHEN coalesce(note, '') = '' THEN ? ELSE note || '. ' || ? END WHERE id = ?""")
+                    .params(o.newAmount(), o.status(), o.status().equals("PAID"), Timestamp.from(clock.instant()), o.note(),
+                            o.note(), o.invoiceId())
+                    .update();
+            jdbc.sql("UPDATE invoice_lines SET amount = amount - ? WHERE invoice_id = ?").params(o.take(), o.invoiceId()).update();
+        }
     }
 
     /** Names only what was really taken from the deposit (slice 9 §6 item 4). */
@@ -500,16 +578,24 @@ public class StayService {
         try {
             newId = jdbc.sql("""
                             INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date,
-                                previous_booking_id, note)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                                previous_booking_id, note, checkin_report_due_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?,
+                                -- a self check-in record still due follows the student (slice 13 spec 5.3)
+                                (SELECT o.checkin_report_due_at FROM bookings o WHERE o.id = ? AND NOT EXISTS
+                                    (SELECT 1 FROM inspection_records r WHERE r.booking_id = o.id AND r.kind = 'CHECK_IN')))
+                            RETURNING id""")
                     .params(b.applicationId(), b.studentId(), bed.id(), b.termId(), b.status(), checkedIn ? today : null,
-                            bookingId, input.reason().trim())
+                            bookingId, input.reason().trim(), bookingId)
                     .query(Long.class).single();
         } catch (DuplicateKeyException e) {
             throw bedTaken();
         }
         if (checkedIn && input.inspection() != null) {
             inspections.insert(newId, "CHECK_IN", inspections.items(input.inspection()), input.inspection());
+        }
+        if (checkedIn) {
+            // Slice 13 spec 6.5: someone left the old room, so its door code must change.
+            tasks.openDoorCode(roomOf(b.bedSpaceId()), bookingId);
         }
         BigDecimal diff = diff(b, termPrice(b.termId(), sourceType), termPrice(b.termId(), bed.roomTypeId()), today);
         Long invoiceId = null;
@@ -518,8 +604,9 @@ public class StayService {
                     "Chênh lệch giá khi đổi sang phòng đắt hơn", diff, clock.instant().plus(Duration.ofDays(7)));
         } else {
             BigDecimal owed = diff.negate();
-            owed = owed.subtract(
-                    offsetRoomDiff(b.studentId(), b.termId(), owed, "đổi sang phòng rẻ hơn", new HashMap<>(), true));
+            List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), owed, "đổi sang phòng rẻ hơn", true);
+            writeOffsets(offsets);
+            owed = owed.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
             refunds.create(b.studentId(), newId, "ROOM_DIFF", owed, "Chênh lệch giá khi đổi sang phòng rẻ hơn");
         }
         return new TransferResult(get(newId), diff, invoiceId);
@@ -535,7 +622,8 @@ public class StayService {
                         SELECT bs.id, bu.code || '-' || r.room_number || ' / ' || bs.label AS label, r.room_type_id,
                                rt.name AS room_type_name, coalesce(p.price, 0) AS price, p.price AS priced,
                                (SELECT count(*) FROM bookings x JOIN bed_spaces y ON y.id = x.bed_space_id
-                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN ('ASSIGNED', 'CHECKED_IN')) AS occupants
+                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                )) AS occupants
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         JOIN room_types rt ON rt.id = r.room_type_id
                         LEFT JOIN term_room_prices p ON p.term_id = :term AND p.room_type_id = r.room_type_id
@@ -574,6 +662,10 @@ public class StayService {
                 .param(bedId).query(Long.class).single();
     }
 
+    private long roomOf(long bedId) {
+        return jdbc.sql("SELECT room_id FROM bed_spaces WHERE id = ?").param(bedId).query(Long.class).single();
+    }
+
     private BigDecimal termPrice(long termId, long roomTypeId) {
         return jdbc.sql("SELECT price FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId)
                 .query(BigDecimal.class).optional().orElse(null);
@@ -585,11 +677,11 @@ public class StayService {
 
     // ---------------------------------------------------------------- helpers
 
-    Locked lock(long bookingId) {
+    public Locked lock(long bookingId) {
         return locked(bookingId, " FOR UPDATE OF bk");
     }
 
-    private Locked find(long bookingId) {
+    public Locked find(long bookingId) {
         return locked(bookingId, "");
     }
 
@@ -601,14 +693,14 @@ public class StayService {
                 .param(bookingId).query(Locked.class).optional().orElseThrow(BusinessException::notFound);
     }
 
-    static void requireStatus(Locked b, String... allowed) {
+    public static void requireStatus(Locked b, String... allowed) {
         if (!List.of(allowed).contains(b.status())) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
                     "Không thực hiện được với booking đang ở trạng thái " + b.status());
         }
     }
 
-    LocalDate today() {
+    public LocalDate today() {
         return LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE);
     }
 }

@@ -91,6 +91,18 @@ class RenewalIT extends RegistrationTestBase {
         applyNew(an, r4).andExpect(status().isCreated()).andExpect(jsonPath("$.type").value("NEW"));
     }
 
+    /** Slice 13 plan #25, #27 ({@code renewalBedTaken}): someone still checking out of the bed in that term holds it. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CHECKOUT_PENDING", "CHECKOUT_REVIEW"})
+    void bedHeldByACheckoutInProgress_blocksRenewal(String status) throws Exception {
+        anLivesInB2();
+        long other = booking(student("SE180009", Gender.MALE), bed(room, "B2"), spring, "CHECKED_IN");
+        jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(status, other).update();
+        call(an, "GET", "/me/registration", null).andExpect(jsonPath("$.renewal.eligible").value(false));
+        call(an, "POST", "/me/applications", RENEW).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("RENEWAL_BED_UNAVAILABLE"));
+    }
+
     @Test
     void roomNowForTheOtherGender_blocksRenewal() throws Exception {
         anLivesInB2();

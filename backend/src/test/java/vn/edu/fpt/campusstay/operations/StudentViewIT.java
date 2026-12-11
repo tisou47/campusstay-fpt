@@ -15,7 +15,7 @@ class StudentViewIT extends OperationsTestBase {
     long record(long bookingId) {
         return jdbc.sql("""
                         INSERT INTO inspection_records (booking_id, kind, items, created_at)
-                        VALUES (?, 'CHECK_IN', '[{"code":"FAN","name":"Quạt","condition":"OK","damagePrice":400000}]', now())
+                        VALUES (?, 'CHECK_IN', '[{"code":"CURTAIN","name":"Rèm","condition":"OK","damagePrice":400000}]', now())
                         RETURNING id""").param(bookingId).query(Long.class).single();
     }
 
@@ -39,7 +39,7 @@ class StudentViewIT extends OperationsTestBase {
         call(token, "GET", "/me/inspections", null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(myRecord));
         call(token, "GET", "/me/inspections/" + myRecord, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].name").value("Quạt"));
+                .andExpect(jsonPath("$.items[0].name").value("Rèm"));
         call(token, "GET", "/me/inspections/" + theirRecord, null).andExpect(status().isNotFound());
         call(token, "GET", "/me/refunds", null).andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].kind").value("ROOM_DIFF")).andExpect(jsonPath("$[0].amount").value(620000));

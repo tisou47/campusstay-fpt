@@ -28,6 +28,9 @@ spring:
 app:
   # Thư mục lưu ảnh biên bản (tên file là UUID ngẫu nhiên).
   upload-dir: ${UPLOAD_DIR:./data/uploads}
+  # Khóa AES-GCM mã hóa mã cửa phòng: 32 byte base64 (openssl rand -base64 32). Bắt buộc, thiếu thì không khởi động.
+  door-code:
+    key: ${DOOR_CODE_KEY:}
   jwt:
     secret: ${JWT_SECRET:}
     ttl: PT8H

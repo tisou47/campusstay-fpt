@@ -34,7 +34,9 @@ public class InspectionItemController {
             @NotBlank @Size(max = 100) String name,
             @NotNull @Min(0) @Max(9999) Integer sortOrder,
             @NotNull @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damagePrice,
-            Boolean active) {}
+            Boolean active,
+            @NotNull @Pattern(regexp = "PERSONAL|SHARED", message = "Phạm vi là PERSONAL hoặc SHARED") String scope,
+            @NotBlank @Size(max = 50) String category) {}
 
     private final InspectionItemService service;
 
