@@ -12,6 +12,7 @@ import vn.edu.fpt.campusstay.registration.ApplicationStatus;
 import vn.edu.fpt.campusstay.registration.QuotaService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
+import vn.edu.fpt.campusstay.selfservice.StaffTaskService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -53,8 +54,11 @@ public class DashboardService {
     private final QuotaService quota;
     private final StayService stays;
     private final SettingsService settings;
+    private final StaffTaskService tasks;
 
-    public DashboardService(JdbcClient jdbc, Clock clock, QuotaService quota, StayService stays, SettingsService settings) {
+    public DashboardService(JdbcClient jdbc, Clock clock, QuotaService quota, StayService stays, SettingsService settings,
+                            StaffTaskService tasks) {
+        this.tasks = tasks;
         this.jdbc = jdbc;
         this.clock = clock;
         this.quota = quota;
@@ -171,7 +175,8 @@ public class DashboardService {
                 new TodoItem("WAITING_ALLOCATION", "Đơn đã trả tiền chờ xếp phòng (đợt gia hạn đã đóng)",
                         waiting.stream().mapToLong(Waiting::n).sum(),
                         waiting.isEmpty() ? "/terms" : "/terms/" + waiting.getFirst().termId() + "?tab=allocation"),
-                new TodoItem("OVERDUE_INVOICES", "Hóa đơn quá hạn", overdue, "/debts?overdue=true"));
+                new TodoItem("OVERDUE_INVOICES", "Hóa đơn quá hạn", overdue, "/debts?overdue=true"),
+                new TodoItem("STAFF_TASKS_OVERDUE", "Việc quá hạn", tasks.overdueCount(), "/tasks?overdue=true"));
     }
 
     // ---------------------------------------------------------------- §3.3 revenue (BA 7.1: cash received)
