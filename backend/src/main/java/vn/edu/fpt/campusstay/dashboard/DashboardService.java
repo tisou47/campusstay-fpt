@@ -3,6 +3,7 @@ package vn.edu.fpt.campusstay.dashboard;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.PageResult;
@@ -84,14 +85,16 @@ public class DashboardService {
                         SELECT bu.code AS building_code, bu.name AS building_name, rt.code AS room_type_code,
                                rt.name AS room_type_name, r.gender,
                                count(*) FILTER (WHERE bs.status = 'ACTIVE') AS usable,
-                               count(*) FILTER (WHERE bs.status = 'ACTIVE' AND bk.status = 'CHECKED_IN') AS checked_in,
+                               count(*) FILTER (WHERE bs.status = 'ACTIVE' AND bk.status IN (""" + BookingStatuses.STAYING_SQL + """
+                               )) AS checked_in,
                                count(*) FILTER (WHERE bs.status = 'ACTIVE' AND bk.status = 'ASSIGNED') AS assigned,
                                count(*) FILTER (WHERE bs.status = 'MAINTENANCE') AS maintenance,
                                count(*) FILTER (WHERE bs.status = 'STAFF_ONLY') AS staff_only
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         JOIN room_types rt ON rt.id = r.room_type_id
                         LEFT JOIN bookings bk ON bk.bed_space_id = bs.id AND bk.term_id = :term
-                             AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                             AND bk.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                             )
                         WHERE r.status = 'ACTIVE' AND bu.active AND rt.active
                         GROUP BY bu.code, bu.name, rt.code, rt.name, r.gender
                         ORDER BY bu.code, rt.code, r.gender DESC""")
@@ -286,7 +289,8 @@ public class DashboardService {
                         SELECT * FROM (
                             SELECT i.student_id, s.student_code, s.full_name, i.kind, i.amount - i.paid_amount AS owed, i.due_at,
                                    coalesce(i.due_at < :now, FALSE) AS overdue,
-                                   EXISTS (SELECT 1 FROM bookings b WHERE b.student_id = i.student_id AND b.status = 'CHECKED_IN') AS staying
+                                   EXISTS (SELECT 1 FROM bookings b WHERE b.student_id = i.student_id AND b.status IN (""" + BookingStatuses.STAYING_SQL + """
+                                   )) AS staying
                             FROM invoices i JOIN students s ON s.id = i.student_id
                             WHERE""" + " " + DEBT_INVOICE + """
 

@@ -3,6 +3,8 @@ package vn.edu.fpt.campusstay.inventory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
+
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Collection;
@@ -42,7 +44,8 @@ public class InventoryUsage {
                         SELECT EXISTS (SELECT 1 FROM bookings bk
                             JOIN bed_spaces bs ON bs.id = bk.bed_space_id
                             JOIN academic_terms t ON t.id = bk.term_id
-                            WHERE bs.room_id = :room AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                            WHERE bs.room_id = :room AND bk.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                            )
                               AND t.status IN ('OPEN', 'ACTIVE'))
                         OR EXISTS (SELECT 1 FROM room_applications a
                             JOIN bed_spaces bs ON bs.id = a.renewal_bed_space_id

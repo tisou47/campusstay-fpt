@@ -3,6 +3,8 @@ package vn.edu.fpt.campusstay.utility;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
+
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -45,7 +47,8 @@ class UtilityLoader {
                             LEFT JOIN bookings nb ON b.status = 'CHECKED_OUT' AND nb.previous_booking_id = b.id
                                  AND nb.bed_space_id = b.bed_space_id AND nb.check_in_date IS NOT NULL
                                  AND b.check_out_date >= (SELECT end_date FROM academic_terms t WHERE t.id = b.term_id)
-                            WHERE b.check_in_date IS NOT NULL AND b.status IN ('CHECKED_IN', 'CHECKED_OUT', 'TRANSFERRED')
+                            WHERE b.check_in_date IS NOT NULL AND b.status IN (""" + BookingStatuses.STAYING_SQL + """
+                            , 'CHECKED_OUT', 'TRANSFERRED')
                               AND b.check_in_date < :next) x
                         WHERE check_out IS NULL OR check_out > :first
                         ORDER BY room_id, booking_id""")

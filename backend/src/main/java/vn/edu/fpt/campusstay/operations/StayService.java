@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationService;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
@@ -106,7 +107,8 @@ public class StayService {
             return List.of();
         }
         return jdbc.sql(BOOKING_SELECT + " " + """
-                         WHERE (bk.status = 'CHECKED_IN' OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
+                         WHERE (bk.status IN (""" + BookingStatuses.STAYING_SQL + """
+                         ) OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
                            AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
                          ORDER BY s.student_code, t.start_date LIMIT 50""")
                 .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
@@ -271,7 +273,8 @@ public class StayService {
         roomRefund = roomRefund.subtract(
                 offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), offsets, write));
         boolean otherBooking = jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN ('ASSIGNED', 'CHECKED_IN'))""")
+                        SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                        ))""")
                 .params(b.studentId(), b.id()).query(Boolean.class).single();
         Deposit deposit = otherBooking ? null : deposit(b.studentId(), write);
         BigDecimal utility = deposit == null ? BigDecimal.ZERO : payUtility(b.studentId(), b.id(), deposit.amount(),
@@ -314,7 +317,8 @@ public class StayService {
     private boolean continuing(Locked b) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings x JOIN academic_terms t ON t.id = x.term_id
-                                       WHERE x.student_id = :s AND x.status IN ('ASSIGNED', 'CHECKED_IN') AND t.start_date > :start)
+                                       WHERE x.student_id = :s AND x.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                       ) AND t.start_date > :start)
                             OR EXISTS (SELECT 1 FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
                                            ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
@@ -535,7 +539,8 @@ public class StayService {
                         SELECT bs.id, bu.code || '-' || r.room_number || ' / ' || bs.label AS label, r.room_type_id,
                                rt.name AS room_type_name, coalesce(p.price, 0) AS price, p.price AS priced,
                                (SELECT count(*) FROM bookings x JOIN bed_spaces y ON y.id = x.bed_space_id
-                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN ('ASSIGNED', 'CHECKED_IN')) AS occupants
+                                WHERE y.room_id = r.id AND x.term_id = :term AND x.status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
+                                )) AS occupants
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         JOIN room_types rt ON rt.id = r.room_type_id
                         LEFT JOIN term_room_prices p ON p.term_id = :term AND p.room_type_id = r.room_type_id

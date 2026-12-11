@@ -169,7 +169,7 @@ ON CONFLICT DO NOTHING;
 UPDATE bed_spaces bs SET status = 'MAINTENANCE', note = 'Giả lập: khóa để demo nhóm quá lớn'
 FROM rooms r JOIN buildings b ON b.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
 WHERE bs.room_id = r.id AND b.code = 'DOM_A' AND rt.code = 'R8_FAN' AND bs.label IN ('B7', 'B8') AND bs.status = 'ACTIVE'
-  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = bs.id AND x.status IN ('ASSIGNED', 'CHECKED_IN'));
+  AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = bs.id AND x.status IN ('ASSIGNED', 'CHECKED_IN', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'));
 
 CREATE TEMP TABLE demo_plan ON COMMIT DROP AS
 SELECT s.id AS student_id, s.gender, i,
@@ -294,7 +294,7 @@ JOIN rooms r2 ON r2.building_id = bu.id AND r2.room_number = '104'
 JOIN bed_spaces nb ON nb.room_id = r2.id AND nb.label = 'B3' AND nb.status = 'ACTIVE'
 WHERE s.email = 'sv003@demo.campusstay.local' AND b.status = 'CHECKED_IN' AND r.room_number = '101'
   AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.bed_space_id = nb.id AND x.term_id = t.id
-                                            AND x.status IN ('ASSIGNED', 'CHECKED_IN'));
+                                            AND x.status IN ('ASSIGNED', 'CHECKED_IN', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'));
 
 UPDATE bookings SET status = 'TRANSFERRED', check_out_date = DATE '2026-10-15'
 WHERE id IN (SELECT old_id FROM demo_move);

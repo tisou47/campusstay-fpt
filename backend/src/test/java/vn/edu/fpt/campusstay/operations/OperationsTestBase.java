@@ -33,28 +33,28 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * FALL_2026 ACTIVE (2026-09-07..2026-12-31), SPRING_2027 OPEN (2027-01-04..2027-04-30), room types R4 (price
  * 3,000,000 in both terms) and R2 (4,200,000), the seeded inspection catalog, settings at their defaults.
  */
-abstract class OperationsTestBase extends IntegrationTest {
+public abstract class OperationsTestBase extends IntegrationTest {
 
-    static final String API = "/api/v1";
-    static final Instant NOW = Instant.parse("2026-12-09T03:00:00Z");
-    static final long DEPOSIT = 500_000;
+    protected static final String API = "/api/v1";
+    protected static final Instant NOW = Instant.parse("2026-12-09T03:00:00Z");
+    protected static final long DEPOSIT = 500_000;
 
-    @Autowired JdbcClient jdbc;
-    @Autowired MutableClock clock;
-    @Autowired UserAccountRepository users;
-    @Autowired JwtService jwtService;
+    @Autowired protected JdbcClient jdbc;
+    @Autowired protected MutableClock clock;
+    @Autowired protected UserAccountRepository users;
+    @Autowired protected JwtService jwtService;
 
-    String manager;
-    String staff;
-    String accountant;
-    long buildingA;
-    long fall;
-    long spring;
-    long r4;
-    long r2;
+    protected String manager;
+    protected String staff;
+    protected String accountant;
+    protected long buildingA;
+    protected long fall;
+    protected long spring;
+    protected long r4;
+    protected long r2;
 
     @BeforeEach
-    void resetOperations() {
+    protected void resetOperations() {
         jdbc.sql("""
                 TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, inspection_records, uploaded_files, allocation_batches, job_runs,
                          payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings,
@@ -87,7 +87,7 @@ abstract class OperationsTestBase extends IntegrationTest {
     }
 
     @AfterEach
-    void resetClock() {
+    protected void resetClock() {
         clock.reset();
         jdbc.sql("""
                 TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, inspection_records, allocation_batches, deposits, invoice_lines,
@@ -96,7 +96,7 @@ abstract class OperationsTestBase extends IntegrationTest {
 
     // ---- fixtures (plain SQL) ----
 
-    long term(String season, int year, String status, String start, String end) {
+    protected long term(String season, int year, String status, String start, String end) {
         return jdbc.sql("""
                         INSERT INTO academic_terms (season, year, code, name, start_date, end_date, status)
                         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id""")
@@ -104,18 +104,18 @@ abstract class OperationsTestBase extends IntegrationTest {
                 .query(Long.class).single();
     }
 
-    long roomType(String code, int capacity) {
+    protected long roomType(String code, int capacity) {
         return jdbc.sql("INSERT INTO room_types (code, name, capacity) VALUES (?, ?, ?) RETURNING id")
                 .params(code, "Phòng " + capacity + " người", capacity).query(Long.class).single();
     }
 
-    void price(long termId, long roomTypeId, long amount) {
+    protected void price(long termId, long roomTypeId, long amount) {
         jdbc.sql("INSERT INTO term_room_prices (term_id, room_type_id, price) VALUES (?, ?, ?)")
                 .params(termId, roomTypeId, amount).update();
     }
 
     /** A room on floor 1 of DOM_A with beds B1..B{capacity}. */
-    long room(long roomTypeId, String number, Gender gender) {
+    protected long room(long roomTypeId, String number, Gender gender) {
         long id = jdbc.sql("""
                         INSERT INTO rooms (building_id, room_type_id, floor, room_number, gender)
                         VALUES (?, ?, 1, ?, ?) RETURNING id""")
@@ -127,16 +127,16 @@ abstract class OperationsTestBase extends IntegrationTest {
         return id;
     }
 
-    long bed(long roomId, String label) {
+    protected long bed(long roomId, String label) {
         return jdbc.sql("SELECT id FROM bed_spaces WHERE room_id = ? AND label = ?").params(roomId, label)
                 .query(Long.class).single();
     }
 
-    long student(String code, Gender gender) {
+    protected long student(String code, Gender gender) {
         return student(code, gender, "ACTIVE");
     }
 
-    long student(String code, Gender gender, String academicStatus) {
+    protected long student(String code, Gender gender, String academicStatus) {
         String email = code.toLowerCase() + "@fpt.edu.vn";
         long id = jdbc.sql("""
                         INSERT INTO students (student_code, email, full_name, gender, cohort, major, academic_status)
@@ -147,11 +147,11 @@ abstract class OperationsTestBase extends IntegrationTest {
         return id;
     }
 
-    String token(long studentId) {
+    protected String token(long studentId) {
         return "Bearer " + jwtService.issue(users.findByStudentId(studentId).orElseThrow()).token();
     }
 
-    long booking(long studentId, long bedId, long termId, String status) {
+    protected long booking(long studentId, long bedId, long termId, String status) {
         return jdbc.sql("""
                         INSERT INTO bookings (student_id, bed_space_id, term_id, status, check_in_date)
                         VALUES (?, ?, ?, ?, CASE WHEN ? = 'CHECKED_IN' THEN (SELECT start_date FROM academic_terms WHERE id = ?) END)
@@ -159,51 +159,51 @@ abstract class OperationsTestBase extends IntegrationTest {
                 .params(studentId, bedId, termId, status, status, termId).query(Long.class).single();
     }
 
-    void heldDeposit(long studentId) {
+    protected void heldDeposit(long studentId) {
         jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, ?, 'HELD', now())")
                 .params(studentId, DEPOSIT).update();
     }
 
-    void setting(SettingKey key, String value) {
+    protected void setting(SettingKey key, String value) {
         jdbc.sql("UPDATE system_settings SET value = ? WHERE key = ?").params(value, key.name()).update();
     }
 
-    String bookingStatus(long bookingId) {
+    protected String bookingStatus(long bookingId) {
         return jdbc.sql("SELECT status FROM bookings WHERE id = ?").param(bookingId).query(String.class).single();
     }
 
-    long count(String sql, Object... params) {
+    protected long count(String sql, Object... params) {
         return jdbc.sql(sql).params(params).query(Long.class).single();
     }
 
-    List<Map<String, Object>> refunds(long studentId) {
+    protected List<Map<String, Object>> refunds(long studentId) {
         return jdbc.sql("SELECT kind, amount, booking_id FROM refunds WHERE student_id = ? ORDER BY id").param(studentId)
                 .query().listOfRows();
     }
 
-    static BigDecimal money(Object o) {
+    protected static BigDecimal money(Object o) {
         return (BigDecimal) o;
     }
 
-    static Timestamp ts(Instant i) {
+    protected static Timestamp ts(Instant i) {
         return Timestamp.from(i);
     }
 
     /** Every active catalog item with the given condition overrides (code → condition), others OK. */
-    String items(Map<String, String> conditions) {
+    protected String items(Map<String, String> conditions) {
         List<String> codes = jdbc.sql("SELECT code FROM inspection_items WHERE active ORDER BY sort_order")
                 .query(String.class).list();
         return codes.stream().map(c -> "{\"code\":\"%s\",\"condition\":\"%s\"}".formatted(c, conditions.getOrDefault(c, "OK")))
                 .collect(Collectors.joining(",", "[", "]"));
     }
 
-    String allOk() {
+    protected String allOk() {
         return items(Map.of());
     }
 
     // ---- HTTP ----
 
-    ResultActions call(String token, String method, String path, String json) throws Exception {
+    protected ResultActions call(String token, String method, String path, String json) throws Exception {
         var request = switch (method) {
             case "GET" -> get(API + path);
             case "POST" -> post(API + path);
@@ -219,16 +219,16 @@ abstract class OperationsTestBase extends IntegrationTest {
         return mvc.perform(request);
     }
 
-    ResultActions checkIn(String token, long bookingId, String itemsJson, String photoIdsJson) throws Exception {
+    protected ResultActions checkIn(String token, long bookingId, String itemsJson, String photoIdsJson) throws Exception {
         return call(token, "POST", "/admin/bookings/" + bookingId + "/check-in",
                 "{\"items\":%s,\"photoIds\":%s}".formatted(itemsJson, photoIdsJson == null ? "[]" : photoIdsJson));
     }
 
-    static long id(ResultActions result) throws Exception {
+    protected static long id(ResultActions result) throws Exception {
         return ((Number) JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
     }
 
-    static <T> T read(ResultActions result, String path) throws Exception {
+    protected static <T> T read(ResultActions result, String path) throws Exception {
         return JsonPath.read(result.andReturn().getResponse().getContentAsString(), path);
     }
 }
