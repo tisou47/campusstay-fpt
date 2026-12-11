@@ -94,6 +94,7 @@ public class SelfStayService {
                 .params(stays.today(), bookingId).update();
         long room = jdbc.sql("SELECT room_id FROM bed_spaces WHERE id = ?").param(b.bedSpaceId()).query(Long.class).single();
         tasks.openRoomCheck(room, bookingId);
+        tasks.closeOverstay(bookingId);
         audit.record("SELF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", b.status()),
                 Map.of("status", "CHECKOUT_PENDING", "checkOutDate", stays.today().toString()), null);
         return stays.get(bookingId);

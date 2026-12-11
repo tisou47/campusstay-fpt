@@ -44,6 +44,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         jdbc.sql("UPDATE inspection_records SET created_at = ?").param(ts(NOW)).update();
         clock.set(Instant.parse("2027-01-01T17:00:00Z"));
         jobs.tick(clock.instant(), true);
+        assertThat(openContactTasks()).isEqualTo(1);
         assertThat(bookingStatus(ba)).isEqualTo("OVERSTAY");
     }
 
@@ -51,6 +52,11 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         clock.set(day);
         call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
+        assertThat(openContactTasks()).as("the contact task ends when the student leaves").isZero();
+    }
+
+    long openContactTasks() {
+        return count("SELECT count(*) FROM staff_tasks WHERE type = 'OVERSTAY_CONTACT' AND status = 'OPEN'");
     }
 
     String review(String extra) throws Exception {
@@ -132,6 +138,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         call(staff, "POST", path, "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"%s\"}".formatted(allOk(), photo, REASON))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.overstayAmount").value(39_000));
         assertThat(bookingStatus(ba)).isEqualTo("CHECKOUT_REVIEW");
+        assertThat(openContactTasks()).isZero();
         assertThat(jdbc.sql("SELECT reason FROM audit_log WHERE action = 'STAFF_CHECKOUT_OVERSTAY'").query(String.class).single())
                 .isEqualTo(REASON);
     }

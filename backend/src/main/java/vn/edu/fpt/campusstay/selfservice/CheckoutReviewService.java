@@ -172,6 +172,7 @@ public class CheckoutReviewService {
         inspections.insert(bookingId, "CHECK_OUT", items, record);
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
         Instant due = sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
+        tasks.closeOverstay(bookingId);
         tasks.openDoorCode(roomOf(b), bookingId);
         audit.record(overstay ? "STAFF_CHECKOUT_OVERSTAY" : "STAFF_CHECKOUT", AuditTarget.booking(bookingId),
                 Map.of("status", b.status()), Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount()),

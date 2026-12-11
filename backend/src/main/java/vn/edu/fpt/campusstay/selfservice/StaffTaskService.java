@@ -88,6 +88,15 @@ public class StaffTaskService {
                 .params(now(), CurrentUser.id(), reviewBookingId).update();
     }
 
+    /** The overstaying student left (slice 14 spec 5.1): nobody needs to chase them any more. */
+    @Transactional
+    public void closeOverstay(long bookingId) {
+        jdbc.sql("""
+                        UPDATE staff_tasks SET status = 'DONE', done_at = ?, done_by = ?
+                        WHERE booking_id = ? AND type = 'OVERSTAY_CONTACT' AND status = 'OPEN'""")
+                .params(now(), CurrentUser.id(), bookingId).update();
+    }
+
     /** The clerk confirmed the check-out review of the booking. */
     @Transactional
     public void markInspected(long bookingId) {
