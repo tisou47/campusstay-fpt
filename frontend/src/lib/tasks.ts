@@ -9,6 +9,7 @@ export function bookingStatusLabel(status: string): string {
 const TASK_TYPE: Record<TaskType, string> = {
   ROOM_CHECK: 'Kiểm tra phòng và đổi mã cửa',
   DOOR_CODE: 'Nhập/đổi mã cửa',
+  DISPUTE: 'Khiếu nại bảng kê',
 }
 
 export function taskTypeLabel(type: string): string {

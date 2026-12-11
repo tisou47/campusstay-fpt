@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { Card, Checkbox, Select, Space, Table, Tag, Typography } from 'antd'
+import { Button, Card, Checkbox, Select, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { StaffTask, TaskType } from '../api/types'
+import { useHasRole } from '../auth/useHasRole'
+import { DamageDrawer } from '../components/DamageDrawer'
 import { DoorCodeModal } from '../components/DoorCodeModal'
 import { RoomCheckDrawer } from '../components/RoomCheckDrawer'
 import { taskTypeLabel, vnTime } from '../lib/tasks'
 import { useCatalogs } from './RoomFormModal'
 
-const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE']
+const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE', 'DISPUTE']
 
 function progress(t: StaffTask) {
   if (t.type !== 'ROOM_CHECK') return null
@@ -29,6 +31,8 @@ export function TasksPage() {
   const [type, setType] = useState<TaskType>()
   const [checking, setChecking] = useState<StaffTask | null>(null)
   const [coding, setCoding] = useState<StaffTask | null>(null)
+  const [damage, setDamage] = useState<number | null>(null)
+  const manager = useHasRole('DORM_MANAGER')
   const overdue = search.get('overdue') === 'true'
 
   const params = new URLSearchParams({ status: 'OPEN' })
@@ -39,7 +43,11 @@ export function TasksPage() {
     queryKey: ['tasks', params.toString()],
     queryFn: () => api<StaffTask[]>(`/admin/tasks?${params}`),
   })
-  const open = (t: StaffTask) => (t.type === 'ROOM_CHECK' && t.bookingId ? setChecking(t) : setCoding(t))
+  const open = (t: StaffTask) => {
+    if (t.type === 'DISPUTE') setDamage(t.bookingId)
+    else if (t.type === 'ROOM_CHECK' && t.bookingId) setChecking(t)
+    else setCoding(t)
+  }
 
   return (
     <Card title="Việc cần làm">
@@ -66,11 +74,18 @@ export function TasksPage() {
             render: (d: string, t) => (t.overdue ? <Typography.Text type="danger">{vnTime(d)} (quá hạn)</Typography.Text> : vnTime(d)),
           },
           { title: 'Tiến độ', key: 'progress', render: (_: unknown, t) => progress(t) },
+          {
+            key: 'damage',
+            render: (_: unknown, t) => manager && t.type === 'ROOM_CHECK' && t.inspectedAt && t.bookingId && (
+              <Button size="small" onClick={(e) => { e.stopPropagation(); setDamage(t.bookingId) }}>Bồi thường</Button>
+            ),
+          },
         ]}
       />
       <RoomCheckDrawer bookingId={checking?.bookingId ?? null} room={checking && { id: checking.roomId, label: checking.roomLabel }}
         onClose={() => setChecking(null)} />
       <DoorCodeModal room={coding && { id: coding.roomId, label: coding.roomLabel }} onClose={() => setCoding(null)} />
+      <DamageDrawer bookingId={damage} onClose={() => setDamage(null)} />
     </Card>
   )
 }
