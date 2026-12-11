@@ -10,6 +10,7 @@ const TASK_TYPE: Record<TaskType, string> = {
   ROOM_CHECK: 'Kiểm tra phòng và đổi mã cửa',
   DOOR_CODE: 'Nhập/đổi mã cửa',
   DISPUTE: 'Khiếu nại bảng kê',
+  OVERSTAY_CONTACT: 'Liên hệ sinh viên quá hạn trả phòng',
 }
 
 export function taskTypeLabel(type: string): string {

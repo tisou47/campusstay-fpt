@@ -46,7 +46,7 @@ function useActions() {
       canAct && (
         <Space>
           {b.status === 'ASSIGNED' && b.academicStatus === 'ACTIVE' && <Button size="small" type="primary" onClick={() => setCheckingIn(b)}>Check-in</Button>}
-          {(b.status === 'CHECKED_IN' || (b.status === 'ASSIGNED' && b.academicStatus !== 'ACTIVE')) && (
+          {(b.status === 'CHECKED_IN' || b.status === 'OVERSTAY' || (b.status === 'ASSIGNED' && b.academicStatus !== 'ACTIVE')) && (
             <Button size="small" onClick={() => setCheckingOut(b)}>Check-out</Button>
           )}
         </Space>

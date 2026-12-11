@@ -11,7 +11,7 @@ import { RoomCheckDrawer } from '../components/RoomCheckDrawer'
 import { taskTypeLabel, vnTime } from '../lib/tasks'
 import { useCatalogs } from './RoomFormModal'
 
-const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE', 'DISPUTE']
+const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE', 'DISPUTE', 'OVERSTAY_CONTACT']
 
 function progress(t: StaffTask) {
   if (t.type !== 'ROOM_CHECK') return null
@@ -28,7 +28,7 @@ export function TasksPage() {
   const { buildings } = useCatalogs()
   const [search, setSearch] = useSearchParams()
   const [buildingId, setBuildingId] = useState<number>()
-  const [type, setType] = useState<TaskType>()
+  const [type, setType] = useState<TaskType | undefined>((search.get('type') as TaskType | null) ?? undefined)
   const [checking, setChecking] = useState<StaffTask | null>(null)
   const [coding, setCoding] = useState<StaffTask | null>(null)
   const [damage, setDamage] = useState<number | null>(null)
@@ -46,9 +46,10 @@ export function TasksPage() {
     queryFn: () => api<StaffTask[]>(`/admin/tasks?${params}`),
   })
   const open = (t: StaffTask) => {
+    // OVERSTAY_CONTACT opens nothing: call the student; the task ends when they check out.
     if (t.type === 'DISPUTE') setDamage(t.bookingId)
     else if (t.type === 'ROOM_CHECK' && t.bookingId) setChecking(t)
-    else setCoding(t)
+    else if (t.type === 'DOOR_CODE') setCoding(t)
   }
 
   return (

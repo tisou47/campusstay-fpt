@@ -52,7 +52,7 @@ function RoomCard({ room }: { room: MyRoom }) {
               ? <Tag color="green">Đã nhận phòng ngày {fmtDate(room.checkInDate)}</Tag>
               : room.bookingStatus === 'ASSIGNED'
                 ? <Tag color="blue">Chưa nhận phòng — mang CCCD/thẻ sinh viên tới quầy KTX</Tag>
-                : <Tag color="orange">{bookingStatusLabel(room.bookingStatus ?? '')}</Tag>}
+                : <Tag color={room.bookingStatus === 'OVERSTAY' ? 'red' : 'orange'}>{bookingStatusLabel(room.bookingStatus ?? '')}</Tag>}
           </Descriptions.Item>
         </Descriptions>
       </Card>

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, DatePicker, Drawer, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { App, Button, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
-import { api } from '../api/client'
+import { api, download } from '../api/client'
 import {
   INVOICE_STATUS,
   invoiceStatusLabel,
@@ -299,10 +299,19 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
 /** "Cần hoàn": transfers to send back (slice 4) and refunds from check-out, no-show, transfers (slice 7), one list. */
 function RefundQueueTab() {
   const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const accountant = useHasRole('ACCOUNTANT')
   const [refunding, setRefunding] = useState<RefundQueueItem | null>(null)
-  const { data, isLoading } = useQuery({ queryKey: ['payments', 'refund-queue'], queryFn: () => api<RefundQueueItem[]>('/admin/refund-queue') })
+  const [missingOnly, setMissingOnly] = useState(false)
+  const { data, isLoading } = useQuery({
+    queryKey: ['payments', 'refund-queue', missingOnly],
+    queryFn: () => api<RefundQueueItem[]>(`/admin/refund-queue${missingOnly ? '?missingAccount=true' : ''}`),
+  })
   return (
     <>
+      <Space style={{ marginBottom: 12 }}>
+        <Checkbox checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)}>Chỉ khoản thiếu số tài khoản</Checkbox>
+        {accountant && <Button onClick={() => download('/admin/refund-queue.csv', 'can-hoan.csv')}>Xuất CSV</Button>}
+      </Space>
       <Table
         scroll={{ x: 'max-content' }}
         rowKey={(r) => `${r.source}-${r.id}`}
@@ -315,6 +324,13 @@ function RefundQueueTab() {
           { title: 'Sinh viên', dataIndex: 'studentCode', render: (c: string | null, r) => (c ? `${c} — ${r.fullName}` : '—') },
           { title: 'Loại', dataIndex: 'kind', render: (k: string) => REFUND_KIND[k] ?? k },
           { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
+          {
+            title: 'Tài khoản nhận', key: 'account',
+            // Spec 6.1: the API already masks the number for every role but the accountant.
+            render: (_: unknown, r: RefundQueueItem) => (r.missingAccount
+              ? <Tag color="red">Thiếu số tài khoản</Tag>
+              : `${r.bankBin} · ${r.accountNo} · ${r.holderName}`),
+          },
           { title: 'Lý do', dataIndex: 'reason', ellipsis: true },
           ...(canEdit
             ? [{ title: '', key: 'actions', render: (_: unknown, r: RefundQueueItem) => <Button size="small" onClick={() => setRefunding(r)}>Đã hoàn</Button> }]
