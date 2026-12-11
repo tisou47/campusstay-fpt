@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { json, type Setting } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { formatVnd, moneyInput } from '../lib/format'
+import { SETTING_LABELS } from '../lib/settingLabels'
 import { useApiError } from '../lib/useApiError'
 
 const GROUPS: { key: Setting['group']; title: string }[] = [
@@ -14,18 +15,6 @@ const GROUPS: { key: Setting['group']; title: string }[] = [
   { key: 'STUDENTS', title: 'Sinh viên' },
   { key: 'SELF_SERVICE', title: 'Tự phục vụ' },
 ]
-
-const LABELS: Record<string, string> = {
-  DEPOSIT_AMOUNT: 'Tiền cọc',
-  ELEC_PRICE_PER_KWH: 'Đơn giá điện (mỗi kWh)',
-  WATER_PRICE_PER_M3: 'Đơn giá nước (mỗi m³)',
-  HOLD_HOURS: 'Thời gian giữ chỗ (giờ)',
-  NO_SHOW_DAYS: 'Hạn nhận phòng (ngày)',
-  MATCH_WEIGHT_LIFESTYLE: 'Trọng số thói quen sinh hoạt (%)',
-  MATCH_WEIGHT_COHORT: 'Trọng số cùng khóa (%)',
-  MATCH_WEIGHT_MAJOR: 'Trọng số cùng ngành (%)',
-  STUDENT_CODE_PATTERN: 'Định dạng MSSV (biểu thức chính quy)',
-}
 
 export function SettingsPage() {
   const canEdit = useHasRole('DORM_MANAGER', 'ACCOUNTANT')
@@ -58,7 +47,7 @@ export function SettingsPage() {
                 <Form.Item
                   key={s.key}
                   name={s.key}
-                  label={LABELS[s.key] ?? s.key}
+                  label={SETTING_LABELS[s.key] ?? s.key}
                   extra={limits(s)}
                   rules={[{ required: true }]}
                 >

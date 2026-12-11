@@ -104,7 +104,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
       okText={preview ? (unused ? 'Xác nhận' : 'Lập biên bản và gửi bảng kê') : 'Tính quyết toán'}
       onOk={() => (preview ? confirm.mutate() : calc.mutate())}
       confirmLoading={calc.isPending || confirm.isPending}
-      okButtonProps={{ disabled: uploading || overstayMissing }}
+      okButtonProps={{ disabled: uploading || (preview !== null && overstayMissing) }}
       destroyOnHidden
     >
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)}</Typography.Paragraph>}
