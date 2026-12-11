@@ -7,6 +7,9 @@ final _dateTime = DateFormat('dd/MM/yyyy HH:mm');
 /// 1000000 → "1.000.000 ₫"
 String formatVnd(num amount) => '${_number.format(amount)} ₫';
 
+/// 21.6 → "21,6"
+String formatNumber(num value) => _number.format(value);
+
 /// Vietnam time whatever the phone's time zone: "12/12/2026 05:31". Vietnam has no daylight saving time.
 String formatVn(DateTime time) => _dateTime.format(time.toUtc().add(const Duration(hours: 7)));
 
