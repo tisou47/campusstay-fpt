@@ -7,6 +7,7 @@ import 'next_step.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
 import 'screens/profile.dart';
+import 'screens/registration.dart';
 import 'session.dart';
 import 'student_store.dart';
 import 'widgets.dart';
@@ -101,9 +102,11 @@ class _HomeShellState extends State<HomeShell> {
       body: Column(
         children: [
           if (_store.clock?.demo ?? false) _DemoClock(_store.serverClock!),
+          if (_store.busy) const LinearProgressIndicator(),
           Expanded(
             child: switch (_tab) {
               AppTab.home => HomeScreen(_store, onOpen: _open),
+              AppTab.registration => RegistrationScreen(_store),
               _ => const SizedBox(),
             },
           ),

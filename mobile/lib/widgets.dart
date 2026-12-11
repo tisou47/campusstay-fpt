@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api_client.dart';
@@ -256,19 +257,61 @@ class _CountdownState extends State<Countdown> {
 /// Runs a write of the store and says how it went. True when it was done.
 Future<bool> runWrite(BuildContext context, Future<bool> Function() write, String? success) async {
   final messenger = ScaffoldMessenger.of(context);
-  void say(String text) {
-    if (!messenger.mounted) return; // logged out meanwhile
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
-  }
-
   try {
     final done = await write();
-    if (done && success != null) say(success);
+    if (done && success != null) showMessage(messenger, success);
     return done;
   } on ApiException catch (e) {
-    if (e.status != 401) say(e.message);
+    if (e.status != 401) showMessage(messenger, e.message);
     return false;
   }
+}
+
+/// Asks before something that cannot be undone. [action] names it on the button.
+Future<bool> confirm(BuildContext context, String question, String action) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(question),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Không')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action)),
+        ],
+      ),
+    ) ??
+    false;
+
+/// [text] with a button that copies [copied] (or the text itself).
+class Copyable extends StatelessWidget {
+  const Copyable(this.text, {super.key, required this.name, this.copied});
+
+  final String text;
+  final String name;
+  final String? copied;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      IconButton(
+        tooltip: 'Sao chép $name',
+        icon: const Icon(Icons.copy, size: 20),
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: copied ?? text));
+          if (context.mounted) showMessage(ScaffoldMessenger.of(context), 'Đã sao chép $name');
+        },
+      ),
+    ],
+  );
+}
+
+/// Replaces the message on screen, so two quick actions do not queue up.
+void showMessage(ScaffoldMessengerState messenger, String text) {
+  if (!messenger.mounted) return; // logged out meanwhile
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 }

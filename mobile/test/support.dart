@@ -68,6 +68,10 @@ class FakeServer {
     if (down) throw const SocketException('down');
     if (r.method != 'GET') return onWrite?.call(r) ?? jsonResponse({});
     final answer = await data[path(r)]; // may be a Future, for a slow answer
+    // One business clock: the recordings were made days apart.
+    if (path(r) == '/clock' && data['/me/registration'] is Map) {
+      return jsonResponse({...answer as Map, 'now': data['/me/registration']['now']});
+    }
     if (answer is http.Response) return answer;
     return answer == null ? http.Response('<html>', 502) : jsonResponse(answer);
   });
