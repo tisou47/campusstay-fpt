@@ -35,3 +35,19 @@ INSERT INTO inspection_items (code, name, category, scope, sort_order, damage_pr
     ('DOOR', 'Cửa ra vào và khóa số', 'Hoàn thiện', 'SHARED', 16, 3000000),
     ('WINDOW', 'Cửa sổ và kính', 'Hoàn thiện', 'SHARED', 17, 800000)
 ON CONFLICT (code) DO NOTHING;
+
+-- Phần 3: nhật ký kiểm toán bản đầu (đặc tả 3.4). Giờ thật của database, không theo giờ nghiệp vụ.
+-- Cột prev_hash/hash và trigger chặn sửa/xóa là việc của lát 15.
+CREATE TABLE audit_log (
+    id           BIGSERIAL PRIMARY KEY,
+    occurred_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    actor_id     BIGINT,
+    actor_roles  VARCHAR(200),
+    action       VARCHAR(40) NOT NULL,
+    target_type  VARCHAR(20) NOT NULL,
+    target_id    VARCHAR(50) NOT NULL,
+    before_state JSONB,
+    after_state  JSONB,
+    reason       TEXT
+);
+CREATE INDEX ix_audit_log_target ON audit_log (target_type, target_id);

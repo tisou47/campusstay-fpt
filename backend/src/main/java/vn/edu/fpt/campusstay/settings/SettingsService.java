@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 
@@ -33,9 +35,11 @@ public class SettingsService {
     private static final int MAX_TEXT_LENGTH = 200;
 
     private final JdbcClient jdbc;
+    private final AuditService audit;
 
-    public SettingsService(JdbcClient jdbc) {
+    public SettingsService(JdbcClient jdbc, AuditService audit) {
         this.jdbc = jdbc;
+        this.audit = audit;
     }
 
     public BigDecimal getMoney(SettingKey key) {
@@ -96,9 +100,14 @@ public class SettingsService {
         if (!errors.isEmpty()) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_SETTINGS", "Cấu hình không hợp lệ", errors);
         }
-        parsed.forEach((key, value) -> jdbc.sql(
-                        "UPDATE system_settings SET value = ?, updated_at = now(), updated_by = ? WHERE key = ?")
-                .params(value, CurrentUser.id(), key.name()).update());
+        Map<String, Row> old = rows();
+        parsed.forEach((key, value) -> {
+            jdbc.sql("UPDATE system_settings SET value = ?, updated_at = now(), updated_by = ? WHERE key = ?")
+                    .params(value, CurrentUser.id(), key.name()).update();
+            Row before = old.get(key.name());
+            audit.record("SETTING_UPDATE", AuditTarget.setting(key.name()),
+                    Map.of("value", before == null ? key.defaultValue() : before.value()), Map.of("value", value), null);
+        });
         return list();
     }
 
