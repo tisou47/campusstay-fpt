@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import vn.edu.fpt.campusstay.common.Gender;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -119,5 +120,74 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
                         SELECT coalesce(before_state::text, '') || coalesce(after_state::text, '') || coalesce(reason, '')
                         FROM audit_log""").query(String.class).list();
         assertThat(rows).noneMatch(r -> r.contains("4821") || r.contains("9930"));
+    }
+
+    /**
+     * Slice 14 variant (a), amounts by hand in the plan: AIR_CON (8,000,000) broken in a room of A, B, C → 2,667,000
+     * / 2,667,000 / 2,666,000; B disputes; the manager reduces to 6,000,000 → 2,000,000 each; A's deposit 500,000
+     * leaves a DAMAGE invoice of 1,500,000; room refund 260,000.
+     */
+    @Test
+    void sharedDamageDisputedAndReduced() throws Exception {
+        long room = room(r4, "101", Gender.MALE);
+        long[] students = {student("SE130001", Gender.MALE), student("SE130002", Gender.MALE), student("SE130003", Gender.MALE)};
+        long[] bookings = new long[3];
+        for (int i = 0; i < 3; i++) {
+            bookings[i] = booking(students[i], bed(room, "B" + (i + 1)), fall, "ASSIGNED");
+            heldDeposit(students[i]);
+            call(token(students[i]), "POST", "/me/bookings/" + bookings[i] + "/check-in", null).andExpect(status().isOk());
+            call(token(students[i]), "POST", "/me/bookings/" + bookings[i] + "/inspections",
+                    withKind(studentRecord(Map.of(), Map.of(), photos(students[i], bookings[i], "CHECK_IN", 2)), "CHECK_IN"))
+                    .andExpect(status().isCreated());
+        }
+        long a = students[0];
+        long b = students[1];
+        long c = students[2];
+        long ba = bookings[0];
+
+        // A leaves on 11/12 with the air-con broken; the clerk confirms.
+        clock.set(DEC_11);
+        String airCon = photo(a, ba, "CHECK_OUT");
+        call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
+                studentRecord(Map.of("AIR_CON", "DAMAGED"), Map.of("AIR_CON", airCon), photos(a, ba, "CHECK_OUT", 2)))
+                .andExpect(status().isOk());
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
+                "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.review.statement.roomRefundAmount").value(260000))
+                .andExpect(jsonPath("$.review.statement.damageAmount").value(2667000))
+                .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
+                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(2167000));
+
+        // B disputes through B's own booking; the manager compares the photos and reduces to 6,000,000.
+        clock.set(DEC_12);
+        call(token(b), "POST", "/me/bookings/" + bookings[1] + "/settlement/dispute",
+                "{\"reason\":\"Điều hòa đã kêu to từ đầu kỳ, không phải lỗi của tôi\"}").andExpect(status().isCreated());
+        long charge = ((Number) read(call(manager, "GET", "/admin/bookings/" + ba + "/dispute", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.photos['" + airCon + "'].sha256").value(sha(jpeg(1)))),
+                "$.charges[0].id")).longValue();
+        call(manager, "POST", "/admin/bookings/" + ba + "/dispute/decision",
+                "{\"charges\":[{\"chargeId\":%d,\"action\":\"REDUCE\",\"amount\":6000000,\"reason\":\"Điều hòa đã cũ\"}]}"
+                        .formatted(charge))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"));
+
+        Map<String, Object> s = jdbc.sql("""
+                        SELECT deposit_amount, damage_amount, room_refund_amount, refund_amount, damage_invoice_id
+                        FROM checkout_settlements WHERE booking_id = ?""").param(ba).query().singleRow();
+        assertThat(money(s.get("damage_amount"))).isEqualByComparingTo("2000000");
+        assertThat(money(s.get("room_refund_amount"))).isEqualByComparingTo("260000");
+        assertThat(money(s.get("refund_amount"))).isEqualByComparingTo("0");
+        assertThat(jdbc.sql("SELECT amount FROM invoices WHERE id = ?").param(s.get("damage_invoice_id"))
+                .query(BigDecimal.class).single()).isEqualByComparingTo("1500000");
+        for (long roommate : new long[] {b, c}) {
+            assertThat(jdbc.sql("""
+                            SELECT i.amount || ' ' || l.description FROM invoices i JOIN invoice_lines l ON l.invoice_id = i.id
+                            WHERE i.student_id = ? AND i.kind = 'DAMAGE'""").param(roommate).query(String.class).single())
+                    .startsWith("2000000 ").contains("Điều hòa").contains("DOM_A-101").contains("11/12/2026");
+        }
+        assertThat(jdbc.sql("SELECT status FROM damage_charges").query(String.class).single()).isEqualTo("ISSUED");
+        assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT action FROM audit_log ORDER BY id").query(String.class).list()).containsExactly(
+                "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "SELF_CHECKOUT",
+                "CHECKOUT_REVIEW_CONFIRM", "DAMAGE_CHARGE_CREATE", "DISPUTE", "DISPUTE_DECISION", "SETTLEMENT");
     }
 }
