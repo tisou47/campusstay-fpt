@@ -93,7 +93,7 @@ export interface TermPrice {
 export interface Setting {
   key: string
   type: 'MONEY' | 'DECIMAL' | 'INTEGER' | 'PERCENT' | 'TEXT'
-  group: 'FINANCE' | 'REGISTRATION' | 'MATCHING' | 'STUDENTS'
+  group: 'FINANCE' | 'REGISTRATION' | 'MATCHING' | 'STUDENTS' | 'SELF_SERVICE'
   value: number | string
   min: number | null
   max: number | null
@@ -502,11 +502,14 @@ export interface MyRoom {
 
 // ---- Slice 7: check-in/out, transfers, refunds ----
 
-export type BookingStatus = 'ASSIGNED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'TRANSFERRED' | 'CANCELLED' | 'NO_SHOW'
+export type BookingStatus = 'ASSIGNED' | 'CHECKED_IN' | 'CHECKOUT_PENDING' | 'CHECKOUT_REVIEW' | 'CHECKED_OUT' | 'TRANSFERRED'
+  | 'CANCELLED' | 'NO_SHOW'
 
 export const BOOKING_STATUS: Record<BookingStatus, { label: string; color: string }> = {
   ASSIGNED: { label: 'Đã xếp, chưa nhận phòng', color: 'blue' },
   CHECKED_IN: { label: 'Đang ở', color: 'green' },
+  CHECKOUT_PENDING: { label: 'Chờ kiểm tra trả phòng', color: 'gold' },
+  CHECKOUT_REVIEW: { label: 'Chờ sinh viên xác nhận', color: 'orange' },
   CHECKED_OUT: { label: 'Đã trả phòng', color: 'default' },
   TRANSFERRED: { label: 'Đã đổi phòng', color: 'purple' },
   CANCELLED: { label: 'Đã hủy', color: 'red' },
@@ -582,6 +585,9 @@ export interface InspectionRecord {
   photoIds: string[]
   note: string | null
   createdAt: string
+  submittedByRole: 'STUDENT' | 'STAFF' | 'AUTO'
+  autoAccepted: boolean
+  itemPhotos: Record<string, string[]>
 }
 
 export interface Settlement {
@@ -840,4 +846,50 @@ export interface DebtSummary {
   notDue: number
   byKind: Record<DebtKind, number>
   debtors: PageResult<Debtor>
+}
+
+// ---- slice 13: staff tasks, door codes, check-out review
+
+export type TaskType = 'ROOM_CHECK' | 'DOOR_CODE'
+
+export interface StaffTask {
+  id: number
+  type: TaskType
+  roomId: number
+  roomLabel: string
+  buildingId: number
+  buildingCode: string
+  bookingId: number | null
+  studentCode: string | null
+  fullName: string | null
+  dueAt: string
+  overdue: boolean
+  status: 'OPEN' | 'DONE'
+  inspectedAt: string | null
+  doorCodeChangedAt: string | null
+  doneAt: string | null
+  doneBy: number | null
+}
+
+export interface DoorCodeStatus {
+  hasCode: boolean
+  updatedAt: string | null
+  updatedByName: string | null
+}
+
+export interface CheckoutReview {
+  items: RecordItem[]
+  photoIds: string[]
+  damageAmount: number | null
+  damageReason: string | null
+  statement: Settlement
+  dueAt: string
+  reviewedAt: string
+}
+
+export interface ReviewDetail {
+  booking: Booking
+  checkIn: InspectionRecord | null
+  checkOut: InspectionRecord | null
+  review: CheckoutReview | null
 }

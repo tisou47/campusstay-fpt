@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { BED_STATUS, GENDER_LABEL, ROOM_STATUS_LABEL, type PageResult, type Room } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { DoorCodeModal } from '../components/DoorCodeModal'
 import { BulkRoomsModal } from './BulkRoomsModal'
 import { FloorPlanView } from './FloorPlanView'
 import { RoomFormModal, genderOptions, roomStatusOptions, useCatalogs } from './RoomFormModal'
@@ -18,6 +19,8 @@ interface Filters {
 
 export function RoomsPage() {
   const canEdit = useHasRole('DORM_MANAGER')
+  const canSetCode = useHasRole('DORM_STAFF', 'DORM_MANAGER')
+  const [coding, setCoding] = useState<Room | null>(null)
   const { buildings, roomTypes } = useCatalogs()
   const [filters, setFilters] = useState<Filters>({})
   const [page, setPage] = useState(0)
@@ -62,7 +65,16 @@ export function RoomsPage() {
             key: 'beds',
             render: (_: unknown, r: Room) => r.beds.map((b) => <Tag key={b.id} color={BED_STATUS[b.status].color}>{b.label}</Tag>),
           },
-          ...(canEdit ? [{ title: '', key: 'edit', render: (_: unknown, r: Room) => <Button size="small" onClick={() => setEditing(r)}>Sửa</Button> }] : []),
+          {
+            title: '',
+            key: 'actions',
+            render: (_: unknown, r: Room) => (
+              <Space>
+                {canEdit && <Button size="small" onClick={() => setEditing(r)}>Sửa</Button>}
+                {canSetCode && <Button size="small" onClick={() => setCoding(r)}>Mã cửa</Button>}
+              </Space>
+            ),
+          },
         ]}
       />
     </>
@@ -88,6 +100,7 @@ export function RoomsPage() {
       />
       <RoomFormModal room={editing} onClose={() => setEditing(null)} />
       <BulkRoomsModal open={bulkOpen} onClose={() => setBulkOpen(false)} />
+      <DoorCodeModal room={coding && { id: coding.id, label: coding.displayName }} onClose={() => setCoding(null)} />
     </Card>
   )
 }

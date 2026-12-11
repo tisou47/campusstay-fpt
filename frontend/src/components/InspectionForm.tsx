@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Input, Radio, Table, Tag, Typography, Upload } from 'antd'
+import { Button, Input, Radio, Space, Table, Tag, Typography, Upload } from 'antd'
 import type { UploadFile } from 'antd'
 import { api } from '../api/client'
 import { CONDITION, type Condition, type InspectionItem, type RecordItem } from '../api/types'
-import { changedSince } from '../lib/inspection'
+import { changedSince, groupItems } from '../lib/inspection'
 import { formatVnd } from '../lib/format'
 
 export interface InspectionValue {
@@ -38,19 +38,27 @@ export function InspectionForm({ value, onChange, baseline }: {
   const active = (items ?? []).filter((i) => i.active)
   const changed = baseline ? changedSince(baseline, value.conditions) : new Set<string>()
   const before = new Map((baseline ?? []).map((i) => [i.code, i.condition]))
-  const setAll = (c: Condition) => onChange({ ...value, conditions: Object.fromEntries(active.map((i) => [i.code, c])) })
+  // Slice 13 spec 8.2: one block per category, each with its own "all OK".
+  const setAll = (codes: string[]) =>
+    onChange({ ...value, conditions: { ...value.conditions, ...Object.fromEntries(codes.map((c) => [c, 'OK' as Condition])) } })
 
   return (
     <>
       <Typography.Paragraph>
-        Đánh dấu tình trạng từng mục. <a onClick={() => setAll('OK')}>Tất cả OK</a>
+        Đánh dấu tình trạng từng mục. <a onClick={() => setAll(active.map((i) => i.code))}>Tất cả Tốt</a>
       </Typography.Paragraph>
+      {isLoading && <Table loading dataSource={[]} size="small" pagination={false} />}
+      {groupItems(active).map((g) => (
+      <div key={g.category} style={{ marginBottom: 12 }}>
+      <Space style={{ marginBottom: 4 }}>
+        <Typography.Text strong>{g.category}</Typography.Text>
+        <Button size="small" type="link" onClick={() => setAll(g.items.map((i) => i.code))}>Tất cả Tốt</Button>
+      </Space>
       <Table
         rowKey="code"
         size="small"
-        loading={isLoading}
         pagination={false}
-        dataSource={active}
+        dataSource={g.items}
         rowClassName={(i) => (changed.has(i.code) ? 'inspection-changed' : '')}
         columns={[
           {
@@ -96,6 +104,8 @@ export function InspectionForm({ value, onChange, baseline }: {
           },
         ]}
       />
+      </div>
+      ))}
       <Typography.Paragraph style={{ marginTop: 16, marginBottom: 8 }}>Ảnh (tối đa 10, JPEG/PNG/WebP, mỗi ảnh ≤ 5 MB)</Typography.Paragraph>
       <Upload
         listType="picture-card"

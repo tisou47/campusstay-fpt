@@ -17,6 +17,7 @@ const NAV: NavItem[] = [
   { key: '/rooms', label: 'Phòng', roles: [] },
   { key: '/terms', label: 'Kỳ học', roles: [] },
   { key: '/front-desk', label: 'Quầy KTX', roles: [] },
+  { key: '/tasks', label: 'Việc cần làm', roles: ['DORM_STAFF', 'DORM_MANAGER'] },
   { key: '/students', label: 'Sinh viên', roles: [] },
   { key: '/payments', label: 'Thanh toán', roles: [] },
   { key: '/debts', label: 'Công nợ', roles: ['DORM_MANAGER', 'ACCOUNTANT'] },

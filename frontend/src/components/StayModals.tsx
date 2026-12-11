@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { BOOKING_STATUS, json, type Booking, type InspectionRecord, type Settlement } from '../api/types'
 import { formatVnd, moneyInput } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
+import { useDisputeHours } from '../lib/useDisputeHours'
 import { InspectionForm, emptyInspection, recordBody, type InspectionValue } from './InspectionForm'
 
 export function bookingLabel(b: Booking) {
@@ -58,6 +59,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
   const [reason, setReason] = useState('')
   const [preview, setPreview] = useState<Settlement | null>(null)
   const unused = booking?.status === 'ASSIGNED'
+  const disputeHours = useDisputeHours()
   const { data: records } = useQuery({
     queryKey: ['stays', 'records', booking?.id],
     queryFn: () => api<InspectionRecord[]>(`/admin/bookings/${booking!.id}/inspections`),
@@ -81,7 +83,8 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
   const confirm = useMutation({
     mutationFn: () => api<Settlement>(`/admin/bookings/${booking!.id}/check-out`, json('POST', body())),
     onSuccess: (s) => {
-      message.success(s.bookingStatus === 'CANCELLED' ? 'Đã hủy booking và lập khoản hoàn' : 'Đã trả phòng')
+      message.success(s.bookingStatus === 'CANCELLED' ? 'Đã hủy booking và lập khoản hoàn'
+        : `Đã gửi bảng kê. Sinh viên có ${disputeHours} giờ để đồng ý; hệ thống quyết toán sau đó`, 8)
       qc.invalidateQueries({ queryKey: ['stays'] })
       qc.invalidateQueries({ queryKey: ['payments'] })
       close()
@@ -95,7 +98,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
       open={booking !== null}
       width={960}
       onCancel={close}
-      okText={preview ? 'Xác nhận' : 'Tính quyết toán'}
+      okText={preview ? (unused ? 'Xác nhận' : 'Lập biên bản và gửi bảng kê') : 'Tính quyết toán'}
       onOk={() => (preview ? confirm.mutate() : calc.mutate())}
       confirmLoading={calc.isPending || confirm.isPending}
       okButtonProps={{ disabled: uploading }}
@@ -117,15 +120,20 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
           </Space>
         </>
       )}
-      {preview && <SettlementTable s={preview} />}
+      {preview && <SettlementTable s={preview} statement={!unused} />}
+      {preview && !unused && (
+        <Alert type="info" showIcon style={{ marginTop: 12 }}
+          title={`Bảng kê gửi cho sinh viên; sinh viên có ${disputeHours} giờ để đồng ý, quá hạn hệ thống tự quyết toán. Chưa ghi khoản hoàn nào lúc này.`} />
+      )}
     </Modal>
   )
 }
 
-export function SettlementTable({ s }: { s: Settlement }) {
+/** statement: the expected statement sent to the student (slice 13), not a settlement already written. */
+export function SettlementTable({ s, statement }: { s: Settlement; statement?: boolean }) {
   return (
-    <Descriptions style={{ marginTop: 16 }} title="Quyết toán" column={1} size="small" bordered>
-      <Descriptions.Item label="Trạng thái sau khi xác nhận">{BOOKING_STATUS[s.bookingStatus].label}</Descriptions.Item>
+    <Descriptions style={{ marginTop: 16 }} title={statement ? 'Bảng kê dự kiến' : 'Quyết toán'} column={1} size="small" bordered>
+      {!statement && <Descriptions.Item label="Trạng thái sau khi xác nhận">{BOOKING_STATUS[s.bookingStatus].label}</Descriptions.Item>}
       <Descriptions.Item label="Tiền cọc đang giữ">{formatVnd(s.depositAmount)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng (hệ thống tính)">{formatVnd(s.defaultDamage)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng tính cho sinh viên">{formatVnd(s.damageAmount)}</Descriptions.Item>
