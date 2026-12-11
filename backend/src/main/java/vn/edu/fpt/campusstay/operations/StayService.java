@@ -289,7 +289,8 @@ public class StayService {
         BigDecimal refund = BigDecimal.ZERO;
         BigDecimal toInvoice;
         List<UtilityTake> takes = List.of();
-        long overstayDays = MoneyPolicy.overstayDays(MoneyPolicy.graceDay(b.endDate(),
+        // A same-bed renewal never overstays (slice 14 spec 5.1), so leaving during the break costs nothing extra.
+        long overstayDays = renewingSameBed(b) ? 0 : MoneyPolicy.overstayDays(MoneyPolicy.graceDay(b.endDate(),
                 settings.getInt(SettingKey.OVERSTAY_GRACE_HOURS)), leaveDate);
         BigDecimal overstay = basis.overstayOverride() != null ? basis.overstayOverride()
                 : MoneyPolicy.overstay(price(b), MoneyPolicy.total(b.startDate(), b.endDate()), overstayDays,
@@ -421,6 +422,14 @@ public class StayService {
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
                                            ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
                 .param("s", b.studentId()).param("start", b.startDate()).query(Boolean.class).single();
+    }
+
+    /** The same condition OverstayJob skips on: a next-term booking waiting to roll over on this bed. */
+    private boolean renewingSameBed(Locked b) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM bookings nb WHERE nb.previous_booking_id = ? AND nb.status = 'ASSIGNED'
+                                       AND nb.bed_space_id = ?)""")
+                .params(b.id(), b.bedSpaceId()).query(Boolean.class).single();
     }
 
     /** Price of the booking's room type in its term (plan ruling 2); 0 when the term has none. */

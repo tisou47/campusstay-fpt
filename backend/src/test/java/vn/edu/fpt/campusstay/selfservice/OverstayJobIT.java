@@ -66,6 +66,24 @@ class OverstayJobIT extends SelfServiceTestBase {
         assertThat(bookingStatus(ba)).isEqualTo("CHECKED_IN");
     }
 
+    /** Spec 5.1: a same-bed renewal never overstays, so leaving during the break costs no overstay either. */
+    @Test
+    void sameBedRenewalLeavingInTheBreakPaysNoOverstay() throws Exception {
+        long next = booking(a, bed(room, "B1"), spring, "ASSIGNED");
+        jdbc.sql("UPDATE bookings SET previous_booking_id = ? WHERE id = ?").params(ba, next).update();
+        heldDeposit(a);
+        checkInRecord(ba);
+        jdbc.sql("UPDATE inspection_records SET created_at = ?").param(ts(NOW)).update();
+        tickAt(Instant.parse("2027-01-03T03:00:00Z")); // SPRING (same bed) starts 04/01
+        assertThat(bookingStatus(ba)).isEqualTo("CHECKED_IN");
+        call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
+                studentRecord(java.util.Map.of(), java.util.Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.review.statement.overstayDays").value(0))
+                .andExpect(jsonPath("$.review.statement.overstayAmount").value(0));
+    }
+
     @Test
     void otherBedNextTermStillMarked() {
         long next = booking(a, bed(room, "B2"), spring, "ASSIGNED");
