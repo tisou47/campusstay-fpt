@@ -99,7 +99,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
     protected void resetClock() {
         clock.reset();
         jdbc.sql("""
-                TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, allocation_batches, deposits, invoice_lines,
+                TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, notifications, inspection_records, allocation_batches, deposits, invoice_lines,
                          invoices, bookings, room_applications, roommate_groups CASCADE""").update();
     }
 
