@@ -51,3 +51,14 @@ CREATE TABLE audit_log (
     reason       TEXT
 );
 CREATE INDEX ix_audit_log_target ON audit_log (target_type, target_id);
+
+-- Phần 4: thông báo trong app (đặc tả 3.5); mỗi thông báo cũng được gửi email.
+CREATE TABLE notifications (
+    id         BIGSERIAL PRIMARY KEY,
+    student_id BIGINT       NOT NULL REFERENCES students (id),
+    title      VARCHAR(200) NOT NULL,
+    body       TEXT         NOT NULL,
+    read_at    TIMESTAMPTZ,
+    created_at TIMESTAMPTZ  NOT NULL
+);
+CREATE INDEX ix_notifications_student ON notifications (student_id, created_at DESC);
