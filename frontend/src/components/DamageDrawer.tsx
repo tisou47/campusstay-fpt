@@ -50,7 +50,7 @@ function Hashes({ ids, photos }: { ids: string[]; photos: Record<string, PhotoMe
         const m = photos[id]
         return (
           <Typography.Text key={id} type="secondary" style={{ fontSize: 12 }}>
-            {m?.sha256 ? <Tooltip title={m.sha256}><code>{m.sha256.slice(0, 8)}</code></Tooltip> : 'ảnh nhân viên (không băm)'}
+            {m?.sha256 ? <Tooltip title={m.sha256}><code>{m.sha256.slice(0, 8)}</code></Tooltip> : 'ảnh cũ (không băm)'}
             {m?.capturedAt && <> · chụp {vnTime(m.capturedAt)}</>}
           </Typography.Text>
         )

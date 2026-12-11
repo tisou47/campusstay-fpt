@@ -12,8 +12,6 @@ import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -83,17 +81,15 @@ public class CaptureService {
         }
         String actual;
         try {
-            actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.getBytes()));
+            actual = FileStorage.sha256(file.getBytes());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
         if (sha256 == null || !actual.equals(sha256.toLowerCase(Locale.ROOT))) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "PHOTO_HASH_MISMATCH",
                     "Ảnh nhận được không khớp mã băm: có thể bị sửa trên đường truyền, hãy chụp lại");
         }
-        UUID id = files.store(file, actual, t.id());
+        UUID id = files.store(file, t.id());
         jdbc.sql("UPDATE capture_tokens SET used_at = ? WHERE id = ?").params(Timestamp.from(clock.instant()), t.id()).update();
         return id;
     }

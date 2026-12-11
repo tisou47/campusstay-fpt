@@ -115,13 +115,23 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
 
         // 7: once only; the audit trail in order, never the code itself.
         call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isConflict());
-        assertThat(jdbc.sql("SELECT action FROM audit_log ORDER BY id").query(String.class).list()).containsExactly(
+        assertEveryPhotoAudited();
+        assertThat(jdbc.sql("SELECT action FROM audit_log WHERE action <> 'PHOTO_STORE' ORDER BY id").query(String.class).list()).containsExactly(
                 "DOOR_CODE_SET", "DOOR_CODE_VIEW", "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "SELF_CHECKOUT",
                 "CHECKOUT_REVIEW_CONFIRM", "DOOR_CODE_SET", "SETTLEMENT");
         List<String> rows = jdbc.sql("""
                         SELECT coalesce(before_state::text, '') || coalesce(after_state::text, '') || coalesce(reason, '')
-                        FROM audit_log""").query(String.class).list();
+                        FROM audit_log WHERE action <> 'PHOTO_STORE' -- a hash may hold those four digits by chance
+                        """).query(String.class).list();
         assertThat(rows).noneMatch(r -> r.contains("4821") || r.contains("9930"));
+    }
+
+    void assertEveryPhotoAudited() {
+        assertThat(count("SELECT count(*) FROM uploaded_files")).isPositive()
+                .isEqualTo(count("""
+                        SELECT count(*) FROM uploaded_files f JOIN audit_log a ON a.action = 'PHOTO_STORE'
+                            AND a.target_id = f.id::text AND a.after_state->>'sha256' = f.sha256"""))
+                .isEqualTo(count("SELECT count(*) FROM audit_log WHERE action = 'PHOTO_STORE'"));
     }
 
     /**
@@ -235,7 +245,8 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
         }
         assertThat(jdbc.sql("SELECT status FROM damage_charges").query(String.class).single()).isEqualTo("ISSUED");
         assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT action FROM audit_log ORDER BY id").query(String.class).list()).containsExactly(
+        assertEveryPhotoAudited();
+        assertThat(jdbc.sql("SELECT action FROM audit_log WHERE action <> 'PHOTO_STORE' ORDER BY id").query(String.class).list()).containsExactly(
                 "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "INSPECTION_SUBMIT", "SELF_CHECKOUT",
                 "CHECKOUT_REVIEW_CONFIRM", "DAMAGE_CHARGE_CREATE", "DISPUTE", "DISPUTE_DECISION", "SETTLEMENT");
     }

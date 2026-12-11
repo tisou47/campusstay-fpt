@@ -4,7 +4,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 
@@ -12,12 +15,16 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -34,20 +41,27 @@ public class FileStorage {
 
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final AuditService audit;
     private final Path dir;
 
-    public FileStorage(JdbcClient jdbc, Clock clock, @Value("${app.upload-dir}") Path dir) {
+    public FileStorage(JdbcClient jdbc, Clock clock, AuditService audit, @Value("${app.upload-dir}") Path dir) {
         this.jdbc = jdbc;
         this.clock = clock;
+        this.audit = audit;
         this.dir = dir.toAbsolutePath().normalize();
     }
 
+    @Transactional
     public UUID store(MultipartFile file) {
-        return store(file, null, null);
+        return store(file, null);
     }
 
-    /** {@code sha256}, {@code captureTokenId}: a self-service photo (slice 13 spec 4.2), already checked by the caller. */
-    public UUID store(MultipartFile file, String sha256, Long captureTokenId) {
+    /**
+     * The only way a photo comes in, so the only place its hash enters the audit log (slice 15 spec 4.2).
+     * {@code captureTokenId}: a self-service photo (slice 13 spec 4.2), already checked by the caller.
+     */
+    @Transactional
+    public UUID store(MultipartFile file, Long captureTokenId) {
         if (file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw invalid("Ảnh phải có dung lượng từ 1 byte tới 5 MB");
         }
@@ -62,6 +76,7 @@ public class FileStorage {
             throw invalid("Chỉ nhận ảnh JPEG, PNG hoặc WebP");
         }
         UUID id = UUID.randomUUID();
+        String sha256 = sha256(bytes);
         try {
             Files.createDirectories(dir);
             Files.write(dir.resolve(id.toString()), bytes);
@@ -73,7 +88,26 @@ public class FileStorage {
                             capture_token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(id, type, bytes.length, CurrentUser.id(), Timestamp.from(clock.instant()), sha256,
                         captureTokenId == null ? null : Timestamp.from(clock.instant()), captureTokenId).update();
+        audit.record("PHOTO_STORE", AuditTarget.photo(id), null, Map.of("sha256", sha256), null);
         return id;
+    }
+
+    /** Lower-case hex. */
+    public static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The hash of the file on disk now; empty when it is gone or cannot be read. */
+    public Optional<String> storedSha256(UUID id) {
+        try {
+            return Optional.of(sha256(Files.readAllBytes(dir.resolve(id.toString()))));
+        } catch (IOException e) {
+            return Optional.empty();
+        }
     }
 
     /**

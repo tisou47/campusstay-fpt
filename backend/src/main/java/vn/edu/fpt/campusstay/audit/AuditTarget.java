@@ -1,5 +1,7 @@
 package vn.edu.fpt.campusstay.audit;
 
+import java.util.UUID;
+
 /** What an audit row is about. */
 public record AuditTarget(String type, String id) {
 
@@ -25,5 +27,21 @@ public record AuditTarget(String type, String id) {
 
     public static AuditTarget inspection(long id) {
         return new AuditTarget("INSPECTION", String.valueOf(id));
+    }
+
+    public static AuditTarget photo(UUID id) {
+        return new AuditTarget("PHOTO", id.toString());
+    }
+
+    public static AuditTarget transaction(long id) {
+        return new AuditTarget("TRANSACTION", String.valueOf(id));
+    }
+
+    public static AuditTarget inspectionItem(long id) {
+        return new AuditTarget("INSPECTION_ITEM", String.valueOf(id));
+    }
+
+    public static AuditTarget term(long id) {
+        return new AuditTarget("TERM", String.valueOf(id));
     }
 }
