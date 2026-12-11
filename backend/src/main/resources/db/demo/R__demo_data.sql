@@ -3,6 +3,7 @@
 -- của KTX Tân Uyên. Số liệu thật được nhập qua giao diện quản lý.
 -- Migration "repeatable": chạy sau mọi migration có số, chạy lại khi file đổi.
 -- Mọi lệnh đều idempotent (chạy lại không nhân đôi dữ liệu).
+-- Không gieo sẵn mã cửa phòng: mã được mã hóa bằng DOOR_CODE_KEY của từng máy, nhân viên nhập qua màn Phòng → "Mã cửa".
 -- ============================================================================
 
 INSERT INTO buildings (code, name, note) VALUES
