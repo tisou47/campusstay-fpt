@@ -48,3 +48,8 @@ ALTER TABLE checkout_reviews ADD COLUMN disputed_at TIMESTAMPTZ;
 ALTER TABLE staff_tasks DROP CONSTRAINT staff_tasks_type_check;
 ALTER TABLE staff_tasks ADD CONSTRAINT staff_tasks_type_check CHECK (type IN ('ROOM_CHECK', 'DOOR_CODE', 'DISPUTE'));
 CREATE UNIQUE INDEX ux_staff_tasks_dispute_open ON staff_tasks (booking_id) WHERE type = 'DISPUTE' AND status = 'OPEN';
+
+-- Bảng kê gửi trước lát 14 không có dòng damage_charges: quyết toán chúng theo quy tắc v1 (giá cả mục).
+-- Dòng cũ nhận TRUE, dòng mới FALSE.
+ALTER TABLE checkout_reviews ADD COLUMN legacy_damage BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE checkout_reviews ALTER COLUMN legacy_damage SET DEFAULT FALSE;

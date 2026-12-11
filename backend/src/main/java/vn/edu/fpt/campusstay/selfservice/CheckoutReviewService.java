@@ -63,7 +63,7 @@ public class CheckoutReviewService {
                                     StayService.Settlement finalSettlement) {}
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
-                       String statement, String finalStatement, Instant reviewedAt, Instant dueAt) {}
+                       String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage) {}
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ClockConfig.ZONE);
 
@@ -77,10 +77,12 @@ public class CheckoutReviewService {
     private final StaffTaskService tasks;
     private final NotificationService notifications;
     private final AuditService audit;
+    private final DamageChargeService charges;
 
     public CheckoutReviewService(JdbcClient jdbc, Clock clock, JsonMapper json, SettingsService settings, StayService stays,
                                  InspectionService inspections, FileStorage files, StaffTaskService tasks,
-                                 NotificationService notifications, AuditService audit) {
+                                 NotificationService notifications, AuditService audit, DamageChargeService charges) {
+        this.charges = charges;
         this.jdbc = jdbc;
         this.clock = clock;
         this.json = json;
@@ -109,7 +111,8 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         List<InspectionService.Item> items = reviewItems(bookingId, in);
         files.requirePhotos(in.photoIds());
-        return stays.plan(b, basis(items, in.damageAmount(), in.damageReason(), in.note()), leaveDate(bookingId), false)
+        BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
+        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note()), leaveDate(bookingId), false)
                 .settlement();
     }
 
@@ -120,12 +123,14 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         List<InspectionService.Item> items = reviewItems(bookingId, in);
         String[] photos = files.requirePhotos(in.photoIds());
-        StayService.Settlement statement = withStatus(stays.plan(b, basis(items, in.damageAmount(), in.damageReason(),
-                in.note()), leaveDate(bookingId), false).settlement(), "CHECKOUT_REVIEW");
+        List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
+        StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
+                in.damageAmount(), in.damageReason(), in.note()), leaveDate(bookingId), false).settlement(), "CHECKOUT_REVIEW");
         Instant due = sendStatement(b, items, photos, in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.markInspected(bookingId);
         audit.record("CHECKOUT_REVIEW_CONFIRM", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_PENDING"),
                 Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "refundAmount", statement.refundAmount()), null);
+        charges.announce(b, written, due);
         return detail(bookingId);
     }
 
@@ -144,14 +149,16 @@ public class CheckoutReviewService {
         List<InspectionService.Item> items = inspections.items(record);
         inspections.closeDueCheckIn(bookingId);
         LocalDate today = stays.today();
-        StayService.Settlement statement = withStatus(stays.plan(b, basis(items, in.damageAmount(), in.damageReason(),
-                in.note()), today, false).settlement(), "CHECKOUT_REVIEW");
+        List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
+        StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
+                in.damageAmount(), in.damageReason(), in.note()), today, false).settlement(), "CHECKOUT_REVIEW");
         inspections.insert(bookingId, "CHECK_OUT", items, record);
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
-        sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
+        Instant due = sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.openDoorCode(roomOf(b), bookingId);
         audit.record("STAFF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", "CHECKED_IN"),
                 Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount()), null);
+        charges.announce(b, written, due);
         return statement;
     }
 
@@ -166,7 +173,8 @@ public class CheckoutReviewService {
         Row r = row(bookingId).orElseThrow();
         StayService.Settlement sent = json.readValue(r.statement(), StayService.Settlement.class);
         StayService.SettlementPlan p = stays.plan(b, basis(List.of(json.readValue(r.items(), InspectionService.Item[].class)),
-                r.damageAmount(), r.damageReason(), r.note()), leaveDate(bookingId), true);
+                r.legacyDamage() ? null : charges.ownDamage(bookingId), r.damageAmount(), r.damageReason(), r.note()),
+                leaveDate(bookingId), true);
         String changes = changes(sent, p.settlement());
         if (!changes.isEmpty()) {
             String why = "Bảng kê thay đổi so với bản đã gửi: " + changes + " (tính lại lúc quyết toán)";
@@ -174,6 +182,7 @@ public class CheckoutReviewService {
                     p.utilityTakes(), p.note().isEmpty() ? why : p.note() + ". " + why);
         }
         StayService.Settlement done = stays.apply(p, "CHECKED_OUT");
+        charges.issue(b, done);
         jdbc.sql("UPDATE checkout_reviews SET final_statement = CAST(? AS jsonb) WHERE booking_id = ?")
                 .params(json.writeValueAsString(done), bookingId).update();
         notifications.notify(b.studentId(), "Đã quyết toán trả phòng",
@@ -232,9 +241,9 @@ public class CheckoutReviewService {
         return items;
     }
 
-    private static StayService.CheckoutBasis basis(List<InspectionService.Item> items, BigDecimal damage, String reason,
+    private static StayService.CheckoutBasis basis(List<InspectionService.Item> items, BigDecimal own, BigDecimal damage, String reason,
                                                    String note) {
-        return new StayService.CheckoutBasis(items, damage, reason, note);
+        return new StayService.CheckoutBasis(items, own, damage, reason, note);
     }
 
     private LocalDate leaveDate(long bookingId) {
@@ -248,11 +257,11 @@ public class CheckoutReviewService {
     private Optional<Row> row(long bookingId) {
         return jdbc.sql("""
                         SELECT r.items::text, r.photo_paths, r.damage_amount, r.damage_reason, r.note, r.statement::text,
-                               r.final_statement::text, r.reviewed_at, b.review_due_at
+                               r.final_statement::text, r.reviewed_at, b.review_due_at, r.legacy_damage
                         FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.booking_id = ?""")
                 .param(bookingId).query((rs, i) -> new Row(rs.getString(1), strings(rs.getArray(2)), rs.getBigDecimal(3),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8).toInstant(),
-                        rs.getTimestamp(9) == null ? null : rs.getTimestamp(9).toInstant()))
+                        rs.getTimestamp(9) == null ? null : rs.getTimestamp(9).toInstant(), rs.getBoolean(10)))
                 .optional();
     }
 

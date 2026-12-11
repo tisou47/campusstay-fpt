@@ -196,7 +196,7 @@ public class InspectionService {
 
     /** The baseline a check-out is compared with (plan ruling 4): this booking's CHECK_IN record, else that of the
      *  predecessor on the same bed (a term rollover), and so on. */
-    List<Item> baseline(long bookingId) {
+    public List<Item> baseline(long bookingId) {
         return jdbc.sql("""
                         WITH RECURSIVE chain AS (
                             SELECT id, previous_booking_id, bed_space_id, 0 AS depth FROM bookings WHERE id = ?
