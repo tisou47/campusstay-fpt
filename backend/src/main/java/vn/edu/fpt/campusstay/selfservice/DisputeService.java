@@ -244,6 +244,7 @@ public class DisputeService {
         if (leaverShareChanged) { // plan ruling 4: a KEEP, or a roommate-only change, leaves the clerk's amount
             reviews.clearHandSetDamage(bookingId);
         }
+        String chargeResult = describe(log); // roommates read this one: the overstay is the leaver's own debt
         if (in.overstay() != null) {
             log.add(decideOverstay(bookingId, in.overstay()));
         }
@@ -257,11 +258,10 @@ public class DisputeService {
         Set<Long> told = new LinkedHashSet<>();
         told.add(b.studentId());
         charges.charges(bookingId).forEach(c -> c.shares().forEach(s -> told.add(s.studentId())));
-        String result = log.isEmpty() ? "giữ nguyên bảng kê" : log.stream().map(l -> l.get("item") + ": "
-                + label((String) l.get("action")) + ", còn " + CheckoutReviewService.vnd((BigDecimal) l.get("after")) + " ₫")
-                .collect(Collectors.joining("; "));
+        String result = describe(log);
         told.forEach(s -> notifications.notify(s, "Kết quả khiếu nại",
-                "Quản lý ký túc xá đã quyết định khiếu nại bảng kê trả phòng: " + result + ". Quyết định này là cuối cùng."));
+                "Quản lý ký túc xá đã quyết định khiếu nại bảng kê trả phòng: " + (s == b.studentId() ? result : chargeResult)
+                        + ". Quyết định này là cuối cùng."));
         return done;
     }
 
@@ -285,6 +285,12 @@ public class DisputeService {
                 .params(next, o.reason().trim(), bookingId).update();
         return Map.of("item", "Tiền ở quá hạn", "action", o.action().name(), "before", current, "after", next,
                 "reason", o.reason().trim());
+    }
+
+    private static String describe(List<Map<String, Object>> log) {
+        return log.isEmpty() ? "giữ nguyên bảng kê" : log.stream().map(l -> l.get("item") + ": "
+                + label((String) l.get("action")) + ", còn " + CheckoutReviewService.vnd((BigDecimal) l.get("after")) + " ₫")
+                .collect(Collectors.joining("; "));
     }
 
     private static String label(String action) {

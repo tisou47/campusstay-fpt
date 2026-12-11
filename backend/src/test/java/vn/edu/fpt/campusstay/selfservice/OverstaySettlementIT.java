@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -173,7 +174,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isEqualTo(500_000);
     }
 
-    /** Review focus 3: a statement sent before 14b (no overstay fields) still settles. */
+    /** A statement sent before 14b (no overstay fields) settles without an overstay the student never saw (V15). */
     @Test
     void statementWithoutOverstayFieldsSettles() throws Exception {
         leaveOn(JAN_3);
@@ -181,10 +182,12 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         jdbc.sql("""
                         UPDATE checkout_reviews SET statement = statement - 'overstayDays' - 'overstayAmount'
                             - 'overstayInvoiceAmount' - 'overstayInvoiceId' WHERE booking_id = ?""").param(ba).update();
+        jdbc.sql(new String(getClass().getResourceAsStream("/db/migration/V15__old_statements_no_overstay.sql").readAllBytes(),
+                StandardCharsets.UTF_8)).update();
         call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null).andExpect(status().isOk());
         String done = accept();
-        assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isEqualTo(39_000);
-        assertThat(jdbc.sql("SELECT note FROM checkout_settlements").query(String.class).single()).contains("tiền quá hạn 0 → 39.000");
+        assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isZero();
+        assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isEqualTo(500_000);
     }
 
     @Test
