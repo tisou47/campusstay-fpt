@@ -1,0 +1,31 @@
+import 'package:intl/intl.dart';
+
+final _number = NumberFormat.decimalPattern('vi');
+final _dateTime = DateFormat('dd/MM/yyyy HH:mm');
+
+/// 1000000 → "1.000.000 ₫"
+String formatVnd(num amount) => '${_number.format(amount)} ₫';
+
+/// Vietnam time whatever the phone's time zone: "12/12/2026 05:31". Vietnam has no daylight saving time.
+String formatVn(DateTime time) => _dateTime.format(time.toUtc().add(const Duration(hours: 7)));
+
+/// "2026-11-03" → "03/11/2026"
+String formatDate(String isoDate) => isoDate.split('-').reversed.join('/');
+
+/// "2 ngày 03:04:05"; zero or less → "đã hết".
+String formatCountdown(Duration left) {
+  if (left <= Duration.zero) return 'đã hết';
+  String pad(int n) => n.toString().padLeft(2, '0');
+  final hms = '${pad(left.inHours % 24)}:${pad(left.inMinutes % 60)}:${pad(left.inSeconds % 60)}';
+  return left.inDays > 0 ? '${left.inDays} ngày $hms' : hms;
+}
+
+/// The server's (business) time, carried forward by a stopwatch, so changing the phone's clock changes nothing.
+class ServerClock {
+  ServerClock(this._serverNow, this._sinceThen);
+
+  final DateTime _serverNow;
+  final Stopwatch _sinceThen;
+
+  DateTime get now => _serverNow.add(_sinceThen.elapsed);
+}
