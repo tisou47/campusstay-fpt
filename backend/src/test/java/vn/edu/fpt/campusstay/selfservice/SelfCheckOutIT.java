@@ -40,6 +40,21 @@ class SelfCheckOutIT extends SelfServiceTestBase {
         return studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_OUT", 2));
     }
 
+    /** Final review #1: leaving before the check-in record was sent must not leave the check-out without a baseline. */
+    @Test
+    void checkOutBeforeCheckInRecordAutoAccepts() throws Exception {
+        long b = student("SE130002", Gender.MALE);
+        long early = booking(b, bed(room, "B2"), fall, "CHECKED_IN");
+        heldDeposit(b);
+        jdbc.sql("UPDATE bookings SET checkin_report_due_at = ? WHERE id = ?")
+                .params(Timestamp.from(DEC_11.plus(Duration.ofHours(24))), early).update();
+        clock.set(DEC_11);
+        call(token(b), "POST", "/me/bookings/" + early + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(b, early, "CHECK_OUT", 2))).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT submitted_by_role FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'")
+                .param(early).query(String.class).single()).isEqualTo("AUTO");
+    }
+
     @Test
     void checkOut() throws Exception {
         clock.set(DEC_11);

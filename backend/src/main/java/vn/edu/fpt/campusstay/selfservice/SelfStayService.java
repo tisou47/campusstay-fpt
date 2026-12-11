@@ -87,6 +87,14 @@ public class SelfStayService {
     public StayService.BookingView checkOut(long studentId, long bookingId, InspectionService.StudentRecordInput record) {
         StayService.Locked b = own(studentId, bookingId);
         StayService.requireStatus(b, "CHECKED_IN");
+        // Leaving before the check-in record was sent: settle the baseline as the job would (spec 5.3), else damage reads 0.
+        boolean noCheckIn = jdbc.sql("""
+                SELECT checkin_report_due_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inspection_records r
+                    WHERE r.booking_id = b.id AND r.kind = 'CHECK_IN') FROM bookings b WHERE id = ?""")
+                .param(bookingId).query(Boolean.class).single();
+        if (noCheckIn) {
+            inspections.autoAcceptCheckIn(bookingId, settings.getInt(SettingKey.CHECKIN_REPORT_HOURS));
+        }
         inspections.insertStudentRecord(bookingId, "CHECK_OUT", record);
         jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_PENDING', check_out_date = ? WHERE id = ?")
                 .params(stays.today(), bookingId).update();
