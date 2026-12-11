@@ -56,6 +56,8 @@ services:
     volumes:
       # Gắn cả thư mục, không gắn từng file: git pull ghi file mới (inode mới), mount một file sẽ giữ bản cũ.
       - ./deploy/nginx:/etc/nginx/conf.d:ro
+      # File cài app Android, chép tay lên (docs/TRIEN-KHAI.md mục 8), không nằm trong git hay image.
+      - ./deploy/app:/usr/share/nginx/app:ro
 
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0

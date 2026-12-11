@@ -332,3 +332,61 @@ deploy/demo-reset.sh
 ```
 
 Khi còn `.env.before-loadtest`, `run.sh` từ chối chạy để không ghi đè bản gốc. Mỗi lần chạy tạo một bản sao lưu, mà `backup.sh` chỉ giữ 7 bản cục bộ (R2 vẫn giữ đủ).
+
+## 8. Phát hành app Android
+
+App ở thư mục `mobile/`, mã ứng dụng `bid.campusstay.app` (không bao giờ đổi). Build trên máy dev, chép file cài lên VPS, người dùng tải tại `https://campusstay.bid/app/campusstay.apk`. File cài và khóa ký không nằm trong git, image hay CI.
+
+### 8.1 Khóa ký (một lần)
+
+Người giữ khóa tự chạy và tự đặt mật khẩu (`keytool` nằm trong thư mục `bin` của JDK):
+
+```powershell
+keytool -genkeypair -v -keystore $HOME\campusstay-release.jks -alias campusstay -keyalg RSA -keysize 2048 -validity 10000
+```
+
+**Cất ngay một bản sao** của file `.jks` và mật khẩu ở nơi khác máy này. Mất khóa thì không phát hành được bản cập nhật: mọi người phải gỡ app ra cài lại. Lộ khóa thì người khác làm được bản giả cài đè lên app thật. Không gửi khóa hay mật khẩu qua chat/email.
+
+Tạo `mobile/android/key.properties` (git đã bỏ qua file này). Đường dẫn dùng dấu `/`, kể cả trên Windows:
+
+```properties
+storeFile=C:/Users/<tên>/campusstay-release.jks
+storePassword=<mật khẩu>
+keyAlias=campusstay
+keyPassword=<mật khẩu>
+```
+
+Thiếu file này thì lệnh build release dừng với câu "Thiếu android/key.properties". Cố ý như vậy: bản lỡ ký bằng khóa khác sẽ không cập nhật được nữa.
+
+### 8.2 Build và đưa lên VPS
+
+1. Tăng số sau dấu `+` ở dòng `version:` trong `mobile/pubspec.yaml` (ví dụ `1.0.1+2`) rồi commit. Android không cài đè bản có số bằng hoặc nhỏ hơn bản đang có.
+2. Build. Không truyền `API_BASE`: mặc định là `https://campusstay.bid`.
+
+   ```bash
+   cd mobile
+   flutter build apk --release
+   ```
+3. Kiểm chữ ký. Dòng SHA-256 phải giống lần phát hành trước (`apksigner` ở `<Android SDK>/build-tools/<bản>/`):
+
+   ```bash
+   apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+   ```
+4. Chép lên VPS. Chép sang tên tạm rồi mới đổi tên, để không ai tải phải file đang chép dở:
+
+   ```bash
+   scp -i ~/.ssh/campusstay_vps build/app/outputs/flutter-apk/app-release.apk deploy@<IP>:/opt/campusstay/deploy/app/campusstay.apk.new
+   ssh -i ~/.ssh/campusstay_vps deploy@<IP> 'cd /opt/campusstay/deploy/app && mv campusstay.apk.new campusstay.apk'
+   ```
+5. Kiểm: `curl -I https://campusstay.bid/app/campusstay.apk` phải ra `200`, `Content-Type: application/vnd.android.package-archive`, `Cache-Control: no-store`, và không có `cf-cache-status: HIT`.
+
+Lần đầu có mục này, VPS phải `git pull` và `docker compose -f docker-compose.prod.yml up -d --build` trước (mục 2), để backend cấp phiên 30 ngày cho app và nginx có thư mục `deploy/app`.
+
+App không tự cập nhật và không gỡ được từ xa: có bản mới thì báo người dùng tải lại từ cùng đường dẫn.
+
+### 8.3 Cài trên điện thoại
+
+- In mã QR của địa chỉ `https://campusstay.bid/app/campusstay.apk` (Chrome trên máy tính có sẵn mục "Tạo mã QR"; quét thử trước khi in).
+- Quét, tải về, mở file. Android cảnh báo vì file không đến từ Google Play: cho phép trình duyệt "Cài ứng dụng không rõ nguồn gốc" rồi cài. Cần Android 7.0 trở lên.
+- Sinh viên dữ liệu mẫu có email giả nên không nhận được mã. Muốn thử thì vào **Sinh viên** → mở một sinh viên → sửa email thành hộp thư thật.
+- Mất điện thoại: phiên của app sống 30 ngày. Quản lý đổi trạng thái học tập của sinh viên sang "Thôi học" thì tài khoản khóa và phiên đó bị từ chối ngay. Giới hạn: mở khóa lại trong vòng 30 ngày thì phiên trên máy bị mất cũng dùng lại được, vì hệ thống chưa thu hồi được từng phiên.
