@@ -86,6 +86,20 @@ class DamageSplitEditIT extends DamageTestBase {
     }
 
     @Test
+    void editOfRoommatesOnlyKeepsHandSetDamage() throws Exception {
+        checkInRecord(bc);
+        selfCheckOut(a, ba, java.util.Map.of("AIR_CON", "DAMAGED"));
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
+                "{\"items\":%s,\"photoIds\":[],\"damageAmount\":100000,\"damageReason\":\"Giảm\"}"
+                        .formatted(items(java.util.Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk());
+        charge = jdbc.sql("SELECT id FROM damage_charges").query(Long.class).single();
+        call(manager, "PUT", path(), split(2_667_000, 5_333_000, 0, "C không dùng điều hòa")).andExpect(status().isOk());
+        call(staff, "GET", "/admin/bookings/" + ba + "/checkout-review", null)
+                .andExpect(jsonPath("$.review.statement.damageAmount").value(100000))
+                .andExpect(jsonPath("$.review.damageAmount").value(100000));
+    }
+
+    @Test
     void exceedTotalRejected() throws Exception {
         setUpCharge();
         call(manager, "PUT", path(), split(4_000_000, 4_000_000, 1_000, "Quá tổng")).andExpect(status().isUnprocessableContent())

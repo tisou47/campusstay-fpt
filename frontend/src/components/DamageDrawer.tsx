@@ -182,7 +182,13 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
               </Space>
             } />
           )}
-          {data.charges.length === 0 && <Alert type="info" showIcon title="Lượt trả phòng này không có khoản bồi thường." />}
+          {data.review.review?.damageAmount != null && (
+            <Alert type="info" showIcon style={{ marginBottom: 16 }} title={
+              `Nhân viên đã sửa tay tiền hư hỏng của người trả phòng thành ${formatVnd(data.review.review.damageAmount)}`
+              + (data.review.review.damageReason ? ` (lý do: ${data.review.review.damageReason})` : '')
+            } description="Số này giữ nguyên khi giữ khoản hoặc chỉ đổi phần của bạn cùng phòng; sẽ bị bỏ nếu quyết định làm đổi phần của người trả phòng." />
+          )}
+          {data.charges.length === 0 &&<Alert type="info" showIcon title="Lượt trả phòng này không có khoản bồi thường." />}
           {data.charges.map((c) => (
             <Card key={c.id} size="small" style={{ marginBottom: 16 }} title={
               <Space>

@@ -200,16 +200,18 @@ public class CheckoutReviewService {
     }
 
     /**
-     * Slice 14 spec 3.5: the manager changed the charges, so the clerk's hand-set damage no longer holds (plan ruling
-     * 4); the statement is recomputed and sent again with a fresh deadline. The caller holds the booking lock.
+     * Slice 14 spec 3.5: the manager changed the charges; the statement is recomputed and sent again with a fresh
+     * deadline. The clerk's hand-set damage is dropped only when the leaver's own share changed (plan ruling 4).
+     * The caller holds the booking lock.
      */
-    void resend(StayService.Locked b, String why) {
-        jdbc.sql("UPDATE checkout_reviews SET damage_amount = NULL, damage_reason = NULL WHERE booking_id = ?")
-                .param(b.id()).update();
+    void resend(StayService.Locked b, String why, boolean leaverShareChanged) {
+        if (leaverShareChanged) {
+            clearHandSetDamage(b.id());
+        }
         Row r = row(b.id()).orElseThrow();
         StayService.Settlement statement = withStatus(stays.plan(b, basis(List.of(json.readValue(r.items(),
-                        InspectionService.Item[].class)), charges.ownDamage(b.id()), null, null, r.note()), leaveDate(b.id()),
-                false).settlement(), "CHECKOUT_REVIEW");
+                        InspectionService.Item[].class)), charges.ownDamage(b.id()), r.damageAmount(), r.damageReason(),
+                r.note()), leaveDate(b.id()), false).settlement(), "CHECKOUT_REVIEW");
         Instant due = clock.instant().plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
         jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb) WHERE booking_id = ?")
                 .params(json.writeValueAsString(statement), b.id()).update();
@@ -217,6 +219,12 @@ public class CheckoutReviewService {
         notifications.notify(b.studentId(), "Bảng kê trả phòng đã cập nhật", why + ". Dự kiến hoàn cọc "
                 + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(statement.roomRefundAmount())
                 + " ₫. Hãy xem và đồng ý trước " + WHEN.format(due) + "; quá hạn hệ thống tự quyết toán.");
+    }
+
+    /** The manager now set the leaver's share, so the clerk's hand-set damage no longer holds (plan ruling 4). */
+    void clearHandSetDamage(long bookingId) {
+        jdbc.sql("UPDATE checkout_reviews SET damage_amount = NULL, damage_reason = NULL WHERE booking_id = ?")
+                .param(bookingId).update();
     }
 
     /** What the student sees (spec 6.4); 409 before the clerk sent a statement. */

@@ -35,7 +35,9 @@ export function TasksPage() {
   const manager = useHasRole('DORM_MANAGER')
   const overdue = search.get('overdue') === 'true'
 
-  const params = new URLSearchParams({ status: 'OPEN' })
+  // Done ROOM_CHECKs still lead the manager to a check-out awaiting the student (split edits, slice 14).
+  const [status, setStatus] = useState<'OPEN' | 'DONE'>('OPEN')
+  const params = new URLSearchParams({ status })
   if (buildingId) params.set('buildingId', String(buildingId))
   if (type) params.set('type', type)
   if (overdue) params.set('overdue', 'true')
@@ -56,6 +58,8 @@ export function TasksPage() {
           options={buildings.map((b) => ({ value: b.id, label: b.code }))} />
         <Select allowClear placeholder="Loại việc" style={{ width: 260 }} value={type} onChange={setType}
           options={TYPES.map((t) => ({ value: t, label: taskTypeLabel(t) }))} />
+        <Select aria-label="Trạng thái việc" style={{ width: 140 }} value={status} onChange={setStatus}
+          options={[{ value: 'OPEN', label: 'Đang mở' }, { value: 'DONE', label: 'Đã xong' }]} />
         <Checkbox checked={overdue} onChange={(e) => setSearch(e.target.checked ? { overdue: 'true' } : {})}>Chỉ việc quá hạn</Checkbox>
       </Space>
       <Table<StaffTask>

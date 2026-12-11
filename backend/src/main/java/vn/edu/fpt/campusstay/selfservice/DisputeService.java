@@ -204,6 +204,7 @@ public class DisputeService {
         }
         Timestamp now = Timestamp.from(clock.instant());
         List<Map<String, Object>> log = new ArrayList<>();
+        boolean leaverShareChanged = false;
         for (ChargeDecision d : decisions.values()) {
             DamageChargeService.ChargeView c = disputed.get(d.chargeId());
             BigDecimal[] old = c.shares().stream().map(DamageChargeService.ShareView::amount).toArray(BigDecimal[]::new);
@@ -224,6 +225,7 @@ public class DisputeService {
             Map<Long, BigDecimal> amounts = new LinkedHashMap<>();
             for (int k = 0; k < ids.length; k++) {
                 amounts.put(ids[k], next[k]);
+                leaverShareChanged |= ids[k] == bookingId && next[k].compareTo(old[k]) != 0;
             }
             charges.setShares(c.id(), amounts);
             jdbc.sql("""
@@ -234,9 +236,8 @@ public class DisputeService {
             log.add(Map.of("chargeId", c.id(), "item", c.itemCode(), "action", d.action().name(), "before", current,
                     "after", Arrays.stream(next).reduce(BigDecimal.ZERO, BigDecimal::add), "reason", d.reason().trim()));
         }
-        if (!decisions.isEmpty()) { // plan ruling 4: from now on every amount is the manager's
-            jdbc.sql("UPDATE checkout_reviews SET damage_amount = NULL, damage_reason = NULL WHERE booking_id = ?")
-                    .param(bookingId).update();
+        if (leaverShareChanged) { // plan ruling 4: a KEEP, or a roommate-only change, leaves the clerk's amount
+            reviews.clearHandSetDamage(bookingId);
         }
         jdbc.sql("UPDATE settlement_disputes SET decided_at = ? WHERE review_booking_id = ? AND decided_at IS NULL")
                 .params(now, bookingId).update();
@@ -296,7 +297,8 @@ public class DisputeService {
         }
         charges.setShares(chargeId, after);
         String reason = in.reason().trim();
-        reviews.resend(b, "Quản lý đã sửa cách chia bồi thường " + c.itemName() + ": " + reason);
+        reviews.resend(b, "Quản lý đã sửa cách chia bồi thường " + c.itemName() + ": " + reason,
+                before.containsKey(b.id()) && after.get(b.id()).compareTo(before.get(b.id())) != 0);
         after.forEach((booking, amount) -> {
             if (booking != b.id() && amount.compareTo(before.get(booking)) != 0) {
                 notifications.notify(studentOf.get(booking), "Cách chia bồi thường đã thay đổi",

@@ -191,6 +191,27 @@ class DisputeIT extends DamageTestBase {
                 .isEqualTo("Đã xem ảnh hai biên bản");
     }
 
+    /** The clerk's hand-set damage of the leaver (slice 13), as if set when confirming. */
+    void handSetDamage(long amount) {
+        jdbc.sql("UPDATE checkout_reviews SET damage_amount = ?, damage_reason = 'Giảm do đồ cũ' WHERE booking_id = ?")
+                .params(amount, ba).update();
+    }
+
+    @Test
+    void keepLeavesHandSetDamage() throws Exception {
+        handSetDamage(1_000_000);
+        dispute(b, bb, REASON).andExpect(status().isCreated());
+        decide(manager, "KEEP", null).andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(1000000))
+                .andExpect(jsonPath("$.damageInvoiceAmount").value(500000));
+    }
+
+    @Test
+    void reduceOfLeaverShareDropsHandSetDamage() throws Exception {
+        handSetDamage(1_000_000);
+        dispute(b, bb, REASON).andExpect(status().isCreated());
+        decide(manager, "REDUCE", 6_000_000L).andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(2000000));
+    }
+
     @Test
     void reduceResplits() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated());
