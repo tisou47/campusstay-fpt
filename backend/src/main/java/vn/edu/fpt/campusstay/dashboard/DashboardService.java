@@ -3,6 +3,9 @@ package vn.edu.fpt.campusstay.dashboard;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditCheckService;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.CsvCells;
@@ -56,9 +59,11 @@ public class DashboardService {
     private final StayService stays;
     private final SettingsService settings;
     private final StaffTaskService tasks;
+    private final AuditCheckService auditChecks;
 
     public DashboardService(JdbcClient jdbc, Clock clock, QuotaService quota, StayService stays, SettingsService settings,
-                            StaffTaskService tasks) {
+                            StaffTaskService tasks, AuditCheckService auditChecks) {
+        this.auditChecks = auditChecks;
         this.tasks = tasks;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -172,7 +177,13 @@ public class DashboardService {
                           AND EXISTS (SELECT 1 FROM bookings ob WHERE ob.bed_space_id = nb.bed_space_id AND ob.status = 'OVERSTAY')""")
                 .query(Long.class).single();
         String month = String.format("%02d/%d", lastMonth.getMonthValue(), lastMonth.getYear());
-        return List.of(
+        List<TodoItem> items = new ArrayList<>();
+        // Slice 15 spec 6.3: only for the roles that can open the audit log.
+        if ((CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN))
+                && auditChecks.latest().filter(c -> !c.passed()).isPresent()) {
+            items.add(new TodoItem("AUDIT_BROKEN", "Nhật ký kiểm toán bị sửa", 1, "/audit-log"));
+        }
+        items.addAll(List.of(
                 new TodoItem("UPCOMING_NO_SHOW", "Sắp no-show (chưa nhận phòng)", upcoming.size(), "/front-desk?tab=no-show"),
                 new TodoItem("FORCED_CHECKOUT", "Cần check-out bắt buộc", stays.forcedCheckouts().size(), "/front-desk?tab=forced"),
                 new TodoItem("CHECK_IN_TODAY", "Chờ nhận phòng hôm nay", arriving.size(), arriving.isEmpty() ? "/front-desk"
@@ -185,7 +196,8 @@ public class DashboardService {
                 new TodoItem("OVERSTAY", "Quá hạn trả phòng", overstaying, "/tasks?type=OVERSTAY_CONTACT"),
                 new TodoItem("OVERSTAY_BED", "Giường kỳ sau còn người quá hạn", bedsHeld, "/tasks?type=OVERSTAY_CONTACT"),
                 new TodoItem("OVERDUE_INVOICES", "Hóa đơn quá hạn", overdue, "/debts?overdue=true"),
-                new TodoItem("STAFF_TASKS_OVERDUE", "Việc quá hạn", tasks.overdueCount(), "/tasks?overdue=true"));
+                new TodoItem("STAFF_TASKS_OVERDUE", "Việc quá hạn", tasks.overdueCount(), "/tasks?overdue=true")));
+        return items;
     }
 
     // ---------------------------------------------------------------- §3.3 revenue (BA 7.1: cash received)

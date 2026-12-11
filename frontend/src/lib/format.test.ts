@@ -25,6 +25,8 @@ describe('demo clock', () => {
   test('formatZoned shows the business time zone, not the browser one', () => {
     expect(formatZoned('2026-12-09T07:30:00Z', 'Asia/Ho_Chi_Minh')).toBe('09/12/2026 14:30')
     expect(formatZoned('2026-12-09T17:05:00Z', 'Asia/Ho_Chi_Minh')).toBe('10/12/2026 00:05')
+    // A tampered audit row may hold a date JavaScript cannot read; the page must still open.
+    expect(formatZoned('+292278994-08-17T07:12:55.807Z', 'Asia/Ho_Chi_Minh')).toBe('+292278994-08-17T07:12:55.807Z')
   })
 })
 

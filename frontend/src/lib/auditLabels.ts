@@ -1,0 +1,65 @@
+import type { AuditCheck } from '../api/types'
+
+/** One label per action the backend logs (auditLabels.test.ts reads the Java sources to make sure). */
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  DOOR_CODE_VIEW: 'Xem mã cửa',
+  DOOR_CODE_SET: 'Đổi mã cửa',
+  INSPECTION_SUBMIT: 'Sinh viên nộp biên bản',
+  INSPECTION_AUTO: 'Tự chốt biên bản nhận phòng',
+  PHOTO_STORE: 'Tải ảnh lên',
+  SELF_CHECKOUT: 'Sinh viên tự trả phòng',
+  STAFF_CHECKIN: 'Nhân viên nhận phòng tại quầy',
+  STAFF_CHECKOUT: 'Nhân viên trả phòng hộ',
+  STAFF_CHECKOUT_OVERSTAY: 'Trả phòng hộ đơn quá hạn',
+  ROOM_TRANSFER: 'Đổi phòng',
+  CHECKOUT_REVIEW_CONFIRM: 'Xác nhận kiểm tra phòng',
+  DAMAGE_CHARGE_CREATE: 'Lập khoản bồi thường',
+  DAMAGE_SPLIT_EDIT: 'Sửa cách chia bồi thường',
+  DISPUTE: 'Khiếu nại',
+  DISPUTE_DECISION: 'Quyết định khiếu nại',
+  OVERSTAY_MARK: 'Đánh dấu quá hạn trả phòng',
+  SETTLEMENT: 'Quyết toán cọc',
+  REFUND_MARKED: 'Đánh dấu đã hoàn tiền',
+  TRANSACTION_REFUND_MARKED: 'Đánh dấu đã hoàn tiền chuyển thừa',
+  TRANSACTION_MATCH: 'Ghép tay giao dịch',
+  REFUND_ACCOUNT_UPDATE: 'Sửa số tài khoản nhận hoàn',
+  SETTING_UPDATE: 'Sửa cấu hình',
+  TERM_PRICE_UPDATE: 'Sửa giá phòng của kỳ',
+  INSPECTION_ITEM_CREATE: 'Thêm mục tài sản',
+  INSPECTION_ITEM_UPDATE: 'Sửa mục tài sản',
+  INSPECTION_ITEM_DELETE: 'Xóa mục tài sản',
+}
+
+export const AUDIT_TARGET_LABELS: Record<string, string> = {
+  BOOKING: 'Đơn ở',
+  ROOM: 'Phòng',
+  REFUND: 'Khoản hoàn',
+  SETTING: 'Cấu hình',
+  STUDENT: 'Sinh viên',
+  INSPECTION: 'Biên bản',
+  PHOTO: 'Ảnh',
+  TRANSACTION: 'Giao dịch',
+  INSPECTION_ITEM: 'Mục tài sản',
+  TERM: 'Kỳ học',
+}
+
+export const ROLE_LABELS: Record<string, string> = {
+  STUDENT: 'Sinh viên',
+  DORM_STAFF: 'Nhân viên KTX',
+  DORM_MANAGER: 'Quản lý KTX',
+  ACCOUNTANT: 'Kế toán',
+  SUPER_ADMIN: 'Quản trị hệ thống',
+}
+
+/** "Đạt: 120 dòng, 14 ảnh", or what is wrong and at which row. */
+export function checkSummary(c: AuditCheck): string {
+  if (c.passed) return `Đạt: ${c.rowCount} dòng, ${c.photoCount} ảnh`
+  const chain = {
+    CONTENT: `nội dung bị sửa ở dòng ${c.brokenId}`,
+    LINK: `có dòng bị xóa, chèn hoặc sửa ngay trước dòng ${c.brokenId}`,
+    TAIL: `dòng ${c.brokenId} đã mất hoặc bị đổi`,
+    PHOTO: '',
+  }[c.errorKind!]
+  const photos = c.badPhotos.length ? `${c.badPhotos.length} ảnh bị sửa hoặc mất` : ''
+  return 'Không đạt: ' + [chain, photos].filter(Boolean).join('; ')
+}

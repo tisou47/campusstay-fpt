@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { RequireAuth } from './auth/RequireAuth'
 import { StaffLayout } from './layouts/StaffLayout'
 import { StudentLayout } from './layouts/StudentLayout'
+import { AuditLogPage } from './pages/AuditLogPage'
 import { BuildingsPage } from './pages/BuildingsPage'
 import { FrontDeskPage } from './pages/FrontDeskPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -57,6 +58,7 @@ export default function App() {
                   <Route path="/terms" element={<TermsPage />} />
                   <Route path="/terms/:id" element={<TermDetailPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/audit-log" element={<AuditLogPage />} />
                   <Route path="/students" element={<StudentsPage />} />
                   <Route path="/students/:id" element={<StudentDetailPage />} />
                   <Route path="/payments" element={<PaymentsPage />} />

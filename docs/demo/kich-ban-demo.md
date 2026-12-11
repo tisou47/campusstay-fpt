@@ -1,4 +1,4 @@
-# Kịch bản demo CampusStay FPT (~15 phút)
+# Kịch bản demo CampusStay FPT (~17 phút)
 
 Kịch bản đi được **từ dữ liệu mẫu mới nạp**, không phải sửa ngày bằng tay. Toàn bộ các bước 2–10 cũng được chạy tự động
 bằng API trong test `DemoScriptIT` (mỗi lần build), nên nếu test xanh thì kịch bản đi được.
@@ -41,10 +41,37 @@ sinh viên kỳ Fall vẫn đang ở. Sau ngày 04/01 Fall đã đóng.
 | 8 | Quản lý | Thanh cam → **Tùy chọn…** 15 ngày | Báo cáo: "Spring2027: **44 booking không đến nhận phòng**, giường được trả lại" (4 sinh viên có giường sẵn trong dữ liệu mẫu + 40 sinh viên vừa xếp ở bước 5 mà chưa ai đến). **Thanh toán → Cần hoàn**: mỗi người một khoản hoàn cọc 500.000 ₫ | 1 |
 | 10 | Quản lý (quầy) → Sinh viên C → Kế toán | **Quầy KTX** → tìm `MC170004` (trạng thái "Quá hạn trả phòng") → **Check-out** | **Tất cả OK**, dòng **Đèn** chọn **Mất**; vì đơn quá hạn nên bắt buộc tải **một ảnh** và ghi **lý do** (≥ 20 ký tự) → **Xác nhận**: bảng kê gửi cho sinh viên. Đăng nhập `MC170004` → **Đồng ý** bảng kê: cọc 500.000 trả phần bồi thường đèn 75.000 (đèn trần là đồ dùng chung, 300.000 chia 4 người; 3 bạn cùng phòng nhận hóa đơn phần mình) rồi tiền ở quá hạn 17 ngày (02/01–18/01) × 21.000 × 1,5 = 535.000: cọc còn 425.000 trả một phần, **hóa đơn quá hạn 110.000 ₫**; hoàn cọc 0, hóa đơn điện nước tháng 11 vẫn còn nợ. Rồi **Thanh toán → Cần hoàn** → dòng cọc của `AI200031` (không đến, bước 8) → **Đã hoàn**: ngày mặc định là ngày demo 19/01/2027, nhập mã tham chiếu → **Lưu** | 1,5 |
 | 11 | Quản lý | **Tổng quan**, kỳ Spring2027 | — | Lấp đầy **2 đang ở**. Tiền thu **88.800.000 ₫** (= 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A). Cọc đã hoàn 267.750 ₫. Công nợ có **SE200035 500.000 ₫ quá hạn 8 ngày** (chênh lệch đổi phòng chưa trả). Việc hôm nay: kỳ điện nước 12/2026 chưa phát hành, 9 hóa đơn quá hạn. **Xem tất cả** → trang Công nợ → **Xuất CSV** mở được bằng Excel, đúng tiếng Việt | 0,5 |
+| 12 | Quản lý + người trình bày | Menu **Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. Chạy lệnh sửa lén (mục dưới) → **Kiểm tra toàn vẹn** → **Xem dòng …**. Chạy lệnh khôi phục → **Kiểm tra toàn vẹn** | Lần 1 dải xanh "Đạt". Sau khi sửa lén: dải đỏ "nội dung bị sửa ở dòng …", đúng dòng "Đánh dấu đã hoàn tiền" của bước 10; **Tổng quan** có việc "Nhật ký kiểm toán bị sửa". Sau khi khôi phục: xanh lại | 1,5 |
 
-Tổng ≈ 15 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
+Tổng ≈ 16–17 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
+
+### Lệnh của bước 12 (sửa lén nhật ký)
+
+Cảnh này đóng vai người có quyền quản trị database: tắt trigger chặn sửa, đổi lý do của dòng "Đánh dấu đã hoàn tiền" đầu
+tiên, rồi bật lại trigger. Cần có dòng đó trước, nên làm **sau bước 10**. Mỗi lệnh phải in `UPDATE 1`; in `UPDATE 0`
+là chưa có khoản nào được đánh dấu đã hoàn.
+
+Trên VPS demo, trong `/opt/campusstay`:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d campusstay_fpt < docs/demo/sua-len-nhat-ky.sql
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d campusstay_fpt < docs/demo/khoi-phuc-nhat-ky.sql
+```
+
+Trên máy dev Windows (PowerShell), ở thư mục gốc của repo:
+
+```powershell
+docker compose cp docs/demo/sua-len-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_fpt -f /tmp/sua-len-nhat-ky.sql
+docker compose cp docs/demo/khoi-phuc-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_fpt -f /tmp/khoi-phuc-nhat-ky.sql
+```
+
+Nói thẳng với hội đồng giới hạn: người có quyền quản trị database vẫn tính lại được cả chuỗi và sửa luôn kết quả kiểm tra
+cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 
 ## Dự phòng: một bước lỗi thì làm gì
+
+- **Bước 12 quên khôi phục**: chạy lại lệnh khôi phục rồi bấm **Kiểm tra toàn vẹn**. Cả hai lệnh chạy lại nhiều lần vẫn
+  đúng. Nhật ký báo đỏ không chặn nghiệp vụ nào, các bước khác vẫn đi được.
 
 - **Quên mật khẩu quản lý / không đăng nhập được**: chạy lại backend với `--app.bootstrap-admin.password=...` chỉ có tác
   dụng khi database trống. Cách nhanh nhất: đặt lại demo (script) rồi chạy lại.
@@ -79,6 +106,8 @@ Tổng ≈ 15 phút. Khi chạy thử, các bước bấm đều không phải c
 | Tổng quan có chậm khi dữ liệu lớn? | 2.000 sinh viên, 5.000 hóa đơn: mỗi API dưới 1 giây | `operations/DashboardPerfIT` |
 | Sinh viên giữ chỗ mà chưa trả có tính là nợ không? | Không. Chưa trả chỉ mất chỗ giữ; hóa đơn đăng ký chỉ tính là nợ khi đơn đã được nhận (chờ xếp phòng hoặc đã xếp) | `operations/DashboardMoneyIT.debts_registrationHolds_notDebt` |
 | Ai xem được tiền? | Quản lý và kế toán; nhân viên quầy chỉ xem lấp đầy, đơn và việc hôm nay | `operations/DashboardPermissionIT` |
+| Nhật ký có chống được người sửa thẳng database không? | Phát hiện được việc sửa, xóa, chèn dòng và sửa file ảnh, chỉ đúng chỗ hỏng. Không chống được người có quyền quản trị tính lại cả chuỗi và sửa cả kết quả kiểm tra cũ | `audit/AuditCheckIT`, `audit/AuditChainIT`, `audit/AuditDemoSqlIT` |
+| Nhiều người thao tác cùng lúc thì chuỗi có bị rẽ nhánh? | Không: 20 giao dịch ghi cùng lúc cho một chuỗi thẳng, không khóa chết | `audit/AuditChainIT.twentyWritersOneChain`, `auditThenRowLockDoesNotDeadlock` |
 | Tua giờ có làm sai hạn đăng nhập/OTP? | Không, hạn đăng nhập và OTP theo giờ thật | `jobs/DemoClockIT`, `common/RealTimeGuardTest` |
 | Kịch bản này có chắc chạy được? | Có, cả kịch bản được chạy tự động bằng API mỗi lần build | `DemoScriptIT` |
 

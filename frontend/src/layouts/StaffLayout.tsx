@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { key: '/survey-questions', label: 'Câu hỏi khảo sát', roles: [] },
   { key: '/inspection-items', label: 'Danh mục tài sản', roles: [] },
   { key: '/settings', label: 'Cấu hình', roles: [] },
+  { key: '/audit-log', label: 'Nhật ký kiểm toán', roles: ['DORM_MANAGER', 'SUPER_ADMIN'] },
 ]
 
 export function StaffLayout() {

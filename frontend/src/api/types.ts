@@ -951,3 +951,31 @@ export interface DisputeDetail {
 }
 
 export type DecisionAction = 'KEEP' | 'REDUCE' | 'WAIVE'
+
+export interface AuditEntry {
+  id: number
+  occurredAt: string
+  actor: string | null
+  actorRoles: string | null
+  action: string
+  targetType: string
+  targetId: string
+  before: unknown
+  after: unknown
+  reason: string | null
+}
+
+export interface AuditCheck {
+  id: number
+  checkedAt: string
+  checkedBy: string | null
+  rowCount: number
+  lastId: number | null
+  lastHash: string | null
+  photoCount: number
+  oldPhotoCount: number
+  passed: boolean
+  brokenId: number | null
+  errorKind: 'CONTENT' | 'LINK' | 'TAIL' | 'PHOTO' | null
+  badPhotos: { photoId: string; auditId: number; problem: 'MISSING' | 'CHANGED' }[]
+}

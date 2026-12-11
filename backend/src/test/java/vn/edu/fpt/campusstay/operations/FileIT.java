@@ -48,12 +48,26 @@ class FileIT extends OperationsTestBase {
         call(accountant, "GET", "/files/" + webp, null).andExpect(content().contentType("image/webp"));
     }
 
+    /** Slice 15 spec 4.2: the server hashes every photo, staff ones too, and the audit log keeps the hash. */
+    @Test
+    void staffPhotoHashedAndAudited() throws Exception {
+        String id = uploadId("a.jpg", JPEG);
+        String sha = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(JPEG));
+        assertThat(jdbc.sql("SELECT sha256 FROM uploaded_files WHERE id::text = ?").param(id).query(String.class).single())
+                .isEqualTo(sha);
+        assertThat(jdbc.sql("""
+                        SELECT target_type || ' ' || target_id || ' ' || (after_state->>'sha256') || ' ' || actor_roles FROM audit_log
+                        WHERE action = 'PHOTO_STORE' AND actor_id IS NOT NULL""").query(String.class).single())
+                .isEqualTo("PHOTO " + id + " " + sha + " DORM_STAFF");
+    }
+
     @Test
     void textNamedJpg_422() throws Exception {
         upload(staff, "photo.jpg", "hello, not an image".getBytes()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_FILE"));
         upload(staff, "empty.jpg", new byte[0]).andExpect(status().isUnprocessableContent());
         assertThat(count("SELECT count(*) FROM uploaded_files")).isZero();
+        assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'PHOTO_STORE'")).isZero();
     }
 
     @Test
