@@ -56,7 +56,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
     @BeforeEach
     protected void resetOperations() {
         jdbc.sql("""
-                TRUNCATE audit_log, notifications, staff_tasks, utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, inspection_records, uploaded_files, capture_tokens, allocation_batches, job_runs,
+                TRUNCATE audit_log, notifications, staff_tasks, utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, uploaded_files, capture_tokens, allocation_batches, job_runs,
                          payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings,
                          room_applications, roommate_groups, term_room_prices, academic_terms, bed_spaces, rooms,
                          room_types, buildings RESTART IDENTITY CASCADE""").update();
@@ -99,7 +99,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
     protected void resetClock() {
         clock.reset();
         jdbc.sql("""
-                TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, inspection_records, allocation_batches, deposits, invoice_lines,
+                TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, allocation_batches, deposits, invoice_lines,
                          invoices, bookings, room_applications, roommate_groups CASCADE""").update();
     }
 

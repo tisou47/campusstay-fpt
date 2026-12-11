@@ -27,3 +27,12 @@ ALTER TABLE checkout_reviews ADD COLUMN overstay_reason TEXT;
 ALTER TABLE invoice_lines DROP CONSTRAINT invoice_lines_line_type_check;
 ALTER TABLE invoice_lines ADD CONSTRAINT invoice_lines_line_type_check
     CHECK (line_type IN ('ROOM_FEE', 'DEPOSIT', 'DAMAGE', 'ROOM_DIFF', 'UTILITY', 'OVERSTAY'));
+
+-- Slice 14 spec 6.1: where the accountant sends a student's refunds.
+CREATE TABLE refund_accounts (
+    student_id  BIGINT       PRIMARY KEY REFERENCES students (id),
+    bank_bin    CHAR(6)      NOT NULL,
+    account_no  VARCHAR(20)  NOT NULL,
+    holder_name VARCHAR(100) NOT NULL,
+    updated_at  TIMESTAMPTZ  NOT NULL
+);
