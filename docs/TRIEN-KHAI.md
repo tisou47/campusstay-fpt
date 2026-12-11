@@ -210,7 +210,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml logs -f backend
 ```
 
-Migration Flyway tự chạy khi backend khởi động. Đổi `deploy/nginx/default.conf` thì sau `git pull` kiểm tra rồi nạp lại: `docker compose -f docker-compose.prod.yml exec nginx nginx -t && docker compose -f docker-compose.prod.yml exec nginx nginx -s reload`. Container thấy ngay file mới vì `deploy/nginx/` được gắn nguyên thư mục (gắn từng file thì giữ bản cũ sau `git pull`). nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
+Migration Flyway tự chạy khi backend khởi động. Lát 14a thêm V13 (bồi thường dùng chung, khiếu nại), không có khóa cấu hình mới; bảng kê trả phòng gửi trước khi cập nhật vẫn quyết toán theo cách tính cũ. Đổi `deploy/nginx/default.conf` thì sau `git pull` kiểm tra rồi nạp lại: `docker compose -f docker-compose.prod.yml exec nginx nginx -t && docker compose -f docker-compose.prod.yml exec nginx nginx -s reload`. Container thấy ngay file mới vì `deploy/nginx/` được gắn nguyên thư mục (gắn từng file thì giữ bản cũ sau `git pull`). nginx tự tra lại địa chỉ backend mỗi 10 giây, nên cập nhật riêng backend không cần khởi động lại nginx.
 
 ## 3. Sao lưu và phục hồi
 

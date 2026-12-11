@@ -60,6 +60,24 @@ public class StaffTaskService {
                 .params(roomId, bookingId, due(), now()).update();
     }
 
+    /** Slice 14 spec 4.1: a dispute of the check-out of {@code reviewBookingId} for the manager; one open at a time. */
+    @Transactional
+    public void openDispute(long roomId, long reviewBookingId) {
+        jdbc.sql("""
+                        INSERT INTO staff_tasks (type, room_id, booking_id, due_at, created_at)
+                        VALUES ('DISPUTE', ?, ?, ?, ?)
+                        ON CONFLICT (booking_id) WHERE type = 'DISPUTE' AND status = 'OPEN' DO NOTHING""")
+                .params(roomId, reviewBookingId, due(), now()).update();
+    }
+
+    @Transactional
+    public void closeDispute(long reviewBookingId) {
+        jdbc.sql("""
+                        UPDATE staff_tasks SET status = 'DONE', done_at = ?, done_by = ?
+                        WHERE booking_id = ? AND type = 'DISPUTE' AND status = 'OPEN'""")
+                .params(now(), CurrentUser.id(), reviewBookingId).update();
+    }
+
     /** The clerk confirmed the check-out review of the booking. */
     @Transactional
     public void markInspected(long bookingId) {

@@ -243,9 +243,9 @@ class DemoScriptIT extends IntegrationTest {
                 "{\"items\":%s,\"photoIds\":[]}".formatted(allOk(Map.of("CEILING_LIGHT", "MISSING"))));
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
-        assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("300000");
+        assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room
         assertThat(money(settlement, "$.unpaidUtilityAmount")).isEqualByComparingTo(sv004Utility);
-        BigDecimal refund = new BigDecimal(500_000).subtract(new BigDecimal(300_000)).subtract(sv004Utility);
+        BigDecimal refund = new BigDecimal(500_000).subtract(new BigDecimal(75_000)).subtract(sv004Utility);
         assertThat(money(settlement, "$.refundAmount")).isEqualByComparingTo(refund);
         queue = ok(accountant, "GET", "/admin/refund-queue", null);
         long refundId = ((Number) JsonPath.<List<Object>>read(queue,

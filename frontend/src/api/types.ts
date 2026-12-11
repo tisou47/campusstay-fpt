@@ -850,7 +850,7 @@ export interface DebtSummary {
 
 // ---- slice 13: staff tasks, door codes, check-out review
 
-export type TaskType = 'ROOM_CHECK' | 'DOOR_CODE'
+export type TaskType = 'ROOM_CHECK' | 'DOOR_CODE' | 'DISPUTE'
 
 export interface StaffTask {
   id: number
@@ -893,3 +893,50 @@ export interface ReviewDetail {
   checkOut: InspectionRecord | null
   review: CheckoutReview | null
 }
+
+// ---- slice 14: damage charges and disputes
+
+export type ChargeStatus = 'PENDING' | 'DISPUTED' | 'DECIDED' | 'ISSUED' | 'WAIVED'
+
+export interface ChargeShare {
+  bookingId: number
+  studentId: number
+  studentCode: string
+  fullName: string
+  amount: number
+  invoiceId: number | null
+  leaver: boolean
+}
+
+export interface DamageCharge {
+  id: number
+  itemCode: string
+  itemName: string
+  scope: 'PERSONAL' | 'SHARED'
+  total: number
+  status: ChargeStatus
+  decisionReason: string | null
+  shares: ChargeShare[]
+}
+
+export interface DisputeEntry {
+  bookingId: number
+  studentCode: string
+  fullName: string
+  reason: string
+  createdAt: string
+}
+
+export interface PhotoMeta {
+  sha256: string | null
+  capturedAt: string | null
+}
+
+export interface DisputeDetail {
+  review: ReviewDetail
+  charges: DamageCharge[]
+  disputes: DisputeEntry[]
+  photos: Record<string, PhotoMeta>
+}
+
+export type DecisionAction = 'KEEP' | 'REDUCE' | 'WAIVE'

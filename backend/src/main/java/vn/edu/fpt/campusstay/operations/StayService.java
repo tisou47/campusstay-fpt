@@ -183,8 +183,12 @@ public class StayService {
 
     public record Deposit(long id, BigDecimal amount) {}
 
-    /** What a check-out is settled on: the final item list, an optional damage amount by hand with its reason, a note. */
-    public record CheckoutBasis(List<InspectionService.Item> items, BigDecimal damageOverride, String damageReason, String note) {}
+    /**
+     * What a check-out is settled on: the final item list, the leaver's share of the damage charges (slice 14; null =
+     * the v1 rule, every changed item at catalog price), an optional damage amount by hand with its reason, a note.
+     */
+    public record CheckoutBasis(List<InspectionService.Item> items, BigDecimal ownDamage, BigDecimal damageOverride,
+                                String damageReason, String note) {}
 
     /** A ROOM_DIFF invoice cut by money owed back (BA 5.2 A, slice 11): its new amount, status and note. */
     public record RoomDiffOffset(long invoiceId, BigDecimal take, BigDecimal newAmount, String status, String note) {}
@@ -241,7 +245,7 @@ public class StayService {
     }
 
     private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input) {
-        return new CheckoutBasis(items, input.damageAmount(), input.damageReason(), input.note());
+        return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note());
     }
 
     /**
@@ -254,7 +258,7 @@ public class StayService {
                 .collect(Collectors.toSet());
         List<InspectionService.Item> changed = basis.items().stream()
                 .filter(i -> i.condition() != InspectionService.Condition.OK && okBefore.contains(i.code())).toList();
-        BigDecimal defaultDamage = changed.stream().map(InspectionService.Item::damagePrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal defaultDamage = basis.ownDamage() != null ? basis.ownDamage() : changed.stream().map(InspectionService.Item::damagePrice).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal damage = basis.damageOverride() == null ? defaultDamage : basis.damageOverride();
         String reason = basis.damageReason() == null ? "" : basis.damageReason().trim();
         if (damage.compareTo(defaultDamage) != 0 && reason.isEmpty()) {
@@ -678,7 +682,9 @@ public class StayService {
     // ---------------------------------------------------------------- helpers
 
     public Locked lock(long bookingId) {
-        return locked(bookingId, " FOR UPDATE OF bk");
+        // NO KEY UPDATE: excludes every other locker, yet lets rows referencing the booking (a roommate's damage share)
+        // be inserted meanwhile, so two leavers of one room cannot deadlock on each other's FK checks (slice 14).
+        return locked(bookingId, " FOR NO KEY UPDATE OF bk");
     }
 
     public Locked find(long bookingId) {

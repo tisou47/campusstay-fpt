@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
  * The utility split of spec slice 8 §4 (design §9.2), without a database. A night d of the month counts for a stay when
  * check_in ≤ d &lt; check_out, so a transfer day belongs to the new room only. Money is whole đồng.
  */
-final class UtilitySplit {
+public final class UtilitySplit {
 
     private UtilitySplit() {}
 
@@ -70,7 +70,7 @@ final class UtilitySplit {
      * total × w_i / Σw by largest remainder: whole parts first, then 1 đồng each to the largest remainders (tie: the
      * smaller id first). Σw must be positive.
      */
-    static long[] largestRemainder(long total, long[] weights, long[] ids) {
+    public static long[] largestRemainder(long total, long[] weights, long[] ids) {
         long sum = 0;
         for (long w : weights) {
             sum += w;

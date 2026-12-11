@@ -19,7 +19,10 @@ class SettlementDueJob implements InstantJob {
 
     private static final Logger log = LoggerFactory.getLogger(SettlementDueJob.class);
 
-    private static final String DUE = "SELECT id FROM bookings WHERE status = 'CHECKOUT_REVIEW' AND review_due_at <= ?";
+    // A disputed booking waits for the manager's decision (slice 14 spec 4.1), checked again under the lock below.
+    private static final String DUE = """
+            SELECT id FROM bookings b WHERE status = 'CHECKOUT_REVIEW' AND review_due_at <= ?
+              AND NOT EXISTS (SELECT 1 FROM checkout_reviews r WHERE r.booking_id = b.id AND r.disputed_at IS NOT NULL)""";
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;

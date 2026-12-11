@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { Card, Checkbox, Select, Space, Table, Tag, Typography } from 'antd'
+import { Button, Card, Checkbox, Select, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { StaffTask, TaskType } from '../api/types'
+import { useHasRole } from '../auth/useHasRole'
+import { DamageDrawer } from '../components/DamageDrawer'
 import { DoorCodeModal } from '../components/DoorCodeModal'
 import { RoomCheckDrawer } from '../components/RoomCheckDrawer'
 import { taskTypeLabel, vnTime } from '../lib/tasks'
 import { useCatalogs } from './RoomFormModal'
 
-const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE']
+const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE', 'DISPUTE']
 
 function progress(t: StaffTask) {
   if (t.type !== 'ROOM_CHECK') return null
@@ -29,9 +31,13 @@ export function TasksPage() {
   const [type, setType] = useState<TaskType>()
   const [checking, setChecking] = useState<StaffTask | null>(null)
   const [coding, setCoding] = useState<StaffTask | null>(null)
+  const [damage, setDamage] = useState<number | null>(null)
+  const manager = useHasRole('DORM_MANAGER')
   const overdue = search.get('overdue') === 'true'
 
-  const params = new URLSearchParams({ status: 'OPEN' })
+  // Done ROOM_CHECKs still lead the manager to a check-out awaiting the student (split edits, slice 14).
+  const [status, setStatus] = useState<'OPEN' | 'DONE'>('OPEN')
+  const params = new URLSearchParams({ status })
   if (buildingId) params.set('buildingId', String(buildingId))
   if (type) params.set('type', type)
   if (overdue) params.set('overdue', 'true')
@@ -39,7 +45,11 @@ export function TasksPage() {
     queryKey: ['tasks', params.toString()],
     queryFn: () => api<StaffTask[]>(`/admin/tasks?${params}`),
   })
-  const open = (t: StaffTask) => (t.type === 'ROOM_CHECK' && t.bookingId ? setChecking(t) : setCoding(t))
+  const open = (t: StaffTask) => {
+    if (t.type === 'DISPUTE') setDamage(t.bookingId)
+    else if (t.type === 'ROOM_CHECK' && t.bookingId) setChecking(t)
+    else setCoding(t)
+  }
 
   return (
     <Card title="Việc cần làm">
@@ -48,6 +58,8 @@ export function TasksPage() {
           options={buildings.map((b) => ({ value: b.id, label: b.code }))} />
         <Select allowClear placeholder="Loại việc" style={{ width: 260 }} value={type} onChange={setType}
           options={TYPES.map((t) => ({ value: t, label: taskTypeLabel(t) }))} />
+        <Select aria-label="Trạng thái việc" style={{ width: 140 }} value={status} onChange={setStatus}
+          options={[{ value: 'OPEN', label: 'Đang mở' }, { value: 'DONE', label: 'Đã xong' }]} />
         <Checkbox checked={overdue} onChange={(e) => setSearch(e.target.checked ? { overdue: 'true' } : {})}>Chỉ việc quá hạn</Checkbox>
       </Space>
       <Table<StaffTask>
@@ -66,11 +78,18 @@ export function TasksPage() {
             render: (d: string, t) => (t.overdue ? <Typography.Text type="danger">{vnTime(d)} (quá hạn)</Typography.Text> : vnTime(d)),
           },
           { title: 'Tiến độ', key: 'progress', render: (_: unknown, t) => progress(t) },
+          {
+            key: 'damage',
+            render: (_: unknown, t) => manager && t.type === 'ROOM_CHECK' && t.inspectedAt && t.bookingId && (
+              <Button size="small" onClick={(e) => { e.stopPropagation(); setDamage(t.bookingId) }}>Bồi thường</Button>
+            ),
+          },
         ]}
       />
       <RoomCheckDrawer bookingId={checking?.bookingId ?? null} room={checking && { id: checking.roomId, label: checking.roomLabel }}
         onClose={() => setChecking(null)} />
       <DoorCodeModal room={coding && { id: coding.roomId, label: coding.roomLabel }} onClose={() => setCoding(null)} />
+      <DamageDrawer bookingId={damage} onClose={() => setDamage(null)} />
     </Card>
   )
 }
