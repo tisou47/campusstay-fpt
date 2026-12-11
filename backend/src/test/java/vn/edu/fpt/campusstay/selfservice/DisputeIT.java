@@ -158,6 +158,18 @@ class DisputeIT extends DamageTestBase {
 
     // ---------------------------------------------------------------- Task 6: decision
 
+    /** The leaver's overstay is their own debt: roommates told of the decision do not read it. */
+    @Test
+    void roommatesAreNotToldTheOverstay() throws Exception {
+        dispute(a, ba, REASON).andExpect(status().isCreated());
+        call(manager, "POST", "/admin/bookings/" + ba + "/dispute/decision",
+                "{\"charges\":[{\"chargeId\":%d,\"action\":\"KEEP\",\"reason\":\"Đúng\"}],\"overstay\":{\"action\":\"KEEP\",\"reason\":\"Đúng\"}}"
+                        .formatted(charge)).andExpect(status().isOk());
+        String told = "SELECT body FROM notifications WHERE title = 'Kết quả khiếu nại' AND student_id = ?";
+        assertThat(jdbc.sql(told).param(a).query(String.class).single()).contains("AIR_CON", "Tiền ở quá hạn");
+        assertThat(jdbc.sql(told).param(b).query(String.class).single()).contains("AIR_CON").doesNotContain("quá hạn");
+    }
+
     @Test
     void waiveSettlesAtOnce() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());
