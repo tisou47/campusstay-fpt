@@ -36,8 +36,10 @@ public class SelfStayController {
 
     private final SelfStayService self;
     private final SurveyService students;
+    private final DisputeService disputes;
 
-    public SelfStayController(SelfStayService self, SurveyService students) {
+    public SelfStayController(SelfStayService self, SurveyService students, DisputeService disputes) {
+        this.disputes = disputes;
         this.self = self;
         this.students = students;
     }
@@ -71,5 +73,12 @@ public class SelfStayController {
     @PostMapping("/settlement/accept")
     StayService.Settlement accept(@PathVariable long id) {
         return self.accept(students.currentStudentId(), id);
+    }
+
+    /** Slice 14 spec 4.1: the leaver, or a roommate charged a share (through their own booking), disputes. */
+    @PostMapping("/settlement/dispute")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<DisputeService.DisputeView> dispute(@PathVariable long id, @Valid @RequestBody DisputeService.DisputeInput in) {
+        return disputes.dispute(students.currentStudentId(), id, in.reason());
     }
 }
