@@ -48,7 +48,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     @Test
     void debt120k_deposit500k_refund380k_invoicePaid() throws Exception {
         long inv = utilityInvoice(120_000, 0);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", body(null)).andExpect(status().isOk())
+        checkOutAndSettle(booking, body(null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(120000))
                 .andExpect(jsonPath("$.refundAmount").value(380000))
                 .andExpect(jsonPath("$.damageInvoiceId").doesNotExist());
@@ -63,7 +63,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     @Test
     void partlyPaidInvoice_onlyRemainderDeducted() throws Exception {
         long inv = utilityInvoice(200_000, 80_000);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", body(null)).andExpect(status().isOk())
+        checkOutAndSettle(booking, body(null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(120000)).andExpect(jsonPath("$.refundAmount").value(380000));
         assertThat(invoice(inv)).containsEntry("status", "PAID");
         assertThat(money(invoice(inv).get("paid_amount"))).isEqualByComparingTo("200000");
@@ -73,7 +73,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     void debtAboveDeposit_shortfallStaysOnInvoices_noNewInvoice() throws Exception {
         long older = utilityInvoice(400_000, 0);
         long newer = utilityInvoice(300_000, 0);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", body(null)).andExpect(status().isOk())
+        checkOutAndSettle(booking, body(null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(500000)).andExpect(jsonPath("$.refundAmount").value(0))
                 .andExpect(jsonPath("$.damageInvoiceAmount").value(0));
         assertThat(invoice(older)).containsEntry("status", "PAID");
@@ -86,8 +86,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     @Test
     void damagePlusUtility_damageFirst() throws Exception {
         long inv = utilityInvoice(100_000, 0);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out",
-                        body("\"damageAmount\":600000,\"damageReason\":\"Vỡ kính cửa sổ\""))
+        checkOutAndSettle(booking, body("\"damageAmount\":600000,\"damageReason\":\"Vỡ kính cửa sổ\""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(0)).andExpect(jsonPath("$.refundAmount").value(0))
                 .andExpect(jsonPath("$.damageInvoiceAmount").value(100000));
@@ -99,7 +98,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     void continuing_noDeduction() throws Exception {
         booking(student, bed(room(r4, "201", Gender.MALE), "B1"), spring, "ASSIGNED");
         long inv = utilityInvoice(120_000, 0);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", body(null)).andExpect(status().isOk())
+        checkOutAndSettle(booking, body(null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.continuing").value(true)).andExpect(jsonPath("$.unpaidUtilityAmount").value(0));
         assertThat(invoice(inv)).containsEntry("status", "UNPAID");
         assertThat(jdbc.sql("SELECT status FROM deposits WHERE student_id = ?").param(student).query(String.class).single())
@@ -119,7 +118,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     @Test
     void depositPaysUtility_recordsDepositTransaction() throws Exception {
         long inv = utilityInvoice(200_000, 80_000);
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", body(null)).andExpect(status().isOk());
+        checkOutAndSettle(booking, body(null)).andExpect(status().isOk());
 
         Map<String, Object> tx = jdbc.sql("""
                         SELECT gateway, gateway_tx_id, invoice_id, amount, result, refund_due, received_at, content
@@ -145,7 +144,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
                         INSERT INTO invoices (student_id, term_id, kind, amount, status, due_at, created_at)
                         VALUES (?, ?, 'UTILITY', 50000, 'UNPAID', now(), now()) RETURNING id""")
                 .params(reserved, fall).query(Long.class).single();
-        call(staff, "POST", "/admin/bookings/" + assigned + "/check-out", body(null)).andExpect(status().isOk())
+        checkOutAndSettle(assigned, body(null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(50000)).andExpect(jsonPath("$.refundAmount").value(450000));
         assertThat(invoice(inv)).containsEntry("status", "PAID");

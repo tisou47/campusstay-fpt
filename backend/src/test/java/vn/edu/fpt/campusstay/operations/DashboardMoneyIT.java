@@ -103,7 +103,7 @@ class DashboardMoneyIT extends OperationsTestBase {
         long inv = invoice(s, fall, "UTILITY", 120_000, 0, "UNPAID", NOW);
         jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'UTILITY', 'Điện nước', 120000)")
                 .param(inv).update();
-        call(staff, "POST", "/admin/bookings/" + bookingOf(s) + "/check-out", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        checkOutAndSettle(bookingOf(s), "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.unpaidUtilityAmount").value(120000));
 
         call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())

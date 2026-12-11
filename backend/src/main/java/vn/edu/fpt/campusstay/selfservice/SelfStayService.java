@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.operations.InspectionService;
 import vn.edu.fpt.campusstay.operations.StayService;
@@ -15,9 +17,10 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 /**
- * The student's own stay (slice 13 spec 5, 6): check-in and the check-in record. Someone else's booking answers 404.
+ * The student's own stay (slice 13 spec 5, 6): check-in and the check-in record, check-out and its settlement. Someone else's booking answers 404.
  * Every write locks the booking row first ({@link StayService#lock}).
  */
 @Service
@@ -29,9 +32,14 @@ public class SelfStayService {
     private final StayService stays;
     private final InspectionService inspections;
     private final StaffTaskService tasks;
+    private final CheckoutReviewService reviews;
+    private final AuditService audit;
 
     public SelfStayService(JdbcClient jdbc, Clock clock, SettingsService settings, StayService stays,
-                           InspectionService inspections, StaffTaskService tasks) {
+                           InspectionService inspections, StaffTaskService tasks, CheckoutReviewService reviews,
+                           AuditService audit) {
+        this.reviews = reviews;
+        this.audit = audit;
         this.jdbc = jdbc;
         this.clock = clock;
         this.settings = settings;
@@ -72,6 +80,33 @@ public class SelfStayService {
         StayService.requireStatus(b, "CHECKED_IN");
         long id = inspections.insertStudentRecord(bookingId, "CHECK_IN", in);
         return inspections.forBooking(bookingId).stream().filter(r -> r.id() == id).findFirst().orElseThrow();
+    }
+
+    /** Spec 6.2: the student leaves today with their check-out record; the door code hides and a room check opens. */
+    @Transactional
+    public StayService.BookingView checkOut(long studentId, long bookingId, InspectionService.StudentRecordInput record) {
+        StayService.Locked b = own(studentId, bookingId);
+        StayService.requireStatus(b, "CHECKED_IN");
+        inspections.insertStudentRecord(bookingId, "CHECK_OUT", record);
+        jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_PENDING', check_out_date = ? WHERE id = ?")
+                .params(stays.today(), bookingId).update();
+        long room = jdbc.sql("SELECT room_id FROM bed_spaces WHERE id = ?").param(b.bedSpaceId()).query(Long.class).single();
+        tasks.openRoomCheck(room, bookingId);
+        audit.record("SELF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", "CHECKED_IN"),
+                Map.of("status", "CHECKOUT_PENDING", "checkOutDate", stays.today().toString()), null);
+        return stays.get(bookingId);
+    }
+
+    @Transactional(readOnly = true)
+    public CheckoutReviewService.StudentSettlement settlement(long studentId, long bookingId) {
+        requireOwner(studentId, bookingId);
+        return reviews.forStudent(bookingId);
+    }
+
+    @Transactional
+    public StayService.Settlement accept(long studentId, long bookingId) {
+        requireOwner(studentId, bookingId);
+        return reviews.finalizeSettlement(bookingId, "STUDENT_ACCEPT");
     }
 
     @Transactional(readOnly = true)

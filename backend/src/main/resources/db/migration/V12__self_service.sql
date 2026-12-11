@@ -105,3 +105,18 @@ ALTER TABLE inspection_records ADD COLUMN submitted_by_role VARCHAR(10) NOT NULL
     CHECK (submitted_by_role IN ('STUDENT', 'STAFF', 'AUTO'));
 ALTER TABLE inspection_records ADD COLUMN auto_accepted BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE inspection_records ADD COLUMN item_photos JSONB NOT NULL DEFAULT '{}';
+
+-- Phần 9: kết quả nhân viên kiểm tra trả phòng và bảng kê dự kiến (đặc tả 6.3); bảng quyết toán thật ghi ở
+-- final_statement khi sinh viên đồng ý hoặc hết hạn (6.4). Hạn đồng ý ở bookings.review_due_at.
+CREATE TABLE checkout_reviews (
+    booking_id      BIGINT PRIMARY KEY REFERENCES bookings (id),
+    items           JSONB         NOT NULL,
+    photo_paths     TEXT[]        NOT NULL DEFAULT '{}',
+    damage_amount   NUMERIC(12, 0),
+    damage_reason   TEXT,
+    note            TEXT,
+    statement       JSONB         NOT NULL,
+    final_statement JSONB,
+    reviewed_by     BIGINT,
+    reviewed_at     TIMESTAMPTZ   NOT NULL
+);

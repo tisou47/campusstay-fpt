@@ -88,7 +88,7 @@ class RoomDiffOffsetIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.roomRefundAmount").value(0));
         assertThat(money(roomDiff().get("amount"))).isEqualByComparingTo("620000");
 
-        call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out", body).andExpect(status().isOk())
+        checkOutAndSettle(onR2, body).andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomRefundAmount").value(0));
 
         Map<String, Object> inv = roomDiff();
@@ -109,8 +109,9 @@ class RoomDiffOffsetIT extends OperationsTestBase {
         clock.set(Instant.parse("2027-03-30T03:00:00Z"));
         String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
 
-        for (String path : new String[] {"/check-out/preview", "/check-out"}) {
-            call(staff, "POST", "/admin/bookings/" + onR2 + path, body).andExpect(status().isOk())
+        for (boolean preview : new boolean[] {true, false}) {
+            (preview ? call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out/preview", body) : checkOutAndSettle(onR2, body))
+                    .andExpect(status().isOk())
                     .andExpect(jsonPath("$.roomRefundAmount").value(0))
                     .andExpect(jsonPath("$.unpaidUtilityAmount").value(59000))
                     .andExpect(jsonPath("$.refundAmount").value(441000));

@@ -19,7 +19,7 @@ import vn.edu.fpt.campusstay.student.SurveyService;
 import java.util.List;
 import java.util.UUID;
 
-/** The student's own check-in and records (slice 13 spec 5). */
+/** The student's own check-in, records, check-out and settlement (slice 13 spec 5, 6). */
 @RestController
 @RequestMapping("/api/v1/me/bookings/{id}")
 public class SelfStayController {
@@ -56,5 +56,20 @@ public class SelfStayController {
     @GetMapping("/inspections")
     List<InspectionService.RecordView> records(@PathVariable long id) {
         return self.records(students.currentStudentId(), id);
+    }
+
+    @PostMapping("/check-out")
+    StayService.BookingView checkOut(@PathVariable long id, @Valid @RequestBody InspectionService.StudentRecordInput r) {
+        return self.checkOut(students.currentStudentId(), id, r);
+    }
+
+    @GetMapping("/settlement")
+    CheckoutReviewService.StudentSettlement settlement(@PathVariable long id) {
+        return self.settlement(students.currentStudentId(), id);
+    }
+
+    @PostMapping("/settlement/accept")
+    StayService.Settlement accept(@PathVariable long id) {
+        return self.accept(students.currentStudentId(), id);
     }
 }

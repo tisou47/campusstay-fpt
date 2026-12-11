@@ -1,0 +1,298 @@
+package vn.edu.fpt.campusstay.selfservice;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.operations.FileStorage;
+import vn.edu.fpt.campusstay.operations.InspectionService;
+import vn.edu.fpt.campusstay.operations.StayService;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
+
+import java.math.BigDecimal;
+import java.sql.Array;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.text.NumberFormat;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Slice 13 spec 6.3–6.5: the clerk reviews a check-out and sends the student a statement; the student's accept, or
+ * the deadline, settles it once, recomputed at that moment (BA 9.4). Every write locks the booking row first.
+ */
+@Service
+public class CheckoutReviewService {
+
+    /** {@code items}: the full list after the clerk's edits; {@code photoIds}: staff photos (v1 upload) of added damage. */
+    public record ReviewInput(@NotNull List<InspectionService.@Valid @NotNull ItemInput> items, List<UUID> photoIds,
+                              @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damageAmount,
+                              @Size(max = 500) String damageReason, @Size(max = 1000) String note) {}
+
+    public record ReviewView(List<InspectionService.Item> items, List<String> photoIds, BigDecimal damageAmount,
+                             String damageReason, StayService.Settlement statement, Instant dueAt, Instant reviewedAt) {}
+
+    public record ReviewDetail(StayService.BookingView booking, InspectionService.RecordView checkIn,
+                               InspectionService.RecordView checkOut, ReviewView review) {}
+
+    public record StudentSettlement(String bookingStatus, StayService.Settlement statement, Instant dueAt,
+                                    StayService.Settlement finalSettlement) {}
+
+    private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
+                       String statement, String finalStatement, Instant reviewedAt, Instant dueAt) {}
+
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy").withZone(ClockConfig.ZONE);
+
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final JsonMapper json;
+    private final SettingsService settings;
+    private final StayService stays;
+    private final InspectionService inspections;
+    private final FileStorage files;
+    private final StaffTaskService tasks;
+    private final NotificationService notifications;
+    private final AuditService audit;
+
+    public CheckoutReviewService(JdbcClient jdbc, Clock clock, JsonMapper json, SettingsService settings, StayService stays,
+                                 InspectionService inspections, FileStorage files, StaffTaskService tasks,
+                                 NotificationService notifications, AuditService audit) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.json = json;
+        this.settings = settings;
+        this.stays = stays;
+        this.inspections = inspections;
+        this.files = files;
+        this.tasks = tasks;
+        this.notifications = notifications;
+        this.audit = audit;
+    }
+
+    @Transactional(readOnly = true)
+    public ReviewDetail detail(long bookingId) {
+        StayService.BookingView booking = stays.get(bookingId);
+        List<InspectionService.RecordView> records = inspections.forBooking(bookingId);
+        Function<String, InspectionService.RecordView> last = kind -> records.stream().filter(r -> r.kind().equals(kind))
+                .reduce((x, y) -> y).orElse(null);
+        return new ReviewDetail(booking, last.apply("CHECK_IN"), last.apply("CHECK_OUT"), row(bookingId).map(this::view).orElse(null));
+    }
+
+    /** The statement the clerk would send, without writing anything. */
+    @Transactional(readOnly = true)
+    public StayService.Settlement preview(long bookingId, ReviewInput in) {
+        StayService.Locked b = stays.find(bookingId);
+        StayService.requireStatus(b, "CHECKOUT_PENDING");
+        List<InspectionService.Item> items = reviewItems(bookingId, in);
+        files.requirePhotos(in.photoIds());
+        return stays.plan(b, basis(items, in.damageAmount(), in.damageReason(), in.note()), leaveDate(bookingId), false)
+                .settlement();
+    }
+
+    /** Spec 6.3: the clerk confirms the review; the student gets the statement and DISPUTE_HOURS to accept it. */
+    @Transactional
+    public ReviewDetail confirm(long bookingId, ReviewInput in) {
+        StayService.Locked b = stays.lock(bookingId);
+        StayService.requireStatus(b, "CHECKOUT_PENDING");
+        List<InspectionService.Item> items = reviewItems(bookingId, in);
+        String[] photos = files.requirePhotos(in.photoIds());
+        StayService.Settlement statement = withStatus(stays.plan(b, basis(items, in.damageAmount(), in.damageReason(),
+                in.note()), leaveDate(bookingId), false).settlement(), "CHECKOUT_REVIEW");
+        Instant due = sendStatement(b, items, photos, in.damageAmount(), in.damageReason(), in.note(), statement);
+        tasks.markInspected(bookingId);
+        audit.record("CHECKOUT_REVIEW_CONFIRM", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_PENDING"),
+                Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "refundAmount", statement.refundAmount()), null);
+        return detail(bookingId);
+    }
+
+    /**
+     * BA 9.3: a staff check-out of a CHECKED_IN booking records and reviews in one step, then waits for the student
+     * like any other; an ASSIGNED booking of a RESERVED/DROPPED student still leaves at once (v1).
+     */
+    @Transactional
+    public StayService.Settlement staffCheckOut(long bookingId, StayService.CheckOutInput in) {
+        StayService.Locked b = stays.lock(bookingId);
+        if (!b.status().equals("CHECKED_IN")) {
+            return stays.checkOut(bookingId, in);
+        }
+        InspectionService.RecordInput record = new InspectionService.RecordInput(
+                in.items() == null ? List.of() : in.items(), in.photoIds(), in.note());
+        List<InspectionService.Item> items = inspections.items(record);
+        LocalDate today = stays.today();
+        StayService.Settlement statement = withStatus(stays.plan(b, basis(items, in.damageAmount(), in.damageReason(),
+                in.note()), today, false).settlement(), "CHECKOUT_REVIEW");
+        inspections.insert(bookingId, "CHECK_OUT", items, record);
+        jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
+        sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
+        tasks.openDoorCode(roomOf(b), bookingId);
+        audit.record("STAFF_CHECKOUT", AuditTarget.booking(bookingId), Map.of("status", "CHECKED_IN"),
+                Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount()), null);
+        return statement;
+    }
+
+    /**
+     * Spec 6.4: settles a CHECKOUT_REVIEW booking once ({@code trigger} STUDENT_ACCEPT or TIMEOUT), recomputed now;
+     * any number that moved since the statement is named in the settlement note. A second call answers 409.
+     */
+    @Transactional
+    public StayService.Settlement finalizeSettlement(long bookingId, String trigger) {
+        StayService.Locked b = stays.lock(bookingId);
+        StayService.requireStatus(b, "CHECKOUT_REVIEW");
+        Row r = row(bookingId).orElseThrow();
+        StayService.Settlement sent = json.readValue(r.statement(), StayService.Settlement.class);
+        StayService.SettlementPlan p = stays.plan(b, basis(List.of(json.readValue(r.items(), InspectionService.Item[].class)),
+                r.damageAmount(), r.damageReason(), r.note()), leaveDate(bookingId), true);
+        String changes = changes(sent, p.settlement());
+        if (!changes.isEmpty()) {
+            String why = "Bảng kê thay đổi so với bản đã gửi: " + changes + " (tính lại lúc quyết toán)";
+            p = new StayService.SettlementPlan(p.booking(), p.leaveDate(), p.settlement(), p.deposit(), p.offsets(),
+                    p.utilityTakes(), p.note().isEmpty() ? why : p.note() + ". " + why);
+        }
+        StayService.Settlement done = stays.apply(p, "CHECKED_OUT");
+        jdbc.sql("UPDATE checkout_reviews SET final_statement = CAST(? AS jsonb) WHERE booking_id = ?")
+                .params(json.writeValueAsString(done), bookingId).update();
+        notifications.notify(b.studentId(), "Đã quyết toán trả phòng",
+                "Hoàn cọc " + vnd(done.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(done.roomRefundAmount()) + " ₫."
+                        + (done.damageInvoiceAmount().signum() > 0
+                        ? " Hóa đơn bồi thường " + vnd(done.damageInvoiceAmount()) + " ₫." : ""));
+        audit.record("SETTLEMENT", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_REVIEW"), done, trigger);
+        return done;
+    }
+
+    /** What the student sees (spec 6.4); 409 before the clerk sent a statement. */
+    @Transactional(readOnly = true)
+    public StudentSettlement forStudent(long bookingId) {
+        Row r = row(bookingId).orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
+                "Nhân viên chưa kiểm tra phòng, chưa có bảng kê"));
+        return new StudentSettlement(stays.get(bookingId).status(), json.readValue(r.statement(), StayService.Settlement.class),
+                r.dueAt(), r.finalStatement() == null ? null : json.readValue(r.finalStatement(), StayService.Settlement.class));
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private Instant sendStatement(StayService.Locked b, List<InspectionService.Item> items, String[] photos,
+                                  BigDecimal damageAmount, String damageReason, String note, StayService.Settlement statement) {
+        Instant now = clock.instant();
+        Instant due = now.plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
+        jdbc.sql("""
+                        INSERT INTO checkout_reviews (booking_id, items, photo_paths, damage_amount, damage_reason, note,
+                            statement, reviewed_by, reviewed_at)
+                        VALUES (?, CAST(? AS jsonb), CAST(? AS text[]), ?, ?, ?, CAST(? AS jsonb), ?, ?)""")
+                .params(b.id(), json.writeValueAsString(items), photos, damageAmount, blankToNull(damageReason),
+                        blankToNull(note), json.writeValueAsString(statement), CurrentUser.id(), Timestamp.from(now))
+                .update();
+        jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_REVIEW', review_due_at = ? WHERE id = ?")
+                .params(Timestamp.from(due), b.id()).update();
+        notifications.notify(b.studentId(), "Bảng kê trả phòng đã sẵn sàng",
+                "Dự kiến hoàn cọc " + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng "
+                        + vnd(statement.roomRefundAmount()) + " ₫. Hãy xem và đồng ý trước " + WHEN.format(due)
+                        + "; quá hạn hệ thống tự quyết toán.");
+        return due;
+    }
+
+    /** The clerk's full item list; an item they turned DAMAGED/MISSING against the student's record needs a photo. */
+    private List<InspectionService.Item> reviewItems(long bookingId, ReviewInput in) {
+        List<InspectionService.Item> items = inspections.items(new InspectionService.RecordInput(in.items(), in.photoIds(), in.note()));
+        Map<String, InspectionService.Condition> student = inspections.forBooking(bookingId).stream()
+                .filter(r -> r.kind().equals("CHECK_OUT")).reduce((x, y) -> y).map(r -> r.items().stream()
+                        .collect(Collectors.toMap(InspectionService.Item::code, InspectionService.Item::condition)))
+                .orElse(Map.of());
+        boolean noPhotos = in.photoIds() == null || in.photoIds().isEmpty();
+        for (InspectionService.Item i : items) {
+            if (i.condition() != InspectionService.Condition.OK && i.condition() != student.get(i.code()) && noPhotos) {
+                throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "PHOTO_REQUIRED",
+                        "Mục hỏng hoặc mất nhân viên thêm phải có ảnh", Map.of("code", i.code()));
+            }
+        }
+        return items;
+    }
+
+    private static StayService.CheckoutBasis basis(List<InspectionService.Item> items, BigDecimal damage, String reason,
+                                                   String note) {
+        return new StayService.CheckoutBasis(items, damage, reason, note);
+    }
+
+    private LocalDate leaveDate(long bookingId) {
+        return jdbc.sql("SELECT check_out_date FROM bookings WHERE id = ?").param(bookingId).query(LocalDate.class).single();
+    }
+
+    private long roomOf(StayService.Locked b) {
+        return jdbc.sql("SELECT room_id FROM bed_spaces WHERE id = ?").param(b.bedSpaceId()).query(Long.class).single();
+    }
+
+    private Optional<Row> row(long bookingId) {
+        return jdbc.sql("""
+                        SELECT r.items::text, r.photo_paths, r.damage_amount, r.damage_reason, r.note, r.statement::text,
+                               r.final_statement::text, r.reviewed_at, b.review_due_at
+                        FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.booking_id = ?""")
+                .param(bookingId).query((rs, i) -> new Row(rs.getString(1), strings(rs.getArray(2)), rs.getBigDecimal(3),
+                        rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8).toInstant(),
+                        rs.getTimestamp(9) == null ? null : rs.getTimestamp(9).toInstant()))
+                .optional();
+    }
+
+    private ReviewView view(Row r) {
+        return new ReviewView(List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()),
+                r.damageAmount(), r.damageReason(), json.readValue(r.statement(), StayService.Settlement.class), r.dueAt(),
+                r.reviewedAt());
+    }
+
+    private static String[] strings(Array a) throws SQLException {
+        return a == null ? new String[0] : (String[]) a.getArray();
+    }
+
+    /** "hoàn cọc 200.000 → 120.000, ..." for every amount that moved. */
+    static String changes(StayService.Settlement sent, StayService.Settlement now) {
+        List<String> out = new ArrayList<>();
+        diff(out, "hư hỏng", sent.damageAmount(), now.damageAmount());
+        diff(out, "nợ điện nước/chênh lệch", sent.unpaidUtilityAmount(), now.unpaidUtilityAmount());
+        diff(out, "hoàn tiền phòng", sent.roomRefundAmount(), now.roomRefundAmount());
+        diff(out, "hoàn cọc", sent.refundAmount(), now.refundAmount());
+        diff(out, "hóa đơn bồi thường", sent.damageInvoiceAmount(), now.damageInvoiceAmount());
+        return String.join(", ", out);
+    }
+
+    private static void diff(List<String> out, String label, BigDecimal before, BigDecimal after) {
+        if (before.compareTo(after) != 0) {
+            out.add(label + " " + vnd(before) + " → " + vnd(after));
+        }
+    }
+
+    static String vnd(BigDecimal amount) {
+        return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount);
+    }
+
+    private static StayService.Settlement withStatus(StayService.Settlement s, String status) {
+        return new StayService.Settlement(s.bookingId(), status, s.depositAmount(), s.defaultDamage(), s.damageAmount(),
+                s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), s.damageInvoiceAmount(),
+                s.damageInvoiceId(), s.continuing(), s.changedItems());
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+}

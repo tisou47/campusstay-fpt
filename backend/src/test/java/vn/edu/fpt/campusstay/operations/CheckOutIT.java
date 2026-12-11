@@ -39,19 +39,8 @@ class CheckOutIT extends OperationsTestBase {
         heldDeposit(student);
     }
 
-    /** A CHECK_IN record with every active item OK except {@code damaged} (pre-existing damage). */
-    void checkInRecord(long bookingId, String... damaged) {
-        jdbc.sql("""
-                        INSERT INTO inspection_records (booking_id, kind, items, created_at)
-                        SELECT ?, 'CHECK_IN', jsonb_agg(jsonb_build_object('code', code, 'name', name,
-                            'condition', CASE WHEN code = ANY (CAST(? AS text[])) THEN 'DAMAGED' ELSE 'OK' END,
-                            'damagePrice', damage_price) ORDER BY sort_order), now()
-                        FROM inspection_items WHERE active""")
-                .params(bookingId, damaged).update();
-    }
-
     ResultActions checkOut(String token, long bookingId, String body) throws Exception {
-        return call(token, "POST", "/admin/bookings/" + bookingId + "/check-out", body);
+        return checkOutAndSettle(token, bookingId, body);
     }
 
     String body(Map<String, String> conditions, String extra) {

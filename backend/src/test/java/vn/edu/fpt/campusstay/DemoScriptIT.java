@@ -239,8 +239,10 @@ class DemoScriptIT extends IntegrationTest {
         // the accountant records the refund as sent.
         String fallStays = ok(staff, "GET", "/admin/terms/" + fall + "/bookings?status=CHECKED_IN", null);
         long b004 = ((Number) JsonPath.<List<Object>>read(fallStays, "$[?(@.studentCode == 'MC170004')].id").getFirst()).longValue();
-        String settlement = ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
+        ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
                 "{\"items\":%s,\"photoIds\":[]}".formatted(allOk(Map.of("CEILING_LIGHT", "MISSING"))));
+        // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
+        String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
         assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("300000");
         assertThat(money(settlement, "$.unpaidUtilityAmount")).isEqualByComparingTo(sv004Utility);
         BigDecimal refund = new BigDecimal(500_000).subtract(new BigDecimal(300_000)).subtract(sv004Utility);

@@ -19,6 +19,7 @@ import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.registration.QuotaService;
+import vn.edu.fpt.campusstay.selfservice.StaffTaskService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -76,9 +77,11 @@ public class StayService {
     private final InvoiceService invoices;
     private final RefundService refunds;
     private final QuotaService quota;
+    private final StaffTaskService tasks;
 
     public StayService(JdbcClient jdbc, Clock clock, SettingsService settings, InspectionService inspections,
-                       InvoiceService invoices, RefundService refunds, QuotaService quota) {
+                       InvoiceService invoices, RefundService refunds, QuotaService quota, StaffTaskService tasks) {
+        this.tasks = tasks;
         this.quota = quota;
         this.invoices = invoices;
         this.refunds = refunds;
@@ -586,6 +589,10 @@ public class StayService {
         if (checkedIn && input.inspection() != null) {
             inspections.insert(newId, "CHECK_IN", inspections.items(input.inspection()), input.inspection());
         }
+        if (checkedIn) {
+            // Slice 13 spec 6.5: someone left the old room, so its door code must change.
+            tasks.openDoorCode(roomOf(b.bedSpaceId()), bookingId);
+        }
         BigDecimal diff = diff(b, termPrice(b.termId(), sourceType), termPrice(b.termId(), bed.roomTypeId()), today);
         Long invoiceId = null;
         if (diff.signum() > 0) {
@@ -651,6 +658,10 @@ public class StayService {
                 .param(bedId).query(Long.class).single();
     }
 
+    private long roomOf(long bedId) {
+        return jdbc.sql("SELECT room_id FROM bed_spaces WHERE id = ?").param(bedId).query(Long.class).single();
+    }
+
     private BigDecimal termPrice(long termId, long roomTypeId) {
         return jdbc.sql("SELECT price FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId)
                 .query(BigDecimal.class).optional().orElse(null);
@@ -666,7 +677,7 @@ public class StayService {
         return locked(bookingId, " FOR UPDATE OF bk");
     }
 
-    private Locked find(long bookingId) {
+    public Locked find(long bookingId) {
         return locked(bookingId, "");
     }
 

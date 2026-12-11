@@ -233,6 +233,35 @@ public abstract class OperationsTestBase extends IntegrationTest {
                 "{\"items\":%s,\"photoIds\":%s}".formatted(itemsJson, photoIdsJson == null ? "[]" : photoIdsJson));
     }
 
+    /**
+     * Slice 13: a staff check-out only sends the statement; the student's accept settles it. Returns the accept's
+     * result, which carries the same numbers as the v1 check-out did; a check-out that did not go to review (an
+     * error, a forced leave) returns as it is.
+     */
+    protected ResultActions checkOutAndSettle(long bookingId, String body) throws Exception {
+        return checkOutAndSettle(staff, bookingId, body);
+    }
+
+    protected ResultActions checkOutAndSettle(String token, long bookingId, String body) throws Exception {
+        ResultActions checkOut = call(token, "POST", "/admin/bookings/" + bookingId + "/check-out", body);
+        if (checkOut.andReturn().getResponse().getStatus() != 200 || !bookingStatus(bookingId).equals("CHECKOUT_REVIEW")) {
+            return checkOut;
+        }
+        long studentId = jdbc.sql("SELECT student_id FROM bookings WHERE id = ?").param(bookingId).query(Long.class).single();
+        return call(token(studentId), "POST", "/me/bookings/" + bookingId + "/settlement/accept", null);
+    }
+
+    /** A CHECK_IN record with every active item OK except {@code damaged} (pre-existing damage). */
+    protected void checkInRecord(long bookingId, String... damaged) {
+        jdbc.sql("""
+                        INSERT INTO inspection_records (booking_id, kind, items, created_at)
+                        SELECT ?, 'CHECK_IN', jsonb_agg(jsonb_build_object('code', code, 'name', name,
+                            'condition', CASE WHEN code = ANY (CAST(? AS text[])) THEN 'DAMAGED' ELSE 'OK' END,
+                            'damagePrice', damage_price) ORDER BY sort_order), now()
+                        FROM inspection_items WHERE active""")
+                .params(bookingId, damaged).update();
+    }
+
     protected static long id(ResultActions result) throws Exception {
         return ((Number) JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
     }
