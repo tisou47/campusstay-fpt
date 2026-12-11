@@ -10,3 +10,28 @@ CREATE UNIQUE INDEX ux_bookings_bed_term ON bookings (bed_space_id, term_id)
     WHERE status IN ('ASSIGNED', 'CHECKED_IN', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW');
 ALTER TABLE bookings ADD COLUMN checkin_report_due_at TIMESTAMPTZ;
 ALTER TABLE bookings ADD COLUMN review_due_at TIMESTAMPTZ;
+
+-- Phần 2: danh mục tài sản theo phạm vi và nhóm (đặc tả 8.2, BA 9.1). Mục v1 không xóa vì biên bản cũ còn dùng mã.
+ALTER TABLE inspection_items ADD COLUMN scope VARCHAR(10) NOT NULL DEFAULT 'PERSONAL'
+    CHECK (scope IN ('PERSONAL', 'SHARED'));
+ALTER TABLE inspection_items ADD COLUMN category VARCHAR(50) NOT NULL DEFAULT 'Khác';
+UPDATE inspection_items SET active = FALSE WHERE code IN ('MATTRESS', 'CHAIR', 'FAN', 'KEY', 'LAMP');
+UPDATE inspection_items SET name = 'Giường', category = 'Nội thất', scope = 'PERSONAL', sort_order = 1 WHERE code = 'BED';
+UPDATE inspection_items SET name = 'Bàn học', category = 'Nội thất', scope = 'PERSONAL', sort_order = 2 WHERE code = 'DESK';
+UPDATE inspection_items SET name = 'Tủ', category = 'Nội thất', scope = 'PERSONAL', sort_order = 3 WHERE code = 'WARDROBE';
+UPDATE inspection_items SET name = 'Điều hòa', category = 'Thiết bị', scope = 'SHARED', sort_order = 5 WHERE code = 'AIR_CON';
+INSERT INTO inspection_items (code, name, category, scope, sort_order, damage_price) VALUES
+    ('WARDROBE_KEY', 'Chìa khóa tủ', 'Nội thất', 'PERSONAL', 4, 100000),
+    ('CURTAIN', 'Rèm', 'Thiết bị', 'SHARED', 6, 500000),
+    ('WATER_HEATER', 'Bình nóng lạnh', 'Thiết bị', 'SHARED', 7, 2500000),
+    ('CEILING_LIGHT', 'Đèn trần', 'Chiếu sáng', 'SHARED', 8, 300000),
+    ('WALL_LIGHT', 'Đèn tường', 'Chiếu sáng', 'SHARED', 9, 250000),
+    ('FAUCET', 'Vòi nước', 'Phòng tắm', 'SHARED', 10, 300000),
+    ('SHOWER', 'Vòi sen', 'Phòng tắm', 'SHARED', 11, 500000),
+    ('TOILET', 'Bồn cầu', 'Phòng tắm', 'SHARED', 12, 2000000),
+    ('SINK', 'Lavabo', 'Phòng tắm', 'SHARED', 13, 1000000),
+    ('WALLS', 'Tường và trần', 'Hoàn thiện', 'SHARED', 14, 500000),
+    ('FLOOR', 'Sàn', 'Hoàn thiện', 'SHARED', 15, 500000),
+    ('DOOR', 'Cửa ra vào và khóa số', 'Hoàn thiện', 'SHARED', 16, 3000000),
+    ('WINDOW', 'Cửa sổ và kính', 'Hoàn thiện', 'SHARED', 17, 800000)
+ON CONFLICT (code) DO NOTHING;

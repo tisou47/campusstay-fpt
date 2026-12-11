@@ -79,14 +79,14 @@ class SettlementMinorsIT extends OperationsTestBase {
 
     @Test
     void damageOnly_reasonNamesDamageOnly() throws Exception {
-        checkOut(Map.of("LAMP", "MISSING"));
+        checkOut(Map.of("CEILING_LIGHT", "MISSING"));
         assertThat(depositReason()).isEqualTo("Hoàn cọc sau khi trừ hư hỏng");
     }
 
     @Test
     void damageAndUtility_reasonNamesBoth_noteAppended() throws Exception {
         long utility = openInvoice("UTILITY", 50_000, "Ghi chú cũ");
-        checkOut(Map.of("LAMP", "MISSING"));
+        checkOut(Map.of("CEILING_LIGHT", "MISSING"));
         assertThat(depositReason()).isEqualTo("Hoàn cọc sau khi trừ hư hỏng và nợ điện nước/chênh lệch giá chưa trả");
         assertThat(invoice(utility)).containsEntry("status", "PAID")
                 .containsEntry("note", "Ghi chú cũ. Trừ vào cọc khi trả phòng");

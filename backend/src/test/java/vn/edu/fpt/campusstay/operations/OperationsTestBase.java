@@ -64,10 +64,19 @@ public abstract class OperationsTestBase extends IntegrationTest {
         jdbc.sql("DELETE FROM students").update();
         jdbc.sql("TRUNCATE inspection_items RESTART IDENTITY").update();
         jdbc.sql("""
-                INSERT INTO inspection_items (code, name, sort_order, damage_price) VALUES
-                    ('BED', 'Giường', 1, 1500000), ('MATTRESS', 'Nệm', 2, 800000), ('WARDROBE', 'Tủ', 3, 1200000),
-                    ('DESK', 'Bàn', 4, 600000), ('CHAIR', 'Ghế', 5, 300000), ('FAN', 'Quạt', 6, 400000),
-                    ('AIR_CON', 'Điều hòa', 7, 8000000), ('KEY', 'Chìa khóa', 8, 100000), ('LAMP', 'Đèn', 9, 150000)""").update();
+                INSERT INTO inspection_items (code, name, category, scope, sort_order, damage_price) VALUES
+                    ('BED', 'Giường', 'Nội thất', 'PERSONAL', 1, 1500000), ('DESK', 'Bàn học', 'Nội thất', 'PERSONAL', 2, 600000),
+                    ('WARDROBE', 'Tủ', 'Nội thất', 'PERSONAL', 3, 1200000),
+                    ('WARDROBE_KEY', 'Chìa khóa tủ', 'Nội thất', 'PERSONAL', 4, 100000),
+                    ('AIR_CON', 'Điều hòa', 'Thiết bị', 'SHARED', 5, 8000000), ('CURTAIN', 'Rèm', 'Thiết bị', 'SHARED', 6, 500000),
+                    ('WATER_HEATER', 'Bình nóng lạnh', 'Thiết bị', 'SHARED', 7, 2500000),
+                    ('CEILING_LIGHT', 'Đèn trần', 'Chiếu sáng', 'SHARED', 8, 300000),
+                    ('WALL_LIGHT', 'Đèn tường', 'Chiếu sáng', 'SHARED', 9, 250000),
+                    ('FAUCET', 'Vòi nước', 'Phòng tắm', 'SHARED', 10, 300000), ('SHOWER', 'Vòi sen', 'Phòng tắm', 'SHARED', 11, 500000),
+                    ('TOILET', 'Bồn cầu', 'Phòng tắm', 'SHARED', 12, 2000000), ('SINK', 'Lavabo', 'Phòng tắm', 'SHARED', 13, 1000000),
+                    ('WALLS', 'Tường và trần', 'Hoàn thiện', 'SHARED', 14, 500000), ('FLOOR', 'Sàn', 'Hoàn thiện', 'SHARED', 15, 500000),
+                    ('DOOR', 'Cửa ra vào và khóa số', 'Hoàn thiện', 'SHARED', 16, 3000000),
+                    ('WINDOW', 'Cửa sổ và kính', 'Hoàn thiện', 'SHARED', 17, 800000)""").update();
         for (SettingKey key : SettingKey.values()) {
             jdbc.sql("UPDATE system_settings SET value = ? WHERE key = ?").params(key.defaultValue(), key.name()).update();
         }

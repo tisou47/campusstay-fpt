@@ -66,23 +66,23 @@ class CheckOutIT extends OperationsTestBase {
     void damageBelowDeposit_refundsTheRest_depositSettled() throws Exception {
         checkInRecord(booking);
         clock.set(LAST_DAY);
-        checkOut(staff, booking, body(Map.of("FAN", "DAMAGED"), null)).andExpect(status().isOk())
+        checkOut(staff, booking, body(Map.of("CEILING_LIGHT", "DAMAGED"), null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.depositAmount").value(500000))
-                .andExpect(jsonPath("$.defaultDamage").value(400000))
-                .andExpect(jsonPath("$.damageAmount").value(400000))
+                .andExpect(jsonPath("$.defaultDamage").value(300000))
+                .andExpect(jsonPath("$.damageAmount").value(300000))
                 .andExpect(jsonPath("$.roomRefundAmount").value(0))
-                .andExpect(jsonPath("$.refundAmount").value(100000))
+                .andExpect(jsonPath("$.refundAmount").value(200000))
                 .andExpect(jsonPath("$.continuing").value(false))
-                .andExpect(jsonPath("$.changedItems", contains("FAN")));
+                .andExpect(jsonPath("$.changedItems", contains("CEILING_LIGHT")));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKED_OUT");
         assertThat(jdbc.sql("SELECT check_out_date FROM bookings WHERE id = ?").param(booking).query(LocalDate.class).single())
                 .isEqualTo("2026-12-31");
         assertThat(depositStatus()).isEqualTo("SETTLED");
         assertThat(refunds(student)).hasSize(1);
         assertThat(refunds(student).getFirst()).containsEntry("kind", "DEPOSIT");
-        assertThat(money(refunds(student).getFirst().get("amount"))).isEqualByComparingTo("100000");
+        assertThat(money(refunds(student).getFirst().get("amount"))).isEqualByComparingTo("200000");
         Map<String, Object> s = jdbc.sql("SELECT * FROM checkout_settlements WHERE booking_id = ?").param(booking).query().singleRow();
-        assertThat(money(s.get("damage_amount"))).isEqualByComparingTo("400000");
+        assertThat(money(s.get("damage_amount"))).isEqualByComparingTo("300000");
         assertThat(money(s.get("unpaid_utility_amount"))).isEqualByComparingTo("0");
         assertThat(s.get("deposit_id")).isNotNull();
         assertThat(count("SELECT count(*) FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_OUT'", booking)).isEqualTo(1);
@@ -96,11 +96,11 @@ class CheckOutIT extends OperationsTestBase {
     void damageAboveDeposit_damageInvoiceForTheShortfall_paidByWebhook() throws Exception {
         checkInRecord(booking);
         clock.set(LAST_DAY);
-        long invoiceId = ((Number) read(checkOut(staff, booking, body(Map.of("MATTRESS", "MISSING"), null))
+        long invoiceId = ((Number) read(checkOut(staff, booking, body(Map.of("WARDROBE", "MISSING"), null))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.refundAmount").value(0)), "$.damageInvoiceId")).longValue();
         Map<String, Object> inv = jdbc.sql("SELECT * FROM invoices WHERE id = ?").param(invoiceId).query().singleRow();
         assertThat(inv).containsEntry("kind", "DAMAGE").containsEntry("status", "UNPAID");
-        assertThat(money(inv.get("amount"))).isEqualByComparingTo("300000");
+        assertThat(money(inv.get("amount"))).isEqualByComparingTo("700000");
         assertThat(((Number) inv.get("booking_id")).longValue()).isEqualTo(booking);
         assertThat(inv.get("application_id")).isNull();
         assertThat(((java.sql.Timestamp) inv.get("due_at")).toInstant()).isEqualTo(LAST_DAY.plus(java.time.Duration.ofDays(14)));
@@ -110,7 +110,7 @@ class CheckOutIT extends OperationsTestBase {
         call(token(student), "GET", "/me/invoices", null).andExpect(jsonPath("$[?(@.kind == 'DAMAGE')]", hasSize(1)));
 
         // test 12: paid through the same path as the webhook → PAID, no application touched
-        payments.receive("TEST", UUID.randomUUID().toString(), new BigDecimal("300000"), "TT " + inv.get("code"),
+        payments.receive("TEST", UUID.randomUUID().toString(), new BigDecimal("700000"), "TT " + inv.get("code"),
                 clock.instant(), null);
         assertThat(jdbc.sql("SELECT status FROM invoices WHERE id = ?").param(invoiceId).query(String.class).single())
                 .isEqualTo("PAID");
@@ -133,11 +133,11 @@ class CheckOutIT extends OperationsTestBase {
         checkInRecord(booking);
         booking(student, bed(room(r4, "102", Gender.MALE), "B1"), spring, "ASSIGNED");
         clock.set(LAST_DAY);
-        long invoiceId = ((Number) read(checkOut(staff, booking, body(Map.of("FAN", "DAMAGED"), null))
+        long invoiceId = ((Number) read(checkOut(staff, booking, body(Map.of("CURTAIN", "DAMAGED"), null))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.continuing").value(true))
                 .andExpect(jsonPath("$.refundAmount").value(0)), "$.damageInvoiceId")).longValue();
         assertThat(money(jdbc.sql("SELECT amount FROM invoices WHERE id = ?").param(invoiceId).query().singleValue()))
-                .isEqualByComparingTo("400000");
+                .isEqualByComparingTo("500000");
         assertThat(depositStatus()).isEqualTo("HELD");
         assertThat(refunds(student)).isEmpty();
     }
@@ -156,20 +156,20 @@ class CheckOutIT extends OperationsTestBase {
 
     @Test
     void defaultDamage_onlyItemsThatWentFromOk_andOverrideNeedsAReason() throws Exception {
-        checkInRecord(booking, "FAN");
+        checkInRecord(booking, "CURTAIN");
         clock.set(LAST_DAY);
-        String body = body(Map.of("FAN", "DAMAGED", "KEY", "MISSING"), null);
+        String body = body(Map.of("CURTAIN", "DAMAGED", "WARDROBE_KEY", "MISSING"), null);
         call(staff, "POST", "/admin/bookings/" + booking + "/check-out/preview", body).andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultDamage").value(100000))
-                .andExpect(jsonPath("$.changedItems", contains("KEY")))
+                .andExpect(jsonPath("$.changedItems", contains("WARDROBE_KEY")))
                 .andExpect(jsonPath("$.refundAmount").value(400000));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKED_IN"); // preview writes nothing
 
-        checkOut(staff, booking, body(Map.of("FAN", "DAMAGED", "KEY", "MISSING"), "\"damageAmount\":50000"))
+        checkOut(staff, booking, body(Map.of("CURTAIN", "DAMAGED", "WARDROBE_KEY", "MISSING"), "\"damageAmount\":50000"))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("DAMAGE_REASON_REQUIRED"));
-        checkOut(staff, booking, body(Map.of("FAN", "DAMAGED", "KEY", "MISSING"), "\"damageAmount\":50000,\"damageReason\":\"  \""))
+        checkOut(staff, booking, body(Map.of("CURTAIN", "DAMAGED", "WARDROBE_KEY", "MISSING"), "\"damageAmount\":50000,\"damageReason\":\"  \""))
                 .andExpect(status().isUnprocessableContent());
-        checkOut(staff, booking, body(Map.of("FAN", "DAMAGED", "KEY", "MISSING"),
+        checkOut(staff, booking, body(Map.of("CURTAIN", "DAMAGED", "WARDROBE_KEY", "MISSING"),
                 "\"damageAmount\":50000,\"damageReason\":\"Chìa khóa tìm lại được một phần\""))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(50000))
                 .andExpect(jsonPath("$.refundAmount").value(450000));

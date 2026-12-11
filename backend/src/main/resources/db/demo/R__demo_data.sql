@@ -221,11 +221,11 @@ WHERE i.kind = 'REGISTRATION'
 ON CONFLICT DO NOTHING;
 
 -- Lát 7 — GIẢ LẬP: biên bản nhận phòng cho 30 booking đang ở Fall2026 (không ảnh). Sinh viên có số chia hết cho 5
--- nhận phòng khi quạt đã hỏng sẵn, để demo "hư hỏng có từ trước không tính cho sinh viên".
+-- nhận phòng khi bàn học đã hỏng sẵn, để demo "hư hỏng có từ trước không tính cho sinh viên".
 INSERT INTO inspection_records (booking_id, kind, items, note, created_at)
 SELECT b.id, 'CHECK_IN',
        (SELECT jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name, 'damagePrice', i.damage_price,
-                   'condition', CASE WHEN i.code = 'FAN' AND substring(s.email, 3, 3)::int % 5 = 0 THEN 'DAMAGED' ELSE 'OK' END)
+                   'condition', CASE WHEN i.code = 'DESK' AND substring(s.email, 3, 3)::int % 5 = 0 THEN 'DAMAGED' ELSE 'OK' END)
                    ORDER BY i.sort_order)
         FROM inspection_items i WHERE i.active),
        'Giả lập: biên bản nhận phòng đầu kỳ', TIMESTAMPTZ '2026-09-07 09:00+07'

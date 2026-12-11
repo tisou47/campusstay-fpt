@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Table, Tag } from 'antd'
+import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type InspectionItem } from '../api/types'
@@ -9,6 +9,8 @@ import { useApiError } from '../lib/useApiError'
 import { CODE_RULE } from './BuildingsPage'
 
 /** Inspection catalog: every active item must be ticked on check-in/out records. Records keep the price of their day. */
+const SCOPES = [{ value: 'PERSONAL', label: 'Cá nhân' }, { value: 'SHARED', label: 'Dùng chung' }]
+
 export function InspectionItemsPage() {
   const canEdit = useHasRole('DORM_MANAGER')
   const qc = useQueryClient()
@@ -33,7 +35,7 @@ export function InspectionItemsPage() {
   })
   const open = (i: Partial<InspectionItem>) => {
     setEditing(i)
-    form.setFieldsValue({ code: '', name: '', sortOrder: (data?.length ?? 0) + 1, damagePrice: 0, active: true, ...i })
+    form.setFieldsValue({ code: '', name: '', sortOrder: (data?.length ?? 0) + 1, damagePrice: 0, active: true, scope: 'PERSONAL', category: '', ...i })
   }
   return (
     <Card title="Danh mục tài sản" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm mục</Button>}>
@@ -42,6 +44,8 @@ export function InspectionItemsPage() {
           { title: 'Thứ tự', dataIndex: 'sortOrder' },
           { title: 'Mã', dataIndex: 'code' },
           { title: 'Tên', dataIndex: 'name' },
+          { title: 'Nhóm', dataIndex: 'category' },
+          { title: 'Phạm vi', dataIndex: 'scope', render: (s: string) => SCOPES.find((x) => x.value === s)?.label },
           { title: 'Giá bồi thường', dataIndex: 'damagePrice', align: 'right', render: formatVnd },
           { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <Tag color="green">Đang dùng</Tag> : <Tag>Vô hiệu hóa</Tag>) },
           ...(canEdit
@@ -64,6 +68,8 @@ export function InspectionItemsPage() {
         <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
           <Form.Item name="code" label="Mã" rules={[CODE_RULE, { required: true, message: 'Cần nhập mã' }]}><Input maxLength={30} /></Form.Item>
           <Form.Item name="name" label="Tên" rules={[{ required: true, whitespace: true, message: 'Cần nhập tên' }]}><Input maxLength={100} /></Form.Item>
+          <Form.Item name="category" label="Nhóm" rules={[{ required: true, whitespace: true, message: 'Cần nhập nhóm' }]}><Input maxLength={50} /></Form.Item>
+          <Form.Item name="scope" label="Phạm vi" rules={[{ required: true }]}><Select options={SCOPES} style={{ width: 200 }} /></Form.Item>
           <Form.Item name="sortOrder" label="Thứ tự hiển thị" rules={[{ required: true }]}><InputNumber min={0} max={9999} /></Form.Item>
           <Form.Item name="damagePrice" label="Giá bồi thường khi hỏng/mất (VNĐ)" extra="Sửa giá không đổi các biên bản đã lập." rules={[{ required: true }]}>
             <InputNumber<number> min={0} style={{ width: 200 }} {...moneyInput} />

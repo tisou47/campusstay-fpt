@@ -554,6 +554,8 @@ export interface InspectionItem {
   sortOrder: number
   active: boolean
   damagePrice: number
+  scope: 'PERSONAL' | 'SHARED'
+  category: string
 }
 
 export type Condition = 'OK' | 'DAMAGED' | 'MISSING'
