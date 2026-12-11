@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -98,32 +97,40 @@ public class DisputeService {
         }
         String status = jdbc.sql("SELECT status FROM bookings WHERE id = ? AND student_id = ?").params(bookingId, studentId)
                 .query(String.class).optional().orElseThrow(BusinessException::notFound);
-        List<Long> targets = status.equals("CHECKOUT_REVIEW") ? List.of(bookingId) : jdbc.sql("""
-                        SELECT DISTINCT c.booking_id FROM damage_charge_shares s JOIN damage_charges c ON c.id = s.charge_id
+        // Own statement (when leaving) plus every pending check-out that charges this booking a share.
+        List<Long> targets = jdbc.sql("""
+                        SELECT ? WHERE ? = 'CHECKOUT_REVIEW'
+                        UNION
+                        SELECT c.booking_id FROM damage_charge_shares s JOIN damage_charges c ON c.id = s.charge_id
                         JOIN bookings rb ON rb.id = c.booking_id
                         WHERE s.booking_id = ? AND s.amount > 0 AND c.status IN ('PENDING', 'DISPUTED')
-                          AND rb.status = 'CHECKOUT_REVIEW' ORDER BY c.booking_id""")
-                .param(bookingId).query(Long.class).list();
+                          AND rb.status = 'CHECKOUT_REVIEW'
+                        ORDER BY 1""")
+                .params(bookingId, status, bookingId).query(Long.class).list();
         if (targets.isEmpty()) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Không có bảng kê nào đang chờ để khiếu nại");
         }
         Instant now = clock.instant();
         List<DisputeView> out = new ArrayList<>();
+        boolean closed = false;
+        boolean open = false;
         for (long target : targets) {
             StayService.Locked t = stays.lock(target);
-            StayService.requireStatus(t, "CHECKOUT_REVIEW");
+            if (!t.status().equals("CHECKOUT_REVIEW")) {
+                continue; // settled between the query and the lock
+            }
             Instant due = jdbc.sql("SELECT review_due_at FROM bookings WHERE id = ?").param(target).query(Timestamp.class)
                     .single().toInstant();
             if (!now.isBefore(due)) {
-                throw new BusinessException(HttpStatus.CONFLICT, "DISPUTE_CLOSED", "Đã hết hạn khiếu nại bảng kê này");
+                closed = true;
+                continue;
             }
-            try {
-                jdbc.sql("""
-                                INSERT INTO settlement_disputes (review_booking_id, booking_id, student_id, reason, created_at)
-                                VALUES (?, ?, ?, ?, ?)""")
-                        .params(target, bookingId, studentId, why, Timestamp.from(now)).update();
-            } catch (DuplicateKeyException e) {
-                throw new BusinessException(HttpStatus.CONFLICT, "DISPUTE_ALREADY_OPEN", "Bạn đã khiếu nại bảng kê này");
+            if (jdbc.sql("""
+                            INSERT INTO settlement_disputes (review_booking_id, booking_id, student_id, reason, created_at)
+                            VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""")
+                    .params(target, bookingId, studentId, why, Timestamp.from(now)).update() == 0) {
+                open = true;
+                continue;
             }
             jdbc.sql("UPDATE checkout_reviews SET disputed_at = coalesce(disputed_at, ?) WHERE booking_id = ?")
                     .params(Timestamp.from(now), target).update();
@@ -133,6 +140,11 @@ public class DisputeService {
                     .query(Long.class).single(), target);
             audit.record("DISPUTE", AuditTarget.booking(target), null, Map.of("bookingId", bookingId), why);
             out.add(new DisputeView(target, now));
+        }
+        if (out.isEmpty()) {
+            throw open ? new BusinessException(HttpStatus.CONFLICT, "DISPUTE_ALREADY_OPEN", "Bạn đã khiếu nại bảng kê này")
+                    : closed ? new BusinessException(HttpStatus.CONFLICT, "DISPUTE_CLOSED", "Đã hết hạn khiếu nại bảng kê này")
+                    : new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Không có bảng kê nào đang chờ để khiếu nại");
         }
         return out;
     }
@@ -222,9 +234,10 @@ public class DisputeService {
             log.add(Map.of("chargeId", c.id(), "item", c.itemCode(), "action", d.action().name(), "before", current,
                     "after", Arrays.stream(next).reduce(BigDecimal.ZERO, BigDecimal::add), "reason", d.reason().trim()));
         }
-        // Plan ruling 4: from now on every amount is the manager's.
-        jdbc.sql("UPDATE checkout_reviews SET damage_amount = NULL, damage_reason = NULL WHERE booking_id = ?")
-                .param(bookingId).update();
+        if (!decisions.isEmpty()) { // plan ruling 4: from now on every amount is the manager's
+            jdbc.sql("UPDATE checkout_reviews SET damage_amount = NULL, damage_reason = NULL WHERE booking_id = ?")
+                    .param(bookingId).update();
+        }
         jdbc.sql("UPDATE settlement_disputes SET decided_at = ? WHERE review_booking_id = ? AND decided_at IS NULL")
                 .params(now, bookingId).update();
         tasks.closeDispute(bookingId);
@@ -234,8 +247,9 @@ public class DisputeService {
         Set<Long> told = new LinkedHashSet<>();
         told.add(b.studentId());
         charges.charges(bookingId).forEach(c -> c.shares().forEach(s -> told.add(s.studentId())));
-        String result = log.stream().map(l -> l.get("item") + ": " + label((String) l.get("action")) + ", còn "
-                + CheckoutReviewService.vnd((BigDecimal) l.get("after")) + " ₫").collect(Collectors.joining("; "));
+        String result = log.isEmpty() ? "giữ nguyên bảng kê" : log.stream().map(l -> l.get("item") + ": "
+                + label((String) l.get("action")) + ", còn " + CheckoutReviewService.vnd((BigDecimal) l.get("after")) + " ₫")
+                .collect(Collectors.joining("; "));
         told.forEach(s -> notifications.notify(s, "Kết quả khiếu nại",
                 "Quản lý ký túc xá đã quyết định khiếu nại bảng kê trả phòng: " + result + ". Quyết định này là cuối cùng."));
         return done;

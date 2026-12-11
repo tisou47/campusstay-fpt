@@ -8,8 +8,11 @@ import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 
 import java.time.Duration;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -95,6 +98,40 @@ class DisputeIT extends DamageTestBase {
     void secondDisputeRejected() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());
         dispute(a, ba, REASON).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPUTE_ALREADY_OPEN"));
+    }
+
+    /** Final review 1: an open dispute on one check-out does not block disputing a later one. */
+    @Test
+    void roommateDisputesLaterChargeToo() throws Exception {
+        dispute(c, bc, REASON).andExpect(status().isCreated());
+        selfCheckOut(b, bb, Map.of("CEILING_LIGHT", "MISSING"));
+        confirm(bb, Map.of("CEILING_LIGHT", "MISSING"));
+        dispute(c, bc, REASON).andExpect(status().isCreated())
+                .andExpect(jsonPath("$[*].reviewBookingId", contains((int) bb)));
+        assertThat(count("SELECT count(*) FROM settlement_disputes WHERE booking_id = " + bc)).isEqualTo(2);
+    }
+
+    /** Final review 2: a leaver who also holds a share of another check-out disputes both. */
+    @Test
+    void leaverDisputesShareOnOtherCheckout() throws Exception {
+        selfCheckOut(b, bb, Map.of());
+        confirm(bb, Map.of());
+        dispute(b, bb, REASON).andExpect(status().isCreated())
+                .andExpect(jsonPath("$[*].reviewBookingId", containsInAnyOrder((int) ba, (int) bb)));
+        assertThat(chargeStatus()).isEqualTo("DISPUTED");
+    }
+
+    /** Final review 3: a dispute with no charge is decided with an empty list and keeps the hand-set damage. */
+    @Test
+    void disputeWithoutChargesDecided() throws Exception {
+        selfCheckOut(b, bb, Map.of());
+        confirm(bb, Map.of());
+        jdbc.sql("UPDATE checkout_reviews SET legacy_damage = TRUE, damage_amount = 50000, damage_reason = 'Vết bẩn tường' WHERE booking_id = ?")
+                .param(bb).update();
+        dispute(b, bb, REASON).andExpect(status().isCreated());
+        call(manager, "POST", "/admin/bookings/" + bb + "/dispute/decision", "{\"charges\":[]}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(50000))
+                .andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"));
     }
 
     @Test

@@ -245,7 +245,7 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
             </div>
           </Space>
           {data.review.review && <SettlementTable s={data.review.review.statement} statement />}
-          {deciding && disputed.length > 0 && (
+          {deciding && (
             <Button type="primary" danger style={{ marginTop: 16 }} disabled={!decisionsReady} loading={decide.isPending}
               onClick={() => modal.confirm({
                 title: 'Quyết định và quyết toán?',
