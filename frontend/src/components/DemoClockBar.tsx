@@ -6,7 +6,7 @@ import { json, type ClockInfo, type JobReport } from '../api/types'
 import { formatOffset, formatZoned } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
 
-const JOB_LABEL: Record<string, string> = { HOLD_EXPIRY: 'Hết hạn giữ chỗ', TERM_STATUS: 'Trạng thái kỳ' }
+const JOB_LABEL: Record<string, string> = { HOLD_EXPIRY: 'Hết hạn giữ chỗ', TERM_STATUS: 'Trạng thái kỳ', AUDIT_CHECK: 'Kiểm tra nhật ký' }
 
 const reportText = (r: JobReport) =>
   r.items.length === 0
