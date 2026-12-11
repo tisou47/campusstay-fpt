@@ -1,4 +1,4 @@
-package vn.edu.fpt.campusstay.dashboard;
+package vn.edu.fpt.campusstay.common;
 
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +17,14 @@ class CsvCellsTest {
         assertThat(CsvCells.cell("@SUM(A1)")).isEqualTo("'@SUM(A1)");
         assertThat(CsvCells.cell("Trần Thị Ánh")).isEqualTo("Trần Thị Ánh");
         assertThat(CsvCells.cell(null)).isEmpty();
+    }
+
+    /** Slice 14 spec 6.3 (v1 finding 52): a leading tab or CR also starts a formula in some spreadsheet apps. */
+    @Test
+    void tabAndCarriageReturnStartersGetAQuoteAndTabsAreQuoted() {
+        assertThat(CsvCells.cell("\t=1+1")).isEqualTo("\"'\t=1+1\"");
+        assertThat(CsvCells.cell("\r=1+1")).isEqualTo("\"'\r=1+1\"");
+        assertThat(CsvCells.cell("a\tb")).isEqualTo("\"a\tb\"");
     }
 
     @Test
