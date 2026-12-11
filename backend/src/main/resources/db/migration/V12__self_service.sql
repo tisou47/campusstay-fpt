@@ -79,3 +79,8 @@ CREATE TABLE staff_tasks (
 );
 CREATE UNIQUE INDEX ux_staff_tasks_door_code_open ON staff_tasks (room_id) WHERE type = 'DOOR_CODE' AND status = 'OPEN';
 CREATE INDEX ix_staff_tasks_status_due ON staff_tasks (status, due_at);
+
+-- Phần 6: mã cửa phòng, mã hóa AES-GCM bằng DOOR_CODE_KEY (đặc tả 3.1). Không gieo sẵn trong dữ liệu mẫu vì cần khóa.
+ALTER TABLE rooms ADD COLUMN door_code_enc TEXT;
+ALTER TABLE rooms ADD COLUMN door_code_updated_at TIMESTAMPTZ;
+ALTER TABLE rooms ADD COLUMN door_code_updated_by BIGINT;
