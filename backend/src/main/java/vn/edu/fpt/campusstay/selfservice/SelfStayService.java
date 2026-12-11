@@ -16,6 +16,7 @@ import vn.edu.fpt.campusstay.settings.SettingsService;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -102,6 +103,40 @@ public class SelfStayService {
     public CheckoutReviewService.StudentSettlement settlement(long studentId, long bookingId) {
         requireOwner(studentId, bookingId);
         return reviews.forStudent(bookingId);
+    }
+
+    public record Step(String code, String label, Instant at) {}
+
+    public record RefundProgress(List<Step> steps, StayService.Settlement statement, boolean missingAccount) {}
+
+    private record Times(Instant leftAt, Instant reviewedAt, Instant disputedAt, Instant settledAt, Instant refundedAt) {}
+
+    /** Slice 14 spec 6.2: where the student's money is, each step with its time (null while not reached). */
+    @Transactional(readOnly = true)
+    public RefundProgress refundProgress(long studentId, long bookingId) {
+        requireOwner(studentId, bookingId);
+        Times t = jdbc.sql("""
+                        SELECT (SELECT created_at FROM inspection_records WHERE booking_id = :b AND kind = 'CHECK_OUT') AS left_at,
+                               r.reviewed_at, r.disputed_at,
+                               (SELECT created_at FROM checkout_settlements WHERE booking_id = :b) AS settled_at,
+                               (SELECT max(refunded_at) FROM refunds WHERE booking_id = :b
+                                HAVING count(*) > 0 AND bool_and(refunded_at IS NOT NULL)) AS refunded_at
+                        FROM (SELECT 1) one LEFT JOIN checkout_reviews r ON r.booking_id = :b""")
+                .param("b", bookingId).query(Times.class).single();
+        StayService.Settlement statement = null;
+        if (t.reviewedAt() != null) {
+            CheckoutReviewService.StudentSettlement s = reviews.forStudent(bookingId);
+            statement = s.finalSettlement() != null ? s.finalSettlement() : s.statement();
+        }
+        boolean missing = !jdbc.sql("SELECT EXISTS (SELECT 1 FROM refund_accounts WHERE student_id = ?)").param(studentId)
+                .query(Boolean.class).single();
+        return new RefundProgress(List.of(
+                new Step("CHECKED_OUT", "Đã trả phòng", t.leftAt()),
+                new Step("REVIEWED", "Nhân viên đã kiểm tra", t.reviewedAt()),
+                t.disputedAt() != null ? new Step("DISPUTED", "Đang khiếu nại", t.disputedAt())
+                        : new Step("WAITING", "Chờ bạn xác nhận", t.reviewedAt()),
+                new Step("SETTLED", "Đã quyết toán", t.settledAt()),
+                new Step("REFUNDED", "Kế toán đã chuyển", t.refundedAt())), statement, missing);
     }
 
     @Transactional

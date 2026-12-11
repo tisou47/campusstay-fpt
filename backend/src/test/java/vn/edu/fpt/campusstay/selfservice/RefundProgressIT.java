@@ -1,0 +1,117 @@
+package vn.edu.fpt.campusstay.selfservice;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import vn.edu.fpt.campusstay.common.Gender;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Slice 14 spec 6.2: the steps of a refund, each with its time, the statement and the missing-account warning. */
+class RefundProgressIT extends SelfServiceTestBase {
+
+    static final Instant LEAVE = Instant.parse("2026-12-10T03:00:00Z");
+    static final Instant REVIEW = Instant.parse("2026-12-10T05:00:00Z");
+    static final Instant ACCEPT = Instant.parse("2026-12-11T03:00:00Z");
+
+    long a;
+    long ba;
+
+    @BeforeEach
+    void staying() {
+        a = student("SE160001", Gender.MALE);
+        ba = booking(a, bed(room(r4, "101", Gender.MALE), "B1"), fall, "CHECKED_IN");
+        heldDeposit(a);
+        checkInRecord(ba);
+        jdbc.sql("UPDATE inspection_records SET created_at = ?").param(ts(NOW)).update();
+    }
+
+    String progress() throws Exception {
+        return call(token(a), "GET", "/me/bookings/" + ba + "/refund-progress", null).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    static String at(String json, String code) {
+        List<String> at = JsonPath.read(json, "$.steps[?(@.code == '" + code + "')].at");
+        return at.isEmpty() ? "missing" : at.getFirst();
+    }
+
+    @Test
+    void stepsFillInAsTheRefundMoves() throws Exception {
+        clock.set(LEAVE);
+        call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
+        String p = progress();
+        assertThat(at(p, "CHECKED_OUT")).isEqualTo(LEAVE.toString());
+        assertThat(at(p, "REVIEWED")).isNull();
+        assertThat(at(p, "SETTLED")).isNull();
+        assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isTrue();
+
+        clock.set(REVIEW);
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+                .andExpect(status().isOk());
+        p = progress();
+        assertThat(at(p, "REVIEWED")).isEqualTo(REVIEW.toString());
+        assertThat(at(p, "WAITING")).isEqualTo(REVIEW.toString());
+        assertThat(((Number) JsonPath.read(p, "$.statement.refundAmount")).longValue()).isEqualTo(500_000);
+
+        call(token(a), "PUT", "/me/refund-account",
+                "{\"bankBin\":\"970436\",\"accountNo\":\"0123456789\",\"holderName\":\"NGUYEN VAN A\"}").andExpect(status().isOk());
+        clock.set(ACCEPT);
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", null).andExpect(status().isOk());
+        p = progress();
+        assertThat(at(p, "SETTLED")).isEqualTo(ACCEPT.toString());
+        assertThat(at(p, "REFUNDED")).isNull();
+        assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isFalse();
+
+        // Leaving early also refunds room fee: "sent" only once every refund of the check-out is.
+        List<Long> refunds = jdbc.sql("SELECT id FROM refunds WHERE booking_id = ? ORDER BY id").param(ba).query(Long.class).list();
+        assertThat(refunds).hasSize(2);
+        call(accountant, "POST", "/admin/refunds/" + refunds.get(0) + "/refund", "{\"refundedOn\":\"2026-12-11\",\"reference\":\"UNC-8\"}")
+                .andExpect(status().isOk());
+        assertThat(at(progress(), "REFUNDED")).isNull();
+        call(accountant, "POST", "/admin/refunds/" + refunds.get(1) + "/refund", "{\"refundedOn\":\"2026-12-12\",\"reference\":\"UNC-9\"}")
+                .andExpect(status().isOk());
+        assertThat(at(progress(), "REFUNDED")).isEqualTo("2026-12-11T17:00:00Z");
+    }
+
+    @Test
+    void disputedShowsTheDisputeStep() throws Exception {
+        clock.set(LEAVE);
+        call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
+        clock.set(REVIEW);
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+                .andExpect(status().isOk());
+        clock.set(ACCEPT);
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/dispute",
+                "{\"reason\":\"Tôi không làm hỏng gì trong phòng, xin xem lại\"}").andExpect(status().isCreated());
+        String p = progress();
+        assertThat(at(p, "DISPUTED")).isEqualTo(ACCEPT.toString());
+        assertThat(at(p, "WAITING")).isEqualTo("missing");
+    }
+
+    /** Spec 8.3 A: settle anyway, and tell the student to add the account. */
+    @Test
+    void settlementWithoutAccountReminds() throws Exception {
+        clock.set(LEAVE);
+        call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+                .andExpect(status().isOk());
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", null).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE title = 'Đã quyết toán trả phòng'").query(String.class).single())
+                .contains("Chưa có số tài khoản");
+    }
+
+    @Test
+    void otherStudentsBookingIsNotFound() throws Exception {
+        long b = student("SE160002", Gender.MALE);
+        call(token(b), "GET", "/me/bookings/" + ba + "/refund-progress", null).andExpect(status().isNotFound());
+    }
+}

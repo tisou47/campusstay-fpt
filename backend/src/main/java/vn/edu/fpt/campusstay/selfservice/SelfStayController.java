@@ -65,6 +65,11 @@ public class SelfStayController {
         return self.checkOut(students.currentStudentId(), id, r);
     }
 
+    @GetMapping("/refund-progress")
+    SelfStayService.RefundProgress refundProgress(@PathVariable long id) {
+        return self.refundProgress(students.currentStudentId(), id);
+    }
+
     @GetMapping("/settlement")
     CheckoutReviewService.StudentSettlement settlement(@PathVariable long id) {
         return self.settlement(students.currentStudentId(), id);
