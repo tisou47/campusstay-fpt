@@ -54,8 +54,8 @@ class ApiClient {
       if (json == null) throw ApiException.unreadable(status: status);
       return json;
     }
-    // A 401 from the code check is "wrong code". One for an older token says nothing about the current login.
-    if (status == 401 && path != '/auth/otp/verify' && token() == sentToken) onSessionLost();
+    // Without a token a 401 is just "wrong code"; one for an older token says nothing about the current login.
+    if (status == 401 && sentToken != null && token() == sentToken) onSessionLost();
     if (_decode(response) case {'code': final String code, 'message': final String message}) {
       throw ApiException(code, message, status: status);
     }

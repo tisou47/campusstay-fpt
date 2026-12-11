@@ -8,8 +8,7 @@ const _key = 'token';
 
 /// The login on this phone. Only the server decides when it ends (a 401), never the phone's clock.
 class Session extends ChangeNotifier {
-  Session({required FlutterSecureStorage storage, required http.Client client, required String base})
-    : _storage = storage {
+  Session({required this._storage, required http.Client client, required String base}) {
     api = ApiClient(
       client,
       base: base,

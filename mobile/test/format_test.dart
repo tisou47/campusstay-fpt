@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _Elapsed extends Fake implements Stopwatch {
   @override
+  void start() {}
+
+  @override
   Duration elapsed = Duration.zero;
 }
 
@@ -30,7 +33,9 @@ void main() {
 
   test('giờ máy chủ trôi theo đồng hồ bấm giờ, không theo giờ điện thoại', () {
     final watch = _Elapsed();
-    final clock = ServerClock(DateTime.parse('2030-01-01T00:00:00Z'), watch);
+    newStopwatch = () => watch;
+    addTearDown(() => newStopwatch = Stopwatch.new);
+    final clock = ServerClock(DateTime.parse('2030-01-01T00:00:00Z'));
     expect(clock.now, DateTime.utc(2030));
     watch.elapsed = const Duration(minutes: 5);
     expect(clock.now, DateTime.utc(2030, 1, 1, 0, 5));

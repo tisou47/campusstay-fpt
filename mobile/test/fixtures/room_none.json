@@ -1,0 +1,14 @@
+{
+  "termId": null,
+  "termName": null,
+  "status": "NONE",
+  "buildingName": null,
+  "roomNumber": null,
+  "floor": null,
+  "bedLabel": null,
+  "roomTypeName": null,
+  "roommates": [],
+  "bookingStatus": null,
+  "checkInDate": null,
+  "history": []
+}

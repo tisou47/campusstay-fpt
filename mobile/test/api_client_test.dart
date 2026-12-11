@@ -91,8 +91,10 @@ void main() {
 
   test('401 khi nhập mã OTP chỉ là sai mã', () async {
     final e = await failure(
-      client((_) async => json(401, '{"code":"INVALID_OTP","message":"Mã đăng nhập không đúng hoặc đã hết hạn"}'))
-          .send('POST', '/auth/otp/verify', {}),
+      client(
+        (_) async => json(401, '{"code":"INVALID_OTP","message":"Mã đăng nhập không đúng hoặc đã hết hạn"}'),
+        token: null,
+      ).send('POST', '/auth/otp/verify', {}),
     );
     expect(e.message, 'Mã đăng nhập không đúng hoặc đã hết hạn');
     expect(lost, 0);

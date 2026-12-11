@@ -1,0 +1,73 @@
+[
+  {
+    "id": 45,
+    "code": "CS00000045",
+    "studentId": 1,
+    "studentCode": "AI180001",
+    "fullName": "Trần Minh An",
+    "termId": 2,
+    "termName": "Spring2027",
+    "applicationId": 45,
+    "kind": "REGISTRATION",
+    "amount": 2500000,
+    "paidAmount": 2500000,
+    "remaining": 0,
+    "status": "PAID",
+    "dueAt": "2026-11-04T01:00:36.609954Z",
+    "paidAt": "2026-11-03T01:00:36.724830Z",
+    "createdAt": "2026-11-03T01:00:36.609954Z",
+    "lines": [
+      {
+        "lineType": "ROOM_FEE",
+        "description": "Tiền phòng Phòng 4 người có điều hòa kỳ Spring2027",
+        "amount": 2500000
+      }
+    ],
+    "payment": null,
+    "transactions": [
+      {
+        "id": 45,
+        "gateway": "DEMO",
+        "gatewayTxId": "ddb9a840-127e-471f-84a6-95a183721308",
+        "amount": 500000,
+        "content": "GIA LAP CS00000045",
+        "receivedAt": "2026-11-03T01:00:36.691350Z",
+        "invoiceId": 45,
+        "invoiceCode": "CS00000045",
+        "studentCode": "AI180001",
+        "fullName": "Trần Minh An",
+        "result": "UNDERPAID",
+        "note": null,
+        "refundDue": 0,
+        "refundedAmount": 0,
+        "refundedAt": null,
+        "refundNote": null,
+        "matchedAt": null,
+        "createdAt": "2026-11-03T01:00:36.691881Z"
+      },
+      {
+        "id": 46,
+        "gateway": "DEMO",
+        "gatewayTxId": "464c8059-238f-4506-a3ba-b453ae6bbb68",
+        "amount": 2000000,
+        "content": "GIA LAP CS00000045",
+        "receivedAt": "2026-11-03T01:00:36.721118Z",
+        "invoiceId": 45,
+        "invoiceCode": "CS00000045",
+        "studentCode": "AI180001",
+        "fullName": "Trần Minh An",
+        "result": "MATCHED",
+        "note": null,
+        "refundDue": 0,
+        "refundedAmount": 0,
+        "refundedAt": null,
+        "refundNote": null,
+        "matchedAt": null,
+        "createdAt": "2026-11-03T01:00:36.721118Z"
+      }
+    ],
+    "simulateEnabled": true,
+    "note": null,
+    "utility": []
+  }
+]

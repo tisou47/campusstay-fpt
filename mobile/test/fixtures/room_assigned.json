@@ -1,0 +1,54 @@
+{
+  "termId": 2,
+  "termName": "Spring2027",
+  "status": "ALLOCATED",
+  "buildingName": "Tòa A",
+  "roomNumber": "303",
+  "floor": 3,
+  "bedLabel": "B4",
+  "roomTypeName": "Phòng 6 người có điều hòa",
+  "roommates": [
+    {
+      "fullName": "Trần Đức Khoa",
+      "studentCode": "AI200031",
+      "cohort": "K20",
+      "major": "AI"
+    },
+    {
+      "fullName": "Phạm Minh Long",
+      "studentCode": "GD180033",
+      "cohort": "K18",
+      "major": "GD"
+    },
+    {
+      "fullName": "Trần Đức Khoa",
+      "studentCode": "AI200091",
+      "cohort": "K20",
+      "major": "AI"
+    },
+    {
+      "fullName": "Phạm Minh Long",
+      "studentCode": "GD180093",
+      "cohort": "K18",
+      "major": "GD"
+    },
+    {
+      "fullName": "Đặng Minh Huy",
+      "studentCode": "MC180089",
+      "cohort": "K18",
+      "major": "MC"
+    }
+  ],
+  "bookingStatus": "ASSIGNED",
+  "checkInDate": null,
+  "history": [
+    {
+      "bookingId": 53,
+      "room": "DOM_A-303 / B4",
+      "status": "ASSIGNED",
+      "checkInDate": null,
+      "checkOutDate": null,
+      "note": null
+    }
+  ]
+}

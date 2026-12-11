@@ -1,0 +1,51 @@
+/// Vietnamese names of every status the backend sends (test/labels_test.dart reads them from the Java sources).
+library;
+
+const applicationStatus = {
+  'PENDING_PAYMENT': 'Đang giữ chỗ, chờ thanh toán',
+  'PAID_WAITING_ALLOCATION': 'Đã thanh toán, chờ xếp phòng',
+  'ALLOCATED': 'Đã có giường',
+  'LATE_PAYMENT_HOLD': 'Trả muộn, chờ xử lý',
+  'EXPIRED': 'Hết hạn giữ chỗ',
+  'CANCELLED': 'Đã hủy',
+};
+
+const applicationType = {'RENEWAL': 'Gia hạn', 'NEW': 'Đăng ký mới'};
+
+const invoiceStatus = {
+  'UNPAID': 'Chưa thanh toán',
+  'PARTIALLY_PAID': 'Đã trả một phần',
+  'PAID': 'Đã thanh toán',
+  'CANCELLED': 'Đã hủy',
+};
+
+const transactionResult = {
+  'MATCHED': 'Khớp',
+  'UNDERPAID': 'Trả thiếu',
+  'OVERPAID': 'Trả thừa',
+  'LATE': 'Trả trễ',
+  'UNMATCHED': 'Không khớp',
+};
+
+const bookingStatus = {
+  'ASSIGNED': 'Đã xếp, chưa nhận phòng',
+  'CHECKED_IN': 'Đang ở',
+  'OVERSTAY': 'Quá hạn trả phòng',
+  'CHECKOUT_PENDING': 'Chờ kiểm tra trả phòng',
+  'CHECKOUT_REVIEW': 'Chờ sinh viên xác nhận',
+  'CHECKED_OUT': 'Đã trả phòng',
+  'TRANSFERRED': 'Đã đổi phòng',
+  'CANCELLED': 'Đã hủy',
+  'NO_SHOW': 'Không đến',
+};
+
+const academicStatus = {'ACTIVE': 'Đang học', 'RESERVED': 'Bảo lưu', 'DROPPED': 'Thôi học'};
+
+const gender = {'MALE': 'Nam', 'FEMALE': 'Nữ'};
+
+/// A value newer than this app asks for an update instead of showing a raw code.
+String labelOf(Map<String, String> labels, String value) => labels[value] ?? 'Trạng thái khác, hãy cập nhật ứng dụng';
+
+/// A cancelled invoice that still took money is being refunded.
+String invoiceStatusLabel(String status, num paidAmount) =>
+    status == 'CANCELLED' && paidAmount > 0 ? 'Đã hủy — hoàn tiền' : labelOf(invoiceStatus, status);

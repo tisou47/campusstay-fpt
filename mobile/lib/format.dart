@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 final _number = NumberFormat.decimalPattern('vi');
@@ -20,9 +21,12 @@ String formatCountdown(Duration left) {
   return left.inDays > 0 ? '${left.inDays} ngày $hms' : hms;
 }
 
+@visibleForTesting
+Stopwatch Function() newStopwatch = Stopwatch.new;
+
 /// The server's (business) time, carried forward by a stopwatch, so changing the phone's clock changes nothing.
 class ServerClock {
-  ServerClock(this._serverNow, this._sinceThen);
+  ServerClock(this._serverNow) : _sinceThen = newStopwatch()..start();
 
   final DateTime _serverNow;
   final Stopwatch _sinceThen;

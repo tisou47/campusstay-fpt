@@ -2,34 +2,12 @@ import 'dart:convert';
 
 import 'package:app/main.dart';
 import 'package:app/session.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MemoryStorage extends Fake implements FlutterSecureStorage {
-  MemoryStorage([this.value]);
-
-  String? value;
-  bool broken = false;
-
-  @override
-  dynamic noSuchMethod(Invocation i) {
-    if (broken) return i.memberName == #read ? Future<String?>.error('hỏng') : Future<void>.error('hỏng');
-    switch (i.memberName) {
-      case #read:
-        return Future<String?>.value(value);
-      case #write:
-        value = i.namedArguments[#value] as String?;
-        return Future<void>.value();
-      case #delete:
-        value = null;
-        return Future<void>.value();
-    }
-    return super.noSuchMethod(i);
-  }
-}
+import 'support.dart';
 
 void main() {
   late MemoryStorage storage;

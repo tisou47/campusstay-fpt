@@ -1,0 +1,74 @@
+{
+  "questions": [
+    {
+      "id": 1,
+      "code": "SLEEP_TIME",
+      "text": "Bạn thường đi ngủ lúc nào?",
+      "lowLabel": "Trước 22h",
+      "highLabel": "Sau 1h sáng",
+      "weight": 1,
+      "sortOrder": 10,
+      "active": true
+    },
+    {
+      "id": 2,
+      "code": "WAKE_TIME",
+      "text": "Bạn thường thức dậy lúc nào?",
+      "lowLabel": "Trước 6h",
+      "highLabel": "Sau 9h",
+      "weight": 1,
+      "sortOrder": 20,
+      "active": true
+    },
+    {
+      "id": 3,
+      "code": "CLEANLINESS",
+      "text": "Mức độ gọn gàng của bạn?",
+      "lowLabel": "Rất bừa bộn",
+      "highLabel": "Rất ngăn nắp",
+      "weight": 1,
+      "sortOrder": 30,
+      "active": true
+    },
+    {
+      "id": 4,
+      "code": "NOISE",
+      "text": "Bạn chịu được tiếng ồn trong phòng tới đâu?",
+      "lowLabel": "Cần yên tĩnh tuyệt đối",
+      "highLabel": "Không để ý",
+      "weight": 1,
+      "sortOrder": 40,
+      "active": true
+    },
+    {
+      "id": 5,
+      "code": "GUESTS",
+      "text": "Bạn có hay mời bạn bè tới phòng?",
+      "lowLabel": "Không bao giờ",
+      "highLabel": "Rất thường xuyên",
+      "weight": 1,
+      "sortOrder": 50,
+      "active": true
+    },
+    {
+      "id": 6,
+      "code": "STUDY_IN_ROOM",
+      "text": "Bạn học bài ở phòng nhiều không?",
+      "lowLabel": "Hầu như không",
+      "highLabel": "Gần như mỗi tối",
+      "weight": 1,
+      "sortOrder": 60,
+      "active": true
+    }
+  ],
+  "answers": null,
+  "updatedAt": null,
+  "missing": [
+    "SLEEP_TIME",
+    "WAKE_TIME",
+    "CLEANLINESS",
+    "NOISE",
+    "GUESTS",
+    "STUDY_IN_ROOM"
+  ]
+}

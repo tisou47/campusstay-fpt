@@ -1,0 +1,39 @@
+[
+  {
+    "id": 45,
+    "code": "CS00000045",
+    "studentId": 1,
+    "studentCode": "AI180001",
+    "fullName": "Trần Minh An",
+    "termId": 2,
+    "termName": "Spring2027",
+    "applicationId": 45,
+    "kind": "REGISTRATION",
+    "amount": 2500000,
+    "paidAmount": 0,
+    "remaining": 2500000,
+    "status": "UNPAID",
+    "dueAt": "2026-11-04T01:00:36.609954Z",
+    "paidAt": null,
+    "createdAt": "2026-11-03T01:00:36.609954Z",
+    "lines": [
+      {
+        "lineType": "ROOM_FEE",
+        "description": "Tiền phòng Phòng 4 người có điều hòa kỳ Spring2027",
+        "amount": 2500000
+      }
+    ],
+    "payment": {
+      "bankBin": "970422",
+      "accountNo": "0000000000",
+      "accountName": "KTX DAI HOC FPT",
+      "content": "SEVQR CS00000045",
+      "amount": 2500000,
+      "qrUrl": "https://img.vietqr.io/image/970422-0000000000-compact2.png?amount=2500000&addInfo=SEVQR%20CS00000045&accountName=KTX%20DAI%20HOC%20FPT"
+    },
+    "transactions": [],
+    "simulateEnabled": true,
+    "note": null,
+    "utility": []
+  }
+]
