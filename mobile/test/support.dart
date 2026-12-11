@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app/format.dart';
+import 'package:app/main.dart';
+import 'package:app/session.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A real answer of the backend, recorded with the `demo` profile. Fresh copy each time: tests change it.
 dynamic fixture(String name) => jsonDecode(File('test/fixtures/$name.json').readAsStringSync());
@@ -75,3 +78,34 @@ void useFakeStopwatch(WidgetTester tester) {
   newStopwatch = tester.binding.clock.stopwatch;
   addTearDown(() => newStopwatch = Stopwatch.new);
 }
+
+/// The whole app, already logged in, on a phone-sized screen.
+Future<void> openApp(WidgetTester tester, FakeServer server, {Size size = const Size(400, 800), String? tab}) async {
+  useFakeStopwatch(tester);
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final session = Session(storage: MemoryStorage('tok'), client: server.client, base: 'https://x.test');
+  await session.load();
+  await tester.pumpWidget(CampusStayApp(session: session));
+  await tester.pumpAndSettle();
+  if (tab != null) await openTab(tester, tab);
+}
+
+Future<void> openTab(WidgetTester tester, String label) async {
+  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(text).last);
+  await tester.pumpAndSettle();
+}
+
+/// Whether the button carrying [text] can be pressed.
+bool enabled(WidgetTester tester, String text) => tester
+    .widget<ButtonStyleButton>(find.ancestor(of: find.text(text), matching: find.bySubtype<ButtonStyleButton>()).first)
+    .enabled;

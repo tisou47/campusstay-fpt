@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import 'api_client.dart';
+import 'format.dart';
+import 'student_store.dart';
 
 enum NoticeKind {
   info(Icons.info_outline, Color(0xFFE6F4FF), Color(0xFF0958D9)),
@@ -52,5 +58,217 @@ class Notice extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The scrolling body of a screen: pull to refresh, what could not be loaded with a retry, then the content.
+class StoreList extends StatelessWidget {
+  const StoreList(this.store, {super.key, required this.loaded, required this.children});
+
+  final StudentStore store;
+  final bool loaded;
+
+  /// Called only once [loaded].
+  final List<Widget> Function() children;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = store.error;
+    return RefreshIndicator(
+      onRefresh: store.refreshAll,
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight - 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Notice(
+                      NoticeKind.error,
+                      error.message,
+                      action: TextButton(onPressed: store.refreshAll, child: const Text('Thử lại')),
+                    ),
+                  ),
+                if (loaded)
+                  // Its own column, so the error box coming and going does not reset what the user typed below.
+                  Column(
+                    key: const ValueKey('content'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: children(),
+                  )
+                else if (error == null)
+                  const Center(child: CircularProgressIndicator()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A card with a title; [trailing] goes under the title when there is no room beside it.
+class Section extends StatelessWidget {
+  const Section({super.key, this.title, this.trailing, required this.children});
+
+  final String? title;
+  final Widget? trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (title != null)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(title!, style: Theme.of(context).textTheme.titleMedium),
+                ?trailing,
+              ],
+            ),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+class InfoRow extends StatelessWidget {
+  InfoRow(this.label, String value, {super.key}) : value = Text(value);
+
+  const InfoRow.widget(this.label, this.value, {super.key});
+
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        flex: 2,
+        child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ),
+      const SizedBox(width: 8),
+      Expanded(flex: 3, child: value),
+    ],
+  );
+}
+
+const _tones = {
+  'PENDING_PAYMENT': NoticeKind.warning,
+  'PAID_WAITING_ALLOCATION': NoticeKind.info,
+  'ALLOCATED': NoticeKind.success,
+  'LATE_PAYMENT_HOLD': NoticeKind.warning,
+  'CANCELLED': NoticeKind.error,
+  'UNPAID': NoticeKind.warning,
+  'PARTIALLY_PAID': NoticeKind.warning,
+  'PAID': NoticeKind.success,
+  'MATCHED': NoticeKind.success,
+  'UNDERPAID': NoticeKind.warning,
+  'UNMATCHED': NoticeKind.error,
+  'CHECKED_IN': NoticeKind.success,
+  'OVERSTAY': NoticeKind.error,
+  'CHECKOUT_PENDING': NoticeKind.warning,
+  'CHECKOUT_REVIEW': NoticeKind.warning,
+  'NO_SHOW': NoticeKind.error,
+  'ACTIVE': NoticeKind.success,
+  'RESERVED': NoticeKind.warning,
+  'DROPPED': NoticeKind.error,
+};
+
+/// [text] coloured by what the status [code] means.
+class StatusTag extends StatelessWidget {
+  const StatusTag(this.text, this.code, {super.key});
+
+  final String text;
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = _tones[code] ?? NoticeKind.info;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(4)),
+      child: Text(text, style: TextStyle(color: tone.foreground)),
+    );
+  }
+}
+
+/// Rebuilds every second while [clock] runs; [onExpire] runs once when [target] passes on screen (not if already past).
+class Countdown extends StatefulWidget {
+  const Countdown(this.clock, {super.key, this.target, this.onExpire, required this.builder});
+
+  final ServerClock clock;
+  final DateTime? target;
+  final VoidCallback? onExpire;
+  final Widget Function(DateTime now) builder;
+
+  @override
+  State<Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<Countdown> {
+  late final Timer _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  bool _running = false;
+
+  bool get _left => widget.target != null && widget.target!.isAfter(widget.clock.now);
+
+  @override
+  void initState() {
+    super.initState();
+    _running = _left;
+    _timer;
+  }
+
+  void _tick() {
+    final expired = _running && !_left;
+    _running = _left;
+    setState(() {});
+    if (expired) widget.onExpire?.call();
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(widget.clock.now);
+}
+
+/// Runs a write of the store and says how it went. True when it was done.
+Future<bool> runWrite(BuildContext context, Future<bool> Function() write, String? success) async {
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String text) {
+    if (!messenger.mounted) return; // logged out meanwhile
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  try {
+    final done = await write();
+    if (done && success != null) say(success);
+    return done;
+  } on ApiException catch (e) {
+    if (e.status != 401) say(e.message);
+    return false;
   }
 }

@@ -2,8 +2,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'format.dart';
+import 'next_step.dart';
+import 'screens/home.dart';
 import 'screens/login.dart';
+import 'screens/profile.dart';
 import 'session.dart';
+import 'student_store.dart';
+import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,22 +50,89 @@ class CampusStayApp extends StatelessWidget {
             style: OutlinedButton.styleFrom(foregroundColor: colors.primary),
           ),
         ),
-        home: session.token == null ? LoginScreen(session: session) : const HomeShell(),
+        home: session.token == null ? LoginScreen(session: session) : HomeShell(session: session),
       ),
     );
   }
 }
 
-class HomeShell extends StatelessWidget {
-  const HomeShell({super.key});
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key, required this.session});
+
+  final Session session;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    bottomNavigationBar: NavigationBar(
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
-        NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Đăng ký'),
-      ],
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  late final _store = StudentStore(widget.session.api);
+  var _tab = AppTab.home;
+
+  void _open(AppTab tab) => setState(() => _tab = tab);
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _store,
+    builder: (context, _) => Scaffold(
+      appBar: AppBar(
+        title: const Text('CampusStay'),
+        actions: [
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Tài khoản',
+            icon: const Icon(Icons.account_circle_outlined),
+            onSelected: (action) => action(),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ProfileScreen(_store))),
+                child: const Text('Hồ sơ'),
+              ),
+              PopupMenuItem(value: widget.session.logout, child: const Text('Đăng xuất')),
+            ],
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (_store.clock?.demo ?? false) _DemoClock(_store.serverClock!),
+          Expanded(
+            child: switch (_tab) {
+              AppTab.home => HomeScreen(_store, onOpen: _open),
+              _ => const SizedBox(),
+            },
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab.index,
+        onDestinationSelected: (i) => _open(AppTab.values[i]),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
+          NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Đăng ký'),
+          NavigationDestination(icon: Icon(Icons.bed_outlined), label: 'Phòng'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Hóa đơn'),
+        ],
+      ),
     ),
+  );
+}
+
+class _DemoClock extends StatelessWidget {
+  const _DemoClock(this.clock);
+
+  final ServerClock clock;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: const Color(0xFFFFE7BA),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Countdown(clock, builder: (now) => Text('Giờ demo: ${formatVn(now)}')),
   );
 }
