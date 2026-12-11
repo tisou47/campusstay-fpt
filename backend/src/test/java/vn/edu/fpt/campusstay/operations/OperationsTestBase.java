@@ -55,8 +55,9 @@ public abstract class OperationsTestBase extends IntegrationTest {
 
     @BeforeEach
     protected void resetOperations() {
+        clearAudit();
         jdbc.sql("""
-                TRUNCATE audit_log, notifications, staff_tasks, utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, uploaded_files, capture_tokens, allocation_batches, job_runs,
+                TRUNCATE notifications, staff_tasks, utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, uploaded_files, capture_tokens, allocation_batches, job_runs,
                          payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings,
                          room_applications, roommate_groups, term_room_prices, academic_terms, bed_spaces, rooms,
                          room_types, buildings RESTART IDENTITY CASCADE""").update();
@@ -97,10 +98,18 @@ public abstract class OperationsTestBase extends IntegrationTest {
 
     @AfterEach
     protected void resetClock() {
+        clearAudit();
         clock.reset();
         jdbc.sql("""
                 TRUNCATE utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, notifications, inspection_records, allocation_batches, deposits, invoice_lines,
                          invoices, bookings, room_applications, roommate_groups CASCADE""").update();
+    }
+
+    /** The log is append-only (slice 15): only tests switch its triggers off. Also after each test, so a broken chain never leaks. */
+    protected void clearAudit() {
+        jdbc.sql("ALTER TABLE audit_log DISABLE TRIGGER USER").update();
+        jdbc.sql("TRUNCATE audit_log, audit_checks RESTART IDENTITY").update();
+        jdbc.sql("ALTER TABLE audit_log ENABLE TRIGGER USER").update();
     }
 
     // ---- fixtures (plain SQL) ----
