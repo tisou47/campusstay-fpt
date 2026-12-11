@@ -5,6 +5,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
@@ -50,8 +52,11 @@ public class PaymentService {
     private final Clock clock;
     private final RegistrationService registration;
     private final InvoiceService invoices;
+    private final AuditService audit;
 
-    public PaymentService(JdbcClient jdbc, Clock clock, RegistrationService registration, InvoiceService invoices) {
+    public PaymentService(JdbcClient jdbc, Clock clock, RegistrationService registration, InvoiceService invoices,
+                          AuditService audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.clock = clock;
         this.registration = registration;
@@ -107,17 +112,20 @@ public class PaymentService {
         jdbc.sql("UPDATE payment_transactions SET matched_by = ?, matched_at = ? WHERE id = ?")
                 .params(CurrentUser.id(), Timestamp.from(clock.instant()), transactionId).update();
         apply(transactionId, invoiceId);
-        return transaction(transactionId);
+        InvoiceService.TransactionView matched = transaction(transactionId);
+        audit.record("TRANSACTION_MATCH", AuditTarget.transaction(transactionId), Map.of("result", result),
+                Map.of("invoiceId", invoiceId, "result", matched.result()), null);
+        return matched;
     }
 
     /** Records that the accountant sent money back outside the system. No money moves here. */
     @Transactional
     public InvoiceService.TransactionView markRefunded(long transactionId, LocalDate refundedOn, String reference,
                                                        String note) {
-        boolean open = jdbc.sql("""
-                        SELECT refund_due > refunded_amount FROM payment_transactions WHERE id = ? FOR UPDATE""")
-                .param(transactionId).query(Boolean.class).optional().orElseThrow(BusinessException::notFound);
-        if (!open) {
+        BigDecimal owed = jdbc.sql("""
+                        SELECT refund_due - refunded_amount FROM payment_transactions WHERE id = ? FOR UPDATE""")
+                .param(transactionId).query(BigDecimal.class).optional().orElseThrow(BusinessException::notFound);
+        if (owed.signum() <= 0) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOTHING_TO_REFUND",
                     "Giao dịch này không có khoản nào cần hoàn");
         }
@@ -126,6 +134,8 @@ public class PaymentService {
                 .params(Timestamp.from(refundedOn.atStartOfDay(ClockConfig.ZONE).toInstant()), text, CurrentUser.id(),
                         transactionId)
                 .update();
+        audit.record("TRANSACTION_REFUND_MARKED", AuditTarget.transaction(transactionId), null,
+                Map.of("amount", owed, "refundedOn", refundedOn.toString(), "reference", reference.trim()), null);
         return transaction(transactionId);
     }
 

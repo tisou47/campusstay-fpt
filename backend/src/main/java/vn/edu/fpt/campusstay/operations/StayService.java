@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationService;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.Gender;
@@ -32,6 +34,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -78,9 +81,12 @@ public class StayService {
     private final RefundService refunds;
     private final QuotaService quota;
     private final StaffTaskService tasks;
+    private final AuditService audit;
 
     public StayService(JdbcClient jdbc, Clock clock, SettingsService settings, InspectionService inspections,
-                       InvoiceService invoices, RefundService refunds, QuotaService quota, StaffTaskService tasks) {
+                       InvoiceService invoices, RefundService refunds, QuotaService quota, StaffTaskService tasks,
+                       AuditService audit) {
+        this.audit = audit;
         this.tasks = tasks;
         this.quota = quota;
         this.invoices = invoices;
@@ -142,8 +148,10 @@ public class StayService {
     public BookingView checkIn(long bookingId, InspectionService.RecordInput input) {
         Locked b = lock(bookingId);
         requireCheckInAllowed(b);
-        inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
+        long record = inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today(), bookingId).update();
+        audit.record("STAFF_CHECKIN", AuditTarget.booking(bookingId), Map.of("status", b.status()), Map.of("status", "CHECKED_IN",
+                "inspectionId", record, "photos", input.photoIds() == null ? 0 : input.photoIds().size()), null);
         return get(bookingId);
     }
 
@@ -654,6 +662,8 @@ public class StayService {
             owed = owed.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
             refunds.create(b.studentId(), newId, "ROOM_DIFF", owed, "Chênh lệch giá khi đổi sang phòng rẻ hơn");
         }
+        audit.record("ROOM_TRANSFER", AuditTarget.booking(bookingId), Map.of("bedSpaceId", b.bedSpaceId(), "status", b.status()),
+                Map.of("bookingId", newId, "bedSpaceId", bed.id(), "diff", diff), input.reason().trim());
         return new TransferResult(get(newId), diff, invoiceId);
     }
 

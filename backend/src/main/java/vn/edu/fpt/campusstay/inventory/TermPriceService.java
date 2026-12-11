@@ -4,11 +4,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /** Per-term room type prices (table term_room_prices, plain SQL: a composite-key join table). */
 @Service
@@ -25,8 +30,10 @@ public class TermPriceService {
 
     private final JdbcClient jdbc;
     private final AcademicTermRepository terms;
+    private final AuditService audit;
 
-    public TermPriceService(JdbcClient jdbc, AcademicTermRepository terms) {
+    public TermPriceService(JdbcClient jdbc, AcademicTermRepository terms, AuditService audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.terms = terms;
     }
@@ -54,11 +61,13 @@ public class TermPriceService {
         if (known != ids.size()) {
             throw BusinessException.notFound();
         }
+        Map<String, BigDecimal> before = lockPrices(termId);
         for (TermController.PriceRequest item : items) {
             jdbc.sql("INSERT INTO term_room_prices (term_id, room_type_id, price, updated_by) VALUES (?, ?, ?, ?)"
                             + UPSERT_CONFLICT)
                     .params(termId, item.roomTypeId(), item.price(), CurrentUser.id()).update();
         }
+        auditChange(termId, before, null);
         return list(termId);
     }
 
@@ -68,12 +77,38 @@ public class TermPriceService {
         if (targetId == sourceId) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "SAME_TERM", "Không thể chép giá từ chính kỳ này");
         }
-        find(sourceId);
+        AcademicTerm source = find(sourceId);
         TermService.requireEditable(find(targetId));
-        return jdbc.sql("""
+        Map<String, BigDecimal> before = lockPrices(targetId);
+        int copied = jdbc.sql("""
                         INSERT INTO term_room_prices (term_id, room_type_id, price, updated_by)
                         SELECT CAST(? AS BIGINT), room_type_id, price, CAST(? AS BIGINT) FROM term_room_prices WHERE term_id = ?""" + UPSERT_CONFLICT)
                 .params(targetId, CurrentUser.id(), sourceId).update();
+        auditChange(targetId, before, "Chép giá từ kỳ " + source.getName());
+        return copied;
+    }
+
+    /** Prices by room type code, with the term row locked so two managers saving at once each log the true "before". */
+    private Map<String, BigDecimal> lockPrices(long termId) {
+        // NO KEY: registrations referencing the term are not blocked.
+        jdbc.sql("SELECT id FROM academic_terms WHERE id = ? FOR NO KEY UPDATE").param(termId).query(Long.class).single();
+        return pricesByCode(termId);
+    }
+
+    private Map<String, BigDecimal> pricesByCode(long termId) {
+        Map<String, BigDecimal> out = new LinkedHashMap<>();
+        list(termId).forEach(p -> out.put(p.roomTypeCode(), p.price()));
+        return out;
+    }
+
+    /** One row holding only the room types whose price changed (null: had none); nothing when none did. */
+    private void auditChange(long termId, Map<String, BigDecimal> before, String reason) {
+        Map<String, BigDecimal> after = pricesByCode(termId);
+        after.keySet().removeIf(code -> Objects.equals(before.get(code), after.get(code)));
+        before.keySet().retainAll(after.keySet());
+        if (!after.isEmpty()) {
+            audit.record("TERM_PRICE_UPDATE", AuditTarget.term(termId), before, after, reason);
+        }
     }
 
     /** Active room types that have at least one room but no price in the term. */
