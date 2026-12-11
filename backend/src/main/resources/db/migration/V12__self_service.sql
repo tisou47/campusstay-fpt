@@ -62,3 +62,20 @@ CREATE TABLE notifications (
     created_at TIMESTAMPTZ  NOT NULL
 );
 CREATE INDEX ix_notifications_student ON notifications (student_id, created_at DESC);
+
+-- Phần 5: việc của nhân viên (đặc tả 7). Lát 14 thêm loại OVERSTAY_CONTACT vào CHECK.
+CREATE TABLE staff_tasks (
+    id                   BIGSERIAL PRIMARY KEY,
+    type                 VARCHAR(20) NOT NULL CHECK (type IN ('ROOM_CHECK', 'DOOR_CODE')),
+    room_id              BIGINT      NOT NULL REFERENCES rooms (id),
+    booking_id           BIGINT REFERENCES bookings (id),
+    due_at               TIMESTAMPTZ NOT NULL,
+    status               VARCHAR(10) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'DONE')),
+    inspected_at         TIMESTAMPTZ,
+    door_code_changed_at TIMESTAMPTZ,
+    done_at              TIMESTAMPTZ,
+    done_by              BIGINT,
+    created_at           TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX ux_staff_tasks_door_code_open ON staff_tasks (room_id) WHERE type = 'DOOR_CODE' AND status = 'OPEN';
+CREATE INDEX ix_staff_tasks_status_due ON staff_tasks (status, due_at);
