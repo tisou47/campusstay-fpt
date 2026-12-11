@@ -578,10 +578,14 @@ public class StayService {
         try {
             newId = jdbc.sql("""
                             INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date,
-                                previous_booking_id, note)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                                previous_booking_id, note, checkin_report_due_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?,
+                                -- a self check-in record still due follows the student (slice 13 spec 5.3)
+                                (SELECT o.checkin_report_due_at FROM bookings o WHERE o.id = ? AND NOT EXISTS
+                                    (SELECT 1 FROM inspection_records r WHERE r.booking_id = o.id AND r.kind = 'CHECK_IN')))
+                            RETURNING id""")
                     .params(b.applicationId(), b.studentId(), bed.id(), b.termId(), b.status(), checkedIn ? today : null,
-                            bookingId, input.reason().trim())
+                            bookingId, input.reason().trim(), bookingId)
                     .query(Long.class).single();
         } catch (DuplicateKeyException e) {
             throw bedTaken();

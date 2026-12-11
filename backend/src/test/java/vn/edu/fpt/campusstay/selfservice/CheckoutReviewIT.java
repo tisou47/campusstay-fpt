@@ -206,6 +206,39 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         assertThat(count("SELECT count(*) FROM refunds WHERE student_id = ?", dropped)).isPositive();
     }
 
+    /** A self check-in whose record is still due: the staff check-out closes it first, so damage counts (review fix). */
+    @Test
+    void staffCheckOutBeforeCheckInRecordChargesDamage() throws Exception {
+        long b = student("SE130004", Gender.MALE);
+        long pending = booking(b, bed(room, "B3"), fall, "CHECKED_IN");
+        jdbc.sql("UPDATE bookings SET checkin_report_due_at = ? WHERE id = ?")
+                .params(Timestamp.from(DEC_11.plus(Duration.ofHours(24))), pending).update();
+        heldDeposit(b);
+        clock.set(DEC_11);
+        call(staff, "POST", "/admin/bookings/" + pending + "/check-out",
+                "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.damageAmount").value(600000));
+        assertThat(jdbc.sql("SELECT submitted_by_role FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'")
+                .param(pending).query(String.class).single()).isEqualTo("AUTO");
+    }
+
+    /** A pending check-in record follows the booking to its new bed (review fix): the job still closes it. */
+    @Test
+    void transferKeepsCheckInReportDue() throws Exception {
+        long b = student("SE130005", Gender.MALE);
+        long pending = booking(b, bed(room, "B3"), fall, "CHECKED_IN");
+        Instant due = NOW.plus(Duration.ofHours(24));
+        jdbc.sql("UPDATE bookings SET checkin_report_due_at = ? WHERE id = ?").params(Timestamp.from(due), pending).update();
+        long target = bed(room(r4, "103", Gender.MALE), "B1");
+        long moved = ((Number) read(call(manager, "POST", "/admin/bookings/" + pending + "/transfer",
+                "{\"bedSpaceId\":%d,\"reason\":\"Đổi phòng\"}".formatted(target)).andExpect(status().isOk()),
+                "$.booking.id")).longValue();
+        clock.set(due.plusSeconds(60));
+        jobs.tick(clock.instant(), true);
+        assertThat(jdbc.sql("SELECT submitted_by_role FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'")
+                .param(moved).query(String.class).single()).isEqualTo("AUTO");
+    }
+
     @Test
     void transferOpensDoorCodeTask() throws Exception {
         long target = bed(room(r4, "102", Gender.MALE), "B1");

@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import { BOOKING_STATUS, CONDITION, REFUND_KIND, type InspectionRecord, type MyRoom, type Refund } from '../../api/types'
 import { PhotoThumbs } from '../../components/PhotoThumbs'
 import { formatVnd } from '../../lib/format'
+import { bookingStatusLabel } from '../../lib/tasks'
 import { fmtDate, fmtDateTime } from '../TermsPage'
 
 /** "Phòng của tôi": room, roommates, check-in state, transfer history, inspection records with photos, refunds. */
@@ -49,7 +50,9 @@ function RoomCard({ room }: { room: MyRoom }) {
           <Descriptions.Item label="Nhận phòng">
             {room.bookingStatus === 'CHECKED_IN'
               ? <Tag color="green">Đã nhận phòng ngày {fmtDate(room.checkInDate)}</Tag>
-              : <Tag color="blue">Chưa nhận phòng — mang CCCD/thẻ sinh viên tới quầy KTX</Tag>}
+              : room.bookingStatus === 'ASSIGNED'
+                ? <Tag color="blue">Chưa nhận phòng — mang CCCD/thẻ sinh viên tới quầy KTX</Tag>
+                : <Tag color="orange">{bookingStatusLabel(room.bookingStatus ?? '')}</Tag>}
           </Descriptions.Item>
         </Descriptions>
       </Card>

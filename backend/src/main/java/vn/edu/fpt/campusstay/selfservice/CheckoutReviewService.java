@@ -142,6 +142,7 @@ public class CheckoutReviewService {
         InspectionService.RecordInput record = new InspectionService.RecordInput(
                 in.items() == null ? List.of() : in.items(), in.photoIds(), in.note());
         List<InspectionService.Item> items = inspections.items(record);
+        inspections.closeDueCheckIn(bookingId);
         LocalDate today = stays.today();
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, in.damageAmount(), in.damageReason(),
                 in.note()), today, false).settlement(), "CHECKOUT_REVIEW");

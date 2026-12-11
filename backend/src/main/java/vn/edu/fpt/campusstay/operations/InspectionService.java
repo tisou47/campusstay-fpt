@@ -161,6 +161,20 @@ public class InspectionService {
         return id;
     }
 
+    /**
+     * A self check-in whose record is still due, about to leave: close it as the job would (spec 5.3), else the
+     * check-out has no baseline and damage reads 0. The caller holds the booking row lock.
+     */
+    public void closeDueCheckIn(long bookingId) {
+        boolean due = jdbc.sql("""
+                        SELECT checkin_report_due_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inspection_records r
+                            WHERE r.booking_id = b.id AND r.kind = 'CHECK_IN') FROM bookings b WHERE id = ?""")
+                .param(bookingId).query(Boolean.class).single();
+        if (due) {
+            autoAcceptCheckIn(bookingId, settings.getInt(SettingKey.CHECKIN_REPORT_HOURS));
+        }
+    }
+
     /** Slice 13 spec 5.3: the student did not send their check-in record in time; every active item counts as OK. */
     public long autoAcceptCheckIn(long bookingId, int hours) {
         List<Item> items = catalog.active().stream()
