@@ -40,6 +40,25 @@ final class MoneyPolicy {
         return diff.signum() < 0 ? prorata(diff.negate(), remaining, total, 100).negate() : prorata(diff, remaining, total, 100);
     }
 
+    /** Slice 14 plan ruling 12: the business day the grace ends, 00:00 of (term end + 1) plus {@code graceHours}. */
+    static LocalDate graceDay(LocalDate termEnd, int graceHours) {
+        return termEnd.plusDays(1).atStartOfDay().plusHours(graceHours).toLocalDate();
+    }
+
+    /** Slice 14 spec 5.3: days from the grace day (counted) to the day the student left (not counted). */
+    static long overstayDays(LocalDate graceDay, LocalDate leaveDate) {
+        return Math.max(0, ChronoUnit.DAYS.between(graceDay, leaveDate));
+    }
+
+    /** Slice 14 spec 5.3: (price ÷ term days, down to the thousand) × days × rate, down to the thousand. */
+    static BigDecimal overstay(BigDecimal price, long termDays, long days, BigDecimal rate) {
+        if (termDays == 0 || days == 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal perDay = thousands(price.divide(BigDecimal.valueOf(termDays), 2, RoundingMode.DOWN));
+        return thousands(perDay.multiply(BigDecimal.valueOf(days)).multiply(rate));
+    }
+
     private static BigDecimal thousands(BigDecimal v) {
         return v.divide(THOUSAND, 0, RoundingMode.DOWN).multiply(THOUSAND);
     }

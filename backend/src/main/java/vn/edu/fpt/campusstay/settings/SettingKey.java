@@ -35,6 +35,11 @@ public enum SettingKey {
             "Hạn (giờ) để nhân viên kiểm tra phòng và đổi mã cửa sau khi có người trả phòng hoặc nhận phòng chưa có mã."),
     DISPUTE_HOURS(SettingType.INTEGER, "SELF_SERVICE", "72", 1, 720,
             "Số giờ sinh viên có để xem bảng kê trả phòng; hết hạn mà không phản hồi thì hệ thống tự quyết toán."),
+    OVERSTAY_GRACE_HOURS(SettingType.INTEGER, "SELF_SERVICE", "24", 0, 168,
+            "Số giờ ân hạn sau ngày kết thúc kỳ; quá giờ này mà sinh viên chưa trả phòng thì đơn thành \"Quá hạn trả phòng\", "
+                    + "bị tính tiền quá hạn và được nhắc mỗi ngày."),
+    OVERSTAY_RATE(SettingType.DECIMAL, "FINANCE", "1.5", 1, 5,
+            "Hệ số tiền quá hạn: mỗi ngày ở quá hạn tính bằng đơn giá ngày (giá phòng kỳ chia số ngày của kỳ) nhân hệ số này."),
     REFUND_PERCENT_LEAVE(SettingType.PERCENT, "FINANCE", "50", 0, 100,
             "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên rời giữa kỳ (bảo lưu, thôi học, tự xin rời). "
                     + "0% là không hoàn, 100% là hoàn đủ phần ngày còn lại."),

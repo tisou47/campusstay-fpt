@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Slice 14 spec 3.5 and 4: the manager's changes to a check-out's damage charges, and disputes. Every write locks the
@@ -58,7 +59,11 @@ public class DisputeService {
                                  @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal amount,
                                  @NotBlank @Size(max = 500) String reason) {}
 
-    public record DecisionInput(@NotNull List<@Valid @NotNull ChargeDecision> charges) {}
+    /** Slice 14 plan ruling 11: the overstay amount is decided like a charge; null keeps it. */
+    public record OverstayDecision(@NotNull Action action, @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal amount,
+                                   @NotBlank @Size(max = 500) String reason) {}
+
+    public record DecisionInput(@NotNull List<@Valid @NotNull ChargeDecision> charges, @Valid OverstayDecision overstay) {}
 
     private static final int MIN_REASON = 20;
 
@@ -239,11 +244,15 @@ public class DisputeService {
         if (leaverShareChanged) { // plan ruling 4: a KEEP, or a roommate-only change, leaves the clerk's amount
             reviews.clearHandSetDamage(bookingId);
         }
+        if (in.overstay() != null) {
+            log.add(decideOverstay(bookingId, in.overstay()));
+        }
         jdbc.sql("UPDATE settlement_disputes SET decided_at = ? WHERE review_booking_id = ? AND decided_at IS NULL")
                 .params(now, bookingId).update();
         tasks.closeDispute(bookingId);
         audit.record("DISPUTE_DECISION", AuditTarget.booking(bookingId), null, Map.of("charges", log),
-                decisions.values().stream().map(d -> d.reason().trim()).collect(Collectors.joining("; ")));
+                Stream.concat(decisions.values().stream().map(d -> d.reason().trim()),
+                        Stream.ofNullable(in.overstay()).map(o -> o.reason().trim())).collect(Collectors.joining("; ")));
         StayService.Settlement done = reviews.finalizeSettlement(bookingId, "DISPUTE_DECIDED");
         Set<Long> told = new LinkedHashSet<>();
         told.add(b.studentId());
@@ -254,6 +263,28 @@ public class DisputeService {
         told.forEach(s -> notifications.notify(s, "Kết quả khiếu nại",
                 "Quản lý ký túc xá đã quyết định khiếu nại bảng kê trả phòng: " + result + ". Quyết định này là cuối cùng."));
         return done;
+    }
+
+    /** Plan ruling 11: the manager's overstay amount, kept on the review and read by the settlement. */
+    private Map<String, Object> decideOverstay(long bookingId, OverstayDecision o) {
+        BigDecimal current = jdbc.sql("""
+                        SELECT coalesce(overstay_override, CAST(statement ->> 'overstayAmount' AS numeric), 0)
+                        FROM checkout_reviews WHERE booking_id = ?""").param(bookingId).query(BigDecimal.class).single();
+        BigDecimal next = switch (o.action()) {
+            case KEEP -> current;
+            case WAIVE -> BigDecimal.ZERO;
+            case REDUCE -> {
+                if (o.amount() == null || o.amount().compareTo(current) >= 0) {
+                    throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "VALIDATION_ERROR",
+                            "Số tiền quá hạn mới phải nhỏ hơn " + CheckoutReviewService.vnd(current) + " ₫");
+                }
+                yield o.amount();
+            }
+        };
+        jdbc.sql("UPDATE checkout_reviews SET overstay_override = ?, overstay_reason = ? WHERE booking_id = ?")
+                .params(next, o.reason().trim(), bookingId).update();
+        return Map.of("item", "Tiền ở quá hạn", "action", o.action().name(), "before", current, "after", next,
+                "reason", o.reason().trim());
     }
 
     private static String label(String action) {

@@ -70,12 +70,31 @@ public class StaffTaskService {
                 .params(roomId, reviewBookingId, due(), now()).update();
     }
 
+    /** Slice 14 spec 5.1: staff contact a student staying past the term; one open task per booking. */
+    @Transactional
+    public void openOverstayContact(long roomId, long bookingId) {
+        jdbc.sql("""
+                        INSERT INTO staff_tasks (type, room_id, booking_id, due_at, created_at)
+                        VALUES ('OVERSTAY_CONTACT', ?, ?, ?, ?)
+                        ON CONFLICT (booking_id) WHERE type = 'OVERSTAY_CONTACT' AND status = 'OPEN' DO NOTHING""")
+                .params(roomId, bookingId, due(), now()).update();
+    }
+
     @Transactional
     public void closeDispute(long reviewBookingId) {
         jdbc.sql("""
                         UPDATE staff_tasks SET status = 'DONE', done_at = ?, done_by = ?
                         WHERE booking_id = ? AND type = 'DISPUTE' AND status = 'OPEN'""")
                 .params(now(), CurrentUser.id(), reviewBookingId).update();
+    }
+
+    /** The overstaying student left (slice 14 spec 5.1): nobody needs to chase them any more. */
+    @Transactional
+    public void closeOverstay(long bookingId) {
+        jdbc.sql("""
+                        UPDATE staff_tasks SET status = 'DONE', done_at = ?, done_by = ?
+                        WHERE booking_id = ? AND type = 'OVERSTAY_CONTACT' AND status = 'OPEN'""")
+                .params(now(), CurrentUser.id(), bookingId).update();
     }
 
     /** The clerk confirmed the check-out review of the booking. */

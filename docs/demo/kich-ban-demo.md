@@ -21,7 +21,7 @@ Sinh viên dùng trong kịch bản (đều là dữ liệu **giả lập**):
 |---|---|---|---|
 | Sinh viên A | `AI180001` | `sv001@demo.campusstay.local` | Đang ở DOM_A-101/B2 kỳ Fall2026, gia hạn giường cũ |
 | Sinh viên B | `SE200035` | `sv035@demo.campusstay.local` | Sinh viên mới, đăng ký phòng 6 người |
-| Sinh viên C | `MC170004` | `sv004@demo.campusstay.local` | Đang ở DOM_B-101, dùng điện nước vượt định mức, trả phòng ở bước 10 |
+| Sinh viên C | `MC170004` | `sv004@demo.campusstay.local` | Ở DOM_B-101 kỳ Fall2026, dùng điện nước vượt định mức; Fall kết thúc 31/12 mà chưa trả phòng nên từ 02/01 thành "Quá hạn trả phòng", trả phòng ở bước 10 |
 
 ## Các bước
 
@@ -39,7 +39,7 @@ sinh viên kỳ Fall vẫn đang ở. Sau ngày 04/01 Fall đã đóng.
 | 6 | Quản lý | Thanh cam → **Tùy chọn…** 34 ngày. **Quầy KTX** → tìm `SE200035` → **Check-in** | Báo cáo tác vụ: Fall2026 **CLOSED**, Spring2027 **ACTIVE**, "1 sinh viên ở lại đúng giường cũ được chuyển kỳ tự động" (sinh viên A). Biên bản: **Tất cả OK**, thêm 1 ảnh, **Xác nhận nhận phòng** → "Đang ở" | 1,5 |
 | 7 | Quản lý | **Kỳ học → Spring2027 → tab Đang ở** → lọc "Đang ở" → dòng `SE200035` → **Đổi phòng** | Chọn giường phòng 4 người (gõ "4 người" để lọc, vd. DOM_A-202 / B1). Hiện "**Chênh lệch giá: Thu thêm 500.000 ₫** (hóa đơn hạn 7 ngày)". Nhập lý do, tick **Lập biên bản nhận phòng ở phòng mới**, **Tất cả OK**, **Đổi phòng** | 1 |
 | 8 | Quản lý | Thanh cam → **Tùy chọn…** 15 ngày | Báo cáo: "Spring2027: **44 booking không đến nhận phòng**, giường được trả lại" (4 sinh viên có giường sẵn trong dữ liệu mẫu + 40 sinh viên vừa xếp ở bước 5 mà chưa ai đến). **Thanh toán → Cần hoàn**: mỗi người một khoản hoàn cọc 500.000 ₫ | 1 |
-| 10 | Quản lý (quầy) → Kế toán | **Quầy KTX** → tìm `MC170004` → **Check-out** | **Tất cả OK**, dòng **Đèn** chọn **Mất** → **Tính quyết toán**: cọc 500.000 − phần bồi thường đèn 75.000 (đèn trần là đồ dùng chung, 300.000 chia 4 người trong phòng; 3 bạn cùng phòng nhận hóa đơn phần mình khi quyết toán) − nợ điện nước 82.250 = **hoàn 342.750 ₫** → **Xác nhận**. Rồi **Thanh toán → Cần hoàn** → dòng MC170004 → **Đã hoàn**: ngày mặc định là ngày demo 19/01/2027, nhập mã tham chiếu → **Lưu** | 1,5 |
+| 10 | Quản lý (quầy) → Sinh viên C → Kế toán | **Quầy KTX** → tìm `MC170004` (trạng thái "Quá hạn trả phòng") → **Check-out** | **Tất cả OK**, dòng **Đèn** chọn **Mất**; vì đơn quá hạn nên bắt buộc tải **một ảnh** và ghi **lý do** (≥ 20 ký tự) → **Xác nhận**: bảng kê gửi cho sinh viên. Đăng nhập `MC170004` → **Đồng ý** bảng kê: cọc 500.000 trả phần bồi thường đèn 75.000 (đèn trần là đồ dùng chung, 300.000 chia 4 người; 3 bạn cùng phòng nhận hóa đơn phần mình) rồi tiền ở quá hạn 17 ngày (02/01–18/01) × 21.000 × 1,5 = 535.000: cọc còn 425.000 trả một phần, **hóa đơn quá hạn 110.000 ₫**; hoàn cọc 0, hóa đơn điện nước tháng 11 vẫn còn nợ. Rồi **Thanh toán → Cần hoàn** → dòng cọc của `AI200031` (không đến, bước 8) → **Đã hoàn**: ngày mặc định là ngày demo 19/01/2027, nhập mã tham chiếu → **Lưu** | 1,5 |
 | 11 | Quản lý | **Tổng quan**, kỳ Spring2027 | — | Lấp đầy **2 đang ở**. Tiền thu **88.800.000 ₫** (= 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A). Cọc đã hoàn 267.750 ₫. Công nợ có **SE200035 500.000 ₫ quá hạn 8 ngày** (chênh lệch đổi phòng chưa trả). Việc hôm nay: kỳ điện nước 12/2026 chưa phát hành, 9 hóa đơn quá hạn. **Xem tất cả** → trang Công nợ → **Xuất CSV** mở được bằng Excel, đúng tiếng Việt | 0,5 |
 
 Tổng ≈ 15 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
@@ -55,7 +55,7 @@ Tổng ≈ 15 phút. Khi chạy thử, các bước bấm đều không phải c
   check-in và đổi phòng ở bước 7. Bước 11 khi đó tiền thu ít hơn 2.000.000 ₫.
 - **Bước 5 còn ngoại lệ**: bấm vào ngoại lệ → **Xếp tay** vào một giường trống, rồi xác nhận.
 - **Bước 9 nhập CSV báo lỗi**: nhập tay chỉ số cuối của 8 phòng có người ở theo file CSV (cột `elec_curr`, `water_curr`).
-- **Bước 10 không tìm thấy MC170004 ở Quầy KTX**: đã bị trả phòng trước đó. Chọn sinh viên Fall2026 khác còn "Đang ở"
+- **Bước 10 không tìm thấy MC170004 ở Quầy KTX**: đã bị trả phòng trước đó. Chọn sinh viên Fall2026 khác còn "Quá hạn trả phòng"
   (vd. `AI190006`), quyết toán sẽ khác số nhưng cùng công thức.
 - **Hai người cùng thao tác trên một máy**: không sao, nhưng đăng xuất trước khi đổi vai trò; một trình duyệt chỉ giữ một
   phiên đăng nhập.

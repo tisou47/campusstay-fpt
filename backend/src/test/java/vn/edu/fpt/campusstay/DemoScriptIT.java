@@ -235,21 +235,31 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(JsonPath.<List<Number>>read(queue, "$[?(@.studentCode == 'AI200031' && @.kind == 'DEPOSIT')].amount"))
                 .singleElement().satisfies(a -> assertThat(a.longValue()).isEqualTo(500_000));
 
-        // Step 10 — sv004 checks out with a missing lamp: deposit minus damage minus the unpaid November utility bill;
-        // the accountant records the refund as sent.
-        String fallStays = ok(staff, "GET", "/admin/terms/" + fall + "/bookings?status=CHECKED_IN", null);
+        // Step 10 — sv004 checks out with a missing lamp: the deposit pays the damage, then the overstay; the accountant
+        // records a refund as sent.
+        // Slice 14: FALL ended 31/12, so sv004 overstays from 02/01; staff checking out for them leave a photo and a reason.
+        String fallStays = ok(staff, "GET", "/admin/terms/" + fall + "/bookings?status=OVERSTAY", null);
         long b004 = ((Number) JsonPath.<List<Object>>read(fallStays, "$[?(@.studentCode == 'MC170004')].id").getFirst()).longValue();
+        String lampPhoto = JsonPath.read(body(mvc.perform(multipart("/api/v1/admin/files")
+                        .file(new MockMultipartFile("file", "den.png", "image/png", PNG)).header("Authorization", staff))
+                .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
-                "{\"items\":%s,\"photoIds\":[]}".formatted(allOk(Map.of("CEILING_LIGHT", "MISSING"))));
+                "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
+                        .formatted(allOk(Map.of("CEILING_LIGHT", "MISSING")), lampPhoto));
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
         assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room
-        assertThat(money(settlement, "$.unpaidUtilityAmount")).isEqualByComparingTo(sv004Utility);
-        BigDecimal refund = new BigDecimal(500_000).subtract(new BigDecimal(75_000)).subtract(sv004Utility);
-        assertThat(money(settlement, "$.refundAmount")).isEqualByComparingTo(refund);
+        // 17 days (02/01–18/01) × 21.000 × 1,5 = 535.000: the deposit left after the light (425.000) pays part of it, the
+        // rest is an OVERSTAY invoice; nothing is left for the November utility bill, which stays open.
+        assertThat(money(settlement, "$.overstayDays")).isEqualByComparingTo("17");
+        assertThat(money(settlement, "$.overstayAmount")).isEqualByComparingTo("535000");
+        assertThat(money(settlement, "$.overstayInvoiceAmount")).isEqualByComparingTo("110000");
+        assertThat(money(settlement, "$.unpaidUtilityAmount")).isZero();
+        assertThat(money(settlement, "$.refundAmount")).isZero();
+        // The accountant sends the no-show deposit of step 8 instead.
         queue = ok(accountant, "GET", "/admin/refund-queue", null);
         long refundId = ((Number) JsonPath.<List<Object>>read(queue,
-                "$[?(@.studentCode == 'MC170004' && @.kind == 'DEPOSIT')].id").getFirst()).longValue();
+                "$[?(@.studentCode == 'AI200031' && @.kind == 'DEPOSIT')].id").getFirst()).longValue();
         ok(accountant, "POST", "/admin/refunds/" + refundId + "/refund",
                 "{\"refundedOn\":\"%s\",\"reference\":\"UNC-DEMO-01\"}".formatted(today()));
 
@@ -262,10 +272,12 @@ class DemoScriptIT extends IntegrationTest {
         // Spring cash: the seeded fees + sv001's renewal (R4_AC 2.500.000) + sv035's room fee (deposit kept apart).
         assertThat(money(revenue, "$.total")).isEqualByComparingTo(springRevenue0.add(new BigDecimal(4_500_000)));
         assertThat(money(revenue, "$.byKind.ROOM_DIFF")).isZero(); // invoiced, not paid
-        assertThat(money(revenue, "$.deposits.refunded")).isEqualByComparingTo(refund);
-        // The November bill was paid from sv004's deposit: a DEPOSIT payment, so Fall utility revenue (BA 5.3 A, slice 11).
-        assertThat(money(ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null), "$.byKind.UTILITY"))
-                .isEqualByComparingTo(sv004Utility);
+        assertThat(money(revenue, "$.deposits.refunded")).isEqualByComparingTo("500000"); // AI200031's no-show deposit
+        // Slice 14: sv004's deposit went to the light and the overstay, so the November bill is still owed and the OVERSTAY
+        // invoice is open; neither is Fall revenue yet.
+        String fallRevenue = ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null);
+        assertThat(money(fallRevenue, "$.byKind.UTILITY")).isZero();
+        assertThat(money(fallRevenue, "$.byKind.OVERSTAY")).isZero();
         String debts = ok(accountant, "GET", "/dashboard/debts?overdue=true", null);
         assertThat(JsonPath.<List<Number>>read(debts, "$.debtors.items[?(@.studentCode == 'SE200035')].amount"))
                 .singleElement().satisfies(a -> assertThat(new BigDecimal(a.toString())).isEqualByComparingTo(diff));

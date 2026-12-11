@@ -104,6 +104,8 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
   const { message, modal } = App.useApp()
   const manager = useHasRole('DORM_MANAGER')
   const [decisions, setDecisions] = useState<Record<number, Decision>>({})
+  // Slice 14 plan ruling 11: the overstay amount is decided like a charge; untouched = kept.
+  const [overstay, setOverstay] = useState<Decision | null>(null)
   const [editing, setEditing] = useState<DamageCharge | null>(null)
   const [amounts, setAmounts] = useState<Record<number, number | null>>({})
   const [splitReason, setSplitReason] = useState('')
@@ -120,6 +122,7 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
   const decide = useMutation({
     mutationFn: () => api<Settlement>(`/admin/bookings/${bookingId}/dispute/decision`, json('POST', {
       charges: Object.entries(decisions).map(([chargeId, d]) => ({ chargeId: Number(chargeId), ...d })),
+      overstay: overstay ?? undefined,
     })),
     onSuccess: () => {
       message.success('Đã quyết định khiếu nại và quyết toán')
@@ -141,6 +144,7 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
   })
   const close = () => {
     setDecisions({})
+    setOverstay(null)
     setEditing(null)
     onClose()
   }
@@ -151,7 +155,8 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
   const decisionsReady = disputed.every((c) => {
     const d = decisions[c.id]
     return d && d.reason.trim() && (d.action !== 'REDUCE' || d.amount !== null)
-  })
+  }) && (!overstay || (overstay.reason.trim() !== '' && (overstay.action !== 'REDUCE' || overstay.amount !== null)))
+  const overstayAmount = Number(data?.review.review?.statement.overstayAmount ?? 0)
   const setDecision = (id: number, patch: Partial<Decision>) =>
     setDecisions((all) => ({ ...all, [id]: { ...NO_DECISION, ...all[id], ...patch } }))
   const startEdit = (c: DamageCharge) => {
@@ -251,6 +256,21 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
             </div>
           </Space>
           {data.review.review && <SettlementTable s={data.review.review.statement} statement />}
+          {deciding && overstayAmount > 0 && (
+            <Card size="small" style={{ marginTop: 12 }} title={`Tiền ở quá hạn: ${formatVnd(overstayAmount)}`}>
+              <Space wrap>
+                <Radio.Group value={overstay?.action ?? 'KEEP'}
+                  onChange={(e) => setOverstay({ ...NO_DECISION, ...overstay, action: e.target.value })}
+                  options={[{ value: 'KEEP', label: 'Giữ' }, { value: 'REDUCE', label: 'Giảm' }, { value: 'WAIVE', label: 'Miễn' }]} />
+                {overstay?.action === 'REDUCE' && (
+                  <InputNumber<number> min={0} style={{ width: 180 }} {...moneyInput} placeholder="Số tiền mới"
+                    value={overstay.amount} onChange={(v) => setOverstay({ ...overstay, amount: v })} />
+                )}
+                <Input style={{ width: 320 }} maxLength={500} placeholder="Lý do (bắt buộc khi đổi)" value={overstay?.reason}
+                  onChange={(e) => setOverstay({ ...NO_DECISION, ...overstay, reason: e.target.value })} />
+              </Space>
+            </Card>
+          )}
           {deciding && (
             <Button type="primary" danger style={{ marginTop: 16 }} disabled={!decisionsReady} loading={decide.isPending}
               onClick={() => modal.confirm({

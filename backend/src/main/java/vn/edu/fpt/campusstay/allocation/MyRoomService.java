@@ -102,7 +102,7 @@ public class MyRoomService {
         return jdbc.sql("""
                         SELECT s.full_name, s.student_code, s.cohort, s.major
                         FROM bookings bk JOIN bed_spaces bs ON bs.id = bk.bed_space_id JOIN students s ON s.id = bk.student_id
-                        WHERE bs.room_id = ? AND bk.term_id = ? AND bk.student_id <> ? AND bk.status IN ('ASSIGNED', 'CHECKED_IN')
+                        WHERE bs.room_id = ? AND bk.term_id = ? AND bk.student_id <> ? AND bk.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY')
                         ORDER BY bs.label, bs.id""")
                 .params(roomId, termId, studentId).query(Roommate.class).list();
     }

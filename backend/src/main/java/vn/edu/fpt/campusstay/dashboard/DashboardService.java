@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.CsvCells;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.operations.StayService;
@@ -164,6 +165,12 @@ public class DashboardService {
                 .param(now).query(Waiting.class).list();
         long overdue = jdbc.sql("SELECT count(*) FROM invoices i WHERE " + DEBT_INVOICE + " AND i.due_at < ?")
                 .param(now).query(Long.class).single();
+        long overstaying = jdbc.sql("SELECT count(*) FROM bookings WHERE status = 'OVERSTAY'").query(Long.class).single();
+        // Slice 14 spec 5.2: next-term beds whose student cannot move in yet.
+        long bedsHeld = jdbc.sql("""
+                        SELECT count(*) FROM bookings nb WHERE nb.status = 'ASSIGNED'
+                          AND EXISTS (SELECT 1 FROM bookings ob WHERE ob.bed_space_id = nb.bed_space_id AND ob.status = 'OVERSTAY')""")
+                .query(Long.class).single();
         String month = String.format("%02d/%d", lastMonth.getMonthValue(), lastMonth.getYear());
         return List.of(
                 new TodoItem("UPCOMING_NO_SHOW", "Sắp no-show (chưa nhận phòng)", upcoming.size(), "/front-desk?tab=no-show"),
@@ -175,6 +182,8 @@ public class DashboardService {
                 new TodoItem("WAITING_ALLOCATION", "Đơn đã trả tiền chờ xếp phòng (đợt gia hạn đã đóng)",
                         waiting.stream().mapToLong(Waiting::n).sum(),
                         waiting.isEmpty() ? "/terms" : "/terms/" + waiting.getFirst().termId() + "?tab=allocation"),
+                new TodoItem("OVERSTAY", "Quá hạn trả phòng", overstaying, "/tasks?type=OVERSTAY_CONTACT"),
+                new TodoItem("OVERSTAY_BED", "Giường kỳ sau còn người quá hạn", bedsHeld, "/tasks?type=OVERSTAY_CONTACT"),
                 new TodoItem("OVERDUE_INVOICES", "Hóa đơn quá hạn", overdue, "/debts?overdue=true"),
                 new TodoItem("STAFF_TASKS_OVERDUE", "Việc quá hạn", tasks.overdueCount(), "/tasks?overdue=true"));
     }
@@ -188,8 +197,8 @@ public class DashboardService {
     public record Revenue(TermRef term, BigDecimal total, Map<String, BigDecimal> byKind, DepositSummary deposits,
                           List<MonthAmount> months, BigDecimal pendingRefund) {}
 
-    static final List<String> REVENUE_KINDS = List.of("ROOM_FEE", "UTILITY", "DAMAGE", "ROOM_DIFF");
-    static final List<String> INVOICE_KINDS = List.of("REGISTRATION", "UTILITY", "DAMAGE", "ROOM_DIFF");
+    static final List<String> REVENUE_KINDS = List.of("ROOM_FEE", "UTILITY", "DAMAGE", "ROOM_DIFF", "OVERSTAY");
+    static final List<String> INVOICE_KINDS = List.of("REGISTRATION", "UTILITY", "DAMAGE", "ROOM_DIFF", "OVERSTAY");
 
     /**
      * Invoice {@code i} is a debt: money still owed on an open invoice. BA ruling: a registration invoice is owed only

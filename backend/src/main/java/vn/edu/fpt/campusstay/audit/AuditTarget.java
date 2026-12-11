@@ -19,6 +19,10 @@ public record AuditTarget(String type, String id) {
         return new AuditTarget("SETTING", key);
     }
 
+    public static AuditTarget student(long id) {
+        return new AuditTarget("STUDENT", String.valueOf(id));
+    }
+
     public static AuditTarget inspection(long id) {
         return new AuditTarget("INSPECTION", String.valueOf(id));
     }

@@ -284,7 +284,7 @@ export type InvoiceStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED'
 export type TransactionResult = 'MATCHED' | 'UNDERPAID' | 'OVERPAID' | 'LATE' | 'UNMATCHED'
 
 export interface InvoiceLine {
-  lineType: 'ROOM_FEE' | 'DEPOSIT' | 'DAMAGE' | 'ROOM_DIFF' | 'UTILITY'
+  lineType: 'ROOM_FEE' | 'DEPOSIT' | 'DAMAGE' | 'ROOM_DIFF' | 'UTILITY' | 'OVERSTAY'
   description: string
   amount: number
 }
@@ -502,12 +502,13 @@ export interface MyRoom {
 
 // ---- Slice 7: check-in/out, transfers, refunds ----
 
-export type BookingStatus = 'ASSIGNED' | 'CHECKED_IN' | 'CHECKOUT_PENDING' | 'CHECKOUT_REVIEW' | 'CHECKED_OUT' | 'TRANSFERRED'
+export type BookingStatus = 'ASSIGNED' | 'CHECKED_IN' | 'OVERSTAY' | 'CHECKOUT_PENDING' | 'CHECKOUT_REVIEW' | 'CHECKED_OUT' | 'TRANSFERRED'
   | 'CANCELLED' | 'NO_SHOW'
 
 export const BOOKING_STATUS: Record<BookingStatus, { label: string; color: string }> = {
   ASSIGNED: { label: 'Đã xếp, chưa nhận phòng', color: 'blue' },
   CHECKED_IN: { label: 'Đang ở', color: 'green' },
+  OVERSTAY: { label: 'Quá hạn trả phòng', color: 'magenta' },
   CHECKOUT_PENDING: { label: 'Chờ kiểm tra trả phòng', color: 'gold' },
   CHECKOUT_REVIEW: { label: 'Chờ sinh viên xác nhận', color: 'orange' },
   CHECKED_OUT: { label: 'Đã trả phòng', color: 'default' },
@@ -603,6 +604,10 @@ export interface Settlement {
   damageInvoiceId: number | null
   continuing: boolean
   changedItems: string[]
+  overstayDays?: number | null
+  overstayAmount?: number | null
+  overstayInvoiceAmount?: number | null
+  overstayInvoiceId?: number | null
 }
 
 export interface TransferTarget {
@@ -642,6 +647,10 @@ export interface RefundQueueItem {
   amount: number
   reason: string
   createdAt: string
+  bankBin: string | null
+  accountNo: string | null
+  holderName: string | null
+  missingAccount: boolean
 }
 
 export interface Refund {
@@ -803,13 +812,14 @@ export interface TodoItem {
   link: string
 }
 
-export type RevenueKind = 'ROOM_FEE' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF'
+export type RevenueKind = 'ROOM_FEE' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF' | 'OVERSTAY'
 
 export const REVENUE_KIND: Record<RevenueKind, string> = {
   ROOM_FEE: 'Tiền phòng',
   UTILITY: 'Điện nước',
   DAMAGE: 'Bồi thường hư hỏng',
   ROOM_DIFF: 'Chênh lệch đổi phòng',
+  OVERSTAY: 'Tiền ở quá hạn',
 }
 
 export interface Revenue {
@@ -821,13 +831,14 @@ export interface Revenue {
   pendingRefund: number
 }
 
-export type DebtKind = 'REGISTRATION' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF'
+export type DebtKind = 'REGISTRATION' | 'UTILITY' | 'DAMAGE' | 'ROOM_DIFF' | 'OVERSTAY'
 
 export const DEBT_KIND: Record<DebtKind, string> = {
   REGISTRATION: 'Tiền phòng',
   UTILITY: 'Điện nước',
   DAMAGE: 'Bồi thường hư hỏng',
   ROOM_DIFF: 'Chênh lệch đổi phòng',
+  OVERSTAY: 'Tiền ở quá hạn',
 }
 
 export interface Debtor {
@@ -850,7 +861,7 @@ export interface DebtSummary {
 
 // ---- slice 13: staff tasks, door codes, check-out review
 
-export type TaskType = 'ROOM_CHECK' | 'DOOR_CODE' | 'DISPUTE'
+export type TaskType = 'ROOM_CHECK' | 'DOOR_CODE' | 'DISPUTE' | 'OVERSTAY_CONTACT'
 
 export interface StaffTask {
   id: number

@@ -179,16 +179,28 @@ public class StayService {
     public record Settlement(long bookingId, String bookingStatus, BigDecimal depositAmount, BigDecimal defaultDamage,
                              BigDecimal damageAmount, BigDecimal unpaidUtilityAmount, BigDecimal roomRefundAmount,
                              BigDecimal refundAmount, BigDecimal damageInvoiceAmount, Long damageInvoiceId,
-                             boolean continuing, List<String> changedItems) {}
+                             boolean continuing, List<String> changedItems, Long overstayDays, BigDecimal overstayAmount,
+                             BigDecimal overstayInvoiceAmount, Long overstayInvoiceId) {
+
+        /** Slice 14: a statement sent before 14b has no overstay fields; read them as 0. */
+        public BigDecimal overstay() {
+            return overstayAmount == null ? BigDecimal.ZERO : overstayAmount;
+        }
+
+        public BigDecimal overstayInvoice() {
+            return overstayInvoiceAmount == null ? BigDecimal.ZERO : overstayInvoiceAmount;
+        }
+    }
 
     public record Deposit(long id, BigDecimal amount) {}
 
     /**
      * What a check-out is settled on: the final item list, the leaver's share of the damage charges (slice 14; null =
-     * the v1 rule, every changed item at catalog price), an optional damage amount by hand with its reason, a note.
+     * the v1 rule, every changed item at catalog price), an optional damage amount by hand with its reason, a note, and
+     * the manager's overstay amount after a dispute (slice 14 plan ruling 11; null = computed).
      */
     public record CheckoutBasis(List<InspectionService.Item> items, BigDecimal ownDamage, BigDecimal damageOverride,
-                                String damageReason, String note) {}
+                                String damageReason, String note, BigDecimal overstayOverride) {}
 
     /** A ROOM_DIFF invoice cut by money owed back (BA 5.2 A, slice 11): its new amount, status and note. */
     public record RoomDiffOffset(long invoiceId, BigDecimal take, BigDecimal newAmount, String status, String note) {}
@@ -227,7 +239,7 @@ public class StayService {
         if (forced != null) {
             return forced;
         }
-        requireStatus(b, "CHECKED_IN");
+        requireStatus(b, "CHECKED_IN", "OVERSTAY");
         return plan(b, basis(inspections.items(input.record()), input), today(), false).settlement();
     }
 
@@ -245,7 +257,7 @@ public class StayService {
     }
 
     private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input) {
-        return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note());
+        return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note(), null);
     }
 
     /**
@@ -277,22 +289,33 @@ public class StayService {
         BigDecimal refund = BigDecimal.ZERO;
         BigDecimal toInvoice;
         List<UtilityTake> takes = List.of();
+        // A same-bed renewal never overstays (slice 14 spec 5.1), so leaving during the break costs nothing extra.
+        long overstayDays = renewingSameBed(b) ? 0 : MoneyPolicy.overstayDays(MoneyPolicy.graceDay(b.endDate(),
+                settings.getInt(SettingKey.OVERSTAY_GRACE_HOURS)), leaveDate);
+        BigDecimal overstay = basis.overstayOverride() != null ? basis.overstayOverride()
+                : MoneyPolicy.overstay(price(b), MoneyPolicy.total(b.startDate(), b.endDate()), overstayDays,
+                settings.getDecimal(SettingKey.OVERSTAY_RATE));
+        BigDecimal overstayInvoice;
         if (continuing) {
             toInvoice = damage;
+            overstayInvoice = overstay;
         } else {
-            // Damage first (its shortfall is the DAMAGE invoice), then open utility invoices (slice 8 §6, ruling 12).
-            BigDecimal afterDamage = depositAmount.subtract(damage);
-            takes = payUtility(b.studentId(), afterDamage, offsets, lock);
+            // Damage first (its shortfall is the DAMAGE invoice), then the overstay (slice 14 spec 5.3, shortfall: the
+            // OVERSTAY invoice), then open utility invoices (slice 8 §6, ruling 12).
+            BigDecimal afterDamage = depositAmount.subtract(damage).max(BigDecimal.ZERO);
+            toInvoice = damage.subtract(depositAmount).max(BigDecimal.ZERO);
+            BigDecimal afterOverstay = afterDamage.subtract(overstay).max(BigDecimal.ZERO);
+            overstayInvoice = overstay.subtract(afterDamage).max(BigDecimal.ZERO);
+            takes = payUtility(b.studentId(), afterOverstay, offsets, lock);
             unpaidUtility = sum(takes.stream().map(UtilityTake::take));
-            BigDecimal net = afterDamage.subtract(unpaidUtility);
-            refund = net.max(BigDecimal.ZERO);
-            toInvoice = net.negate().max(BigDecimal.ZERO);
+            refund = afterOverstay.subtract(unpaidUtility);
         }
         String note = Stream.of(reason.isEmpty() ? null : "Lý do sửa tiền hư hỏng: " + reason,
                         basis.note() == null || basis.note().isBlank() ? null : basis.note().trim())
                 .filter(Objects::nonNull).collect(Collectors.joining(". "));
         Settlement s = new Settlement(b.id(), "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
-                refund, toInvoice, null, continuing, changed.stream().map(InspectionService.Item::code).toList());
+                refund, toInvoice, null, continuing, changed.stream().map(InspectionService.Item::code).toList(), overstayDays,
+                overstay, overstayInvoice, null);
         return new SettlementPlan(b, leaveDate, s, deposit, offsets, takes, note);
     }
 
@@ -313,16 +336,24 @@ public class StayService {
                     s.continuing() ? "Bồi thường hư hỏng tài sản khi trả phòng" : "Bồi thường hư hỏng vượt quá tiền cọc",
                     s.damageInvoiceAmount(), clock.instant().plus(Duration.ofDays(14)));
         }
+        Long overstayInvoiceId = null;
+        if (s.overstayInvoice().signum() > 0) {
+            overstayInvoiceId = invoices.createCharge(b.studentId(), b.termId(), b.id(), "OVERSTAY",
+                    "Tiền ở quá hạn " + s.overstayDays() + " ngày sau khi kết thúc kỳ"
+                            + (s.continuing() ? "" : " (phần tiền cọc không đủ trả)"),
+                    s.overstayInvoice(), clock.instant().plus(Duration.ofDays(14)));
+        }
         if (!s.continuing() && p.deposit() != null) {
             settleDeposit(p.deposit());
         }
         refunds.create(b.studentId(), b.id(), "DEPOSIT", s.refundAmount(),
-                depositReason(s.damageAmount().signum() > 0, s.unpaidUtilityAmount().signum() > 0));
+                depositReason(s.damageAmount().signum() > 0, s.overstay().signum() > 0, s.unpaidUtilityAmount().signum() > 0));
         recordSettlement(b.id(), s.continuing() ? null : p.deposit(), s.depositAmount(), s.damageAmount(),
                 s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), invoiceId, p.note());
         return new Settlement(s.bookingId(), finalStatus, s.depositAmount(), s.defaultDamage(), s.damageAmount(),
                 s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), s.damageInvoiceAmount(), invoiceId,
-                s.continuing(), s.changedItems());
+                s.continuing(), s.changedItems(), s.overstayDays(), s.overstayAmount(), s.overstayInvoiceAmount(),
+                overstayInvoiceId);
     }
 
     private static BigDecimal sum(Stream<BigDecimal> values) {
@@ -354,14 +385,14 @@ public class StayService {
             if (deposit != null) {
                 settleDeposit(deposit);
                 refunds.create(b.studentId(), b.id(), "DEPOSIT", refund,
-                        reason + ": " + depositReason(false, utility.signum() > 0).toLowerCase(Locale.ROOT));
+                        reason + ": " + depositReason(false, false, utility.signum() > 0).toLowerCase(Locale.ROOT));
             }
             recordSettlement(b.id(), deposit, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO, utility,
                     roomRefund, refund, null, reason);
         }
         return new Settlement(b.id(), newStatus, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO,
                 BigDecimal.ZERO, utility, roomRefund,
-                refund, BigDecimal.ZERO, null, otherBooking, List.of());
+                refund, BigDecimal.ZERO, null, otherBooking, List.of(), 0L, BigDecimal.ZERO, BigDecimal.ZERO, null);
     }
 
     /** Spec §6, from the daily job (inside its day's transaction): skipped when the booking moved on meanwhile. */
@@ -377,7 +408,7 @@ public class StayService {
     @Transactional(readOnly = true)
     public List<BookingView> forcedCheckouts() {
         return jdbc.sql(BOOKING_SELECT + " WHERE s.academic_status IN ('RESERVED', 'DROPPED')"
-                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN') ORDER BY s.student_code, t.start_date")
+                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY') ORDER BY s.student_code, t.start_date")
                 .query(BookingView.class).list();
     }
 
@@ -391,6 +422,14 @@ public class StayService {
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
                                            ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
                 .param("s", b.studentId()).param("start", b.startDate()).query(Boolean.class).single();
+    }
+
+    /** The same condition OverstayJob skips on: a next-term booking waiting to roll over on this bed. */
+    private boolean renewingSameBed(Locked b) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM bookings nb WHERE nb.previous_booking_id = ? AND nb.status = 'ASSIGNED'
+                                       AND nb.bed_space_id = ?)""")
+                .params(b.id(), b.bedSpaceId()).query(Boolean.class).single();
     }
 
     /** Price of the booking's room type in its term (plan ruling 2); 0 when the term has none. */
@@ -507,12 +546,14 @@ public class StayService {
     }
 
     /** Names only what was really taken from the deposit (slice 9 §6 item 4). */
-    static String depositReason(boolean damage, boolean debt) {
-        if (!damage && !debt) {
+    static String depositReason(boolean damage, boolean overstay, boolean debt) {
+        List<String> taken = Stream.of(damage ? "hư hỏng" : null, overstay ? "tiền ở quá hạn" : null,
+                debt ? "nợ điện nước/chênh lệch giá chưa trả" : null).filter(Objects::nonNull).toList();
+        if (taken.isEmpty()) {
             return "Hoàn cọc";
         }
-        return "Hoàn cọc sau khi trừ " + (damage ? "hư hỏng" : "") + (damage && debt ? " và " : "")
-                + (debt ? "nợ điện nước/chênh lệch giá chưa trả" : "");
+        return "Hoàn cọc sau khi trừ " + (taken.size() == 1 ? taken.getFirst()
+                : String.join(", ", taken.subList(0, taken.size() - 1)) + " và " + taken.getLast());
     }
 
     private void settleDeposit(Deposit d) {

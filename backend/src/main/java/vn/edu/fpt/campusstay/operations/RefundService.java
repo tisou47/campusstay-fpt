@@ -7,8 +7,11 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.common.CsvCells;
+import vn.edu.fpt.campusstay.refund.AccountMask;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -31,7 +34,14 @@ public class RefundService {
 
     /** One line of "Cần hoàn": {@code source} TRANSACTION (id = payment transaction) or REFUND (id = refunds row). */
     public record QueueItem(String source, long id, String studentCode, String fullName, String kind, BigDecimal amount,
-                            String reason, Instant createdAt) {}
+                            String reason, Instant createdAt, String bankBin, String accountNo, String holderName,
+                            boolean missingAccount) {
+
+        QueueItem masked() {
+            return new QueueItem(source, id, studentCode, fullName, kind, amount, reason, createdAt, bankBin,
+                    AccountMask.mask(accountNo), holderName, missingAccount);
+        }
+    }
 
     private static final String SELECT = """
             SELECT f.id, f.student_id, s.student_code, s.full_name, f.booking_id, f.kind, f.amount, f.reason, f.created_at,
@@ -59,19 +69,40 @@ public class RefundService {
                 .params(studentId, bookingId, kind, amount, reason, Timestamp.from(clock.instant())).update();
     }
 
+    /** Slice 14 spec 6.1, 6.3: the account number in full only for the accountant, masked at the API for every other role. */
     @Transactional(readOnly = true)
-    public List<QueueItem> queue() {
-        return jdbc.sql("""
-                        SELECT 'TRANSACTION' AS source, t.id, s.student_code, s.full_name, 'TRANSFER' AS kind,
-                               t.refund_due - t.refunded_amount AS amount, coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at
-                        FROM payment_transactions t LEFT JOIN invoices i ON i.id = t.invoice_id
-                        LEFT JOIN students s ON s.id = i.student_id
-                        WHERE t.refund_due > t.refunded_amount
-                        UNION ALL
-                        SELECT 'REFUND', f.id, s.student_code, s.full_name, f.kind, f.amount, f.reason, f.created_at
-                        FROM refunds f JOIN students s ON s.id = f.student_id WHERE f.refunded_at IS NULL
-                        ORDER BY created_at, id""")
-                .query(QueueItem.class).list();
+    public List<QueueItem> queue(boolean missingAccountOnly) {
+        List<QueueItem> items = jdbc.sql("""
+                        SELECT q.*, ra.bank_bin, ra.account_no, ra.holder_name, ra.student_id IS NULL AS missing_account
+                        FROM (SELECT 'TRANSACTION' AS source, t.id, s.id AS student_id, s.student_code, s.full_name,
+                                     'TRANSFER' AS kind, t.refund_due - t.refunded_amount AS amount,
+                                     coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at
+                              FROM payment_transactions t LEFT JOIN invoices i ON i.id = t.invoice_id
+                              LEFT JOIN students s ON s.id = i.student_id
+                              WHERE t.refund_due > t.refunded_amount
+                              UNION ALL
+                              SELECT 'REFUND', f.id, s.id, s.student_code, s.full_name, f.kind, f.amount, f.reason, f.created_at
+                              FROM refunds f JOIN students s ON s.id = f.student_id WHERE f.refunded_at IS NULL) q
+                        LEFT JOIN refund_accounts ra ON ra.student_id = q.student_id
+                        WHERE NOT :missing OR ra.student_id IS NULL
+                        ORDER BY q.created_at, q.id""")
+                .param("missing", missingAccountOnly).query(QueueItem.class).list();
+        return CurrentUser.hasRole(Role.ACCOUNTANT) ? items : items.stream().map(QueueItem::masked).toList();
+    }
+
+    /** Spec 6.3: the transfer list for the bank, accountant only (the controller checks the role). */
+    @Transactional(readOnly = true)
+    public byte[] queueCsv() {
+        StringBuilder out = new StringBuilder("\uFEFF");
+        out.append(CsvCells.row(List.of("Họ tên", "MSSV", "Số tiền", "Ngân hàng", "Số tài khoản", "Tên chủ tài khoản",
+                "Nội dung chuyển khoản"))).append("\r\n");
+        for (QueueItem q : queue(false)) {
+            String content = q.studentCode() == null ? null
+                    : ("DEPOSIT".equals(q.kind()) ? "HOAN COC " : "HOAN TIEN ") + q.studentCode();
+            out.append(CsvCells.row(java.util.Arrays.asList(q.fullName(), q.studentCode(), q.amount().toPlainString(),
+                    q.bankBin(), q.accountNo(), q.holderName(), content))).append("\r\n");
+        }
+        return out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @Transactional(readOnly = true)

@@ -23,7 +23,7 @@ class CheckInReportJob implements InstantJob {
     private static final Logger log = LoggerFactory.getLogger(CheckInReportJob.class);
 
     private static final String DUE = """
-            SELECT id FROM bookings b WHERE status = 'CHECKED_IN' AND checkin_report_due_at <= ?
+            SELECT id FROM bookings b WHERE status IN ('CHECKED_IN', 'OVERSTAY') AND checkin_report_due_at <= ?
               AND NOT EXISTS (SELECT 1 FROM inspection_records r WHERE r.booking_id = b.id AND r.kind = 'CHECK_IN')""";
 
     private final JdbcClient jdbc;

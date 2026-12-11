@@ -59,6 +59,9 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
   const [reason, setReason] = useState('')
   const [preview, setPreview] = useState<Settlement | null>(null)
   const unused = booking?.status === 'ASSIGNED'
+  // Slice 14 spec 5.3: checking out an overstayer for them needs a photo and a reason (backend: 20 characters).
+  const overstay = booking?.status === 'OVERSTAY'
+  const overstayMissing = overstay && (value.photos.length === 0 || note.trim().length < 20)
   const disputeHours = useDisputeHours()
   const { data: records } = useQuery({
     queryKey: ['stays', 'records', booking?.id],
@@ -101,7 +104,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
       okText={preview ? (unused ? 'Xác nhận' : 'Lập biên bản và gửi bảng kê') : 'Tính quyết toán'}
       onOk={() => (preview ? confirm.mutate() : calc.mutate())}
       confirmLoading={calc.isPending || confirm.isPending}
-      okButtonProps={{ disabled: uploading }}
+      okButtonProps={{ disabled: uploading || overstayMissing }}
       destroyOnHidden
     >
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)}</Typography.Paragraph>}
@@ -109,9 +112,10 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
         <Alert type="warning" showIcon title="Sinh viên chưa nhận phòng: booking sẽ bị hủy, tiền phòng hoàn theo tỷ lệ cấu hình tính từ ngày bắt đầu kỳ, tiền cọc hoàn đủ." />
       ) : (
         <>
+          {overstay && <Alert type="warning" showIcon style={{ marginBottom: 12 }} title="Sinh viên đang ở quá hạn: cần ít nhất một ảnh và lý do trả phòng hộ (tối thiểu 20 ký tự) ở ô ghi chú." />}
           {baseline.length === 0 && <Alert type="info" showIcon style={{ marginBottom: 12 }} title="Không có biên bản nhận phòng: hệ thống không tự tính hư hỏng, hãy nhập số tiền và lý do nếu có." />}
           <InspectionForm value={value} baseline={baseline} onChange={(v) => { setValue(v); setPreview(null) }} />
-          <Input.TextArea style={{ marginTop: 12 }} rows={2} maxLength={1000} placeholder="Ghi chú biên bản" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Input.TextArea style={{ marginTop: 12 }} rows={2} maxLength={1000} placeholder={overstay ? 'Lý do trả phòng hộ (bắt buộc, tối thiểu 20 ký tự)' : 'Ghi chú biên bản'} value={note} onChange={(e) => setNote(e.target.value)} />
           <Divider />
           <Space wrap align="start">
             <span>Tiền hư hỏng (để trống = theo hệ thống):</span>
@@ -137,6 +141,9 @@ export function SettlementTable({ s, statement }: { s: Settlement; statement?: b
       <Descriptions.Item label="Tiền cọc đang giữ">{formatVnd(s.depositAmount)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng (hệ thống tính)">{formatVnd(s.defaultDamage)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng tính cho sinh viên">{formatVnd(s.damageAmount)}</Descriptions.Item>
+      {Number(s.overstayAmount ?? 0) > 0 && (
+        <Descriptions.Item label={`Tiền ở quá hạn (${s.overstayDays} ngày)`}>{formatVnd(s.overstayAmount!)}</Descriptions.Item>
+      )}
       <Descriptions.Item label="Nợ điện nước / chênh lệch giá chưa trả">{formatVnd(s.unpaidUtilityAmount)}</Descriptions.Item>
       <Descriptions.Item label="Hoàn tiền phòng">{formatVnd(s.roomRefundAmount)}</Descriptions.Item>
       <Descriptions.Item label={s.continuing ? 'Cọc' : 'Hoàn cọc'}>
@@ -145,6 +152,11 @@ export function SettlementTable({ s, statement }: { s: Settlement; statement?: b
       <Descriptions.Item label="Hóa đơn bồi thường">
         {Number(s.damageInvoiceAmount) > 0 ? <Typography.Text type="danger">{formatVnd(s.damageInvoiceAmount)} (hạn 14 ngày)</Typography.Text> : 'Không'}
       </Descriptions.Item>
+      {Number(s.overstayInvoiceAmount ?? 0) > 0 && (
+        <Descriptions.Item label="Hóa đơn tiền ở quá hạn">
+          <Typography.Text type="danger">{formatVnd(s.overstayInvoiceAmount!)} (hạn 14 ngày)</Typography.Text>
+        </Descriptions.Item>
+      )}
     </Descriptions>
   )
 }
