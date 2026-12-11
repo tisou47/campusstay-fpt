@@ -84,3 +84,18 @@ CREATE INDEX ix_staff_tasks_status_due ON staff_tasks (status, due_at);
 ALTER TABLE rooms ADD COLUMN door_code_enc TEXT;
 ALTER TABLE rooms ADD COLUMN door_code_updated_at TIMESTAMPTZ;
 ALTER TABLE rooms ADD COLUMN door_code_updated_by BIGINT;
+
+-- Phần 7: mã chụp dùng một lần, ảnh có băm SHA-256 do server tính lại (đặc tả 4).
+CREATE TABLE capture_tokens (
+    id          BIGSERIAL PRIMARY KEY,
+    token       CHAR(32)    NOT NULL UNIQUE,
+    student_id  BIGINT      NOT NULL REFERENCES students (id),
+    booking_id  BIGINT      NOT NULL REFERENCES bookings (id),
+    record_kind VARCHAR(10) NOT NULL CHECK (record_kind IN ('CHECK_IN', 'CHECK_OUT')),
+    expires_at  TIMESTAMPTZ NOT NULL,
+    used_at     TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ NOT NULL
+);
+ALTER TABLE uploaded_files ADD COLUMN sha256 CHAR(64);
+ALTER TABLE uploaded_files ADD COLUMN captured_at TIMESTAMPTZ;
+ALTER TABLE uploaded_files ADD COLUMN capture_token_id BIGINT REFERENCES capture_tokens (id);

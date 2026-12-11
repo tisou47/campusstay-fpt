@@ -43,6 +43,11 @@ public class FileStorage {
     }
 
     public UUID store(MultipartFile file) {
+        return store(file, null, null);
+    }
+
+    /** {@code sha256}, {@code captureTokenId}: a self-service photo (slice 13 spec 4.2), already checked by the caller. */
+    public UUID store(MultipartFile file, String sha256, Long captureTokenId) {
         if (file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw invalid("Ảnh phải có dung lượng từ 1 byte tới 5 MB");
         }
@@ -63,19 +68,27 @@ public class FileStorage {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        jdbc.sql("INSERT INTO uploaded_files (id, content_type, size_bytes, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?)")
-                .params(id, type, bytes.length, CurrentUser.id(), Timestamp.from(clock.instant())).update();
+        jdbc.sql("""
+                        INSERT INTO uploaded_files (id, content_type, size_bytes, uploaded_by, created_at, sha256, captured_at,
+                            capture_token_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(id, type, bytes.length, CurrentUser.id(), Timestamp.from(clock.instant()), sha256,
+                        captureTokenId == null ? null : Timestamp.from(clock.instant()), captureTokenId).update();
         return id;
     }
 
-    /** Staff read any file; a student only photos of records on their own bookings. Anything else is 404. */
+    /**
+     * Staff read any file; a student only photos of records on their own bookings, or photos they uploaded themselves
+     * (not yet on a record). Anything else is 404.
+     */
     public StoredFile load(UUID id, Long studentId) {
         String type = jdbc.sql("SELECT content_type FROM uploaded_files WHERE id = ?").param(id).query(String.class)
                 .optional().orElseThrow(BusinessException::notFound);
         if (studentId != null && !jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM inspection_records r JOIN bookings b ON b.id = r.booking_id
-                                       WHERE b.student_id = ? AND ? = ANY (r.photo_paths))""")
-                .params(studentId, id.toString()).query(Boolean.class).single()) {
+                                       WHERE b.student_id = ? AND ? = ANY (r.photo_paths))
+                            OR EXISTS (SELECT 1 FROM uploaded_files f JOIN users u ON u.id = f.uploaded_by
+                                       WHERE f.id = ? AND u.student_id = ?)""")
+                .params(studentId, id.toString(), id, studentId).query(Boolean.class).single()) {
             throw BusinessException.notFound();
         }
         try {
@@ -86,7 +99,7 @@ public class FileStorage {
     }
 
     /** Photos for a new record: at most 10, distinct, uploaded, and not already on another record. */
-    String[] requirePhotos(List<UUID> ids) {
+    public String[] requirePhotos(List<UUID> ids) {
         List<UUID> list = ids == null ? List.of() : ids;
         if (list.size() > MAX_PHOTOS) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_MANY_PHOTOS",
@@ -100,6 +113,23 @@ public class FileStorage {
         if (!ok) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_PHOTO",
                     "Ảnh không hợp lệ: trùng, không tồn tại hoặc đã thuộc biên bản khác", Map.of("photoIds", list));
+        }
+        return paths;
+    }
+
+    /**
+     * Slice 13 spec 5.2: {@link #requirePhotos}, and every photo was taken with a capture token of this very booking
+     * and record kind.
+     */
+    public String[] requireCapturedPhotos(List<UUID> ids, long bookingId, String recordKind) {
+        String[] paths = requirePhotos(ids);
+        long captured = jdbc.sql("""
+                        SELECT count(*) FROM uploaded_files f JOIN capture_tokens t ON t.id = f.capture_token_id
+                        WHERE f.id::text = ANY (CAST(? AS text[])) AND t.booking_id = ? AND t.record_kind = ?""")
+                .params(paths, bookingId, recordKind).query(Long.class).single();
+        if (captured != paths.length) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_PHOTO",
+                    "Ảnh phải được chụp trong ứng dụng cho đúng biên bản này", Map.of("photoIds", ids));
         }
         return paths;
     }
