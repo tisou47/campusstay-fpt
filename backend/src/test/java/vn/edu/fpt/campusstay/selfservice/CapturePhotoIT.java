@@ -36,16 +36,6 @@ class CapturePhotoIT extends SelfServiceTestBase {
         jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(status, bookingA).update();
     }
 
-    String token(long studentId, long bookingId, String kind) throws Exception {
-        return read(call(token(studentId), "POST", "/me/capture-tokens",
-                "{\"bookingId\":%d,\"recordKind\":\"%s\"}".formatted(bookingId, kind)).andExpect(status().isCreated()), "$.token");
-    }
-
-    ResultActions upload(long studentId, byte[] bytes, String token, String sha) throws Exception {
-        return mvc.perform(multipart(API + "/me/photos").file(new MockMultipartFile("file", "p.jpg", "image/jpeg", bytes))
-                .param("token", token).param("sha256", sha).header("Authorization", token(studentId)));
-    }
-
     long filesOnDisk() throws Exception {
         Path dir = Path.of("target/test-uploads");
         if (!Files.exists(dir)) {
@@ -59,7 +49,7 @@ class CapturePhotoIT extends SelfServiceTestBase {
     @Test
     void happyPath() throws Exception {
         setUp();
-        String t = token(a, bookingA, "CHECK_IN");
+        String t = captureToken(a, bookingA, "CHECK_IN");
         String id = read(upload(a, jpeg(1), t, sha(jpeg(1)).toUpperCase()).andExpect(status().isCreated()), "$.id");
         Map<String, Object> row = jdbc.sql("SELECT sha256, captured_at FROM uploaded_files WHERE id::text = ?").param(id)
                 .query().singleRow();
@@ -73,7 +63,7 @@ class CapturePhotoIT extends SelfServiceTestBase {
     @Test
     void wrongHash() throws Exception {
         setUp();
-        String t = token(a, bookingA, "CHECK_IN");
+        String t = captureToken(a, bookingA, "CHECK_IN");
         long before = filesOnDisk();
         upload(a, jpeg(1), t, sha(jpeg(2))).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PHOTO_HASH_MISMATCH"));
@@ -86,7 +76,7 @@ class CapturePhotoIT extends SelfServiceTestBase {
     @Test
     void expiredToken() throws Exception {
         setUp();
-        String t = token(a, bookingA, "CHECK_IN");
+        String t = captureToken(a, bookingA, "CHECK_IN");
         clock.set(NOW.plus(Duration.ofMinutes(6)));
         upload(a, jpeg(1), t, sha(jpeg(1))).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CAPTURE_TOKEN_INVALID"));
@@ -95,7 +85,7 @@ class CapturePhotoIT extends SelfServiceTestBase {
     @Test
     void reusedToken() throws Exception {
         setUp();
-        String t = token(a, bookingA, "CHECK_IN");
+        String t = captureToken(a, bookingA, "CHECK_IN");
         upload(a, jpeg(1), t, sha(jpeg(1))).andExpect(status().isCreated());
         upload(a, jpeg(2), t, sha(jpeg(2))).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CAPTURE_TOKEN_INVALID"));
@@ -106,7 +96,7 @@ class CapturePhotoIT extends SelfServiceTestBase {
         setUp();
         long b = student("SE130002", Gender.MALE);
         booking(b, bed(room, "B2"), fall, "CHECKED_IN");
-        String t = token(a, bookingA, "CHECK_IN");
+        String t = captureToken(a, bookingA, "CHECK_IN");
         upload(b, jpeg(1), t, sha(jpeg(1))).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CAPTURE_TOKEN_INVALID"));
         upload(a, jpeg(1), "nope", sha(jpeg(1))).andExpect(jsonPath("$.code").value("CAPTURE_TOKEN_INVALID"));
@@ -129,20 +119,11 @@ class CapturePhotoIT extends SelfServiceTestBase {
     @Test
     void notAnImage() throws Exception {
         setUp();
-        String t = token(a, bookingA, "CHECK_IN");
+        String t = captureToken(a, bookingA, "CHECK_IN");
         byte[] text = "not an image".getBytes();
         upload(a, text, t, sha(text)).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_FILE"));
         assertThat(count("SELECT count(*) FROM capture_tokens WHERE token = ? AND used_at IS NULL", t)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM uploaded_files")).isZero();
-    }
-
-    /** A minimal JPEG header followed by a distinguishing byte. */
-    static byte[] jpeg(int n) {
-        return new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, (byte) n};
-    }
-
-    static String sha(byte[] bytes) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
 }

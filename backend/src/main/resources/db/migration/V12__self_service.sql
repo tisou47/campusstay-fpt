@@ -99,3 +99,9 @@ CREATE TABLE capture_tokens (
 ALTER TABLE uploaded_files ADD COLUMN sha256 CHAR(64);
 ALTER TABLE uploaded_files ADD COLUMN captured_at TIMESTAMPTZ;
 ALTER TABLE uploaded_files ADD COLUMN capture_token_id BIGINT REFERENCES capture_tokens (id);
+
+-- Phần 8: biên bản do ai lập (đặc tả 5.2, 5.3) và ảnh gắn theo mục {mã mục: [id ảnh]}.
+ALTER TABLE inspection_records ADD COLUMN submitted_by_role VARCHAR(10) NOT NULL DEFAULT 'STAFF'
+    CHECK (submitted_by_role IN ('STUDENT', 'STAFF', 'AUTO'));
+ALTER TABLE inspection_records ADD COLUMN auto_accepted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE inspection_records ADD COLUMN item_photos JSONB NOT NULL DEFAULT '{}';

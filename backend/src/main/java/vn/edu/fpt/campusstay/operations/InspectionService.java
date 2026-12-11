@@ -8,8 +8,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.math.BigDecimal;
 import java.sql.Array;
@@ -18,6 +22,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -43,15 +48,28 @@ public class InspectionService {
     public record Item(String code, String name, Condition condition, String note, BigDecimal damagePrice) {}
 
     public record RecordView(long id, long bookingId, String kind, List<Item> items, List<String> photoIds, String note,
-                             Instant createdAt) {}
+                             Instant createdAt, String submittedByRole, boolean autoAccepted,
+                             Map<String, List<String>> itemPhotos) {}
+
+    /** Slice 13 spec 5.2: one item of a record the student makes in the app, with its photos. */
+    public record StudentItemInput(@NotBlank String code, @NotNull Condition condition, @Size(max = 500) String note,
+                                   List<UUID> photoIds) {}
+
+    public record StudentRecordInput(@NotNull List<@Valid @NotNull StudentItemInput> items, List<UUID> overviewPhotoIds,
+                                     @Size(max = 1000) String note) {}
 
     private final JdbcClient jdbc;
     private final InspectionItemService catalog;
     private final FileStorage files;
     private final JsonMapper json;
     private final Clock clock;
+    private final SettingsService settings;
+    private final AuditService audit;
 
-    public InspectionService(JdbcClient jdbc, InspectionItemService catalog, FileStorage files, JsonMapper json, Clock clock) {
+    public InspectionService(JdbcClient jdbc, InspectionItemService catalog, FileStorage files, JsonMapper json, Clock clock,
+                             SettingsService settings, AuditService audit) {
+        this.settings = settings;
+        this.audit = audit;
         this.jdbc = jdbc;
         this.catalog = catalog;
         this.files = files;
@@ -60,7 +78,7 @@ public class InspectionService {
     }
 
     /** Checks the input against the active catalog and returns the items as they will be stored. */
-    List<Item> items(RecordInput input) {
+    public List<Item> items(RecordInput input) {
         Map<String, InspectionItemService.ItemView> active = new LinkedHashMap<>();
         catalog.active().forEach(i -> active.put(i.code(), i));
         Set<String> seen = new HashSet<>();
@@ -82,16 +100,74 @@ public class InspectionService {
         }).sorted((a, b) -> Integer.compare(active.get(a.code()).sortOrder(), active.get(b.code()).sortOrder())).toList();
     }
 
-    /** Validates photos and stores the record; the caller holds the booking row lock. */
-    long insert(long bookingId, String kind, List<Item> items, RecordInput input) {
-        String[] photos = files.requirePhotos(input.photoIds());
-        String note = input.note() == null || input.note().isBlank() ? null : input.note().trim();
+    /** A record made by staff: validates photos and stores it; the caller holds the booking row lock. */
+    public long insert(long bookingId, String kind, List<Item> items, RecordInput input) {
+        return insert(bookingId, kind, items, files.requirePhotos(input.photoIds()), input.note(), "STAFF", false, Map.of());
+    }
+
+    private long insert(long bookingId, String kind, List<Item> items, String[] photos, String note, String submittedByRole,
+                        boolean autoAccepted, Map<String, List<String>> itemPhotos) {
         return jdbc.sql("""
-                        INSERT INTO inspection_records (booking_id, kind, items, photo_paths, note, created_by, created_at)
-                        VALUES (?, ?, CAST(? AS jsonb), CAST(? AS text[]), ?, ?, ?) RETURNING id""")
-                .params(bookingId, kind, json.writeValueAsString(items), photos, note, CurrentUser.id(),
-                        Timestamp.from(clock.instant()))
+                        INSERT INTO inspection_records (booking_id, kind, items, photo_paths, note, created_by, created_at,
+                            submitted_by_role, auto_accepted, item_photos)
+                        VALUES (?, ?, CAST(? AS jsonb), CAST(? AS text[]), ?, ?, ?, ?, ?, CAST(? AS jsonb)) RETURNING id""")
+                .params(bookingId, kind, json.writeValueAsString(items), photos,
+                        note == null || note.isBlank() ? null : note.trim(), CurrentUser.id(), Timestamp.from(clock.instant()),
+                        submittedByRole, autoAccepted, json.writeValueAsString(itemPhotos))
                 .query(Long.class).single();
+    }
+
+    /**
+     * Slice 13 spec 5.2: a record the student makes in the app. Every active item; a damaged or missing one needs a note
+     * and a photo; enough overview photos; every photo taken with a capture token of this booking and kind (plan ruling
+     * 6: {@code photo_paths} holds them all, {@code item_photos} only says which item each belongs to). One per kind.
+     * The caller holds the booking row lock.
+     */
+    public long insertStudentRecord(long bookingId, String kind, StudentRecordInput in) {
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM inspection_records WHERE booking_id = ? AND kind = ?)")
+                .params(bookingId, kind).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "RECORD_ALREADY_SUBMITTED", "Biên bản này đã được nộp, không sửa được");
+        }
+        List<Item> items = items(new RecordInput(in.items().stream()
+                .map(i -> new ItemInput(i.code(), i.condition(), i.note())).toList(), null, in.note()));
+        Map<String, List<String>> itemPhotos = new LinkedHashMap<>();
+        List<UUID> all = new ArrayList<>(in.overviewPhotoIds() == null ? List.of() : in.overviewPhotoIds());
+        for (StudentItemInput i : in.items()) {
+            List<UUID> photos = i.photoIds() == null ? List.of() : i.photoIds();
+            if (i.condition() != Condition.OK) {
+                if (i.note() == null || i.note().isBlank()) {
+                    throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOTE_REQUIRED",
+                            "Mục hỏng hoặc mất phải có ghi chú", Map.of("code", i.code()));
+                }
+                if (photos.isEmpty()) {
+                    throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "PHOTO_REQUIRED",
+                            "Mục hỏng hoặc mất phải có ít nhất một ảnh", Map.of("code", i.code()));
+                }
+            }
+            if (!photos.isEmpty()) {
+                itemPhotos.put(i.code(), photos.stream().map(UUID::toString).toList());
+                all.addAll(photos);
+            }
+        }
+        int min = settings.getInt(SettingKey.MIN_OVERVIEW_PHOTOS);
+        if ((in.overviewPhotoIds() == null ? 0 : in.overviewPhotoIds().size()) < min) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ENOUGH_OVERVIEW_PHOTOS",
+                    "Cần ít nhất " + min + " ảnh toàn cảnh phòng", Map.of("min", min));
+        }
+        String[] photos = files.requireCapturedPhotos(all, bookingId, kind);
+        long id = insert(bookingId, kind, items, photos, in.note(), "STUDENT", false, itemPhotos);
+        audit.record("INSPECTION_SUBMIT", AuditTarget.inspection(id), null,
+                Map.of("bookingId", bookingId, "kind", kind, "role", "STUDENT", "photos", photos.length), null);
+        return id;
+    }
+
+    /** Slice 13 spec 5.3: the student did not send their check-in record in time; every active item counts as OK. */
+    public long autoAcceptCheckIn(long bookingId, int hours) {
+        List<Item> items = catalog.active().stream()
+                .map(c -> new Item(c.code(), c.name(), Condition.OK, null, c.damagePrice())).toList();
+        long id = insert(bookingId, "CHECK_IN", items, new String[0], "Tự chốt sau " + hours + " giờ", "AUTO", true, Map.of());
+        audit.record("INSPECTION_AUTO", AuditTarget.inspection(id), null, Map.of("bookingId", bookingId), null);
+        return id;
     }
 
     public List<RecordView> forBooking(long bookingId) {
@@ -119,13 +195,17 @@ public class InspectionService {
                 .map(s -> List.of(json.readValue(s, Item[].class))).orElse(List.of());
     }
 
-    private static final String SELECT = "SELECT id, booking_id, kind, items::text AS items, photo_paths, note, created_at FROM inspection_records";
+    private static final String SELECT = """
+            SELECT id, booking_id, kind, items::text AS items, photo_paths, note, created_at, submitted_by_role, auto_accepted,
+                   item_photos::text AS item_photos FROM inspection_records""";
 
+    @SuppressWarnings("unchecked")
     private RecordView row(ResultSet rs, int i) throws SQLException {
         Array photos = rs.getArray("photo_paths");
         return new RecordView(rs.getLong("id"), rs.getLong("booking_id"), rs.getString("kind"),
                 List.of(json.readValue(rs.getString("items"), Item[].class)),
                 photos == null ? List.of() : Arrays.asList((String[]) photos.getArray()), rs.getString("note"),
-                rs.getTimestamp("created_at").toInstant());
+                rs.getTimestamp("created_at").toInstant(), rs.getString("submitted_by_role"), rs.getBoolean("auto_accepted"),
+                json.readValue(rs.getString("item_photos"), Map.class));
     }
 }

@@ -67,7 +67,7 @@ public class StayService {
             JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id""";
 
     /** The locked booking with its term. */
-    record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
+    public record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
                   LocalDate startDate, LocalDate endDate, String termStatus) {}
 
     private final JdbcClient jdbc;
@@ -139,6 +139,14 @@ public class StayService {
     @Transactional
     public BookingView checkIn(long bookingId, InspectionService.RecordInput input) {
         Locked b = lock(bookingId);
+        requireCheckInAllowed(b);
+        inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today(), bookingId).update();
+        return get(bookingId);
+    }
+
+    /** The v1 check-in rules, shared with the student's own check-in (slice 13 spec 5.1). */
+    public void requireCheckInAllowed(Locked b) {
         if (b.status().equals("NO_SHOW")) {
             throw new BusinessException(HttpStatus.CONFLICT, "NO_SHOW", "Booking đã bị đánh dấu không đến nhận phòng");
         }
@@ -146,15 +154,11 @@ public class StayService {
         if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN", "Kỳ của booking này đã đóng");
         }
-        LocalDate today = today();
         LocalDate from = b.startDate().minusDays(settings.getInt(SettingKey.CHECKIN_EARLY_DAYS));
-        if (today.isBefore(from)) {
+        if (today().isBefore(from)) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_EARLY",
                     "Chưa tới ngày nhận phòng: được nhận từ " + from.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
-        inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
-        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today, bookingId).update();
-        return get(bookingId);
     }
 
     // ---------------------------------------------------------------- check-out (§8.2, §8.3)
@@ -590,7 +594,7 @@ public class StayService {
 
     // ---------------------------------------------------------------- helpers
 
-    Locked lock(long bookingId) {
+    public Locked lock(long bookingId) {
         return locked(bookingId, " FOR UPDATE OF bk");
     }
 
@@ -606,14 +610,14 @@ public class StayService {
                 .param(bookingId).query(Locked.class).optional().orElseThrow(BusinessException::notFound);
     }
 
-    static void requireStatus(Locked b, String... allowed) {
+    public static void requireStatus(Locked b, String... allowed) {
         if (!List.of(allowed).contains(b.status())) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
                     "Không thực hiện được với booking đang ở trạng thái " + b.status());
         }
     }
 
-    LocalDate today() {
+    public LocalDate today() {
         return LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE);
     }
 }
