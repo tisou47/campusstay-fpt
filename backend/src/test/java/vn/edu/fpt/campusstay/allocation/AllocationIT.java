@@ -82,6 +82,9 @@ class AllocationIT extends AllocationTestBase {
                 .filter(m -> m.getTo()[0].equals("se180001@fpt.edu.vn")).findFirst().orElseThrow();
         assertThat(toS1.getSubject()).contains("Kết quả xếp phòng");
         assertThat(toS1.getText()).contains("Tòa A").contains("101").contains("B1").contains("Sinh viên SE180002");
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ? AND title LIKE 'Kết quả xếp phòng%'").param(s1)
+                .query(String.class).single()).contains("Tòa A", "101", "B1");
+        assertThat(count("SELECT count(*) FROM notifications")).isEqualTo(2);
     }
 
     @Test

@@ -107,7 +107,7 @@ Không thêm vai trò **[BA]**. Ánh xạ việc theo Gemini:
 - Mỗi phòng có **một mã cửa hiện hành**, nhân viên nhập vào hệ thống. Lưu **mã hóa** trong database (không lưu dạng thô) **[Senior]**.
 - Sinh viên chỉ thấy mã khi đơn của họ ở phòng đó đang ở trạng thái "Đang ở" (hoặc trạng thái tương đương sau khi nhận phòng). Mỗi lần xem mã đều ghi vào nhật ký kiểm toán.
 - Hệ thống **không điều khiển khóa**. Mã cũ còn mở được cửa cho tới khi nhân viên đổi trên khóa. Vì thế mỗi lần có người rời phòng (trả phòng, trả phòng hộ, đổi phòng) phải tạo **việc "Đổi mã cửa"**.
-- Nhân viên đổi mã trên khóa, rồi nhập mã mới. Hệ thống báo cho những người còn ở phòng qua **email + danh sách thông báo trong app** (không dùng thông báo đẩy FCM, để phần cộng) **[Senior]**.
+- Nhân viên đổi mã trên khóa, rồi nhập mã mới. Hệ thống báo cho những người còn ở phòng qua **email + danh sách thông báo trong app** (lát 18 thêm thông báo đẩy FCM) **[Senior]**.
 - Phòng chưa có mã thì sinh viên vẫn nhận phòng được nhưng app báo "Liên hệ nhân viên để nhận mã". Việc "Nhập mã cửa" hiện trên Tổng quan **[Senior]**.
 
 ### 6.2 Tự nhận phòng **[BA]**
@@ -235,8 +235,9 @@ Tên bảng là gợi ý; người làm chốt khi viết đặc tả lát.
 | 15 | **Nhật ký kiểm toán** | Bảng chỉ thêm + trigger; chuỗi băm; ghi đủ hành động ở 6.8; tác vụ đêm; nút kiểm tra; test phát hiện dòng bị sửa |
 | 16 | **App Flutter: hành trình cũ** | Đăng nhập OTP, khảo sát, đăng ký, thanh toán QR, xem kết quả xếp phòng chạy trên Android thật với VPS |
 | 17 | **App Flutter: tự phục vụ** | Nhận phòng, xem mã cửa, biên bản camera (in dấu, băm), trả phòng, khiếu nại, số tài khoản, tiến độ hoàn |
-| 18 | **k6 nhận phòng, tài liệu, demo v2** | Kịch bản 2; hướng dẫn vận hành 3 vai trò; danh sách kiểm thử bảo mật đã chạy; xử lý sự cố; kịch bản demo v2 và lệnh đặt lại demo |
-| + | Phần cộng / hướng phát triển | iOS; Google Play Integrity cho ảnh biên bản; thông báo đẩy (FCM); gửi mã băm nhật ký ra ngoài; Prometheus/Grafana; khóa thông minh IoT, mã cửa riêng từng người; kiểm tra hiện diện Wi-Fi/GPS; sổ cái kép, tự chuyển khoản hoàn cọc |
+| 18 | **Thông báo đẩy (FCM)** | App đã đóng vẫn báo trên màn hình khóa; chuông và email vẫn chạy khi đẩy hỏng (đặc tả lát 18) |
+| 19 | **k6 nhận phòng, tài liệu, demo v2** | Kịch bản 2; hướng dẫn vận hành 3 vai trò; danh sách kiểm thử bảo mật đã chạy; xử lý sự cố; kịch bản demo v2 và lệnh đặt lại demo |
+| + | Phần cộng / hướng phát triển | iOS; Google Play Integrity cho ảnh biên bản; gửi mã băm nhật ký ra ngoài; Prometheus/Grafana; khóa thông minh IoT, mã cửa riêng từng người; kiểm tra hiện diện Wi-Fi/GPS; sổ cái kép, tự chuyển khoản hoàn cọc |
 
 Lát 13–15 làm backend trước để app (16–17) dùng API đã ổn định.
 
@@ -245,14 +246,14 @@ Lát 13–15 làm backend trước để app (16–17) dùng API đã ổn đị
 - Như v1: Testcontainers cho mọi thứ dính khóa, tiền, trạng thái; test đơn vị cho phép chia.
 - Test bắt buộc mới: sinh viên đã trả phòng không lấy được mã cửa; nhân viên chưa xác nhận thì không quyết toán; băm ảnh sai bị từ chối; chia đồ dùng chung khớp từng đồng; tiền quá hạn đúng ở biên ngày; sửa một dòng nhật ký (bằng quyền vượt trigger) bị phát hiện; sinh viên không xem được mã/biên bản của phòng khác.
 - App: test widget cho luồng chính; test in dấu và băm ảnh. Chạy thử trên ít nhất một điện thoại Android thật.
-- Danh sách kiểm thử bảo mật (lát 18) chạy thật trên VPS và ghi kết quả.
+- Danh sách kiểm thử bảo mật (lát 19) chạy thật trên VPS và ghi kết quả.
 
 ## 12. Câu hỏi mở cho BA (hỏi khi tới lát liên quan)
 
 1. Mỗi phòng có những tài sản dùng chung nào, và tài sản dùng chung có cần biên bản riêng theo phòng không, hay chỉ cần nằm trong biên bản của từng người? (lát 13–14)
 2. ~~Môi trường demo và thật~~ — **Đã chốt:** một VPS cho demo tới khi bảo vệ (đặc tả lát 10).
 3. ~~Tên miền~~ — **Đã chốt:** nhóm tự mua `campusstay.bid` tại Cloudflare.
-4. Ngày bảo vệ dự kiến, để cân phạm vi lát 16–18. (trước lát 13)
+4. Ngày bảo vệ dự kiến, để cân phạm vi lát 16–19. (trước lát 13)
 
 ## 13. Các quyết định senior tự đưa ra (BA kiểm tra)
 
@@ -270,4 +271,4 @@ Lát 13–15 làm backend trước để app (16–17) dùng API đã ổn đị
 - Có đơn kỳ sau ở giường khác: không tính quá hạn trong ân hạn chuyển giường.
 - Cọc đang giữ sang kỳ sau: tiền quá hạn và bồi thường dùng chung thành hóa đơn.
 - Giường của đơn quá hạn đã xếp cho người mới: người mới không tự nhận phòng được cho tới khi đơn cũ trả xong.
-- Báo mã cửa mới qua email + danh sách thông báo trong app, không dùng FCM.
+- Báo mã cửa mới qua email + danh sách thông báo trong app. ~~Không dùng FCM~~: lát 18 thêm thông báo đẩy.

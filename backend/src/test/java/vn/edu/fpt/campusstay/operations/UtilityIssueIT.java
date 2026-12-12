@@ -95,6 +95,8 @@ class UtilityIssueIT extends UtilityTestBase {
         assertThat(mail.getAllValues()).allSatisfy(m -> assertThat(m.getSubject()).isEqualTo("Hóa đơn điện nước tháng 11/2026"));
         assertThat(mail.getAllValues()).extracting(m -> m.getTo()[0])
                 .containsExactlyInAnyOrder("se180001@fpt.edu.vn", "se180002@fpt.edu.vn", "se180003@fpt.edu.vn");
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE title = 'Hóa đơn điện nước tháng 11/2026' ORDER BY id")
+                .query(String.class).list()).hasSize(3).allSatisfy(x -> assertThat(x).contains("₫", "Hạn thanh toán"));
     }
 
     @Test

@@ -10,13 +10,17 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.edu.fpt.campusstay.common.BackgroundMail;
 import vn.edu.fpt.campusstay.common.BusinessException;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * In-app notifications, each also emailed (slice 13 spec 3.5). The email leaves only once the business change commits.
+ * In-app notifications, each also pushed to the student's phones (slice 18) and, through {@link #notify}, emailed
+ * (slice 13 spec 3.5). Pushes and emails leave only once the business change commits.
  */
 @Service
 public class NotificationService {
@@ -26,21 +30,41 @@ public class NotificationService {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final BackgroundMail mail;
+    private final DeviceService devices;
     private final String from;
 
-    public NotificationService(JdbcClient jdbc, Clock clock, BackgroundMail mail, @Value("${app.otp.mail-from}") String from) {
+    public NotificationService(JdbcClient jdbc, Clock clock, BackgroundMail mail, DeviceService devices,
+                               @Value("${app.otp.mail-from}") String from) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.mail = mail;
+        this.devices = devices;
         this.from = from;
     }
 
     @Transactional
     public void notify(long studentId, String title, String body) {
         String email = jdbc.sql("SELECT email FROM students WHERE id = ?").param(studentId).query(String.class).single();
+        inApp(studentId, title, body);
+        afterCommit(() -> send(email, title, body));
+    }
+
+    /** Without the email: the event has its own, or is not worth one. */
+    @Transactional
+    public void inApp(long studentId, String title, String body) {
         jdbc.sql("INSERT INTO notifications (student_id, title, body, created_at) VALUES (?, ?, ?, ?)")
                 .params(studentId, title, body, Timestamp.from(clock.instant())).update();
-        Runnable send = () -> send(email, title, body);
+        afterCommit(() -> devices.push(studentId, title, body));
+    }
+
+    /** The accountant recorded a refund as sent. The bank reference stays off the lock screen. */
+    @Transactional
+    public void refunded(long studentId, BigDecimal amount, LocalDate on) {
+        inApp(studentId, "Đã chuyển tiền hoàn cho bạn", "Kế toán đã chuyển khoản hoàn " + CheckoutReviewService.vnd(amount)
+                + " ₫ ngày " + on.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+    }
+
+    private static void afterCommit(Runnable send) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override

@@ -270,6 +270,7 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 |---|---|---|
 | `JWT_SECRET` | `openssl rand -base64 64 \| tr -d '\n'` | Mọi người bị đăng xuất |
 | `DOOR_CODE_KEY` | `openssl rand -base64 32` | Mọi mã cửa đã lưu không đọc được nữa: nhân viên nhập lại mã từng phòng (màn Phòng → "Mã cửa"); sinh viên thấy "Liên hệ nhân viên" tới khi nhập lại |
+| `FIREBASE_KEY` | Tạo khóa mới và đặt lên VPS như mục 8.4, rồi xóa khóa cũ trong Google Cloud Console → IAM → Service Accounts → Keys | Không; trong lúc khóa sai, chuông và email vẫn chạy |
 | `SEPAY_WEBHOOK_KEY` | `openssl rand -hex 32`, rồi dán khóa mới vào webhook SePay **ngay sau đó** | Webhook giữa hai bước bị 401; SePay gửi lại được từ lịch sử |
 | `MAIL_PASSWORD` | Google Account → Security → App passwords: tạo mới, xóa cái cũ | Không |
 | `TUNNEL_TOKEN` | Zero Trust → Tunnels → `campusstay` → Refresh token | Site gián đoạn vài giây |
@@ -397,3 +398,19 @@ App không tự cập nhật và không gỡ được từ xa: có bản mới t
 - Từ bản 1.1.0, lần đầu chụp ảnh biên bản app xin quyền **máy ảnh**: chọn cho phép. Lỡ từ chối thì mở Cài đặt của điện thoại → Ứng dụng → CampusStay → Quyền → Máy ảnh. App không dùng ảnh có sẵn trong máy, không ghi âm. Điện thoại không có máy ảnh thì ra quầy làm thủ tục.
 - Sinh viên dữ liệu mẫu có email giả nên không nhận được mã. Muốn thử thì vào **Sinh viên** → mở một sinh viên → sửa email thành hộp thư thật.
 - Mất điện thoại: phiên của app sống 30 ngày. Quản lý đổi trạng thái học tập của sinh viên sang "Thôi học" thì tài khoản khóa và phiên đó bị từ chối ngay. Giới hạn: mở khóa lại trong vòng 30 ngày thì phiên trên máy bị mất cũng dùng lại được, vì hệ thống chưa thu hồi được từng phiên.
+
+### 8.4 Thông báo đẩy (Firebase)
+
+App nhận thông báo đẩy qua Firebase Cloud Messaging, miễn phí. Không cấu hình thì chuông trong app và email vẫn chạy.
+
+1. Firebase Console → tạo dự án (tắt Google Analytics) → thêm app Android, package `bid.campusstay.app`. Không cần SHA-1. Tải `google-services.json` vào `mobile/android/app/`: file này định danh app, không bí mật, nằm trong git.
+2. **Project settings → Service accounts → Generate new private key.** File tải về là **khóa bí mật**: ai có nó thì gửi được thông báo tới mọi sinh viên. Không gửi qua chat, không chép vào thư mục mã nguồn.
+3. Đưa thẳng vào `.env` trên VPS, từ PowerShell trên máy có file khóa. Lệnh không in khóa ra màn hình và chạy lại được khi đổi khóa:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("<đường dẫn file khóa .json>")) | ssh -i $env:USERPROFILE\.ssh\campusstay_vps deploy@<IP> 'cd /opt/campusstay && k=$(tr -cd ''A-Za-z0-9+/='') && test ${#k} -gt 1000 && sed -i /^FIREBASE_KEY=/d .env && printf ''\nFIREBASE_KEY=%s\n'' $k >> .env && chmod 600 .env && echo xong'
+   ```
+4. `docker compose -f docker-compose.prod.yml up -d`, rồi xem log backend. Có dòng `FIREBASE_KEY is empty` là chưa đặt; `FIREBASE_KEY is not a service account file` là dán sai.
+5. Xóa file khóa trên máy, hoặc cất vào trình quản lý mật khẩu.
+
+Không nhận được thông báo thì xem theo thứ tự: quyền thông báo của app trong Cài đặt điện thoại → log backend có `FCM refused` hay `Could not push` → mở lại app một lần để máy đăng ký lại (cần sau mỗi lần đặt lại hoặc phục hồi database).

@@ -41,6 +41,10 @@ class RefundIT extends OperationsTestBase {
         call(accountant, "POST", "/admin/refunds/" + refundId + "/refund", "{\"refundedOn\":\"2026-12-09\"}")
                 .andExpect(status().isBadRequest());
 
+        // told once, with the amount and the day but never the bank reference
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ?").param(s).query(String.class).single())
+                .contains("500.000 ₫", "09/12/2026").doesNotContain("FT123");
+
         call(accountant, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].source").value("TRANSACTION"));
         assertThat(count("SELECT count(*) FROM refunds WHERE refunded_at IS NOT NULL")).isEqualTo(1);

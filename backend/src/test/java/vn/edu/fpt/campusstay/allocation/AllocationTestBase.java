@@ -45,7 +45,7 @@ abstract class AllocationTestBase extends IntegrationTest {
     @BeforeEach
     void resetAllocation() {
         jdbc.sql("""
-                TRUNCATE allocation_batches, job_runs, payment_transactions, deposits, invoice_lines, invoices,
+                TRUNCATE notifications, allocation_batches, job_runs, payment_transactions, deposits, invoice_lines, invoices,
                          group_code_failures, bookings, room_applications, roommate_groups, term_room_prices,
                          academic_terms, bed_spaces, rooms, room_types, buildings RESTART IDENTITY CASCADE""").update();
         jdbc.sql("DELETE FROM users WHERE student_id IS NOT NULL").update();
@@ -62,7 +62,7 @@ abstract class AllocationTestBase extends IntegrationTest {
     void resetClock() {
         clock.reset();
         // Suites that run later (e.g. OtpIT) delete students without clearing applications first.
-        jdbc.sql("TRUNCATE allocation_batches, deposits, invoice_lines, invoices, bookings, room_applications, roommate_groups CASCADE").update();
+        jdbc.sql("TRUNCATE notifications, allocation_batches, deposits, invoice_lines, invoices, bookings, room_applications, roommate_groups CASCADE").update();
     }
 
     long roomType(String code, int capacity) {

@@ -3,6 +3,7 @@ package vn.edu.fpt.campusstay.operations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import vn.edu.fpt.campusstay.jobs.DailyJob;
+import vn.edu.fpt.campusstay.selfservice.NotificationService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -27,12 +28,15 @@ class NoShowJob implements DailyJob {
     private final SettingsService settings;
     private final StayService stays;
     private final StayMailer mailer;
+    private final NotificationService notifications;
 
-    NoShowJob(JdbcClient jdbc, SettingsService settings, StayService stays, StayMailer mailer) {
+    NoShowJob(JdbcClient jdbc, SettingsService settings, StayService stays, StayMailer mailer,
+              NotificationService notifications) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.stays = stays;
         this.mailer = mailer;
+        this.notifications = notifications;
     }
 
     @Override
@@ -56,9 +60,9 @@ class NoShowJob implements DailyJob {
         due.stream().collect(Collectors.groupingBy(Due::termName, Collectors.counting())).forEach((term, n) ->
                 out.add("Kỳ " + term + ": " + n + " booking không đến nhận phòng, giường được trả lại"));
 
-        record Remind(long id, String email, String fullName, String termName, LocalDate deadline) {}
+        record Remind(long id, long studentId, String email, String fullName, String termName, LocalDate deadline) {}
         List<Remind> remind = jdbc.sql("""
-                        SELECT bk.id, s.email, s.full_name, t.name AS term_name, t.start_date + ? AS deadline
+                        SELECT bk.id, bk.student_id, s.email, s.full_name, t.name AS term_name, t.start_date + ? AS deadline
                         FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id JOIN students s ON s.id = bk.student_id
                         WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND t.start_date + ? - 3 = ?
                           AND""" + StayService.NOT_ROLLING_OVER + """
@@ -68,7 +72,11 @@ class NoShowJob implements DailyJob {
         Map<String, Long> perTerm = remind.stream().collect(Collectors.groupingBy(Remind::termName, Collectors.counting()));
         perTerm.forEach((term, n) -> out.add("Cảnh báo: kỳ " + term + " còn " + n + " sinh viên chưa nhận phòng, hạn chót "
                 + remind.stream().filter(r -> r.termName().equals(term)).findFirst().orElseThrow().deadline().format(DATE)));
-        remind.forEach(r -> mailer.noShowReminder(r.email(), r.fullName(), r.termName(), r.deadline()));
+        remind.forEach(r -> {
+            mailer.noShowReminder(r.email(), r.fullName(), r.termName(), r.deadline());
+            notifications.inApp(r.studentId(), "Nhắc nhận phòng kỳ " + r.termName(), "Bạn chưa nhận phòng. Hạn chót là hết ngày "
+                    + r.deadline().format(DATE) + ", sau đó giường sẽ được trả lại.");
+        });
         return out;
     }
 }

@@ -296,4 +296,45 @@ class PaymentIT extends PaymentTestBase {
             pool.shutdownNow();
         }
     }
+
+    /** Slice 18, BA 7.1 A: each transfer tells the student what became of it. */
+    @Test
+    void eachTransfer_tellsTheStudent() throws Exception {
+        long app = newApplication("SE180001");
+        pay(code(app), 1_000_000);
+        pay(code(app), 2_200_000);
+        pay(code(app), 50_000);
+
+        assertThat(told()).hasSize(3);
+        assertThat(told().get(0)).contains("còn thiếu", "1.000.000 ₫", "2.000.000 ₫", code(app));
+        assertThat(told().get(1)).contains("Đã nhận đủ tiền", "3.000.000 ₫", "200.000 ₫");
+        assertThat(told().get(2)).contains("sẽ được hoàn lại", "50.000 ₫", "đã thanh toán đủ trước đó");
+    }
+
+    @Test
+    void moneyOnACancelledApplication_saysItGoesBack_andTheRefundIsTold() throws Exception {
+        long app = newApplication("SE180001");
+        long studentId = jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(app).query(Long.class).single();
+        call(token(studentId), "POST", "/me/applications/" + app + "/cancel", null).andExpect(status().is2xxSuccessful());
+        long tx = pay(code(app), TOTAL);
+        assertThat(told()).singleElement().asString().contains("sẽ được hoàn lại", "3.000.000 ₫", "bị hủy");
+
+        call(bearer(vn.edu.fpt.campusstay.auth.Role.ACCOUNTANT), "POST", "/admin/payments/transactions/" + tx + "/refund",
+                "{\"refundedOn\":\"2026-12-09\",\"reference\":\"FT999\"}").andExpect(status().isOk());
+        assertThat(told().getLast()).contains("3.000.000 ₫", "09/12/2026").doesNotContain("FT999");
+    }
+
+    /** The invoice can still read PARTIALLY_PAID here: never ask for more money on a dead application. */
+    @Test
+    void moneyAfterCancellingAPartlyPaidApplication_neverAsksForMore() throws Exception {
+        long app = newApplication("SE180001");
+        pay(code(app), 1_000_000);
+        jdbc.sql("UPDATE room_applications SET status = 'CANCELLED' WHERE id = ?").param(app).update();
+        pay(code(app), 500_000);
+        assertThat(told().getLast()).contains("sẽ được hoàn lại", "500.000 ₫").doesNotContain("còn thiếu");
+    }
+
+    private List<String> told() {
+        return jdbc.sql("SELECT title || ': ' || body FROM notifications ORDER BY id").query(String.class).list();
+    }
 }

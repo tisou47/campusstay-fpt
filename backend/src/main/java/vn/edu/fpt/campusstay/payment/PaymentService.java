@@ -15,6 +15,7 @@ import vn.edu.fpt.campusstay.registration.ApplicationStatus;
 import vn.edu.fpt.campusstay.registration.RegistrationService;
 import vn.edu.fpt.campusstay.registration.RegistrationService.LateOutcome;
 import vn.edu.fpt.campusstay.registration.RegistrationService.PaymentApp;
+import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -31,6 +32,8 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static vn.edu.fpt.campusstay.selfservice.CheckoutReviewService.vnd;
+
 /**
  * Money coming in (spec slice 4 §4–6). The webhook, the demo simulator and the accountant's manual match all go
  * through {@link #receive} / {@link #match}, so every path runs the same rules.
@@ -43,7 +46,7 @@ public class PaymentService {
 
     private static final Pattern CODE = Pattern.compile("CS\\d{8}", Pattern.CASE_INSENSITIVE);
 
-    private record Invoice(long id, long studentId, Long applicationId, BigDecimal amount, BigDecimal paidAmount,
+    private record Invoice(long id, String code, long studentId, Long applicationId, BigDecimal amount, BigDecimal paidAmount,
                            InvoiceStatus status) {}
 
     private record Outcome(TransactionResult result, BigDecimal refundDue, String note) {}
@@ -53,9 +56,11 @@ public class PaymentService {
     private final RegistrationService registration;
     private final InvoiceService invoices;
     private final AuditService audit;
+    private final NotificationService notifications;
 
     public PaymentService(JdbcClient jdbc, Clock clock, RegistrationService registration, InvoiceService invoices,
-                          AuditService audit) {
+                          AuditService audit, NotificationService notifications) {
+        this.notifications = notifications;
         this.audit = audit;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -136,6 +141,9 @@ public class PaymentService {
                 .update();
         audit.record("TRANSACTION_REFUND_MARKED", AuditTarget.transaction(transactionId), null,
                 Map.of("amount", owed, "refundedOn", refundedOn.toString(), "reference", reference.trim()), null);
+        jdbc.sql("SELECT i.student_id FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id WHERE t.id = ?")
+                .param(transactionId).query(Long.class).optional()
+                .ifPresent(student -> notifications.refunded(student, owed, refundedOn));
         return transaction(transactionId);
     }
 
@@ -205,7 +213,7 @@ public class PaymentService {
                 .query().singleRow().get("application_id") instanceof Number n ? n.longValue() : null; // null: a slice-7 charge
         PaymentApp app = applicationId == null ? null : registration.lockForPayment(applicationId);
         Invoice inv = jdbc.sql("""
-                        SELECT id, student_id, application_id, amount, paid_amount, status FROM invoices WHERE id = ? FOR UPDATE""")
+                        SELECT id, code, student_id, application_id, amount, paid_amount, status FROM invoices WHERE id = ? FOR UPDATE""")
                 .param(invoiceId).query(Invoice.class).single();
         BigDecimal amount = jdbc.sql("SELECT amount FROM payment_transactions WHERE id = ?").param(transactionId)
                 .query(BigDecimal.class).single();
@@ -259,6 +267,22 @@ public class PaymentService {
                 .params(paid, status.name(), status == InvoiceStatus.PAID, Timestamp.from(now), inv.id()).update();
         jdbc.sql("UPDATE payment_transactions SET invoice_id = ?, result = ?, refund_due = ?, note = ? WHERE id = ?")
                 .params(inv.id(), outcome.result().name(), outcome.refundDue(), outcome.note(), transactionId).update();
+        tell(inv, amount, paid, status, outcome);
+    }
+
+    /** Slice 18, BA 7.1 A: what became of this transfer. */
+    private void tell(Invoice inv, BigDecimal amount, BigDecimal paid, InvoiceStatus status, Outcome outcome) {
+        if (status == InvoiceStatus.PAID && inv.status() != InvoiceStatus.PAID) {
+            notifications.inApp(inv.studentId(), "Đã nhận đủ tiền", "Hóa đơn " + inv.code() + " đã thanh toán đủ "
+                    + vnd(inv.amount()) + " ₫." + (outcome.refundDue().signum() > 0
+                    ? " Khoản thừa " + vnd(outcome.refundDue()) + " ₫ sẽ được hoàn lại." : ""));
+        } else if (outcome.refundDue().signum() == 0) { // kept, waiting for the rest
+            notifications.inApp(inv.studentId(), "Chuyển khoản còn thiếu", "Đã nhận " + vnd(amount) + " ₫ cho hóa đơn "
+                    + inv.code() + ", còn thiếu " + vnd(inv.amount().subtract(paid)) + " ₫.");
+        } else {
+            notifications.inApp(inv.studentId(), "Khoản chuyển sẽ được hoàn lại", "Đã nhận " + vnd(amount)
+                    + " ₫ cho hóa đơn " + inv.code() + ". " + outcome.note() + ".");
+        }
     }
 
     /**
