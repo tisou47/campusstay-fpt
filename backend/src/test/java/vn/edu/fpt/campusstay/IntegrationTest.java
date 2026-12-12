@@ -2,9 +2,13 @@ package vn.edu.fpt.campusstay;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -12,6 +16,7 @@ import vn.edu.fpt.campusstay.auth.JwtService;
 import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.auth.UserAccount;
 import vn.edu.fpt.campusstay.auth.UserAccountRepository;
+import vn.edu.fpt.campusstay.common.BackgroundMail;
 
 import java.util.Set;
 import java.util.UUID;
@@ -22,7 +27,7 @@ import java.util.UUID;
                 "app.upload-dir=target/test-uploads",
                 "app.door-code.key=" + IntegrationTest.DOOR_CODE_KEY})
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, IntegrationTest.MailAtOnce.class})
 public abstract class IntegrationTest {
 
     /** The SePay webhook key every test context runs with. */
@@ -47,6 +52,22 @@ public abstract class IntegrationTest {
 
     @Autowired
     private JwtService jwtService;
+
+    /** Mails go out before the request returns, so a test can check them and none leaks into the next test. */
+    @TestConfiguration
+    static class MailAtOnce {
+
+        @Bean
+        @Primary
+        BackgroundMail mailAtOnce(JavaMailSender smtp) {
+            return new BackgroundMail(smtp) {
+                @Override
+                public void send(SimpleMailMessage m) {
+                    sendNow(m);
+                }
+            };
+        }
+    }
 
     /** A fresh user with the given roles, as an Authorization header value. */
     protected String bearer(Role... roles) {

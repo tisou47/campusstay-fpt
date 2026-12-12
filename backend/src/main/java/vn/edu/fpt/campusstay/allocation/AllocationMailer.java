@@ -4,8 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import vn.edu.fpt.campusstay.common.BackgroundMail;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -17,10 +17,10 @@ class AllocationMailer {
     private static final Logger log = LoggerFactory.getLogger(AllocationMailer.class);
 
     private final MyRoomService rooms;
-    private final JavaMailSender mail;
+    private final BackgroundMail mail;
     private final String from;
 
-    AllocationMailer(MyRoomService rooms, JavaMailSender mail, @Value("${app.otp.mail-from}") String from) {
+    AllocationMailer(MyRoomService rooms, BackgroundMail mail, @Value("${app.otp.mail-from}") String from) {
         this.rooms = rooms;
         this.mail = mail;
         this.from = from;
