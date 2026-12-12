@@ -34,6 +34,8 @@ class _RecordScreenState extends State<RecordScreen> {
   RecordDraft? _draft;
   ApiException? _error;
 
+  bool get _leaving => widget.make == 'CHECK_OUT';
+
   @override
   void initState() {
     super.initState();
@@ -83,8 +85,14 @@ class _RecordScreenState extends State<RecordScreen> {
   }
 
   Future<void> _send() async {
-    if (!await confirm(context, 'Nộp rồi không sửa được. Nộp biên bản?', 'Nộp') || !mounted) return;
-    await runWrite(context, () => widget.store.submitCheckIn(widget.stay.bookingId, _draft!), 'Đã nộp biên bản');
+    final sure = _leaving
+        ? await confirm(context, 'Nộp rồi không sửa được và không quay lại phòng được. Trả phòng?', 'Trả phòng')
+        : await confirm(context, 'Nộp rồi không sửa được. Nộp biên bản?', 'Nộp');
+    if (!sure || !mounted) return;
+    final id = widget.stay.bookingId;
+    await (_leaving
+        ? runWrite(context, () => widget.store.checkOut(id, _draft!), 'Đã trả phòng')
+        : runWrite(context, () => widget.store.submitCheckIn(id, _draft!), 'Đã nộp biên bản'));
     if (mounted) await _load();
   }
 
@@ -147,7 +155,7 @@ class _RecordScreenState extends State<RecordScreen> {
         listenable: widget.store,
         builder: (context, _) => FilledButton(
           onPressed: missing.isNotEmpty || widget.store.busy ? null : _send,
-          child: const Text('Nộp biên bản'),
+          child: Text(_leaving ? 'Nộp biên bản và trả phòng' : 'Nộp biên bản'),
         ),
       ),
     ];
@@ -166,50 +174,64 @@ class _RecordScreenState extends State<RecordScreen> {
     children: [for (final i in items) _item(draft.item(i.code), i)],
   );
 
-  Widget _item(ItemDraft draft, CatalogItem item) => Column(
-    key: ValueKey('item-${item.code}'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 8,
-    children: [
-      const Divider(height: 8),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text(labelOf(itemScope, item.scope), style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
-      SegmentedButton<String>(
-        segments: [
-          for (final MapEntry(key: code, value: label) in condition.entries)
-            ButtonSegment(value: code, label: Text(label)),
-        ],
-        selected: {?draft.condition},
-        emptySelectionAllowed: true,
-        showSelectedIcon: false,
-        onSelectionChanged: (s) {
-          if (s.isNotEmpty) _change(() => draft.condition = s.single);
-        },
-      ),
-      if (draft.broken) ...[
-        TextFormField(
-          initialValue: draft.note,
-          maxLength: 500,
-          minLines: 1,
-          maxLines: 4,
-          decoration: const InputDecoration(labelText: 'Hỏng, mất thế nào?', counterText: ''),
-          onChanged: (text) => _change(() => draft.note = text),
+  Widget _item(ItemDraft draft, CatalogItem item) {
+    // A stay rolled over from the term before has no check-in record of its own.
+    final atCheckIn = !_leaving
+        ? null
+        : _records!
+              .where((r) => r.kind == 'CHECK_IN')
+              .expand((r) => r.items)
+              .where((i) => i.code == item.code)
+              .firstOrNull;
+    return Column(
+      key: ValueKey('item-${item.code}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        const Divider(height: 8),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(labelOf(itemScope, item.scope), style: Theme.of(context).textTheme.bodySmall),
+          ],
         ),
-        _Photos(widget.store, draft.photoIds, onRemove: (id) => _change(() => draft.photoIds.remove(id))),
-        OutlinedButton.icon(
-          onPressed: () => _photo(draft.photoIds, item.code),
-          icon: const Icon(Icons.camera_alt_outlined),
-          label: const Text('Chụp ảnh'),
+        if (atCheckIn != null)
+          Text(
+            'Lúc nhận: ${labelOf(condition, atCheckIn.condition)}${atCheckIn.note == null ? '' : ' (${atCheckIn.note})'}',
+          ),
+        SegmentedButton<String>(
+          segments: [
+            for (final MapEntry(key: code, value: label) in condition.entries)
+              ButtonSegment(value: code, label: Text(label)),
+          ],
+          selected: {?draft.condition},
+          emptySelectionAllowed: true,
+          showSelectedIcon: false,
+          onSelectionChanged: (s) {
+            if (s.isNotEmpty) _change(() => draft.condition = s.single);
+          },
         ),
+        if (draft.broken) ...[
+          TextFormField(
+            initialValue: draft.note,
+            maxLength: 500,
+            minLines: 1,
+            maxLines: 4,
+            decoration: const InputDecoration(labelText: 'Hỏng, mất thế nào?', counterText: ''),
+            onChanged: (text) => _change(() => draft.note = text),
+          ),
+          _Photos(widget.store, draft.photoIds, onRemove: (id) => _change(() => draft.photoIds.remove(id))),
+          OutlinedButton.icon(
+            onPressed: () => _photo(draft.photoIds, item.code),
+            icon: const Icon(Icons.camera_alt_outlined),
+            label: const Text('Chụp ảnh'),
+          ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
 /// A record that was sent, or closed by the system.

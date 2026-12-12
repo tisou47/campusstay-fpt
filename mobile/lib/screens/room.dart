@@ -8,6 +8,7 @@ import '../labels.dart';
 import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
+import 'check_out.dart';
 import 'record.dart';
 
 const _leaving = {'CHECKED_IN', 'OVERSTAY', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'};
@@ -182,6 +183,12 @@ class _StayCard extends StatelessWidget {
           ],
           _ => const <Widget>[],
         },
+        if (stay.status == 'CHECKED_IN' || stay.status == 'OVERSTAY')
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CheckOutScreen(store, stay))),
+            child: const Text('Trả phòng'),
+          ),
         if (stay.status != 'ASSIGNED' && stay.reportDueAt == null)
           TextButton(onPressed: () => openRecord(context, store, stay), child: const Text('Xem biên bản')),
       ],
