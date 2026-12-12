@@ -6,11 +6,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Component;
 import vn.edu.fpt.campusstay.common.BackgroundMail;
+import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** "Kết quả xếp phòng" email, sent after the booking transaction committed. A failure is only logged (spec §5). */
+/** "Kết quả xếp phòng" email and in-app notification, sent after the booking transaction committed. A failure is only logged (spec §5). */
 @Component
 class AllocationMailer {
 
@@ -18,11 +19,14 @@ class AllocationMailer {
 
     private final MyRoomService rooms;
     private final BackgroundMail mail;
+    private final NotificationService notifications;
     private final String from;
 
-    AllocationMailer(MyRoomService rooms, BackgroundMail mail, @Value("${app.otp.mail-from}") String from) {
+    AllocationMailer(MyRoomService rooms, BackgroundMail mail, NotificationService notifications,
+                     @Value("${app.otp.mail-from}") String from) {
         this.rooms = rooms;
         this.mail = mail;
+        this.notifications = notifications;
         this.from = from;
     }
 
@@ -58,5 +62,7 @@ class AllocationMailer {
                 Xem chi tiết tại mục "Phòng của tôi" trên CampusStay.""".formatted(p.fullName(), p.termName(),
                 p.buildingName(), p.roomNumber(), p.bedLabel(), names));
         mail.send(m);
+        notifications.inApp(p.studentId(), "Kết quả xếp phòng kỳ " + p.termName(), "Bạn được xếp vào " + p.buildingName()
+                + ", phòng " + p.roomNumber() + ", giường " + p.bedLabel() + ".");
     }
 }

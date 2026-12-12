@@ -49,7 +49,7 @@ abstract class RegistrationTestBase extends IntegrationTest {
     @BeforeEach
     void resetRegistration() {
         jdbc.sql("""
-                TRUNCATE job_runs, payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings, room_applications, roommate_groups, term_room_prices,
+                TRUNCATE notifications, job_runs, payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings, room_applications, roommate_groups, term_room_prices,
                          academic_terms, bed_spaces, rooms, room_types, buildings RESTART IDENTITY CASCADE""").update();
         jdbc.sql("DELETE FROM users WHERE student_id IS NOT NULL").update();
         jdbc.sql("DELETE FROM students").update();
@@ -67,6 +67,7 @@ abstract class RegistrationTestBase extends IntegrationTest {
     @AfterEach
     void resetClock() {
         clock.reset();
+        jdbc.sql("TRUNCATE notifications").update(); // suites that run later delete students
     }
 
     /** Moves the clock into SPRING_2027's renewal window. */

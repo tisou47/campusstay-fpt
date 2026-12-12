@@ -59,10 +59,11 @@ public class CheckoutReviewService {
     public record ReviewDetail(StayService.BookingView booking, InspectionService.RecordView checkIn,
                                InspectionService.RecordView checkOut, ReviewView review) {}
 
-    /** {@code items}, {@code photoIds}: what the clerk confirmed (slice 17). */
+    /** {@code items}, {@code photoIds}: what the clerk confirmed (slice 17). {@code waivedItems}: codes the manager let go (slice 18). */
     public record StudentSettlement(String bookingStatus, StayService.Settlement statement, Instant dueAt,
                                     StayService.Settlement finalSettlement, Instant disputedAt,
-                                    List<InspectionService.Item> items, List<String> photoIds) {}
+                                    List<InspectionService.Item> items, List<String> photoIds,
+                                    List<String> waivedItems) {}
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
                        String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage,
@@ -271,7 +272,9 @@ public class CheckoutReviewService {
                 "Nhân viên chưa kiểm tra phòng, chưa có bảng kê"));
         return new StudentSettlement(stays.get(bookingId).status(), json.readValue(r.statement(), StayService.Settlement.class),
                 r.dueAt(), r.finalStatement() == null ? null : json.readValue(r.finalStatement(), StayService.Settlement.class),
-                r.disputedAt(), List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()));
+                r.disputedAt(), List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()),
+                jdbc.sql("SELECT item_code FROM damage_charges WHERE booking_id = ? AND status = 'WAIVED' ORDER BY id")
+                        .param(bookingId).query(String.class).list());
     }
 
     // ---------------------------------------------------------------- helpers
@@ -382,7 +385,7 @@ public class CheckoutReviewService {
         }
     }
 
-    static String vnd(BigDecimal amount) {
+    public static String vnd(BigDecimal amount) {
         return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount);
     }
 

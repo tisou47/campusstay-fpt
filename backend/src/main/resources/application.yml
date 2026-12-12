@@ -35,6 +35,9 @@ app:
   # Khóa AES-GCM mã hóa mã cửa phòng: 32 byte base64 (openssl rand -base64 32). Bắt buộc, thiếu thì không khởi động.
   door-code:
     key: ${DOOR_CODE_KEY:}
+  # Thông báo đẩy: file JSON của service account Firebase, mã hóa base64. Trống thì không đẩy, chuông và email vẫn chạy.
+  firebase:
+    key: ${FIREBASE_KEY:}
   jwt:
     secret: ${JWT_SECRET:}
     ttl: PT8H

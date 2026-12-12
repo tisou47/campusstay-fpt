@@ -107,6 +107,8 @@ class JobsIT extends OperationsTestBase {
         verify(mailSender, times(1)).send(mail.capture());
         assertThat(mail.getValue().getTo()).containsExactly("se180001@fpt.edu.vn");
         assertThat(mail.getValue().getText()).contains("18/01/2027");
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ?").param(student).query(String.class).single())
+                .contains("18/01/2027");
         assertThat(reminder.items()).anySatisfy(i -> assertThat(i.summary()).contains("chưa nhận phòng"));
 
         tickAt("2027-01-18");

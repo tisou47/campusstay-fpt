@@ -178,6 +178,7 @@ class DisputeIT extends DamageTestBase {
         assertThat(bookingStatus(ba)).isEqualTo("CHECKED_OUT");
         assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
         assertThat(chargeStatus()).isEqualTo("WAIVED");
+        call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null).andExpect(jsonPath("$.waivedItems[0]").value("AIR_CON"));
         assertThat(count("SELECT count(*) FROM invoices WHERE kind = 'DAMAGE'")).isZero();
         assertThat(jdbc.sql("SELECT action FROM audit_log WHERE action IN ('DISPUTE_DECISION', 'SETTLEMENT') ORDER BY id")
                 .query(String.class).list()).containsExactly("DISPUTE_DECISION", "SETTLEMENT");

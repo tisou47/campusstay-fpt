@@ -12,6 +12,7 @@ import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.CsvCells;
 import vn.edu.fpt.campusstay.refund.AccountMask;
+import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -51,11 +52,13 @@ public class RefundService {
     private final JdbcClient jdbc;
     private final AuditService audit;
     private final Clock clock;
+    private final NotificationService notifications;
 
-    public RefundService(JdbcClient jdbc, Clock clock, AuditService audit) {
+    public RefundService(JdbcClient jdbc, Clock clock, AuditService audit, NotificationService notifications) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     /** Records an amount owed back; nothing for zero. */
@@ -124,6 +127,8 @@ public class RefundService {
                 .update();
         audit.record("REFUND_MARKED", AuditTarget.refund(id), null,
                 Map.of("refundedOn", refundedOn.toString(), "reference", reference.trim()), null);
-        return jdbc.sql(SELECT + " WHERE f.id = ?").param(id).query(RefundView.class).single();
+        RefundView refund = jdbc.sql(SELECT + " WHERE f.id = ?").param(id).query(RefundView.class).single();
+        notifications.refunded(refund.studentId(), refund.amount(), refundedOn);
+        return refund;
     }
 }

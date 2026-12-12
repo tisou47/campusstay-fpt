@@ -11,6 +11,8 @@ import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
+import vn.edu.fpt.campusstay.selfservice.CheckoutReviewService;
+import vn.edu.fpt.campusstay.selfservice.NotificationService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -20,6 +22,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,6 +40,8 @@ public class UtilityService {
     public record ShareView(long bookingId, long studentId, String studentCode, String fullName, long nights,
                             BigDecimal amount, Long invoiceId) {}
 
+    private static final DateTimeFormatter DUE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final JdbcClient jdbc;
     private final JdbcTemplate batch;
     private final Clock clock;
@@ -45,12 +50,14 @@ public class UtilityService {
     private final UtilityLoader loader;
     private final InvoiceService invoices;
     private final UtilityMailer mailer;
+    private final NotificationService notifications;
 
     public UtilityService(JdbcClient jdbc, JdbcTemplate batch, Clock clock, SettingsService settings,
                           UtilityPeriodService periods, UtilityLoader loader, InvoiceService invoices,
-                          UtilityMailer mailer) {
+                          UtilityMailer mailer, NotificationService notifications) {
         this.invoices = invoices;
         this.mailer = mailer;
+        this.notifications = notifications;
         this.jdbc = jdbc;
         this.batch = batch;
         this.clock = clock;
@@ -150,8 +157,10 @@ public class UtilityService {
                     .params(invoiceId, p.id(), first.studentId()).update();
             BigDecimal total = lines.stream().map(InvoiceService.Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
             String code = jdbc.sql("SELECT code FROM invoices WHERE id = ?").param(invoiceId).query(String.class).single();
-            notices.add(new UtilityMailer.Notice(first.email(), first.fullName(), month, code, total,
-                    LocalDate.ofInstant(due, ClockConfig.ZONE)));
+            LocalDate dueOn = LocalDate.ofInstant(due, ClockConfig.ZONE);
+            notices.add(new UtilityMailer.Notice(first.email(), first.fullName(), month, code, total, dueOn));
+            notifications.inApp(first.studentId(), "Hóa đơn điện nước tháng " + month, "Số tiền "
+                    + CheckoutReviewService.vnd(total) + " ₫. Hạn thanh toán " + dueOn.format(DUE) + ".");
         }
         jdbc.sql("""
                         UPDATE utility_periods SET status = 'ISSUED', elec_price = ?, water_price = ?, issued_at = ?,

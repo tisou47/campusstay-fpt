@@ -103,6 +103,7 @@ class WebhookIT extends PaymentTestBase {
         webhook(KEY, body).andExpect(status().isOk()).andExpect(content().json("{\"success\":true}"));
         assertThat(transactions()).isEqualTo(1);
         assertThat(money(invoiceOf(app).get("paid_amount"))).isEqualByComparingTo("1000000");
+        assertThat(jdbc.sql("SELECT count(*) FROM notifications").query(Long.class).single()).isEqualTo(1);
     }
 
     @Test

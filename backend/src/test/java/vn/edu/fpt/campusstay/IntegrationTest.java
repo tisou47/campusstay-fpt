@@ -17,6 +17,7 @@ import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.auth.UserAccount;
 import vn.edu.fpt.campusstay.auth.UserAccountRepository;
 import vn.edu.fpt.campusstay.common.BackgroundMail;
+import vn.edu.fpt.campusstay.common.PushClient;
 
 import java.util.Set;
 import java.util.UUID;
@@ -46,6 +47,10 @@ public abstract class IntegrationTest {
     // Shared by every IT (one Spring context): OTP tests read the code from the captured mail.
     @MockitoBean
     protected JavaMailSender mailSender;
+
+    // Off unless a test says enabled(): no phone, no key in the suite.
+    @MockitoBean
+    protected PushClient pushClient;
 
     @Autowired
     private UserAccountRepository userAccounts;
