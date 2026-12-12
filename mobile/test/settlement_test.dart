@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -155,6 +156,27 @@ void main() {
       expect(find.widgetWithText(SnackBar, 'Đã quyết toán'), findsOneWidget);
       expect(find.text('Bảng kê cuối'), findsOneWidget);
       expect(find.text('Đồng ý'), findsNothing);
+    });
+
+    testWidgets('bảng kê đổi mà chưa tải lại được: không cho trả lời theo số cũ', (tester) async {
+      await open(tester);
+      // the manager changed the split meanwhile
+      final slow = Completer<Object?>();
+      server.data['/me/bookings/5/settlement'] = slow.future;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Đồng ý'), findsNothing);
+      slow.complete(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Máy chủ đang bận, hãy thử lại'), findsOneWidget);
+      expect(find.text('Đồng ý'), findsNothing);
+      expect(find.text('Khiếu nại'), findsNothing);
+      statement['statement']['damageAmount'] = 200000;
+      server.data['/me/bookings/5/settlement'] = statement;
+      await tapText(tester, 'Thử lại');
+      expect(row('Trừ bồi thường', '-200.000 ₫'), findsOneWidget);
+      expect(enabled(tester, 'Đồng ý'), isTrue);
     });
 
     testWidgets('bạn cùng phòng vừa khiếu nại (DISPUTE_OPEN): hiện câu của máy chủ, hết nút Đồng ý', (tester) async {

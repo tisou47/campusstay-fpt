@@ -197,7 +197,7 @@ void main() {
         edit: dispute,
       );
       expectReached(4);
-      expect(find.text('Khiếu nại đã được quyết định'), findsOneWidget);
+      expect(find.text('Có khiếu nại'), findsOneWidget);
     });
 
     testWidgets('đã quyết toán, rồi kế toán đã chuyển: đủ 5 bước, hết cảnh báo số tài khoản', (tester) async {

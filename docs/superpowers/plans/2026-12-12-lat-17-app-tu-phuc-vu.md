@@ -282,9 +282,20 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 
 ## Task 13: Chạy thật, review, PR 2
 
-- [ ] Toàn bộ test backend và app, build APK debug.
-- [ ] Máy dev: cả vòng ở mục 1 của đặc tả. Thêm: khiếu nại của người trả phòng, khiếu nại của bạn cùng phòng, quản lý quyết định trên web, kế toán đánh dấu đã chuyển → tiến độ đủ 5 bước.
-- [ ] Review độc lập, sửa, mở PR. **BA merge.**
+- [x] Toàn bộ test backend và app, build APK debug.
+- [x] Máy dev: cả vòng ở mục 1 của đặc tả. Thêm: khiếu nại của người trả phòng, khiếu nại của bạn cùng phòng, quản lý quyết định trên web, kế toán đánh dấu đã chuyển → tiến độ đủ 5 bước.
+- [x] Review độc lập, sửa, mở PR. **BA merge.**
+
+**Kết quả:** backend 63 unit test và 581 test tích hợp, app 269 test, `flutter analyze` sạch, build APK debug được. Đã đi cả vòng trên máy ảo với backend và web thật: sinh viên trả phòng bằng camera, nhân viên ghi thêm đồ mất kèm ảnh, bạn cùng phòng rồi người trả phòng khiếu nại, quản lý giảm tiền, kế toán đánh dấu đã chuyển, tiến độ đủ 5 bước. Chưa thử trên A12.
+
+**Review độc lập:** không có lỗi nghiêm trọng, 1 lỗi quan trọng đã sửa kèm test: bảng kê đổi mà tải lại chưa xong hoặc lỗi thì ẩn nút trả lời, để sinh viên không đồng ý theo số cũ. Sửa thêm nhãn bước 3 sau quyết toán thành "Có khiếu nại", vì giờ của bước này là lúc gửi khiếu nại.
+
+**Để lại:**
+- Bảng kê đổi đúng lúc sinh viên đang mở màn mà app chưa tải lại: "Đồng ý" vẫn chốt theo số mới. Muốn chặn hẳn thì API phải nhận phiên bản bảng kê.
+- Nhân viên sửa tay tiền bồi thường: sinh viên không thấy lý do (API không trả). Món được miễn hoặc đã tính cho người trước vẫn nằm trong "Đồ bị tính là hỏng hoặc mất".
+- Đơn trả phòng từ trước lát 13 không có bảng kê: màn tiến độ vẫn mời nhập số tài khoản dù có thể không còn tiền hoàn.
+- Tiền hoàn do đổi phòng hoặc không đến nhận phòng chưa có màn tiến độ.
+- Có sẵn từ trước, ở web: bản xem trước khi trả phòng tại quầy chưa chia tiền đồ dùng chung; màn quyết định khiếu nại không hiện ảnh nhân viên chụp lúc kiểm tra.
 
 ## Sau khi merge PR 2 (hỏi BA từng việc)
 

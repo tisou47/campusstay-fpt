@@ -41,6 +41,9 @@ class _SettlementScreenState extends State<SettlementScreen> {
   List<MyStay>? _seen;
   int _request = 0;
 
+  /// The amounts shown are the latest: an answer settles on the server's numbers, so none is taken on older ones.
+  bool _current = false;
+
   StudentStore get _store => widget.store;
 
   @override
@@ -66,6 +69,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
   Future<void> _load() async {
     final mine = ++_request;
+    _current = false;
     StudentSettlement? settlement;
     List<RefundStep>? steps;
     ApiException? error;
@@ -81,6 +85,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
       if (error != null) return;
       _settlement = settlement;
       _steps = steps;
+      _current = true;
     });
   }
 
@@ -112,7 +117,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
             if (settlement != null) ...[
               _Statement(settlement),
               _ChargedItems(_store, settlement),
-              if (stay?.reviewDueAt != null) _answer(stay!),
+              if (_current && stay?.reviewDueAt != null) _answer(stay!),
             ],
             if (_steps != null) _Progress(_store, _steps!, settlement, disputed: stay?.disputed ?? false),
             OutlinedButton(
@@ -185,8 +190,8 @@ class _Progress extends StatelessWidget {
     final settled = settlement?.settled ?? false;
     final sent = steps.any((s) => s.code == 'REFUNDED' && s.at != null);
     String label(RefundStep s) => switch (s.code) {
-      // The server's step does not say whose dispute it is.
-      'DISPUTED' when settled => 'Khiếu nại đã được quyết định',
+      // The server's step does not say whose dispute it is; its time is when the dispute was sent.
+      'DISPUTED' when settled => 'Có khiếu nại',
       'DISPUTED' when !disputed => 'Bạn cùng phòng đang khiếu nại',
       'REFUNDED' when settled && nothing => 'Không có tiền hoàn cần chuyển',
       _ => s.label,
