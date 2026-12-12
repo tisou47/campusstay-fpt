@@ -3,6 +3,7 @@
 -- Chỉ thay giá trị mặc định; giá trị nhân viên đã sửa trong màn Cấu hình thì giữ nguyên.
 INSERT INTO system_settings (key, value, value_type) VALUES
     ('BANK_BIN', '970415', 'TEXT'),
-    ('BANK_ACCOUNT_NO', '106878677708', 'TEXT')
+    ('BANK_ACCOUNT_NO', '106878677708', 'TEXT'),
+    ('BANK_ACCOUNT_NAME', 'LE THANH MINH TRUNG', 'TEXT')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
 WHERE system_settings.updated_by IS NULL;
