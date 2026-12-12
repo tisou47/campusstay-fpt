@@ -237,8 +237,10 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 
 **Interfaces:** `StudentSettlement` thêm cuối: `List<InspectionService.Item> items, List<String> photoIds`. `load` cho sinh viên đọc thêm ảnh trong `checkout_reviews.photo_paths` của đơn **của chính họ**.
 
-- [ ] **Step 1: Test:** người trả phòng thấy mục nhân viên thêm và tải được ảnh; bạn cùng phòng và sinh viên khác nhận 404 cho ảnh đó; nhân viên trả phòng hộ (ảnh nằm ở biên bản, `photoIds` rỗng) vẫn xem được qua biên bản; trước khi kiểm tra vẫn 409.
-- [ ] **Step 2:** Đỏ → cài → xanh, chạy thêm `RefundProgressIT`, `SelfServiceFlowIT`. **Step 3:** Commit `feat(selfservice): người trả phòng xem được mục và ảnh nhân viên xác nhận`.
+- [x] **Step 1: Test:** người trả phòng thấy mục nhân viên thêm và tải được ảnh; bạn cùng phòng và sinh viên khác nhận 404 cho ảnh đó; nhân viên trả phòng hộ (ảnh nằm ở biên bản, `photoIds` rỗng) vẫn xem được qua biên bản; trước khi kiểm tra vẫn 409.
+- [x] **Step 2:** Đỏ → cài → xanh, chạy thêm `RefundProgressIT`, `SelfServiceFlowIT`. **Step 3:** Commit `feat(selfservice): người trả phòng xem được mục và ảnh nhân viên xác nhận`.
+
+**Thêm so với kế hoạch:** `StayView` có thêm `disputed` (chính sinh viên này đã khiếu nại). `disputedAt` có giá trị khi bất kỳ ai khiếu nại, đúng lúc máy chủ khóa "Đồng ý"; app cần cả hai để không nói sai là người trả phòng đã khiếu nại.
 
 ## Task 10: App, bảng kê, đồng ý, khiếu nại
 

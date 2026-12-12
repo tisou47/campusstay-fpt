@@ -18,6 +18,7 @@ import java.util.concurrent.Callable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -105,6 +106,46 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         assertThat(jdbc.sql("SELECT status FROM staff_tasks WHERE type = 'ROOM_CHECK' AND booking_id = ?").param(booking)
                 .query(String.class).single()).isEqualTo("DONE");
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review", body).andExpect(status().isConflict());
+    }
+
+    /** Slice 17 (BA 9.2 A): the leaver sees what they are charged for and the staff photo of it; nobody else does. */
+    @Test
+    void leaverSeesItemsAndPhotosStaffAdded() throws Exception {
+        long roommate = student("SE130002", Gender.MALE);
+        booking(roommate, bed(room, "B2"), fall, "CHECKED_IN");
+        String settlement = "/me/bookings/" + booking + "/settlement";
+        selfCheckOut();
+        call(token(a), "GET", settlement, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        String photo = staffPhoto();
+        call(token(a), "GET", "/files/" + photo, null).andExpect(status().isNotFound()); // not on the statement yet
+        confirm(review(Map.of("CEILING_LIGHT", "DAMAGED"), List.of(photo), null));
+        call(token(a), "GET", settlement, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.code == 'CEILING_LIGHT')].condition").value("DAMAGED"))
+                .andExpect(jsonPath("$.statement.changedItems[0]").value("CEILING_LIGHT"))
+                .andExpect(jsonPath("$.photoIds.length()").value(1)).andExpect(jsonPath("$.photoIds[0]").value(photo));
+        call(token(a), "GET", "/files/" + photo, null).andExpect(status().isOk())
+                .andExpect(content().bytes(jpeg(7)));
+        long stranger = student("SE130003", Gender.MALE);
+        for (long other : new long[] {roommate, stranger}) {
+            call(token(other), "GET", "/files/" + photo, null).andExpect(status().isNotFound());
+            call(token(other), "GET", settlement, null).andExpect(status().isNotFound());
+        }
+    }
+
+    /** Staff check out for the student: the photos are on the record, which the student already reads. */
+    @Test
+    void staffCheckOutPhotosAreOnTheRecord() throws Exception {
+        clock.set(DEC_11);
+        String photo = staffPhoto();
+        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", "{\"items\":%s,\"photoIds\":[\"%s\"]}"
+                .formatted(items(Map.of("DESK", "DAMAGED")), photo)).andExpect(status().isOk());
+        call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.code == 'DESK')].condition").value("DAMAGED"))
+                .andExpect(jsonPath("$.photoIds.length()").value(0));
+        call(token(a), "GET", "/me/bookings/" + booking + "/inspections", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.kind == 'CHECK_OUT')].photoIds[0]").value(photo));
+        call(token(a), "GET", "/files/" + photo, null).andExpect(status().isOk());
     }
 
     @Test
