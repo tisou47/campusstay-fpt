@@ -1,0 +1,55 @@
+[
+  {
+    "id": 49,
+    "code": "CS00000049",
+    "studentId": 4,
+    "studentCode": "MC170004",
+    "fullName": "Hoàng Thị Hà",
+    "termId": 1,
+    "termName": "Fall2026",
+    "applicationId": null,
+    "kind": "UTILITY",
+    "amount": 82250,
+    "paidAmount": 0,
+    "remaining": 82250,
+    "status": "UNPAID",
+    "dueAt": "2026-12-11T01:00:38.210623Z",
+    "paidAt": null,
+    "createdAt": "2026-12-01T01:00:38.218406Z",
+    "lines": [
+      {
+        "lineType": "UTILITY",
+        "description": "Điện nước tháng 11/2026 — phòng DOM_B-101 (30/120 đêm)",
+        "amount": 82250
+      }
+    ],
+    "payment": {
+      "bankBin": "970422",
+      "accountNo": "0000000000",
+      "accountName": "KTX DAI HOC FPT",
+      "content": "SEVQR CS00000049",
+      "amount": 82250,
+      "qrUrl": "https://img.vietqr.io/image/970422-0000000000-compact2.png?amount=82250&addInfo=SEVQR%20CS00000049&accountName=KTX%20DAI%20HOC%20FPT"
+    },
+    "transactions": [],
+    "simulateEnabled": true,
+    "note": null,
+    "utility": [
+      {
+        "room": "DOM_B-101",
+        "elecUsed": 270,
+        "elecQuota": 200,
+        "elecExcess": 70,
+        "elecPrice": 3500,
+        "waterUsed": 21.6,
+        "waterQuota": 16,
+        "waterExcess": 5.6,
+        "waterPrice": 15000,
+        "roomTotal": 329000,
+        "nights": 30,
+        "roomNights": 120,
+        "amount": 82250
+      }
+    ]
+  }
+]

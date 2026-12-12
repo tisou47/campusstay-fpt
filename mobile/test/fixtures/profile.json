@@ -1,0 +1,14 @@
+{
+  "id": 1,
+  "studentCode": "AI180001",
+  "email": "sv001@demo.campusstay.local",
+  "fullName": "Trần Minh An",
+  "gender": "MALE",
+  "cohort": "K18",
+  "major": "AI",
+  "academicStatus": "ACTIVE",
+  "surveyDone": false,
+  "lifestyle": null,
+  "lifestyleUpdatedAt": null,
+  "importedAt": "2026-11-15T02:00:00Z"
+}

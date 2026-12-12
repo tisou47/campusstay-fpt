@@ -1,0 +1,90 @@
+{
+  "now": "2026-11-06T01:00:37.730996200Z",
+  "term": {
+    "id": 2,
+    "season": "SPRING",
+    "year": 2027,
+    "code": "SPRING_2027",
+    "name": "Spring2027",
+    "startDate": "2027-01-04",
+    "endDate": "2027-04-30",
+    "renewalOpenAt": "2026-11-01T01:00:00Z",
+    "renewalCloseAt": "2026-11-05T10:00:00Z",
+    "registrationOpenAt": "2026-11-05T11:00:00Z",
+    "registrationCloseAt": "2026-12-20T10:00:00Z",
+    "status": "OPEN"
+  },
+  "phase": "REGISTRATION",
+  "phaseClosesAt": "2026-12-20T10:00:00Z",
+  "nextOpensAt": null,
+  "eligible": true,
+  "renewal": null,
+  "roomTypes": [
+    {
+      "id": 1,
+      "code": "R4_AC",
+      "name": "Phòng 4 người có điều hòa",
+      "capacity": 4,
+      "hasAirConditioner": true,
+      "description": "Giả lập: phòng 4 giường, điều hòa, nhà vệ sinh riêng",
+      "price": 2500000,
+      "remaining": 15
+    },
+    {
+      "id": 2,
+      "code": "R6_AC",
+      "name": "Phòng 6 người có điều hòa",
+      "capacity": 6,
+      "hasAirConditioner": true,
+      "description": "Giả lập: phòng 6 giường, điều hòa",
+      "price": 2000000,
+      "remaining": 29
+    },
+    {
+      "id": 3,
+      "code": "R8_FAN",
+      "name": "Phòng 8 người quạt",
+      "capacity": 8,
+      "hasAirConditioner": false,
+      "description": "Giả lập: phòng 8 giường, quạt trần",
+      "price": 1200000,
+      "remaining": 26
+    }
+  ],
+  "current": {
+    "id": 46,
+    "studentId": 35,
+    "studentCode": "SE200035",
+    "fullName": "Huỳnh Đức Nam",
+    "gender": "MALE",
+    "termId": 2,
+    "termName": "Spring2027",
+    "type": "NEW",
+    "roomTypeId": 2,
+    "roomTypeCode": "R6_AC",
+    "roomTypeName": "Phòng 6 người có điều hòa",
+    "price": 2000000,
+    "bedLabel": null,
+    "status": "ALLOCATED",
+    "holdExpiresAt": "2026-11-07T01:00:36.852419Z",
+    "paidAt": "2026-11-06T01:00:36.963510Z",
+    "createdAt": "2026-11-06T01:00:36.852419Z",
+    "groupCode": "HWP6X2",
+    "cancelReason": null,
+    "cancelledAt": null,
+    "note": null,
+    "group": {
+      "code": "HWP6X2",
+      "leader": true,
+      "members": [
+        {
+          "studentCode": "SE200035",
+          "fullName": "Huỳnh Đức Nam",
+          "leader": true,
+          "status": "ALLOCATED"
+        }
+      ]
+    }
+  },
+  "surveyDone": false
+}

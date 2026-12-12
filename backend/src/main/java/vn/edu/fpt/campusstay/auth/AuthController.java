@@ -41,7 +41,9 @@ public class AuthController {
 
     public record OtpRequest(@NotBlank @Size(max = 30) String studentCode) {}
 
-    public record OtpVerifyRequest(@NotBlank @Size(max = 30) String studentCode, @NotBlank @Size(max = 10) String code) {}
+    /** {@code app}: true from the mobile app, which gets a longer-lived token; the web leaves it out. */
+    public record OtpVerifyRequest(@NotBlank @Size(max = 30) String studentCode, @NotBlank @Size(max = 10) String code,
+                                   Boolean app) {}
 
     /** Always 202 with the same body, whether or not the MSSV exists (no enumeration). */
     @PostMapping("/otp/request")
@@ -53,6 +55,6 @@ public class AuthController {
 
     @PostMapping("/otp/verify")
     AuthService.LoginResult verifyOtp(@Valid @RequestBody OtpVerifyRequest request) {
-        return otpService.verify(request.studentCode(), request.code());
+        return otpService.verify(request.studentCode(), request.code(), Boolean.TRUE.equals(request.app()));
     }
 }

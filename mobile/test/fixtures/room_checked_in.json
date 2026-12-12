@@ -1,0 +1,30 @@
+{
+  "termId": 1,
+  "termName": "Fall2026",
+  "status": "ALLOCATED",
+  "buildingName": "Tòa A",
+  "roomNumber": "101",
+  "floor": 1,
+  "bedLabel": "B2",
+  "roomTypeName": "Phòng 4 người có điều hòa",
+  "roommates": [
+    {
+      "fullName": "Huỳnh Minh Cường",
+      "studentCode": "SE180005",
+      "cohort": "K18",
+      "major": "SE"
+    }
+  ],
+  "bookingStatus": "CHECKED_IN",
+  "checkInDate": "2026-09-07",
+  "history": [
+    {
+      "bookingId": 16,
+      "room": "DOM_A-101 / B2",
+      "status": "CHECKED_IN",
+      "checkInDate": "2026-09-07",
+      "checkOutDate": null,
+      "note": null
+    }
+  ]
+}

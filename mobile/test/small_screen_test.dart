@@ -1,0 +1,76 @@
+import 'package:app/screens/invoice_detail.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support.dart';
+
+/// A layout overflow fails a widget test by itself; these open every screen at 360 wide with 1.3× text.
+void main() {
+  Future<void> open(WidgetTester tester, FakeServer server, {String? tab}) async {
+    qrClient = MockClient((_) async => http.Response('', 500));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openApp(tester, server, size: const Size(360, 640), tab: tab);
+  }
+
+  testWidgets('trang chủ, hồ sơ, đăng nhập', (tester) async {
+    final server = FakeServer()..data['/me/room'] = fixture('room_assigned');
+    await open(tester, server);
+    await tester.tap(find.byTooltip('Tài khoản'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Hồ sơ');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tài khoản'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Đăng xuất');
+    await tester.enterText(find.byType(TextFormField), 'SE180123');
+    await tapText(tester, 'Gửi mã');
+    expect(find.text('Đổi MSSV'), findsOneWidget);
+  });
+
+  testWidgets('khảo sát', (tester) async {
+    await open(tester, FakeServer()..data['/me/survey'] = fixture('survey_empty'));
+    await tapText(tester, 'Làm khảo sát');
+    await tapText(tester, 'Lưu câu trả lời');
+    expect(find.text('Hãy chọn một mức'), findsWidgets);
+  });
+
+  for (final name in [
+    'registration_open',
+    'registration_renewal',
+    'registration_renewal_not_for_me',
+    'registration_pending_group',
+    'registration_waiting',
+  ]) {
+    testWidgets('đăng ký: $name', (tester) async {
+      final server = FakeServer()
+        ..data['/me/registration'] = fixture(name)
+        ..data['/me/invoices'] = (fixture('invoices_unpaid')..[0]['applicationId'] = 46);
+      await open(tester, server, tab: 'Đăng ký');
+      if (name == 'registration_open') {
+        await tester.ensureVisible(find.text('Giữ chỗ').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Giữ chỗ').first);
+        await tester.pumpAndSettle();
+        await tapText(tester, 'Vào nhóm bằng mã');
+      }
+    });
+  }
+
+  for (final name in ['invoices_partial', 'invoices_paid', 'invoices_utility', 'invoices_cancelled']) {
+    testWidgets('hóa đơn: $name', (tester) async {
+      final server = FakeServer()..data['/me/invoices'] = fixture(name);
+      await open(tester, server, tab: 'Hóa đơn');
+      await tapText(tester, server.data['/me/invoices'][0]['code']);
+      expect(find.text('Tổng cộng'), findsOneWidget);
+    });
+  }
+
+  testWidgets('phòng', (tester) async {
+    await open(tester, FakeServer()..data['/me/room'] = fixture('room_assigned'), tab: 'Phòng');
+    expect(find.text('Bạn cùng phòng (5)'), findsOneWidget);
+  });
+}

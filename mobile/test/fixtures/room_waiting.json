@@ -1,0 +1,14 @@
+{
+  "termId": 2,
+  "termName": "Spring2027",
+  "status": "WAITING",
+  "buildingName": null,
+  "roomNumber": null,
+  "floor": null,
+  "bedLabel": null,
+  "roomTypeName": null,
+  "roommates": [],
+  "bookingStatus": null,
+  "checkInDate": null,
+  "history": []
+}

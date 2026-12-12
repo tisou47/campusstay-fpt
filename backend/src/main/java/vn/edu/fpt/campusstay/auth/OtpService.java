@@ -98,7 +98,7 @@ public class OtpService {
 
     /** Only the newest code counts; it works once, before it expires and before {@code maxAttempts} wrong tries. */
     @Transactional(noRollbackFor = BusinessException.class) // keep the wrong-attempt count when answering 401
-    public AuthService.LoginResult verify(String studentCode, String code) {
+    public AuthService.LoginResult verify(String studentCode, String code, boolean app) {
         UserAccount user = jdbc.sql("""
                         SELECT u.id FROM users u JOIN students s ON s.id = u.student_id
                         WHERE s.student_code = ? AND u.enabled""")
@@ -118,7 +118,7 @@ public class OtpService {
             throw invalid();
         }
         jdbc.sql("UPDATE otp_codes SET used_at = ? WHERE id = ?").params(Timestamp.from(now), latest.id()).update();
-        JwtService.IssuedToken token = jwtService.issue(user);
+        JwtService.IssuedToken token = app ? jwtService.issueForApp(user) : jwtService.issue(user);
         return new AuthService.LoginResult(token.token(), token.expiresAt(), AuthService.UserView.of(user));
     }
 

@@ -1,0 +1,63 @@
+{
+  "now": "2026-11-03T01:00:35.800608100Z",
+  "term": {
+    "id": 2,
+    "season": "SPRING",
+    "year": 2027,
+    "code": "SPRING_2027",
+    "name": "Spring2027",
+    "startDate": "2027-01-04",
+    "endDate": "2027-04-30",
+    "renewalOpenAt": "2026-11-01T01:00:00Z",
+    "renewalCloseAt": "2026-11-05T10:00:00Z",
+    "registrationOpenAt": "2026-11-05T11:00:00Z",
+    "registrationCloseAt": "2026-12-20T10:00:00Z",
+    "status": "OPEN"
+  },
+  "phase": "RENEWAL",
+  "phaseClosesAt": "2026-11-05T10:00:00Z",
+  "nextOpensAt": "2026-11-05T11:00:00Z",
+  "eligible": true,
+  "renewal": {
+    "eligible": true,
+    "bedLabel": "DOM_A-101 / B2",
+    "roomTypeId": 1,
+    "roomTypeName": "Phòng 4 người có điều hòa",
+    "price": 2500000,
+    "reason": null
+  },
+  "roomTypes": [
+    {
+      "id": 1,
+      "code": "R4_AC",
+      "name": "Phòng 4 người có điều hòa",
+      "capacity": 4,
+      "hasAirConditioner": true,
+      "description": "Giả lập: phòng 4 giường, điều hòa, nhà vệ sinh riêng",
+      "price": 2500000,
+      "remaining": 16
+    },
+    {
+      "id": 2,
+      "code": "R6_AC",
+      "name": "Phòng 6 người có điều hòa",
+      "capacity": 6,
+      "hasAirConditioner": true,
+      "description": "Giả lập: phòng 6 giường, điều hòa",
+      "price": 2000000,
+      "remaining": 30
+    },
+    {
+      "id": 3,
+      "code": "R8_FAN",
+      "name": "Phòng 8 người quạt",
+      "capacity": 8,
+      "hasAirConditioner": false,
+      "description": "Giả lập: phòng 8 giường, quạt trần",
+      "price": 1200000,
+      "remaining": 26
+    }
+  ],
+  "current": null,
+  "surveyDone": false
+}

@@ -14,11 +14,14 @@ import vn.edu.fpt.campusstay.IntegrationTest;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.hamcrest.Matchers.contains;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
@@ -196,5 +199,42 @@ class OtpIT extends IntegrationTest {
                 .when(mailSender).send(any(SimpleMailMessage.class));
         request(CODE).andExpect(status().isAccepted());
         verify(mailSender, atLeast(1)).send(any(SimpleMailMessage.class));
+    }
+
+    /** Logs in with a fresh code; {@code extra} is appended to the JSON body, e.g. {@code ,"app":true}. */
+    private String loginBody(String extra) throws Exception {
+        reset(mailSender);
+        request(CODE);
+        return mvc.perform(post("/api/v1/auth/otp/verify").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentCode\":\"" + CODE + "\",\"code\":\"" + mailedCodes(1).getFirst() + "\"" + extra + "}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private static void assertExpiresIn(String body, Duration ttl) {
+        assertThat(Instant.parse(JsonPath.<String>read(body, "$.expiresAt")))
+                .isCloseTo(Instant.now().plus(ttl), within(1, ChronoUnit.MINUTES));
+    }
+
+    @Test
+    void appLoginLastsThirtyDays() throws Exception {
+        String body = loginBody(",\"app\":true");
+        assertExpiresIn(body, Duration.ofDays(30));
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + JsonPath.read(body, "$.accessToken")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void webLoginStillEightHours() throws Exception {
+        assertExpiresIn(loginBody(""), Duration.ofHours(8));
+        advance(Duration.ofSeconds(61));
+        assertExpiresIn(loginBody(",\"app\":false"), Duration.ofHours(8));
+    }
+
+    @Test
+    void lockedAccountRejectsAppToken() throws Exception {
+        String token = "Bearer " + JsonPath.read(loginBody(",\"app\":true"), "$.accessToken");
+        mvc.perform(get("/api/v1/me/profile").header("Authorization", token)).andExpect(status().isOk());
+        jdbc.sql("UPDATE users SET enabled = false WHERE student_id = ?").param(studentId).update();
+        mvc.perform(get("/api/v1/me/profile").header("Authorization", token)).andExpect(status().isUnauthorized());
     }
 }

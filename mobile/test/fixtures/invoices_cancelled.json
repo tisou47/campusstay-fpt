@@ -1,0 +1,37 @@
+[
+  {
+    "id": 47,
+    "code": "CS00000047",
+    "studentId": 37,
+    "studentCode": "IA180037",
+    "fullName": "Vũ Minh Phúc",
+    "termId": 2,
+    "termName": "Spring2027",
+    "applicationId": 47,
+    "kind": "REGISTRATION",
+    "amount": 2500000,
+    "paidAmount": 0,
+    "remaining": 2500000,
+    "status": "CANCELLED",
+    "dueAt": "2026-11-07T01:00:36.903722Z",
+    "paidAt": null,
+    "createdAt": "2026-11-06T01:00:36.903722Z",
+    "lines": [
+      {
+        "lineType": "ROOM_FEE",
+        "description": "Tiền phòng Phòng 6 người có điều hòa kỳ Spring2027",
+        "amount": 2000000
+      },
+      {
+        "lineType": "DEPOSIT",
+        "description": "Tiền cọc (thu một lần, giữ qua các kỳ)",
+        "amount": 500000
+      }
+    ],
+    "payment": null,
+    "transactions": [],
+    "simulateEnabled": true,
+    "note": null,
+    "utility": []
+  }
+]

@@ -95,6 +95,21 @@ trong `application.yml`.
 | http://localhost:8080/swagger-ui.html | Tài liệu API (bấm **Authorize**, dán token từ `/api/v1/auth/login`) |
 | http://localhost:8025 | Mailpit — xem email OTP gửi ra khi dev/demo |
 
+### App Android cho sinh viên
+
+Cần Flutter 3.50.2 và Android SDK. Chạy bản debug với backend trên máy dev:
+
+```bash
+cd mobile
+flutter run --dart-define=API_BASE=http://10.0.2.2:8080     # máy ảo Android
+adb reverse tcp:8080 tcp:8080                               # điện thoại cắm cáp, rồi:
+flutter run --dart-define=API_BASE=http://localhost:8080
+```
+
+Không truyền `API_BASE` thì app gọi `https://campusstay.bid`. App không có nút giả lập chuyển khoản: khi demo, quản lý
+bấm giả lập trên web (**Thanh toán** → mở hóa đơn), app tự cập nhật sau khoảng 5 giây.
+Phát hành bản cài: [docs/TRIEN-KHAI.md](docs/TRIEN-KHAI.md) mục 8.
+
 ## Triển khai lên VPS
 
 Xem [docs/TRIEN-KHAI.md](docs/TRIEN-KHAI.md) (Cloudflare Tunnel, `docker-compose.prod.yml`, sao lưu R2).
@@ -104,6 +119,7 @@ Xem [docs/TRIEN-KHAI.md](docs/TRIEN-KHAI.md) (Cloudflare Tunnel, `docker-compose
 ```bash
 cd backend && ./mvnw verify      # cần Docker: test chạy trên PostgreSQL thật (Testcontainers)
 cd frontend && npm test && npm run build
+cd mobile && flutter analyze && flutter test
 ```
 
 ## Cấu trúc
@@ -111,5 +127,6 @@ cd frontend && npm test && npm run build
 ```
 backend/    Spring Boot (Java 21), package theo nghiệp vụ: common, auth, ...
 frontend/   React + TypeScript + Vite + Ant Design
+mobile/     App Android cho sinh viên (Flutter)
 docs/       Thiết kế và kế hoạch từng lát
 ```
