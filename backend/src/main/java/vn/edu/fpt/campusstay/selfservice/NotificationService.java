@@ -1,15 +1,13 @@
 package vn.edu.fpt.campusstay.selfservice;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vn.edu.fpt.campusstay.common.BackgroundMail;
 import vn.edu.fpt.campusstay.common.BusinessException;
 
 import java.sql.Timestamp;
@@ -18,22 +16,19 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * In-app notifications, each also emailed (slice 13 spec 3.5). The email leaves only once the business change commits,
- * and a failure to send is only logged, like {@code StayMailer}.
+ * In-app notifications, each also emailed (slice 13 spec 3.5). The email leaves only once the business change commits.
  */
 @Service
 public class NotificationService {
 
     public record NotificationView(long id, String title, String body, boolean read, Instant createdAt) {}
 
-    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
-
     private final JdbcClient jdbc;
     private final Clock clock;
-    private final JavaMailSender mail;
+    private final BackgroundMail mail;
     private final String from;
 
-    public NotificationService(JdbcClient jdbc, Clock clock, JavaMailSender mail, @Value("${app.otp.mail-from}") String from) {
+    public NotificationService(JdbcClient jdbc, Clock clock, BackgroundMail mail, @Value("${app.otp.mail-from}") String from) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.mail = mail;
@@ -76,15 +71,11 @@ public class NotificationService {
     }
 
     private void send(String to, String title, String body) {
-        try {
-            SimpleMailMessage m = new SimpleMailMessage();
-            m.setFrom(from);
-            m.setTo(to);
-            m.setSubject(title);
-            m.setText(body);
-            mail.send(m);
-        } catch (RuntimeException e) {
-            log.error("Could not send the notification email to {}", to, e);
-        }
+        SimpleMailMessage m = new SimpleMailMessage();
+        m.setFrom(from);
+        m.setTo(to);
+        m.setSubject(title);
+        m.setText(body);
+        mail.send(m);
     }
 }
