@@ -18,7 +18,7 @@ Trên bản sao của `mobile/`, thêm `camera`, `image`, `crypto`:
 - Build **lỗi** lúc gộp manifest: `WRITE_EXTERNAL_STORAGE` của app ghi `maxSdkVersion=29`, của gói camera ghi 28. Thêm `tools:replace="android:maxSdkVersion"` thì build debug được.
 - `tools:node="remove"` gỡ được `RECORD_AUDIO`. Manifest gộp còn có `READ_EXTERNAL_STORAGE`, không cần dùng, gỡ luôn.
 - `minSdk` vẫn là 24. Không phải đổi.
-- In dấu ảnh 1920×1080 bằng `arial24` mất 0,18 giây trên máy dev. **Chưa đo trên A12.** Làm ở Task 3.
+- In dấu ảnh 1920×1080 bằng `arial24` mất 0,18 giây trên máy dev. Trên A12: 1,5–2,8 giây, xem Task 3.
 
 ## Global Constraints
 
@@ -77,7 +77,7 @@ Cách tính:
 - `reviewDueAt`, `disputedAt`: chỉ khi `CHECKOUT_REVIEW`.
 - `sharedDamages`: phần của đơn này > 0 trong đơn trả phòng **của người khác** đang `CHECKOUT_REVIEW`, khoản `PENDING`/`DISPUTED`. `dueAt` là hạn của đơn trả phòng đó. `disputed` = chính sinh viên này đã khiếu nại.
 
-- [ ] **Step 1: Viết `MyStaysIT`:**
+- [x] **Step 1: Viết `MyStaysIT`:**
   - `twoTerms_bothListed`: đang ở Fall, có giường khác ở Spring → thấy cả hai.
   - `checkedOut_stillListed`, `transferred_listed`.
   - `beforeWindow_notAllowedWithDate`, `windowOpen_allowed`, `rollover_notAllowed` (và đơn cũ có `renewedSameBed`).
@@ -85,8 +85,8 @@ Cách tính:
   - `reviewDueAndDispute`; `roommateSeesOwnShareOnly`, người trả phòng không thấy phần của mình trong `sharedDamages`; khiếu nại rồi thì `disputed` đúng.
   - `otherStudent_seesNothingOfMine`; nhân viên gọi → 403.
   - `catalog_activeItemsAndLimits`: mục đã tắt không có, đổi `MIN_OVERVIEW_PHOTOS` thì thấy ngay.
-- [ ] **Step 2:** Chạy, đỏ. **Step 3:** Cài. **Step 4:** Xanh.
-- [ ] **Step 5:** Commit `feat(selfservice): API đơn ở và danh mục tài sản cho sinh viên`.
+- [x] **Step 2:** Chạy, đỏ. **Step 3:** Cài. **Step 4:** Xanh.
+- [x] **Step 5:** Commit `feat(selfservice): API đơn ở và danh mục tài sản cho sinh viên`.
 
 ## Task 2: Backend, biên bản sinh viên tối đa 25 ảnh
 
@@ -94,9 +94,9 @@ Cách tính:
 
 **Interfaces:** `FileStorage.MAX_STUDENT_PHOTOS = 25`; `requirePhotos(ids)` vẫn 10, gọi sang bản có tham số `max`; `requireCapturedPhotos` dùng 25. `Catalog.maxPhotos` lấy hằng này.
 
-- [ ] **Step 1: Test:** `allSeventeenItemsDamaged_accepted` (17 ảnh mục + 2 toàn cảnh); `twentySixPhotos_rejected` (`TOO_MANY_PHOTOS`). Test 11 ảnh của nhân viên trong `CheckInIT` giữ nguyên và phải xanh.
-- [ ] **Step 2:** Đỏ → cài → xanh. Chạy thêm `SelfCheckOutIT`, `CapturePhotoIT`, `CheckoutReviewIT`.
-- [ ] **Step 3:** Commit `fix(selfservice): biên bản của sinh viên nhận tới 25 ảnh`.
+- [x] **Step 1: Test:** `allSeventeenItemsDamaged_accepted` (17 ảnh mục + 2 toàn cảnh); `twentySixPhotos_rejected` (`TOO_MANY_PHOTOS`). Test 11 ảnh của nhân viên trong `CheckInIT` giữ nguyên và phải xanh.
+- [x] **Step 2:** Đỏ → cài → xanh. Chạy thêm `SelfCheckOutIT`, `CapturePhotoIT`, `CheckoutReviewIT`.
+- [x] **Step 3:** Commit `fix(selfservice): biên bản của sinh viên nhận tới 25 ảnh`.
 
 ## Task 3: App, in dấu ảnh và quyền camera
 
@@ -117,9 +117,9 @@ List<String> stampLines({required String studentCode, required String room, requ
 
 Manifest: thêm `xmlns:tools`, `CAMERA`, `<uses-feature android:name="android.hardware.camera.any" android:required="false"/>`, `tools:replace` cho `WRITE_EXTERNAL_STORAGE`, `tools:node="remove"` cho `RECORD_AUDIO` và `READ_EXTERNAL_STORAGE`. Sau đó chạy lại "Lưu mã QR vào máy" trên A12 (máy chạy Android 10, vẫn cần quyền ghi ảnh).
 
-- [ ] **Step 1: Viết test:** dải dưới cùng đen và có điểm trắng, phần trên giữ nguyên; `rotated.jpg` ra đúng chiều; ảnh 4.000 điểm thu về 1.920, ảnh nhỏ không bị phóng; không còn EXIF; `sha256` khớp băm tính lại từ `bytes`, và hàm băm khớp giá trị chuẩn của `"abc"`; dòng dài nhất (mã mục 30 ký tự, mã chụp 32 ký tự) không tràn ảnh rộng 1.080.
-- [ ] **Step 2:** Đỏ → cài → xanh. `flutter build apk --debug` được.
-- [ ] **Step 3: Đo trên A12 ngay, đừng đợi tới cuối:** một màn thử tạm (không commit) chụp 5 ảnh ở `ResolutionPreset.veryHigh`, ghi thời gian từ lúc bấm tới lúc có ảnh đã in dấu. Mục tiêu dưới 3 giây. Quá thì hạ xuống `high` (1280×720) và đo lại. Ghi số đo vào kế hoạch này.
+- [x] **Step 1: Viết test:** dải dưới cùng đen và có điểm trắng, phần trên giữ nguyên; `rotated.jpg` ra đúng chiều; ảnh 4.000 điểm thu về 1.920, ảnh nhỏ không bị phóng; không còn EXIF; `sha256` khớp băm tính lại từ `bytes`, và hàm băm khớp giá trị chuẩn của `"abc"`; dòng dài nhất (mã mục 30 ký tự, mã chụp 32 ký tự) không tràn ảnh rộng 1.080.
+- [x] **Step 2:** Đỏ → cài → xanh. `flutter build apk --debug` được.
+- [x] **Step 3: Đo trên A12 ngay, đừng đợi tới cuối:** một màn thử tạm (không commit) chụp 5 ảnh ở `ResolutionPreset.veryHigh`, ghi thời gian từ lúc bấm tới lúc có ảnh đã in dấu. Mục tiêu dưới 3 giây. Quá thì hạ xuống `high` (1280×720) và đo lại. Ghi số đo vào kế hoạch này.
 
   **Đã đo 2026-12-12 trên A12 (SM-A125F, Android 10), bản profile arm64, mỗi dòng 5 ảnh.** Từ lúc bấm tới lúc ảnh đã in dấu và giải mã xong để hiện:
 
@@ -131,7 +131,7 @@ Manifest: thêm `xmlns:tools`, `CAMERA`, `<uses-feature android:name="android.ha
   Lúc đo máy nằm úp nên ảnh tối, ít chi tiết. Đo thêm riêng bước in dấu với ảnh tổng hợp nhiều chi tiết 1080×1920 (3 lần mỗi loại): file gốc 1,5 MB mất 2.164–2.223 ms; file gốc 2,8 MB (nhiễu nặng, khó gặp thật) mất 2.727–2.760 ms. Cộng khoảng 0,4 giây chụp thì ảnh thường dưới 3 giây, trường hợp xấu nhất khoảng 3,1 giây. **Giữ `veryHigh`.**
 
   **Khác kế hoạch:** (1) Gói camera viết bằng Kotlin, build lỗi "Could not close incremental caches" khi kho pub ở ổ C còn dự án ở ổ D; thêm `kotlin.incremental=false` vào `gradle.properties`. (2) Gói camera khai báo camera là bắt buộc; phải thêm `tools:replace="android:required"`. (3) Không gọi `bakeOrientation` riêng vì `decodeJpg` đã xoay ảnh (có test). (4) Dòng quá dài so với ảnh thì tự xuống dòng giữa các phần.
-- [ ] **Step 4:** Commit `feat(mobile): in dấu và băm ảnh, quyền camera`.
+- [x] **Step 4:** Commit `feat(mobile): in dấu và băm ảnh, quyền camera`.
 
 ## Task 4: App, dữ liệu và lệnh
 
@@ -143,14 +143,14 @@ Manifest: thêm `xmlns:tools`, `CAMERA`, `<uses-feature android:name="android.ha
 - `StudentStore`: thêm `stays`, `notifications` vào `refreshAll`. Lệnh: `checkIn(id)`, `submitCheckIn(id, draft)`, `checkOut(id, draft)`, `markRead(id)`. Gọi riêng, không tải lại cả store: `doorCode()`, `catalog()`, `records(id)`, `captureToken(id, kind)`, `uploadPhoto(...)`, `photo(id)`.
 - `RecordDraft(bookingId, kind, Map<String, ItemDraft> items, List<String> overview)`; `ItemDraft(condition, note, photoIds)`; `List<String> missing(Catalog)` trả các câu "còn thiếu…"; `toJson()` đúng thân yêu cầu của backend.
 
-- [ ] **Step 1: Test:**
+- [x] **Step 1: Test:**
   - `upload`: gửi đúng ba phần `file`, `token`, `sha256`, có token đăng nhập; 422 ra đúng câu; mất mạng ra `NETWORK` và chỉ gửi một lần; 401 thì mất phiên.
   - `missing`: thiếu mục, thiếu ghi chú (kể cả chỉ có khoảng trắng), thiếu ảnh mục hỏng, thiếu ảnh toàn cảnh, quá `maxPhotos`; đủ thì rỗng.
   - Nháp: lưu rồi đọc lại bằng nhau; sai đơn hoặc sai loại thì coi như không có; JSON hỏng thì bỏ qua; `logout` xóa cả token và nháp.
   - Danh mục đổi sau khi lưu nháp: mục không còn thì bỏ, mục mới là "chưa chọn".
   - `labels_test` đọc thêm enum `Condition` từ file Java.
-- [ ] **Step 2:** Đỏ → cài → xanh.
-- [ ] **Step 3:** Commit `feat(mobile): dữ liệu đơn ở, tải ảnh, bản nháp biên bản`.
+- [x] **Step 2:** Đỏ → cài → xanh.
+- [x] **Step 3:** Commit `feat(mobile): dữ liệu đơn ở, tải ảnh, bản nháp biên bản`.
 
 ## Task 5: App, tab Phòng, nhận phòng, mã cửa
 
@@ -164,8 +164,8 @@ Manifest: thêm `xmlns:tools`, `CAMERA`, `<uses-feature android:name="android.ha
 - "Việc tiếp theo": PR 1 thêm các dòng 3, 4, 6 của mục 4.1. Dòng 2 và 9 ở PR 2.
 - Mã cửa: widget riêng, gọi `doorCode()` khi bấm, tự ẩn sau 30 giây, khi rời màn và khi app xuống nền.
 
-- [ ] **Step 1: Test:** tám dòng của bảng 4.2; hai đơn hai kỳ; nút Nhận phòng hỏi lại, thành công, `BED_STILL_OCCUPIED`, `TOO_EARLY`, mất mạng thì tải lại trước khi cho bấm tiếp; mã cửa không gọi API khi chưa bấm, ẩn sau 30 giây, phòng chưa có mã, 403 `DOOR_CODE_HIDDEN`; hai đơn đang ở chỉ một nút xem mã; "Việc tiếp theo" đúng thứ tự.
-- [ ] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): nhận phòng và mã cửa`.
+- [x] **Step 1: Test:** tám dòng của bảng 4.2; hai đơn hai kỳ; nút Nhận phòng hỏi lại, thành công, `BED_STILL_OCCUPIED`, `TOO_EARLY`, mất mạng thì tải lại trước khi cho bấm tiếp; mã cửa không gọi API khi chưa bấm, ẩn sau 30 giây, phòng chưa có mã, 403 `DOOR_CODE_HIDDEN`; hai đơn đang ở chỉ một nút xem mã; "Việc tiếp theo" đúng thứ tự.
+- [x] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): nhận phòng và mã cửa`.
 
 ## Task 6: App, chụp ảnh và biên bản
 
@@ -181,10 +181,10 @@ Camera:
 
 Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không ghi đè mục đã đánh hỏng), ghi chú, ảnh nhỏ tải qua `photo(id)`, dòng còn thiếu, hỏi lại trước khi nộp. Mỗi thay đổi lưu nháp. Nộp xong hoặc `RECORD_ALREADY_SUBMITTED` thì xóa nháp và chuyển sang chế độ xem.
 
-- [ ] **Step 1: Test widget** với `TakePhoto` giả: chưa đủ thì nút Nộp khóa và ghi còn thiếu gì; "Tất cả Tốt" không ghi đè; mục hỏng cần ghi chú và ảnh; bỏ chụp thì không thêm ảnh; nộp gửi đúng JSON; đóng rồi mở lại còn nguyên nháp; biên bản tự chốt giữa lúc làm; chế độ xem có nhãn "Tự chốt"; rộng 360, cỡ chữ 1,3 không tràn.
-- [ ] **Step 2:** Đỏ → cài → xanh.
+- [x] **Step 1: Test widget** với `TakePhoto` giả: chưa đủ thì nút Nộp khóa và ghi còn thiếu gì; "Tất cả Tốt" không ghi đè; mục hỏng cần ghi chú và ảnh; bỏ chụp thì không thêm ảnh; nộp gửi đúng JSON; đóng rồi mở lại còn nguyên nháp; biên bản tự chốt giữa lúc làm; chế độ xem có nhãn "Tự chốt"; rộng 360, cỡ chữ 1,3 không tràn.
+- [x] **Step 2:** Đỏ → cài → xanh.
 - [ ] **Step 3: Bằng tay trên A12** (backend máy dev): từ chối quyền rồi cho lại; khóa màn hình lúc đang mở camera; mở app khác rồi quay lại; tắt mạng lúc tải ảnh; để quá 5 phút rồi mới bấm dùng ảnh; xoay ngang máy. Kiểm tra thư viện ảnh **không** có ảnh nào mới.
-- [ ] **Step 4:** Commit `feat(mobile): biên bản có ảnh chụp trong app`.
+- [x] **Step 4:** Commit `feat(mobile): biên bản có ảnh chụp trong app`.
 
 ## Task 7: App, trả phòng và thông báo
 
@@ -193,15 +193,38 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - Trả phòng theo mục 4.6: màn giải thích hậu quả, cảnh báo khi `renewedSameBed`, cảnh báo khi còn `reportDueAt` (kèm nút đi nộp biên bản nhận trước), rồi `RecordScreen` loại `CHECK_OUT` có cột "lúc nhận". Đơn chuyển kỳ tự động không có biên bản nhận của chính nó: để trống, không báo lỗi.
 - Chuông: số chưa đọc, danh sách, bấm vào đánh dấu đã đọc.
 
-- [ ] **Step 1: Test:** ba loại cảnh báo; bỏ giữa chừng thì không gửi gì; trả phòng xong thì thẻ là "Chờ kiểm tra" và không còn nút mã cửa; ở quá hạn vẫn trả được; mất mạng lúc gửi thì tải lại, không gửi lần hai; chuông đếm đúng, đánh dấu đọc lỗi thì không mất thông báo.
-- [ ] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): trả phòng và thông báo`.
+- [x] **Step 1: Test:** ba loại cảnh báo; bỏ giữa chừng thì không gửi gì; trả phòng xong thì thẻ là "Chờ kiểm tra" và không còn nút mã cửa; ở quá hạn vẫn trả được; mất mạng lúc gửi thì tải lại, không gửi lần hai; chuông đếm đúng, đánh dấu đọc lỗi thì không mất thông báo.
+- [x] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): trả phòng và thông báo`.
 
 ## Task 8: Chạy thật, review, PR 1
 
-- [ ] Toàn bộ test backend, `flutter analyze`, `flutter test`, build APK debug.
+- [x] Toàn bộ test backend, `flutter analyze`, `flutter test`, build APK debug.
 - [ ] Máy dev, profile `demo`, app trên A12: nhận phòng → mã cửa → biên bản có một mục hỏng → trả phòng → nhân viên thấy ảnh ở màn kiểm tra phòng trên web. Thử thêm: giường còn người cũ; tua 25 giờ để biên bản tự chốt; ở quá hạn.
-- [ ] Kiểm tra trong database: `uploaded_files.sha256` khớp, `captured_at` có giá trị; "Kiểm tra toàn vẹn" đạt.
-- [ ] Review độc lập (tập trung: đường ảnh, bản nháp, lộ dữ liệu người khác). Sửa xong mở PR. **BA merge.**
+- [x] Kiểm tra trong database: `uploaded_files.sha256` khớp, `captured_at` có giá trị; "Kiểm tra toàn vẹn" đạt.
+- [x] Review độc lập (tập trung: đường ảnh, bản nháp, lộ dữ liệu người khác). Sửa xong mở PR. **BA merge.**
+
+**Kết quả 2026-12-12**
+
+- Backend 641/641 (63 unit, 578 IT). App: `flutter analyze` sạch, 227 test xanh, APK debug build được.
+- **Máy ảo Android 17** (camera giả lập), backend máy dev profile `demo`, đã đạt: nhận phòng → xem mã cửa → biên bản có "Giường: Hỏng" → trả phòng → nhân viên thấy ảnh ở màn kiểm tra phòng trên web. Từ chối quyền rồi cho lại; chuyển app; khóa máy; mất mạng lúc tải ảnh rồi thử lại; mã chụp hết hạn (tua 1 giờ); chụp ngang; đóng app vẫn còn nháp; giường còn người cũ; tua 25 giờ lúc đang chụp thì chuyển sang biên bản "Tự chốt"; trả phòng khi quá hạn; thông báo. Thư viện ảnh không có ảnh mới, không còn file ảnh tạm.
+- Database: băm của file trên đĩa khớp `sha256`, `captured_at` có giá trị; "Kiểm tra toàn vẹn" đạt (46 dòng, 8 ảnh).
+- Máy ảo: xoay ngang thì **khung ngắm** nằm nghiêng (plugin không nhận tin xoay máy), ảnh lưu vẫn đúng chiều.
+- Review độc lập: không có lỗi nghiêm trọng. Đã sửa 5 lỗi kèm test: bấm nộp lại trước khi tải xong trạng thái; "Chụp lại" dùng mã chụp có thể đã dùng; camera kẹt khi chưa có hồ sơ; camera cũ đóng muộn làm tắt camera mới; biểu mẫu còn mở khi đơn đã đổi trạng thái. Chạy thử sửa thêm: thông báo lỗi ép nhỏ ảnh, bàn phím bật lại sau khi chụp.
+
+**Lệch kế hoạch**
+
+- `kotlin.incremental=false`: build plugin camera lỗi khi pub cache ở C: và dự án ở D:.
+- Hàm chụp ảnh `takePhoto` là biến thay được trong test, không phải tham số của màn. Màn camera có thêm test bằng camera giả (`camera_test.dart`, dev dependency `camera_platform_interface`).
+- Nhận phòng xong ở lại tab Phòng (thẻ đổi trạng thái, có nút mã cửa), không mở màn riêng.
+- Màn hậu quả khi trả phòng là file riêng `check_out.dart`. "Mời nhập số tài khoản" để PR 2 vì màn đó là Task 11.
+
+**Để lại**
+
+- Ghi chú 500 ký tự: app đếm ký tự nhìn thấy, máy chủ đếm UTF-16, nên ghi chú rất dài có emoji bị báo "Dữ liệu không hợp lệ".
+- Javadoc của `requirePhotos` còn ghi "at most 10".
+- `disputedAt` có giá trị cả khi chỉ bạn cùng phòng khiếu nại: cần để ý ở Task 10.
+
+**Chưa kiểm tra:** các ca camera và "Lưu mã QR vào máy" trên A12 (máy đang khóa màn hình); đèn flash; biên bản có trên 10 ảnh trên web.
 
 ---
 
