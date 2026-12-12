@@ -5,11 +5,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 void main() {
-  NextStep step(String registration, {String invoices = 'invoices_empty', String room = 'room_none'}) => nextStep(
+  NextStep step(
+    String registration, {
+    String invoices = 'invoices_empty',
+    String room = 'room_none',
+    List<Map<String, dynamic>> stays = const [],
+  }) => nextStep(
     Registration.fromJson(fixture(registration)),
     [for (final i in fixture(invoices)) Invoice.fromJson(i)],
     MyRoom.fromJson(fixture(room)),
+    [for (final s in stays) MyStay.fromJson(s)],
   );
+
+  test('ở quá hạn, rồi biên bản nhận phòng: trước hóa đơn, sau đơn chờ thanh toán', () {
+    final overstay = stay({'status': 'OVERSTAY'});
+    final due = nextStay({'status': 'CHECKED_IN', 'reportDueAt': '2027-01-03T01:00:00Z'});
+    var s = step('registration_closed', invoices: 'invoices_utility', room: 'room_checked_in', stays: [due, overstay]);
+    expect((s.title, s.tab), ('Bạn đang ở quá hạn, hãy trả phòng', AppTab.room));
+    s = step('registration_closed', invoices: 'invoices_utility', room: 'room_checked_in', stays: [due]);
+    expect((s.title, s.tab), ('Nộp biên bản nhận phòng trước 03/01/2027 08:00', AppTab.room));
+    s = step('registration_renewal_pending', stays: [overstay]);
+    expect(s.tab, AppTab.registration);
+  });
+
+  test('tới ngày nhận phòng: sau hóa đơn, trước chờ xếp phòng và đăng ký', () {
+    final ready = nextStay({'checkInAllowed': true});
+    expect(step('registration_open', invoices: 'invoices_utility', stays: [ready]).tab, AppTab.invoices);
+    for (final registration in ['registration_open', 'registration_waiting']) {
+      final s = step(registration, room: 'room_assigned', stays: [ready]);
+      expect((s.title, s.tab), ('Nhận phòng', AppTab.room));
+    }
+    expect(step('registration_closed', room: 'room_assigned', stays: [nextStay()]).title, startsWith('Phòng của bạn'));
+  });
 
   test('1. đơn chờ thanh toán đứng trước mọi việc khác', () {
     final s = step('registration_renewal_pending', invoices: 'invoices_utility', room: 'room_checked_in');
@@ -41,7 +68,7 @@ void main() {
 
     final lostBed = fixture('registration_renewal')..['renewal']['eligible'] = false;
     expect(
-      nextStep(Registration.fromJson(lostBed), [], MyRoom.fromJson(fixture('room_checked_in'))).title,
+      nextStep(Registration.fromJson(lostBed), [], MyRoom.fromJson(fixture('room_checked_in')), []).title,
       'Đăng ký phòng',
     );
   });
@@ -56,7 +83,7 @@ void main() {
     expect((s.title, s.tab), ('Hiện không có việc cần làm', null));
     final reg = fixture('registration_open')..['eligible'] = false;
     expect(
-      nextStep(Registration.fromJson(reg), [], MyRoom.fromJson(fixture('room_none'))).title,
+      nextStep(Registration.fromJson(reg), [], MyRoom.fromJson(fixture('room_none')), []).title,
       'Hiện không có việc cần làm',
     );
   });

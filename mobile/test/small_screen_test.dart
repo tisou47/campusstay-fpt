@@ -70,7 +70,19 @@ void main() {
   }
 
   testWidgets('phòng', (tester) async {
-    await open(tester, FakeServer()..data['/me/room'] = fixture('room_assigned'), tab: 'Phòng');
-    expect(find.text('Bạn cùng phòng (5)'), findsOneWidget);
+    final server = FakeServer()
+      ..data['/me/room'] = fixture('room_assigned')
+      ..data['/me/stays'] = [
+        nextStay({'checkInAllowed': true}),
+        stay({'reportDueAt': '2026-12-10T03:00:00Z', 'renewedSameBed': true}),
+        stay({'bookingId': 2, 'status': 'OVERSTAY'}),
+        stay({'bookingId': 3, 'status': 'CHECKOUT_REVIEW', 'reviewDueAt': '2026-12-14T03:00:00Z'}),
+        stay({'bookingId': 4, 'status': 'CHECKED_OUT', 'checkOutDate': '2026-12-11'}),
+      ]
+      ..data['/me/door-code'] = {'code': '12345678', 'message': null};
+    await open(tester, server, tab: 'Phòng');
+    await tapText(tester, 'Xem mã cửa');
+    expect(find.text('12345678'), findsOneWidget);
+    expect(find.text('Bạn cùng phòng kỳ Spring2027 (5)'), findsOneWidget);
   });
 }

@@ -15,14 +15,14 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final StudentStore(:profile, :registration, :invoices, :room, :survey) = store;
+    final StudentStore(:profile, :registration, :invoices, :room, :stays, :survey) = store;
     return StoreList(
       store,
       loaded: profile != null,
       children: () => [
         Section(title: 'Xin chào, ${profile!.fullName}', children: [Text('MSSV ${profile.studentCode}')]),
-        if (registration != null && invoices != null && room != null)
-          _NextStepCard(nextStep(registration, invoices, room), onOpen: onOpen),
+        if (registration != null && invoices != null && room != null && stays != null)
+          _NextStepCard(nextStep(registration, invoices, room, stays), onOpen: onOpen),
         if (survey != null) _SurveyCard(store, survey),
       ],
     );

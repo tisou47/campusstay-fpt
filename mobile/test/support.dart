@@ -13,6 +13,15 @@ import 'package:material_ui/material_ui.dart';
 /// A real answer of the backend, recorded with the `demo` profile. Fresh copy each time: tests change it.
 dynamic fixture(String name) => jsonDecode(File('test/fixtures/$name.json').readAsStringSync());
 
+/// The recorded stay (Fall2026, living in DOM_A-101 / B2) with [changes].
+Map<String, dynamic> stay([Map<String, Object?> changes = const {}]) => {...fixture('stays_checked_in')[0], ...changes};
+
+/// The recorded stay of the next term (Spring2027, DOM_A-303 / B2, not yet its day) with [changes].
+Map<String, dynamic> nextStay([Map<String, Object?> changes = const {}]) => {
+  ...fixture('stays_assigned')[0],
+  ...changes,
+};
+
 http.Response jsonResponse(Object? body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status);
 
