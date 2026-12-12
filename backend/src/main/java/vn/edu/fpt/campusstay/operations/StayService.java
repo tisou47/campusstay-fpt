@@ -178,7 +178,7 @@ public class StayService {
                                 @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damageAmount,
                                 @Size(max = 500) String damageReason) {
 
-        InspectionService.RecordInput record() {
+        public InspectionService.RecordInput record() {
             return new InspectionService.RecordInput(items == null ? List.of() : items, photoIds, note);
         }
     }
@@ -237,18 +237,6 @@ public class StayService {
         inspections.insert(bookingId, "CHECK_OUT", items, input.record());
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(p.leaveDate(), bookingId).update();
         return apply(p, "CHECKED_OUT");
-    }
-
-    /** The same numbers without writing anything (the form shows them before the clerk confirms). */
-    @Transactional(readOnly = true)
-    public Settlement previewCheckOut(long bookingId, CheckOutInput input) {
-        Locked b = find(bookingId);
-        Settlement forced = forcedLeave(b, false);
-        if (forced != null) {
-            return forced;
-        }
-        requireStatus(b, "CHECKED_IN", "OVERSTAY");
-        return plan(b, basis(inspections.items(input.record()), input), today(), false).settlement();
     }
 
     /** An ASSIGNED booking of a RESERVED/DROPPED student leaves before moving in; null for any other booking. */

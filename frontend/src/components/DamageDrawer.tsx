@@ -254,6 +254,13 @@ export function DamageDrawer({ bookingId, onClose }: { bookingId: number | null;
               <PhotoThumbs ids={overview(data.review.checkOut)} />
               <Hashes ids={overview(data.review.checkOut)} photos={data.photos} />
             </div>
+            {!!data.review.review?.photoIds.length && (
+              <div>
+                <Typography.Text strong>Ảnh nhân viên chụp lúc kiểm tra</Typography.Text>
+                <PhotoThumbs ids={data.review.review.photoIds} />
+                <Hashes ids={data.review.review.photoIds} photos={data.photos} />
+              </div>
+            )}
           </Space>
           {data.review.review && <SettlementTable s={data.review.review.statement} statement />}
           {deciding && overstayAmount > 0 && (
