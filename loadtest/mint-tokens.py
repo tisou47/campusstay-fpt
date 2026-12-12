@@ -7,7 +7,8 @@ In ra stdout một mảng JSON token, theo thứ tự student_code (LT00001, LT0
 Token giống JwtService: HS256, sub = users.id, roles = ["STUDENT"], hạn 1 giờ, khóa = JWT_SECRET (UTF-8).
 
 Tùy chọn: --env-file (mặc định .env), --compose (lệnh docker compose, mặc định theo docker-compose.prod.yml),
---ttl (giây, mặc định 3600), --self-test.
+--ttl (giây, mặc định 3600), --self-test,
+--staff (lát 19: chỉ in một token DORM_STAFF của nhân viên ảo lt-staff@loadtest.invalid).
 """
 import argparse
 import base64
@@ -24,9 +25,9 @@ def b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def sign(secret: bytes, sub: str, now: int, ttl: int = 3600) -> str:
+def sign(secret: bytes, sub: str, now: int, ttl: int = 3600, role: str = "STUDENT") -> str:
     header = b64(json.dumps({"alg": "HS256"}, separators=(",", ":")).encode())
-    payload = b64(json.dumps({"sub": sub, "iat": now, "exp": now + ttl, "roles": ["STUDENT"]},
+    payload = b64(json.dumps({"sub": sub, "iat": now, "exp": now + ttl, "roles": [role]},
                              separators=(",", ":")).encode())
     mac = hmac.new(secret, f"{header}.{payload}".encode(), hashlib.sha256).digest()
     return f"{header}.{payload}.{b64(mac)}"
@@ -59,6 +60,7 @@ def main() -> None:
     p.add_argument("--compose", default=None)
     p.add_argument("--ttl", type=int, default=3600)
     p.add_argument("--self-test", action="store_true")
+    p.add_argument("--staff", action="store_true")
     a = p.parse_args()
     if a.self_test:
         self_test()
@@ -70,6 +72,8 @@ def main() -> None:
         "docker", "compose", "--env-file", a.env_file, "-f", "docker-compose.prod.yml"]
     sql = ("SELECT u.id FROM users u JOIN students s ON s.id = u.student_id "
            "WHERE s.student_code LIKE 'LT%' AND u.enabled ORDER BY s.student_code")
+    if a.staff:
+        sql = "SELECT id FROM users WHERE email = 'lt-staff@loadtest.invalid'"
     out = subprocess.run(compose + ["exec", "-T", "postgres", "psql", "-U", env_value(a.env_file, "DB_USER"),
                                     "-d", "campusstay_fpt", "-qAt", "-c", sql],
                          check=True, capture_output=True, text=True).stdout
@@ -77,7 +81,7 @@ def main() -> None:
     if not ids:
         sys.exit("Không có sinh viên kiểm thử LT%: hãy nạp loadtest/seed.sql trước")
     now = int(time.time())
-    json.dump([sign(secret, i, now, a.ttl) for i in ids], sys.stdout)
+    json.dump([sign(secret, i, now, a.ttl, "DORM_STAFF" if a.staff else "STUDENT") for i in ids], sys.stdout)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ package vn.edu.fpt.campusstay.allocation;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 
@@ -47,7 +48,9 @@ public class MyRoomService {
         this.jdbc = jdbc;
     }
 
-    /** {@code termId} null: the latest term in which the student has a booking or a paid application. */
+    /** {@code termId} null: the latest term in which the student has a booking or a paid application. The
+     *  row mapper queries again: without one transaction that takes a second connection, and a full pool hangs. */
+    @Transactional(readOnly = true)
     public MyRoom myRoom(long studentId, Long termId) {
         Long term = termId != null ? termId : jdbc.sql("""
                         SELECT t.id FROM academic_terms t

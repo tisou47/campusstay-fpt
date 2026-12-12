@@ -1,11 +1,16 @@
 package vn.edu.fpt.campusstay.allocation;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.registration.QuotaService;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -19,6 +24,7 @@ class AllocationRaceIT extends AllocationTestBase {
 
     @Autowired TransactionTemplate tx;
     @Autowired QuotaService quota;
+    @Autowired DataSource dataSource;
 
     /** Commit's order is batch row → quota bucket; assignment must not take them the other way round. */
     @Test
@@ -67,6 +73,29 @@ class AllocationRaceIT extends AllocationTestBase {
         staff.get(10, TimeUnit.SECONDS);
         assertThat(count("SELECT count(*) FROM bookings WHERE bed_space_id = ?", b4)).isZero();
         assertThat(batchStatus(batch)).isEqualTo("STALE");
+    }
+
+    /**
+     * Slice 19 load test: a read that needs a second connection while holding one hangs the whole backend as soon as
+     * the pool is full of them. Here only one connection is left.
+     */
+    @Test
+    void myRoom_needsOnlyOneConnection() throws Exception {
+        long room = room(r4, "101", Gender.MALE);
+        long student = student("SE180001", Gender.MALE);
+        postAs(manager, "/admin/applications/" + paidApp(student, r4) + "/assign", "{\"bedSpaceId\":" + bed(room, "B1") + "}")
+                .andExpect(status().isOk());
+        List<Connection> busy = new ArrayList<>();
+        try {
+            for (int i = 1; i < dataSource.unwrap(HikariDataSource.class).getMaximumPoolSize(); i++) {
+                busy.add(dataSource.getConnection());
+            }
+            getAs(token(student), "/me/room").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ALLOCATED"));
+        } finally {
+            for (Connection c : busy) {
+                c.close();
+            }
+        }
     }
 
     private static void sleep(long ms) {
