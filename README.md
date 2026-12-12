@@ -2,6 +2,7 @@
 
 Hệ thống quản lý Ký túc xá Đại học FPT cơ sở Tân Uyên (đồ án tốt nghiệp).
 Thiết kế tổng thể: [docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md](docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md).
+Phiên bản hiện tại: **1.2.1**. Đã có gì, chưa làm gì, lỗi đã biết: [docs/BAN-GIAO-V1.2.1.md](docs/BAN-GIAO-V1.2.1.md).
 
 ## Yêu cầu
 
