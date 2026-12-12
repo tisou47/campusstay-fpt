@@ -90,6 +90,7 @@ class _RecordScreenState extends State<RecordScreen> {
   }
 
   Future<void> _photo(List<String> into, String? itemCode) async {
+    FocusScope.of(context).unfocus(); // else the keyboard comes back over the new photo
     final id = await takePhoto(context, widget.store, stay: widget.stay, kind: widget.make!, itemCode: itemCode);
     if (!mounted) return;
     if (id != null) {
