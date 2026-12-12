@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "624723972729",
+    "project_id": "campusstay-ef468",
+    "storage_bucket": "campusstay-ef468.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:624723972729:android:181d3f0d1bed902915faa8",
+        "android_client_info": {
+          "package_name": "bid.campusstay.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUQlTRZ3ttl3MmKdTPyox-hrI1Y3kVnTQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

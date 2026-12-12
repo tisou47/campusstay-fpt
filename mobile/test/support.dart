@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:app/format.dart';
 import 'package:app/main.dart';
+import 'package:app/push.dart';
 import 'package:app/session.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +106,7 @@ Future<void> openApp(
   Size size = const Size(400, 800),
   String? tab,
   MemoryStorage? storage,
+  Push? push,
 }) async {
   useFakeStopwatch(tester);
   tester.view
@@ -113,7 +115,8 @@ Future<void> openApp(
   addTearDown(tester.view.reset);
   final session = Session(storage: storage ?? MemoryStorage('tok'), client: server.client, base: 'https://x.test');
   await session.load();
-  await tester.pumpWidget(CampusStayApp(session: session));
+  if (push != null) addTearDown(PushRegistration(push, session).dispose);
+  await tester.pumpWidget(CampusStayApp(session: session, push: push));
   await tester.pumpAndSettle();
   if (tab != null) await openTab(tester, tab);
 }

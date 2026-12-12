@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'format.dart';
 import 'next_step.dart';
+import 'push.dart';
 import 'screens/home.dart';
 import 'screens/invoices.dart';
 import 'screens/login.dart';
@@ -23,15 +26,20 @@ Future<void> main() async {
     base: const String.fromEnvironment('API_BASE', defaultValue: 'https://campusstay.bid'),
   );
   await session.load();
-  runApp(CampusStayApp(session: session));
+  final push = await Push.start();
+  if (push != null) PushRegistration(push, session);
+  runApp(CampusStayApp(session: session, push: push));
 }
 
 const _orange = Color(0xFFF37021);
 
 class CampusStayApp extends StatelessWidget {
-  const CampusStayApp({super.key, required this.session});
+  const CampusStayApp({super.key, required this.session, this.push});
 
   final Session session;
+
+  /// Null where Firebase does not work.
+  final Push? push;
 
   @override
   Widget build(BuildContext context) {
@@ -54,16 +62,17 @@ class CampusStayApp extends StatelessWidget {
             style: OutlinedButton.styleFrom(foregroundColor: colors.primary),
           ),
         ),
-        home: session.token == null ? LoginScreen(session: session) : HomeShell(session: session),
+        home: session.token == null ? LoginScreen(session: session) : HomeShell(session: session, push: push),
       ),
     );
   }
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.session});
+  const HomeShell({super.key, required this.session, this.push});
 
   final Session session;
+  final Push? push;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -73,10 +82,38 @@ class _HomeShellState extends State<HomeShell> {
   late final _store = StudentStore(widget.session.api, widget.session.drafts);
   var _tab = AppTab.home;
 
+  List<StreamSubscription<void>> _pushes = const [];
+  bool _notificationsOpen = false;
+
   void _open(AppTab tab) => setState(() => _tab = tab);
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.push case final push?) _follow(push);
+  }
+
+  Future<void> _follow(Push push) async {
+    _pushes = [
+      push.received.listen((_) => _store.refreshAll()),
+      push.opened.listen((_) => _openNotifications()),
+    ];
+    push.ask().ignore(); // refused: the bell still works
+    if (await push.openedApp() && mounted) await _openNotifications();
+  }
+
+  Future<void> _openNotifications() async {
+    if (_notificationsOpen) return;
+    _notificationsOpen = true;
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => NotificationsScreen(_store)));
+    _notificationsOpen = false;
+  }
+
+  @override
   void dispose() {
+    for (final p in _pushes) {
+      p.cancel();
+    }
     _store.dispose();
     super.dispose();
   }
@@ -97,8 +134,7 @@ class _HomeShellState extends State<HomeShell> {
                 isLabelVisible: unread > 0,
                 child: const Icon(Icons.notifications_outlined),
               ),
-              onPressed: () =>
-                  Navigator.push(context, MaterialPageRoute<void>(builder: (_) => NotificationsScreen(_store))),
+              onPressed: _openNotifications,
             ),
             PopupMenuButton<VoidCallback>(
               tooltip: 'Tài khoản',

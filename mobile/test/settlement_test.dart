@@ -57,6 +57,13 @@ void main() {
   Map<String, dynamic> body(http.Request r) => jsonDecode(utf8.decode(r.bodyBytes));
 
   group('bảng kê', () {
+    testWidgets('món quản lý đã miễn thì ghi rõ', (tester) async {
+      statement['waivedItems'] = ['CEILING_LIGHT'];
+      await open(tester);
+      expect(find.text('Đèn trần: Mất'), findsOneWidget);
+      expect(find.text('Được miễn, không tính tiền'), findsOneWidget);
+    });
+
     testWidgets('đủ dòng, số thực nhận, mục bị tính và ảnh nhân viên', (tester) async {
       await open(tester);
       expect(row('Tiền cọc', '500.000 ₫'), findsOneWidget);
@@ -68,6 +75,7 @@ void main() {
       expect(find.textContaining('thành hóa đơn'), findsNothing);
       expect(find.text('Đèn trần: Mất'), findsOneWidget);
       expect(find.text('Nhân viên xác nhận'), findsOneWidget);
+      expect(find.textContaining('Được miễn'), findsNothing);
       // it was already broken at check-in, so it costs nothing
       expect(find.textContaining('Bàn học'), findsNothing);
       expect(find.bySemanticsLabel('Ảnh biên bản'), findsOneWidget);

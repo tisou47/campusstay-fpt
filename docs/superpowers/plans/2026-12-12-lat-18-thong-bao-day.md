@@ -23,12 +23,14 @@ Hai PR vào `main`. Test viết trước, thấy đỏ rồi mới làm. Không 
 
 ## PR 2: app 1.2.0+3 (sau khi PR 1 merge)
 
-- [ ] `google-services.json` (BA đã tải), plugin `com.google.gms.google-services`, `firebase_core`, `firebase_messaging`; build release được.
-- [ ] Kênh ưu tiên cao tạo trong `MainActivity`, khai báo làm kênh mặc định trong manifest.
-- [ ] Sau đăng nhập: xin quyền, gửi token; gửi lại khi mở app và khi token đổi. Lỗi thì bỏ qua, app vẫn chạy.
-- [ ] Đang mở: tải lại dữ liệu. Chạm thông báo (chạy nền hoặc đã tắt): mở danh sách thông báo.
-- [ ] Đăng xuất / hết phiên: hủy token; đang mất mạng thì thử lại ở màn đăng nhập.
-- [ ] 7.5: ghi "Được miễn" ở món thuộc `waivedItems`.
+- [x] `google-services.json` (BA đã tải), plugin `com.google.gms.google-services`, `firebase_core`, `firebase_messaging`; build release được.
+- [x] Kênh ưu tiên cao tạo trong `MainActivity`, khai báo làm kênh mặc định trong manifest.
+- [x] Sau đăng nhập: xin quyền, gửi token; gửi lại khi mở app và khi token đổi. Lỗi thì bỏ qua, app vẫn chạy.
+- [x] Đang mở: tải lại dữ liệu. Chạm thông báo (chạy nền hoặc đã tắt): mở danh sách thông báo.
+- [x] Đăng xuất / hết phiên: hủy token; đang mất mạng thì thử lại ở màn đăng nhập.
+- [x] 7.5: ghi "Được miễn" ở món thuộc `waivedItems`.
+
+Google khuyên chuyển từ token sang Installation ID (FID). Giữ token: xóa rồi thì lần đăng nhập sau có token mới, còn FID có thể giữ nguyên giữa hai sinh viên dùng chung máy. Google vẫn hỗ trợ cả hai, chưa công bố ngày ngừng token.
 
 ## Sau khi merge cả hai (hỏi BA trước)
 
