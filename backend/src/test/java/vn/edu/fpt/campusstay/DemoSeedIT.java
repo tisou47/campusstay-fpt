@@ -64,6 +64,28 @@ class DemoSeedIT extends IntegrationTest {
         }
     }
 
+    /** The account linked to SePay, so a demo reset needs no setup. A value staff changed on screen must survive a rerun. */
+    @Test
+    void demoBank_isTheLinkedAccount_andKeepsStaffChanges() throws Exception {
+        String bank = "SELECT string_agg(value, ' ' ORDER BY key DESC) FROM system_settings WHERE key IN ('BANK_BIN', 'BANK_ACCOUNT_NO')";
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql(bank).query(String.class).single()).isEqualTo("970415 106878677708");
+
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_bank.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        try {
+            jdbc.sql("UPDATE system_settings SET value = '1234567890', updated_by = (SELECT min(id) FROM users) WHERE key = 'BANK_ACCOUNT_NO'").update();
+            jdbc.sql(seed).update();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(bank).query(String.class).single()).isEqualTo("970415 1234567890");
+
+            // A database made before this file (VPS, old backups) still holds the placeholder, untouched by staff.
+            jdbc.sql("UPDATE system_settings SET value = '0000000000', updated_by = NULL WHERE key = 'BANK_ACCOUNT_NO'").update();
+            jdbc.sql(seed).update();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(bank).query(String.class).single()).isEqualTo("970415 106878677708");
+        } finally {
+            jdbc.sql("UPDATE system_settings SET value = '106878677708', updated_by = NULL WHERE key = 'BANK_ACCOUNT_NO'").update();
+        }
+    }
+
     @Test
     void demoSeed_loads() throws Exception {
         String manager = bearer(Role.DORM_MANAGER);
