@@ -22,6 +22,14 @@ void main() {
           Survey.fromJson(json);
         case 'profile':
           Student.fromJson(json);
+        case 'stays':
+          (json as List).map((i) => MyStay.fromJson(i)).toList();
+        case 'catalog':
+          Catalog.fromJson(json);
+        case 'records':
+          (json as List).map((i) => InspectionRecord.fromJson(i)).toList();
+        case 'notifications':
+          (json as List).map((i) => AppNotification.fromJson(i)).toList();
         case 'clock':
           ClockInfo.fromJson(json);
         default:
@@ -50,6 +58,33 @@ void main() {
     expect(partial.transactions.single.result, 'UNDERPAID');
     final utility = Invoice.fromJson(fixture('invoices_utility')[0]).utility.single;
     expect((utility.waterUsed, utility.nights, utility.amount), (21.6, 30, 82250));
+  });
+
+  test('đơn ở: ngày, hạn và phần bồi thường dùng chung', () {
+    final json = fixture('stays_checked_in')[0]
+      ..['reportDueAt'] = '2026-12-10T03:00:00Z'
+      ..['sharedDamages'] = [
+        {
+          'itemName': 'Điều hòa',
+          'total': 8000000,
+          'amount': 2000000,
+          'dueAt': '2026-12-14T03:00:00Z',
+          'disputed': true,
+        },
+      ];
+    final stay = MyStay.fromJson(json);
+    expect((stay.room, stay.bedLabel, stay.status, stay.checkInDate), ('DOM_A-101', 'B2', 'CHECKED_IN', '2026-09-07'));
+    expect(stay.reportDueAt, DateTime.utc(2026, 12, 10, 3));
+    final damage = stay.sharedDamages.single;
+    expect((damage.itemName, damage.total, damage.amount, damage.disputed), ('Điều hòa', 8000000, 2000000, true));
+  });
+
+  test('biên bản: tách ảnh toàn cảnh khỏi ảnh của từng mục', () {
+    final record = InspectionRecord.fromJson(fixture('records_check_in')[0]);
+    expect(record.items, hasLength(17));
+    expect(record.items.singleWhere((i) => i.condition == 'DAMAGED').note, 'Rèm rách một góc');
+    expect((record.itemPhotos['CURTAIN']!.length, record.overviewPhotoIds.length), (1, 2));
+    expect(record.overviewPhotoIds, isNot(contains(record.itemPhotos['CURTAIN']!.single)));
   });
 
   test('trạng thái lạ và trường null không lỗi', () {

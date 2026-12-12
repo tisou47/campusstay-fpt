@@ -56,7 +56,7 @@ public class StayService {
                               String roomTypeName, Long previousBookingId, String note) {}
 
     /** A same-bed renewal the rollover job will check in (§5): never a no-show, whatever order the jobs run in. */
-    static final String NOT_ROLLING_OVER = " " + """
+    public static final String NOT_ROLLING_OVER = " " + """
              NOT EXISTS (SELECT 1 FROM bookings ob WHERE ob.id = bk.previous_booking_id AND ob.status = 'CHECKED_IN'
                          AND ob.bed_space_id = bk.bed_space_id)""";
 

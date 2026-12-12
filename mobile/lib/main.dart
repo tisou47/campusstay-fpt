@@ -7,6 +7,7 @@ import 'next_step.dart';
 import 'screens/home.dart';
 import 'screens/invoices.dart';
 import 'screens/login.dart';
+import 'screens/notifications.dart';
 import 'screens/profile.dart';
 import 'screens/registration.dart';
 import 'screens/room.dart';
@@ -69,7 +70,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late final _store = StudentStore(widget.session.api);
+  late final _store = StudentStore(widget.session.api, widget.session.drafts);
   var _tab = AppTab.home;
 
   void _open(AppTab tab) => setState(() => _tab = tab);
@@ -83,49 +84,62 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _store,
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(
-        title: const Text('CampusStay'),
-        actions: [
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'Tài khoản',
-            icon: const Icon(Icons.account_circle_outlined),
-            onSelected: (action) => action(),
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ProfileScreen(_store))),
-                child: const Text('Hồ sơ'),
+    builder: (context, _) {
+      final unread = _store.notifications?.where((n) => !n.read).length ?? 0;
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('CampusStay'),
+          actions: [
+            IconButton(
+              tooltip: 'Thông báo',
+              icon: Badge.count(
+                count: unread,
+                isLabelVisible: unread > 0,
+                child: const Icon(Icons.notifications_outlined),
               ),
-              PopupMenuItem(value: widget.session.logout, child: const Text('Đăng xuất')),
-            ],
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_store.clock?.demo ?? false) _DemoClock(_store.serverClock!),
-          if (_store.busy) const LinearProgressIndicator(),
-          Expanded(
-            child: switch (_tab) {
-              AppTab.home => HomeScreen(_store, onOpen: _open),
-              AppTab.registration => RegistrationScreen(_store),
-              AppTab.room => RoomScreen(_store),
-              AppTab.invoices => InvoicesScreen(_store),
-            },
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab.index,
-        onDestinationSelected: (i) => _open(AppTab.values[i]),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
-          NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Đăng ký'),
-          NavigationDestination(icon: Icon(Icons.bed_outlined), label: 'Phòng'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Hóa đơn'),
-        ],
-      ),
-    ),
+              onPressed: () =>
+                  Navigator.push(context, MaterialPageRoute<void>(builder: (_) => NotificationsScreen(_store))),
+            ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'Tài khoản',
+              icon: const Icon(Icons.account_circle_outlined),
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ProfileScreen(_store))),
+                  child: const Text('Hồ sơ'),
+                ),
+                PopupMenuItem(value: widget.session.logout, child: const Text('Đăng xuất')),
+              ],
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (_store.clock?.demo ?? false) _DemoClock(_store.serverClock!),
+            if (_store.busy) const LinearProgressIndicator(),
+            Expanded(
+              child: switch (_tab) {
+                AppTab.home => HomeScreen(_store, onOpen: _open),
+                AppTab.registration => RegistrationScreen(_store),
+                AppTab.room => RoomScreen(_store),
+                AppTab.invoices => InvoicesScreen(_store),
+              },
+            ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab.index,
+          onDestinationSelected: (i) => _open(AppTab.values[i]),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
+            NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Đăng ký'),
+            NavigationDestination(icon: Icon(Icons.bed_outlined), label: 'Phòng'),
+            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Hóa đơn'),
+          ],
+        ),
+      );
+    },
   );
 }
 

@@ -39,6 +39,13 @@ const bookingStatus = {
   'NO_SHOW': 'Không đến',
 };
 
+/// What an item of an inspection record is like.
+const condition = {'OK': 'Tốt', 'DAMAGED': 'Hỏng', 'MISSING': 'Mất'};
+
+const recordKind = {'CHECK_IN': 'Biên bản nhận phòng', 'CHECK_OUT': 'Biên bản trả phòng'};
+
+const itemScope = {'PERSONAL': 'Cá nhân', 'SHARED': 'Dùng chung'};
+
 const academicStatus = {'ACTIVE': 'Đang học', 'RESERVED': 'Bảo lưu', 'DROPPED': 'Thôi học'};
 
 const gender = {'MALE': 'Nam', 'FEMALE': 'Nữ'};

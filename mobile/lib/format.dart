@@ -36,3 +36,23 @@ class ServerClock {
 
   DateTime get now => _serverNow.add(_sinceThen.elapsed);
 }
+
+const _accents = {
+  'a': 'àáảãạăằắẳẵặâầấẩẫậ',
+  'd': 'đ',
+  'e': 'èéẻẽẹêềếểễệ',
+  'i': 'ìíỉĩị',
+  'o': 'òóỏõọôồốổỗộơờớởỡợ',
+  'u': 'ùúủũụưừứửữự',
+  'y': 'ỳýỷỹỵ',
+};
+
+/// "Đống Đa" → "Dong Da"
+String withoutAccents(String s) {
+  for (final MapEntry(key: plain, value: accented) in _accents.entries) {
+    s = s
+        .replaceAll(RegExp('[$accented]'), plain)
+        .replaceAll(RegExp('[${accented.toUpperCase()}]'), plain.toUpperCase());
+  }
+  return s;
+}

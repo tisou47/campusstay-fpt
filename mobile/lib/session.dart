@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_client.dart';
+import 'record_draft.dart';
 
 const _key = 'token';
 
@@ -19,6 +20,7 @@ class Session extends ChangeNotifier {
 
   final FlutterSecureStorage _storage;
   late final ApiClient api;
+  late final drafts = DraftBox(_storage);
 
   String? _token;
   String? get token => _token;
@@ -58,5 +60,6 @@ class Session extends ChangeNotifier {
     } catch (_) {
       // An unreadable store reads as logged out anyway.
     }
+    await drafts.clear();
   }
 }

@@ -1,0 +1,112 @@
+package vn.edu.fpt.campusstay.selfservice;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.operations.FileStorage;
+import vn.edu.fpt.campusstay.operations.InspectionItemService;
+import vn.edu.fpt.campusstay.operations.StayService;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Slice 17 spec 6.1: every stay of a student, with what they may do now and each deadline, so the app copies no rule. */
+@Service
+public class MyStaysService {
+
+    /**
+     * {@code checkInFrom}: the first day of check-in. {@code rollsOver}: the rollover job checks this booking in by
+     * itself; {@code renewedSameBed} is the same renewal seen from the current booking. Deadlines are null when there
+     * is nothing to answer. {@code sharedDamages}: this student's shares of a roommate's check-out still open to dispute.
+     */
+    public record StayView(long bookingId, long termId, String termName, LocalDate startDate, LocalDate endDate, String room,
+                           String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
+                           LocalDate checkInFrom, boolean checkInAllowed, boolean rollsOver, boolean renewedSameBed,
+                           Instant reportDueAt, Instant reviewDueAt, Instant disputedAt, List<SharedDamage> sharedDamages) {}
+
+    public record SharedDamage(String itemName, BigDecimal total, BigDecimal amount, Instant dueAt, boolean disputed) {}
+
+    public record CatalogItem(String code, String name, String category, String scope, BigDecimal damagePrice) {}
+
+    public record Catalog(int minOverviewPhotos, int maxPhotos, List<CatalogItem> items) {}
+
+    private final JdbcClient jdbc;
+    private final SettingsService settings;
+    private final StayService stays;
+    private final InspectionItemService items;
+
+    public MyStaysService(JdbcClient jdbc, SettingsService settings, StayService stays, InspectionItemService items) {
+        this.jdbc = jdbc;
+        this.settings = settings;
+        this.stays = stays;
+        this.items = items;
+    }
+
+    @Transactional(readOnly = true)
+    public List<StayView> list(long studentId) {
+        record Row(long bookingId, long termId, String termName, String termStatus, LocalDate startDate, LocalDate endDate,
+                   String room, String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
+                   boolean rollsOver, boolean renewedSameBed, Instant reportDueAt, Instant reviewDueAt, Instant disputedAt) {}
+        int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
+        LocalDate today = stays.today();
+        Map<Long, List<SharedDamage>> shared = sharedDamages(studentId);
+        return jdbc.sql("""
+                        SELECT bk.id AS booking_id, t.id AS term_id, t.name AS term_name, t.status AS term_status, t.start_date,
+                               t.end_date, bu.code || '-' || r.room_number AS room, bs.label AS bed_label, bk.status,
+                               bk.check_in_date, bk.check_out_date,
+                               bk.status = 'ASSIGNED' AND NOT (""" + StayService.NOT_ROLLING_OVER + """
+                               ) AS rolls_over,
+                               bk.status = 'CHECKED_IN' AND EXISTS (SELECT 1 FROM bookings nb WHERE nb.previous_booking_id = bk.id
+                                   AND nb.status = 'ASSIGNED' AND nb.bed_space_id = bk.bed_space_id) AS renewed_same_bed,
+                               CASE WHEN bk.status = 'CHECKED_IN' AND NOT EXISTS (SELECT 1 FROM inspection_records ir
+                                   WHERE ir.booking_id = bk.id AND ir.kind = 'CHECK_IN') THEN bk.checkin_report_due_at END
+                                   AS report_due_at,
+                               CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN bk.review_due_at END AS review_due_at,
+                               CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN cr.disputed_at END AS disputed_at
+                        FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id JOIN bed_spaces bs ON bs.id = bk.bed_space_id
+                        JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+                        LEFT JOIN checkout_reviews cr ON cr.booking_id = bk.id
+                        WHERE bk.student_id = ? ORDER BY t.start_date DESC, bk.id DESC""")
+                .param(studentId).query(Row.class).list().stream().map(r -> {
+                    LocalDate from = r.startDate().minusDays(early);
+                    // The same rule as StayService.requireCheckInAllowed.
+                    boolean allowed = r.status().equals("ASSIGNED") && !r.rollsOver()
+                            && (r.termStatus().equals("OPEN") || r.termStatus().equals("ACTIVE")) && !today.isBefore(from);
+                    return new StayView(r.bookingId(), r.termId(), r.termName(), r.startDate(), r.endDate(), r.room(),
+                            r.bedLabel(), r.status(), r.checkInDate(), r.checkOutDate(), from, allowed, r.rollsOver(),
+                            r.renewedSameBed(), r.reportDueAt(), r.reviewDueAt(), r.disputedAt(),
+                            shared.getOrDefault(r.bookingId(), List.of()));
+                }).toList();
+    }
+
+    /** By the student's own booking: what {@link DisputeService#dispute} would accept a dispute about. */
+    private Map<Long, List<SharedDamage>> sharedDamages(long studentId) {
+        Map<Long, List<SharedDamage>> out = new HashMap<>();
+        jdbc.sql("""
+                        SELECT s.booking_id, c.item_name, c.total_amount, s.amount, rb.review_due_at,
+                               EXISTS (SELECT 1 FROM settlement_disputes d WHERE d.review_booking_id = rb.id
+                                           AND d.student_id = s.student_id)
+                        FROM damage_charge_shares s JOIN damage_charges c ON c.id = s.charge_id
+                        JOIN bookings rb ON rb.id = c.booking_id
+                        WHERE s.student_id = ? AND s.booking_id <> c.booking_id AND s.amount > 0
+                          AND c.status IN ('PENDING', 'DISPUTED') AND rb.status = 'CHECKOUT_REVIEW'
+                        ORDER BY rb.review_due_at, c.id""")
+                .param(studentId).query((rs, i) -> out.computeIfAbsent(rs.getLong(1), k -> new ArrayList<>())
+                        .add(new SharedDamage(rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
+                                rs.getTimestamp(5).toInstant(), rs.getBoolean(6))))
+                .list();
+        return out;
+    }
+
+    public Catalog catalog() {
+        return new Catalog(settings.getInt(SettingKey.MIN_OVERVIEW_PHOTOS), FileStorage.MAX_STUDENT_PHOTOS, items.active().stream()
+                .map(i -> new CatalogItem(i.code(), i.name(), i.category(), i.scope(), i.damagePrice())).toList());
+    }
+}

@@ -1,0 +1,142 @@
+[
+  {
+    "id": 32,
+    "bookingId": 34,
+    "kind": "CHECK_IN",
+    "items": [
+      {
+        "code": "BED",
+        "name": "Giường",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 1500000
+      },
+      {
+        "code": "DESK",
+        "name": "Bàn học",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 600000
+      },
+      {
+        "code": "WARDROBE",
+        "name": "Tủ",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 1200000
+      },
+      {
+        "code": "WARDROBE_KEY",
+        "name": "Chìa khóa tủ",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 100000
+      },
+      {
+        "code": "AIR_CON",
+        "name": "Điều hòa",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 8000000
+      },
+      {
+        "code": "CURTAIN",
+        "name": "Rèm",
+        "condition": "DAMAGED",
+        "note": "Rèm rách một góc",
+        "damagePrice": 500000
+      },
+      {
+        "code": "WATER_HEATER",
+        "name": "Bình nóng lạnh",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 2500000
+      },
+      {
+        "code": "CEILING_LIGHT",
+        "name": "Đèn trần",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 300000
+      },
+      {
+        "code": "WALL_LIGHT",
+        "name": "Đèn tường",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 250000
+      },
+      {
+        "code": "FAUCET",
+        "name": "Vòi nước",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 300000
+      },
+      {
+        "code": "SHOWER",
+        "name": "Vòi sen",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 500000
+      },
+      {
+        "code": "TOILET",
+        "name": "Bồn cầu",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 2000000
+      },
+      {
+        "code": "SINK",
+        "name": "Lavabo",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 1000000
+      },
+      {
+        "code": "WALLS",
+        "name": "Tường và trần",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 500000
+      },
+      {
+        "code": "FLOOR",
+        "name": "Sàn",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 500000
+      },
+      {
+        "code": "DOOR",
+        "name": "Cửa ra vào và khóa số",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 3000000
+      },
+      {
+        "code": "WINDOW",
+        "name": "Cửa sổ và kính",
+        "condition": "OK",
+        "note": null,
+        "damagePrice": 800000
+      }
+    ],
+    "photoIds": [
+      "ce57650b-b143-48bf-acbb-72e0a6b2d804",
+      "1ba68672-93de-4b2d-ad35-95cf27ba63ac",
+      "ace4b9a3-64a9-4f88-a255-11285d48fc94"
+    ],
+    "note": null,
+    "createdAt": "2027-01-02T01:00:29.944688Z",
+    "submittedByRole": "STUDENT",
+    "autoAccepted": false,
+    "itemPhotos": {
+      "CURTAIN": [
+        "ace4b9a3-64a9-4f88-a255-11285d48fc94"
+      ]
+    }
+  }
+]

@@ -7,14 +7,23 @@ enum AppTab { home, registration, room, invoices }
 /// The one thing to do next; [tab] is where, null when there is nothing to do.
 typedef NextStep = ({String title, AppTab? tab});
 
-/// The first case that fits (spec 4.2).
-NextStep nextStep(Registration registration, List<Invoice> invoices, MyRoom room) {
+/// The first case that fits (slice 17 spec 4.1).
+NextStep nextStep(Registration registration, List<Invoice> invoices, MyRoom room, List<MyStay> stays) {
   final current = registration.current;
   if (current != null && current.pending) {
     return (title: 'Thanh toán trước ${formatVn(current.holdExpiresAt)}', tab: AppTab.registration);
   }
+  // Before invoices: these cost money, or are settled without the student, within days.
+  if (stays.any((s) => s.status == 'OVERSTAY')) {
+    return (title: 'Bạn đang ở quá hạn, hãy trả phòng', tab: AppTab.room);
+  }
+  final reportDue = stays.map((s) => s.reportDueAt).nonNulls.firstOrNull;
+  if (reportDue != null) {
+    return (title: 'Nộp biên bản nhận phòng trước ${formatVn(reportDue)}', tab: AppTab.room);
+  }
   final owed = invoices.where((i) => i.payment != null).length;
   if (owed > 0) return (title: 'Bạn còn $owed hóa đơn chưa trả', tab: AppTab.invoices);
+  if (stays.any((s) => s.checkInAllowed)) return (title: 'Nhận phòng', tab: AppTab.room);
   if (current?.status == 'PAID_WAITING_ALLOCATION' || room.status == 'WAITING') {
     return (title: 'Đang chờ xếp phòng', tab: AppTab.room);
   }

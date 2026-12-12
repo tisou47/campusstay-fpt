@@ -36,6 +36,8 @@ public class FileStorage {
 
     public static final long MAX_BYTES = 5L * 1024 * 1024;
     public static final int MAX_PHOTOS = 10;
+    /** A student's record: one photo for each of the 17 catalog items, plus the overview photos (slice 17). */
+    public static final int MAX_STUDENT_PHOTOS = 25;
 
     public record StoredFile(String contentType, byte[] bytes) {}
 
@@ -134,10 +136,14 @@ public class FileStorage {
 
     /** Photos for a new record: at most 10, distinct, uploaded, and not already on another record. */
     public String[] requirePhotos(List<UUID> ids) {
+        return requirePhotos(ids, MAX_PHOTOS);
+    }
+
+    private String[] requirePhotos(List<UUID> ids, int max) {
         List<UUID> list = ids == null ? List.of() : ids;
-        if (list.size() > MAX_PHOTOS) {
+        if (list.size() > max) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_MANY_PHOTOS",
-                    "Mỗi biên bản tối đa " + MAX_PHOTOS + " ảnh");
+                    "Mỗi biên bản tối đa " + max + " ảnh");
         }
         String[] paths = list.stream().map(UUID::toString).toArray(String[]::new);
         boolean ok = new HashSet<>(list).size() == list.size()
@@ -156,7 +162,7 @@ public class FileStorage {
      * and record kind.
      */
     public String[] requireCapturedPhotos(List<UUID> ids, long bookingId, String recordKind) {
-        String[] paths = requirePhotos(ids);
+        String[] paths = requirePhotos(ids, MAX_STUDENT_PHOTOS);
         long captured = jdbc.sql("""
                         SELECT count(*) FROM uploaded_files f JOIN capture_tokens t ON t.id = f.capture_token_id
                         WHERE f.id::text = ANY (CAST(? AS text[])) AND t.booking_id = ? AND t.record_kind = ?""")

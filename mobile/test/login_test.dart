@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:app/main.dart';
+import 'package:app/record_draft.dart';
 import 'package:app/session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -121,7 +122,7 @@ void main() {
     await enterCode(tester, '000000');
     expect(find.text('Mã đăng nhập không đúng hoặc đã hết hạn'), findsOneWidget);
     expect(find.text('Mã 6 số cho SE180123'), findsOneWidget);
-    expect(storage.value, isNull);
+    expect(storage.values['token'], isNull);
   });
 
   testWidgets('đúng mã thì lưu token và vào màn chính', (tester) async {
@@ -129,7 +130,7 @@ void main() {
     await requestCode(tester);
     await enterCode(tester, '123456');
     expect(jsonDecode(sent[1].body), {'studentCode': 'SE180123', 'code': '123456', 'app': true});
-    expect(storage.value, 'tok');
+    expect(storage.values['token'], 'tok');
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
@@ -142,28 +143,28 @@ void main() {
   });
 
   testWidgets('mở lại app còn token thì vào thẳng', (tester) async {
-    storage.value = 'tok';
+    storage.values['token'] = 'tok';
     await open(tester);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('kho khóa đọc lỗi thì ra màn đăng nhập', (tester) async {
     storage
-      ..value = 'tok'
+      ..values['token'] = 'tok'
       ..broken = true;
     await open(tester);
     expect(find.text('Gửi mã'), findsOneWidget);
   });
 
   testWidgets('401 khi đang dùng thì về đăng nhập, xóa token', (tester) async {
-    storage.value = 'tok';
+    storage.values['token'] = 'tok';
     final session = await open(tester);
     answers['/me/room'] = json(401, {'code': 'UNAUTHORIZED', 'message': 'x'});
     await session.api.get('/me/room').catchError((_) => null);
     await tester.pumpAndSettle();
     expect(find.text('Phiên đăng nhập đã hết'), findsOneWidget);
     expect(find.text('Gửi mã'), findsOneWidget);
-    expect(storage.value, isNull);
+    expect(storage.values['token'], isNull);
   });
 
   testWidgets('rời app mở email, kể cả khi Android đã tắt app, quay lại vẫn ở bước nhập mã', (tester) async {
@@ -172,6 +173,19 @@ void main() {
     await tester.restartAndRestore();
     expect(find.text('Mã 6 số cho SE180123'), findsOneWidget);
     await enterCode(tester, '123456');
-    expect(storage.value, 'tok');
+    expect(storage.values['token'], 'tok');
+  });
+
+  test('đăng xuất xóa cả token và bản nháp biên bản', () async {
+    final session = Session(
+      storage: storage..values['token'] = 'tok',
+      base: 'https://x.test',
+      client: MockClient((_) async => http.Response('', 502)),
+    );
+    await session.load();
+    await session.drafts.write(RecordDraft(1, 'CHECK_IN')..item('BED').condition = 'OK');
+    expect(storage.values, hasLength(2));
+    await session.logout();
+    expect(storage.values, isEmpty);
   });
 }

@@ -136,6 +136,33 @@ class SelfCheckInIT extends SelfServiceTestBase {
         assertThat(count("SELECT count(*) FROM inspection_records")).isZero();
     }
 
+    /** Every item broken, each with its photo, plus {@code overview} overview photos. */
+    private String allBroken(int overview) throws Exception {
+        Map<String, String> conditions = new java.util.HashMap<>();
+        Map<String, String> itemPhotos = new java.util.HashMap<>();
+        for (String code : jdbc.sql("SELECT code FROM inspection_items WHERE active").query(String.class).list()) {
+            conditions.put(code, "DAMAGED");
+            itemPhotos.put(code, photo(a, bookingA, "CHECK_IN"));
+        }
+        return withKind(studentRecord(conditions, itemPhotos, photos(a, bookingA, "CHECK_IN", overview)), "CHECK_IN");
+    }
+
+    @Test
+    void allSeventeenItemsDamaged_accepted() throws Exception {
+        setUp("CHECKED_IN");
+        call(token(a), "POST", "/me/bookings/" + bookingA + "/inspections", allBroken(2)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.photoIds.length()").value(19));
+    }
+
+    @Test
+    void twentySixPhotos_rejected() throws Exception {
+        setUp("CHECKED_IN");
+        call(token(a), "POST", "/me/bookings/" + bookingA + "/inspections", allBroken(9))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("TOO_MANY_PHOTOS"))
+                .andExpect(jsonPath("$.message").value("Mỗi biên bản tối đa 25 ảnh"));
+        call(token(a), "POST", "/me/bookings/" + bookingA + "/inspections", allBroken(8)).andExpect(status().isCreated());
+    }
+
     @Test
     void autoAccept() throws Exception {
         setUp("ASSIGNED");

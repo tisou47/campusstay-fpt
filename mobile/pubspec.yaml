@@ -15,8 +15,12 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   intl: ^0.20.3
   gal: ^3.0.1
+  camera: ^0.12.2
+  image: ^4.13.1
+  crypto: ^3.0.8
 
 dev_dependencies:
+  camera_platform_interface: ^2.15.1
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
