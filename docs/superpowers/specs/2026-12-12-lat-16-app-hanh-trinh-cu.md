@@ -63,8 +63,8 @@ Sau khi đăng nhập có 4 tab ở dưới: **Trang chủ · Đăng ký · Phò
   1. Đơn đang chờ thanh toán → "Thanh toán trước …".
   2. Còn hóa đơn khác chưa trả → "Bạn còn N hóa đơn chưa trả".
   3. Đã trả tiền, chờ xếp phòng → "Đang chờ xếp phòng".
-  4. Đã có giường → "Phòng của bạn: …".
-  5. Đang trong đợt đăng ký và chưa có đơn → "Đăng ký phòng".
+  4. Đang trong đợt và chưa có đơn → "Gia hạn giường trước …" nếu giữ được giường cũ, còn lại "Đăng ký phòng". Đứng trước mục 5 để người đang ở không lỡ đợt gia hạn (BA duyệt sửa 2026-12-12).
+  5. Đã có giường → "Phòng của bạn: …".
   6. Còn lại → "Hiện không có việc cần làm".
 - Hồ sơ (chỉ xem) và nút Đăng xuất nằm ở góc trên.
 

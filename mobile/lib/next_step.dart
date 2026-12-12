@@ -18,13 +18,24 @@ NextStep nextStep(Registration registration, List<Invoice> invoices, MyRoom room
   if (current?.status == 'PAID_WAITING_ALLOCATION' || room.status == 'WAITING') {
     return (title: 'Đang chờ xếp phòng', tab: AppTab.room);
   }
+  // Before the current room: the renewal window lasts days, and missing it loses the bed.
+  final renewing = registration.phase == 'RENEWAL';
+  if ((renewing ? registration.renewal != null : registration.phase == 'REGISTRATION') &&
+      registration.eligible &&
+      current == null) {
+    final closesAt = registration.phaseClosesAt;
+    return (
+      title: renewing && registration.renewal!.eligible && closesAt != null
+          ? 'Gia hạn giường trước ${formatVn(closesAt)}'
+          : 'Đăng ký phòng',
+      tab: AppTab.registration,
+    );
+  }
   if (room.status == 'ALLOCATED') {
     return (
       title: 'Phòng của bạn: ${room.buildingName}, phòng ${room.roomNumber}, giường ${room.bedLabel}',
       tab: AppTab.room,
     );
   }
-  final open = registration.phase == 'REGISTRATION' || registration.phase == 'RENEWAL' && registration.renewal != null;
-  if (open && registration.eligible && current == null) return (title: 'Đăng ký phòng', tab: AppTab.registration);
   return (title: 'Hiện không có việc cần làm', tab: null);
 }

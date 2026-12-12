@@ -28,6 +28,7 @@ void main() {
   });
 
   testWidgets('"Việc tiếp theo" hóa đơn và phòng', (tester) async {
+    server.data['/me/registration'] = fixture('registration_after_allocation');
     server.data['/me/invoices'] = fixture('invoices_utility');
     server.data['/me/room'] = fixture('room_assigned');
     await openApp(tester, server);

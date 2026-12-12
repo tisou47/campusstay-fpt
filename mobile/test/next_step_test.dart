@@ -33,15 +33,22 @@ void main() {
     expect(step('registration_closed', room: 'room_waiting').title, 'Đang chờ xếp phòng');
   });
 
-  test('4. đã có giường, đứng trước đợt đăng ký', () {
-    final s = step('registration_renewal', room: 'room_checked_in');
-    expect((s.title, s.tab), ('Phòng của bạn: Tòa A, phòng 101, giường B2', AppTab.room));
+  test('4. trong đợt và chưa có đơn, kể cả khi đang có giường kỳ này', () {
+    final renewal = step('registration_renewal', room: 'room_checked_in');
+    expect((renewal.title, renewal.tab), ('Gia hạn giường trước 05/11/2026 17:00', AppTab.registration));
+    expect(step('registration_open', room: 'room_checked_in').title, 'Đăng ký phòng');
+    expect(step('registration_open').tab, AppTab.registration);
+
+    final lostBed = fixture('registration_renewal')..['renewal']['eligible'] = false;
+    expect(
+      nextStep(Registration.fromJson(lostBed), [], MyRoom.fromJson(fixture('room_checked_in'))).title,
+      'Đăng ký phòng',
+    );
   });
 
-  test('5. trong đợt và chưa có đơn', () {
-    final s = step('registration_open');
-    expect((s.title, s.tab), ('Đăng ký phòng', AppTab.registration));
-    expect(step('registration_renewal').title, 'Đăng ký phòng');
+  test('5. đã có giường và không còn gì để đăng ký', () {
+    final s = step('registration_closed', room: 'room_checked_in');
+    expect((s.title, s.tab), ('Phòng của bạn: Tòa A, phòng 101, giường B2', AppTab.room));
   });
 
   test('6. đợt gia hạn không dành cho mình, hoặc không có gì', () {
