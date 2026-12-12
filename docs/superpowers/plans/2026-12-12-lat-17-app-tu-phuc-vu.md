@@ -101,7 +101,7 @@ Cách tính:
 ## Task 3: App, in dấu ảnh và quyền camera
 
 **Files:**
-- Create: `mobile/lib/photo_stamp.dart`; Test: `mobile/test/photo_stamp_test.dart`, `mobile/test/fixtures/rotated.jpg` (ảnh nhỏ có EXIF xoay 90°, tạo bằng gói `image`)
+- Create: `mobile/lib/photo_stamp.dart`; Test: `mobile/test/photo_stamp_test.dart`, `mobile/test/rotated.jpg` (ảnh nhỏ có EXIF xoay 90°, tạo bằng gói `image`)
 - Modify: `mobile/pubspec.yaml`, `mobile/android/app/src/main/AndroidManifest.xml`
 
 **Interfaces:**
@@ -120,6 +120,17 @@ Manifest: thêm `xmlns:tools`, `CAMERA`, `<uses-feature android:name="android.ha
 - [ ] **Step 1: Viết test:** dải dưới cùng đen và có điểm trắng, phần trên giữ nguyên; `rotated.jpg` ra đúng chiều; ảnh 4.000 điểm thu về 1.920, ảnh nhỏ không bị phóng; không còn EXIF; `sha256` khớp băm tính lại từ `bytes`, và hàm băm khớp giá trị chuẩn của `"abc"`; dòng dài nhất (mã mục 30 ký tự, mã chụp 32 ký tự) không tràn ảnh rộng 1.080.
 - [ ] **Step 2:** Đỏ → cài → xanh. `flutter build apk --debug` được.
 - [ ] **Step 3: Đo trên A12 ngay, đừng đợi tới cuối:** một màn thử tạm (không commit) chụp 5 ảnh ở `ResolutionPreset.veryHigh`, ghi thời gian từ lúc bấm tới lúc có ảnh đã in dấu. Mục tiêu dưới 3 giây. Quá thì hạ xuống `high` (1280×720) và đo lại. Ghi số đo vào kế hoạch này.
+
+  **Đã đo 2026-12-12 trên A12 (SM-A125F, Android 10), bản profile arm64, mỗi dòng 5 ảnh.** Từ lúc bấm tới lúc ảnh đã in dấu và giải mã xong để hiện:
+
+  | Mức | Chụp | In dấu + băm | Tổng | Ảnh ra |
+  |---|---|---|---|---|
+  | `veryHigh` 1080×1920 | 343–496 ms | 1.451–1.529 ms | **1.914–2.105 ms** | 178 KB |
+  | `high` 720×1280 | 310–331 ms | 713–754 ms | 1.086–1.165 ms | 84 KB |
+
+  Lúc đo máy nằm úp nên ảnh tối, ít chi tiết. Đo thêm riêng bước in dấu với ảnh tổng hợp nhiều chi tiết 1080×1920 (3 lần mỗi loại): file gốc 1,5 MB mất 2.164–2.223 ms; file gốc 2,8 MB (nhiễu nặng, khó gặp thật) mất 2.727–2.760 ms. Cộng khoảng 0,4 giây chụp thì ảnh thường dưới 3 giây, trường hợp xấu nhất khoảng 3,1 giây. **Giữ `veryHigh`.**
+
+  **Khác kế hoạch:** (1) Gói camera viết bằng Kotlin, build lỗi "Could not close incremental caches" khi kho pub ở ổ C còn dự án ở ổ D; thêm `kotlin.incremental=false` vào `gradle.properties`. (2) Gói camera khai báo camera là bắt buộc; phải thêm `tools:replace="android:required"`. (3) Không gọi `bakeOrientation` riêng vì `decodeJpg` đã xoay ảnh (có test). (4) Dòng quá dài so với ảnh thì tự xuống dòng giữa các phần.
 - [ ] **Step 4:** Commit `feat(mobile): in dấu và băm ảnh, quyền camera`.
 
 ## Task 4: App, dữ liệu và lệnh
