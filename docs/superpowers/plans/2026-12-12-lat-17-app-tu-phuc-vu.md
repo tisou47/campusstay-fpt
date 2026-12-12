@@ -237,8 +237,10 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 
 **Interfaces:** `StudentSettlement` thêm cuối: `List<InspectionService.Item> items, List<String> photoIds`. `load` cho sinh viên đọc thêm ảnh trong `checkout_reviews.photo_paths` của đơn **của chính họ**.
 
-- [ ] **Step 1: Test:** người trả phòng thấy mục nhân viên thêm và tải được ảnh; bạn cùng phòng và sinh viên khác nhận 404 cho ảnh đó; nhân viên trả phòng hộ (ảnh nằm ở biên bản, `photoIds` rỗng) vẫn xem được qua biên bản; trước khi kiểm tra vẫn 409.
-- [ ] **Step 2:** Đỏ → cài → xanh, chạy thêm `RefundProgressIT`, `SelfServiceFlowIT`. **Step 3:** Commit `feat(selfservice): người trả phòng xem được mục và ảnh nhân viên xác nhận`.
+- [x] **Step 1: Test:** người trả phòng thấy mục nhân viên thêm và tải được ảnh; bạn cùng phòng và sinh viên khác nhận 404 cho ảnh đó; nhân viên trả phòng hộ (ảnh nằm ở biên bản, `photoIds` rỗng) vẫn xem được qua biên bản; trước khi kiểm tra vẫn 409.
+- [x] **Step 2:** Đỏ → cài → xanh, chạy thêm `RefundProgressIT`, `SelfServiceFlowIT`. **Step 3:** Commit `feat(selfservice): người trả phòng xem được mục và ảnh nhân viên xác nhận`.
+
+**Thêm so với kế hoạch:** `StayView` có thêm `disputed` (chính sinh viên này đã khiếu nại). `disputedAt` có giá trị khi bất kỳ ai khiếu nại, đúng lúc máy chủ khóa "Đồng ý"; app cần cả hai để không nói sai là người trả phòng đã khiếu nại.
 
 ## Task 10: App, bảng kê, đồng ý, khiếu nại
 
@@ -248,8 +250,10 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - Lệnh `accept(id)`, `dispute(id, reason)`.
 - Bảng kê và thẻ "Bồi thường đồ dùng chung" theo mục 4.7. "Việc tiếp theo" thêm dòng 2: bảng kê chưa khiếu nại, hoặc `sharedDamages` chưa khiếu nại; lấy hạn sớm nhất.
 
-- [ ] **Step 1: Test:** bảng kê đủ dòng, có hoàn tiền, có phần thành hóa đơn, bảng kê cũ thiếu trường; đồng ý có hỏi lại; `DISPUTE_OPEN`; khiếu nại 19 và 20 ký tự (tính sau khi cắt khoảng trắng); `DISPUTE_CLOSED`, `DISPUTE_ALREADY_OPEN`; đã khiếu nại thì ẩn hai nút; bạn cùng phòng khiếu nại qua **đơn của mình**; hết hạn trong lúc đang mở màn; ảnh nhân viên hiện được.
-- [ ] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): bảng kê trả phòng và khiếu nại`.
+- [x] **Step 1: Test:** bảng kê đủ dòng, có hoàn tiền, có phần thành hóa đơn, bảng kê cũ thiếu trường; đồng ý có hỏi lại; `DISPUTE_OPEN`; khiếu nại 19 và 20 ký tự (tính sau khi cắt khoảng trắng); `DISPUTE_CLOSED`, `DISPUTE_ALREADY_OPEN`; đã khiếu nại thì ẩn hai nút; bạn cùng phòng khiếu nại qua **đơn của mình**; hết hạn trong lúc đang mở màn; ảnh nhân viên hiện được.
+- [x] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): bảng kê trả phòng và khiếu nại`.
+
+**Cách làm:** thẻ "Chờ xác nhận" ở tab Phòng có nút "Xem bảng kê" mở màn riêng; hai nút trả lời nằm ở màn đó. Dòng 2 của "Việc tiếp theo" hiện khi sinh viên **còn khiếu nại được** (chưa tự khiếu nại và chưa quá hạn), kể cả khi bạn cùng phòng đã khiếu nại. Khi chỉ bạn cùng phòng khiếu nại: ghi "Bạn cùng phòng đang khiếu nại", ẩn "Đồng ý" (máy chủ từ chối), giữ "Khiếu nại". Bạn cùng phòng đã trả phòng xong mà còn khoản chờ thì vẫn thấy thẻ bồi thường.
 
 ## Task 11: App, số tài khoản và tiến độ hoàn
 
@@ -260,8 +264,10 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - "Việc tiếp theo" dòng 9: còn khoản hoàn chưa chuyển và chưa có số tài khoản.
 - Tiến độ 5 bước theo mục 4.8. Bước có `at` trống là chưa tới.
 
-- [ ] **Step 1: Test:** tìm ngân hàng không dấu ("viet" ra VietinBank); số tài khoản 5, 6, 20, 21 chữ số và có chữ; `REFUND_ACCOUNT_LOCKED`; sửa tài khoản đã có; tiến độ ở từng bước, lúc đang khiếu nại, thiếu số tài khoản; danh sách BIN không trùng và đều 6 số.
-- [ ] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): số tài khoản nhận hoàn và tiến độ`.
+- [x] **Step 1: Test:** tìm ngân hàng không dấu ("viet" ra VietinBank); số tài khoản 5, 6, 20, 21 chữ số và có chữ; `REFUND_ACCOUNT_LOCKED`; sửa tài khoản đã có; tiến độ ở từng bước, lúc đang khiếu nại, thiếu số tài khoản; danh sách BIN không trùng và đều 6 số.
+- [x] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): số tài khoản nhận hoàn và tiến độ`.
+
+**Lệch kế hoạch:** danh sách có 49 ngân hàng, không phải 50: ViCasso dùng chung mã BIN 971022 với BaoKim nên bỏ ra (lấy ngày 12/12/2026). Dòng 9 tính cả tiền chuyển khoản thừa chưa hoàn, vì kế toán cũng chuyển vào số tài khoản này. Không có tiền hoàn thì bước 5 ghi "Không có tiền hoàn cần chuyển" và không đòi số tài khoản. Trả phòng xong mà chưa có số tài khoản thì màn biên bản mời nhập (phần PR 1 để lại).
 
 ## Task 12: Tài liệu và số phiên bản
 
@@ -270,13 +276,26 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - `TRIEN-KHAI.md`: phát bản app mới, quyền camera, nhập mã cửa trước khi dùng.
 - Kịch bản demo bước 10: web sinh viên không có nút "Đồng ý". Sửa thành đồng ý trên app bằng `MC170004`, hoặc tua 72 giờ. **Tua 72 giờ làm đổi số ngày ở bước 11**, nên phải chạy lại để lấy số đúng trước khi ghi. Không làm lại cả kịch bản: đó là việc của lát 18.
 
-- [ ] Sửa, đi thử bước 10–11 trên máy dev. Commit `docs: app tự phục vụ và bước 10 của kịch bản demo`.
+- [x] Sửa, đi thử bước 10–11 trên máy dev. Commit `docs: app tự phục vụ và bước 10 của kịch bản demo`.
+
+**Đã đi thử cả hai cách ở bước 10** (từ dữ liệu mẫu qua bước 1–9): số tiền giống nhau; cách tua 72 giờ chỉ đổi ngày hoàn mặc định (22/01/2027) và SE200035 quá hạn 11 ngày thay vì 8. Hai số cũ ở bước 11 sai từ trước, đã sửa: cọc đã hoàn 500.000 (không phải 267.750), 10 hóa đơn quá hạn (không phải 9). Bản xem trước của nhân viên ghi hư hỏng chưa chia cho bạn cùng phòng (300.000 thay vì 75.000): lỗi có sẵn, không sửa ở PR này, kịch bản có ghi chú.
 
 ## Task 13: Chạy thật, review, PR 2
 
-- [ ] Toàn bộ test backend và app, build APK debug.
-- [ ] Máy dev: cả vòng ở mục 1 của đặc tả. Thêm: khiếu nại của người trả phòng, khiếu nại của bạn cùng phòng, quản lý quyết định trên web, kế toán đánh dấu đã chuyển → tiến độ đủ 5 bước.
-- [ ] Review độc lập, sửa, mở PR. **BA merge.**
+- [x] Toàn bộ test backend và app, build APK debug.
+- [x] Máy dev: cả vòng ở mục 1 của đặc tả. Thêm: khiếu nại của người trả phòng, khiếu nại của bạn cùng phòng, quản lý quyết định trên web, kế toán đánh dấu đã chuyển → tiến độ đủ 5 bước.
+- [x] Review độc lập, sửa, mở PR. **BA merge.**
+
+**Kết quả:** backend 63 unit test và 581 test tích hợp, app 269 test, `flutter analyze` sạch, build APK debug được. Đã đi cả vòng trên máy ảo với backend và web thật: sinh viên trả phòng bằng camera, nhân viên ghi thêm đồ mất kèm ảnh, bạn cùng phòng rồi người trả phòng khiếu nại, quản lý giảm tiền, kế toán đánh dấu đã chuyển, tiến độ đủ 5 bước. Chưa thử trên A12.
+
+**Review độc lập:** không có lỗi nghiêm trọng, 1 lỗi quan trọng đã sửa kèm test: bảng kê đổi mà tải lại chưa xong hoặc lỗi thì ẩn nút trả lời, để sinh viên không đồng ý theo số cũ. Sửa thêm nhãn bước 3 sau quyết toán thành "Có khiếu nại", vì giờ của bước này là lúc gửi khiếu nại.
+
+**Để lại:**
+- Bảng kê đổi đúng lúc sinh viên đang mở màn mà app chưa tải lại: "Đồng ý" vẫn chốt theo số mới. Muốn chặn hẳn thì API phải nhận phiên bản bảng kê.
+- Nhân viên sửa tay tiền bồi thường: sinh viên không thấy lý do (API không trả). Món được miễn hoặc đã tính cho người trước vẫn nằm trong "Đồ bị tính là hỏng hoặc mất".
+- Đơn trả phòng từ trước lát 13 không có bảng kê: màn tiến độ vẫn mời nhập số tài khoản dù có thể không còn tiền hoàn.
+- Tiền hoàn do đổi phòng hoặc không đến nhận phòng chưa có màn tiến độ.
+- Có sẵn từ trước, ở web: bản xem trước khi trả phòng tại quầy chưa chia tiền đồ dùng chung; màn quyết định khiếu nại không hiện ảnh nhân viên chụp lúc kiểm tra.
 
 ## Sau khi merge PR 2 (hỏi BA từng việc)
 

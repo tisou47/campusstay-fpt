@@ -342,6 +342,7 @@ class MyStay {
       reportDueAt = _time(j['reportDueAt']),
       reviewDueAt = _time(j['reviewDueAt']),
       disputedAt = _time(j['disputedAt']),
+      disputed = j['disputed'],
       sharedDamages = _list(j['sharedDamages'], SharedDamage.fromJson);
 
   final int bookingId;
@@ -364,9 +365,19 @@ class MyStay {
   /// Null when there is no check-in record to send, or no statement to answer.
   final DateTime? reportDueAt;
   final DateTime? reviewDueAt;
+
+  /// Anyone's dispute, a roommate's too: the statement waits for the manager.
   final DateTime? disputedAt;
+
+  /// This student's own dispute.
+  final bool disputed;
   final List<SharedDamage> sharedDamages;
+
+  bool canDisputeStatement(DateTime? now) => !disputed && reviewDueAt != null && _before(now, reviewDueAt!);
 }
+
+/// An unknown [now] leaves it to the server to say no.
+bool _before(DateTime? now, DateTime due) => now == null || now.isBefore(due);
 
 /// This student's share of something a leaving roommate's room check found broken.
 class SharedDamage {
@@ -381,7 +392,61 @@ class SharedDamage {
   final num total;
   final num amount;
   final DateTime dueAt;
+
+  /// This student's own dispute, not another roommate's.
   final bool disputed;
+
+  bool canDispute(DateTime? now) => !disputed && _before(now, dueAt);
+}
+
+/// What a check-out settles.
+class Settlement {
+  Settlement.fromJson(Json j)
+    : deposit = j['depositAmount'],
+      damage = j['damageAmount'],
+      unpaidUtility = j['unpaidUtilityAmount'],
+      roomRefund = j['roomRefundAmount'],
+      received = j['roomRefundAmount'] + j['refundAmount'],
+      continuing = j['continuing'],
+      changedItems = (j['changedItems'] as List).cast<String>(),
+      // An old statement has no overstay fields.
+      overstayDays = j['overstayDays'] ?? 0,
+      overstay = j['overstayAmount'] ?? 0,
+      invoiced = j['damageInvoiceAmount'] + (j['overstayInvoiceAmount'] ?? 0);
+
+  final num deposit;
+  final num damage;
+  final num unpaidUtility;
+  final num roomRefund;
+  final num received;
+
+  /// Stays next term too, so the deposit is kept.
+  final bool continuing;
+
+  /// Codes of the items that were fine at check-in and are not now.
+  final List<String> changedItems;
+  final int overstayDays;
+  final num overstay;
+  final num invoiced;
+}
+
+class StudentSettlement {
+  StudentSettlement.fromJson(Json j)
+    : settled = j['finalSettlement'] != null,
+      current = Settlement.fromJson(j['finalSettlement'] ?? j['statement']),
+      _items = _list(j['items'], RecordItem.fromJson),
+      photoIds = (j['photoIds'] as List).cast<String>();
+
+  final bool settled;
+
+  /// The final one once [settled].
+  final Settlement current;
+  final List<RecordItem> _items;
+
+  /// Taken by staff at the room check.
+  final List<String> photoIds;
+
+  Iterable<RecordItem> get charged => _items.where((i) => current.changedItems.contains(i.code));
 }
 
 /// What a record must tick, and how many photos it may have.
@@ -440,6 +505,20 @@ class RecordItem {
   final String name;
   final String condition;
   final String? note;
+}
+
+/// [at] is null for a step not reached.
+typedef RefundStep = ({String code, String label, DateTime? at});
+
+List<RefundStep> refundSteps(dynamic json) =>
+    _list(json['steps'], (s) => (code: s['code'] as String, label: s['label'] as String, at: _time(s['at'])));
+
+class RefundAccount {
+  RefundAccount.fromJson(Json j) : bankBin = j['bankBin'], accountNo = j['accountNo'], holderName = j['holderName'];
+
+  final String bankBin;
+  final String accountNo;
+  final String holderName;
 }
 
 class AppNotification {

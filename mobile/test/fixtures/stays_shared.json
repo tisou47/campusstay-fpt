@@ -1,0 +1,31 @@
+[
+  {
+    "bookingId": 6,
+    "termId": 1,
+    "termName": "Fall2026",
+    "startDate": "2026-09-07",
+    "endDate": "2026-12-31",
+    "room": "DOM_B-102",
+    "bedLabel": "B2",
+    "status": "CHECKED_IN",
+    "checkInDate": "2026-09-07",
+    "checkOutDate": null,
+    "checkInFrom": "2026-09-04",
+    "checkInAllowed": false,
+    "rollsOver": false,
+    "renewedSameBed": false,
+    "reportDueAt": null,
+    "reviewDueAt": null,
+    "disputedAt": null,
+    "disputed": false,
+    "sharedDamages": [
+      {
+        "itemName": "Đèn trần",
+        "total": 300000,
+        "amount": 75000,
+        "dueAt": "2026-11-06T01:03:21.777148Z",
+        "disputed": false
+      }
+    ]
+  }
+]

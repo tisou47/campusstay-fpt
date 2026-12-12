@@ -131,12 +131,32 @@ void main() {
     expect(find.text('Đã trả phòng'), findsOneWidget);
     expect(find.text('Biên bản trả phòng'), findsOneWidget);
     expect(find.text('Nộp biên bản và trả phòng'), findsNothing);
+    // no account yet: asked for now, while they wait for the money
+    await tapText(tester, 'Nhập số tài khoản nhận tiền hoàn');
+    expect(find.text('Chọn ngân hàng'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Nhân viên sẽ kiểm tra phòng'), findsOneWidget);
     expect(find.text('Xem mã cửa'), findsNothing);
     expect(find.text('Trả phòng'), findsNothing);
+  });
+
+  testWidgets('trả phòng xong mà đã có số tài khoản thì không mời nhập', (tester) async {
+    server.data['/me/refund-account'] = fixture('account');
+    await openForm(tester);
+    await fill(tester);
+    server.onWrite = (_) {
+      server.data['/me/bookings/16/inspections'] = [checkIn, checkOut];
+      return jsonResponse(checkOut, 201);
+    };
+    await tapText(tester, 'Nộp biên bản và trả phòng');
+    await tester.tap(find.widgetWithText(FilledButton, 'Trả phòng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã trả phòng'), findsOneWidget);
+    expect(find.text('Nhập số tài khoản nhận tiền hoàn'), findsNothing);
   });
 
   testWidgets('ở quá hạn vẫn trả được', (tester) async {

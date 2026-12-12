@@ -59,8 +59,10 @@ public class CheckoutReviewService {
     public record ReviewDetail(StayService.BookingView booking, InspectionService.RecordView checkIn,
                                InspectionService.RecordView checkOut, ReviewView review) {}
 
+    /** {@code items}, {@code photoIds}: what the clerk confirmed (slice 17). */
     public record StudentSettlement(String bookingStatus, StayService.Settlement statement, Instant dueAt,
-                                    StayService.Settlement finalSettlement, Instant disputedAt) {}
+                                    StayService.Settlement finalSettlement, Instant disputedAt,
+                                    List<InspectionService.Item> items, List<String> photoIds) {}
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
                        String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage,
@@ -254,7 +256,7 @@ public class CheckoutReviewService {
                 "Nhân viên chưa kiểm tra phòng, chưa có bảng kê"));
         return new StudentSettlement(stays.get(bookingId).status(), json.readValue(r.statement(), StayService.Settlement.class),
                 r.dueAt(), r.finalStatement() == null ? null : json.readValue(r.finalStatement(), StayService.Settlement.class),
-                r.disputedAt());
+                r.disputedAt(), List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()));
     }
 
     // ---------------------------------------------------------------- helpers
