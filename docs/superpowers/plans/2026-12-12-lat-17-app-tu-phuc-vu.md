@@ -183,7 +183,7 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 
 - [x] **Step 1: Test widget** với `TakePhoto` giả: chưa đủ thì nút Nộp khóa và ghi còn thiếu gì; "Tất cả Tốt" không ghi đè; mục hỏng cần ghi chú và ảnh; bỏ chụp thì không thêm ảnh; nộp gửi đúng JSON; đóng rồi mở lại còn nguyên nháp; biên bản tự chốt giữa lúc làm; chế độ xem có nhãn "Tự chốt"; rộng 360, cỡ chữ 1,3 không tràn.
 - [x] **Step 2:** Đỏ → cài → xanh.
-- [ ] **Step 3: Bằng tay trên A12** (backend máy dev): từ chối quyền rồi cho lại; khóa màn hình lúc đang mở camera; mở app khác rồi quay lại; tắt mạng lúc tải ảnh; để quá 5 phút rồi mới bấm dùng ảnh; xoay ngang máy. Kiểm tra thư viện ảnh **không** có ảnh nào mới.
+- [x] **Step 3: Bằng tay trên A12** (backend máy dev): từ chối quyền rồi cho lại; khóa màn hình lúc đang mở camera; mở app khác rồi quay lại; tắt mạng lúc tải ảnh; để quá 5 phút rồi mới bấm dùng ảnh; xoay ngang máy. Kiểm tra thư viện ảnh **không** có ảnh nào mới.
 - [x] **Step 4:** Commit `feat(mobile): biên bản có ảnh chụp trong app`.
 
 ## Task 7: App, trả phòng và thông báo
@@ -199,7 +199,7 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 ## Task 8: Chạy thật, review, PR 1
 
 - [x] Toàn bộ test backend, `flutter analyze`, `flutter test`, build APK debug.
-- [ ] Máy dev, profile `demo`, app trên A12: nhận phòng → mã cửa → biên bản có một mục hỏng → trả phòng → nhân viên thấy ảnh ở màn kiểm tra phòng trên web. Thử thêm: giường còn người cũ; tua 25 giờ để biên bản tự chốt; ở quá hạn.
+- [x] Máy dev, profile `demo`, app trên A12 (phần trả phòng chạy trên máy ảo, xem kết quả bên dưới): nhận phòng → mã cửa → biên bản có một mục hỏng → trả phòng → nhân viên thấy ảnh ở màn kiểm tra phòng trên web. Thử thêm: giường còn người cũ; tua 25 giờ để biên bản tự chốt; ở quá hạn.
 - [x] Kiểm tra trong database: `uploaded_files.sha256` khớp, `captured_at` có giá trị; "Kiểm tra toàn vẹn" đạt.
 - [x] Review độc lập (tập trung: đường ảnh, bản nháp, lộ dữ liệu người khác). Sửa xong mở PR. **BA merge.**
 
@@ -208,7 +208,8 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - Backend 641/641 (63 unit, 578 IT). App: `flutter analyze` sạch, 227 test xanh, APK debug build được.
 - **Máy ảo Android 17** (camera giả lập), backend máy dev profile `demo`, đã đạt: nhận phòng → xem mã cửa → biên bản có "Giường: Hỏng" → trả phòng → nhân viên thấy ảnh ở màn kiểm tra phòng trên web. Từ chối quyền rồi cho lại; chuyển app; khóa máy; mất mạng lúc tải ảnh rồi thử lại; mã chụp hết hạn (tua 1 giờ); chụp ngang; đóng app vẫn còn nháp; giường còn người cũ; tua 25 giờ lúc đang chụp thì chuyển sang biên bản "Tự chốt"; trả phòng khi quá hạn; thông báo. Thư viện ảnh không có ảnh mới, không còn file ảnh tạm.
 - Database: băm của file trên đĩa khớp `sha256`, `captured_at` có giá trị; "Kiểm tra toàn vẹn" đạt (46 dòng, 8 ảnh).
-- Máy ảo: xoay ngang thì **khung ngắm** nằm nghiêng (plugin không nhận tin xoay máy), ảnh lưu vẫn đúng chiều.
+- **A12 (Android 10)**, bản debug mã ứng dụng riêng, cùng backend, đã đạt: nhận phòng, mã cửa; từ chối quyền rồi cho lại; chụp có đèn và không đèn; mất mạng lúc tải ảnh rồi thử lại; chuyển app (camera được nhả rồi mở lại); tắt màn hình thì camera được nhả; mã chụp hết hạn (tua 1 giờ); chụp ngang, ảnh lưu đúng chiều; nộp biên bản. Thư viện vẫn 883 ảnh, không còn file ảnh tạm. "Lưu mã QR vào máy" chạy được. "Kiểm tra toàn vẹn" chạy lại đạt với 12 ảnh.
+- Xoay máy lúc camera đang mở: plugin chỉ đọc lại hướng khi cảm biến báo máy chuyển động. Xoay bằng cài đặt lúc máy nằm yên thì khung ngắm sai chiều; trên máy ảo, thêm một rung nhẹ là khung ngắm tự đúng. Ảnh lưu luôn đúng chiều, nên không sửa.
 - Review độc lập: không có lỗi nghiêm trọng. Đã sửa 5 lỗi kèm test: bấm nộp lại trước khi tải xong trạng thái; "Chụp lại" dùng mã chụp có thể đã dùng; camera kẹt khi chưa có hồ sơ; camera cũ đóng muộn làm tắt camera mới; biểu mẫu còn mở khi đơn đã đổi trạng thái. Chạy thử sửa thêm: thông báo lỗi ép nhỏ ảnh, bàn phím bật lại sau khi chụp.
 
 **Lệch kế hoạch**
@@ -224,7 +225,7 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - Javadoc của `requirePhotos` còn ghi "at most 10".
 - `disputedAt` có giá trị cả khi chỉ bạn cùng phòng khiếu nại: cần để ý ở Task 10.
 
-**Chưa kiểm tra:** các ca camera và "Lưu mã QR vào máy" trên A12 (máy đang khóa màn hình); đèn flash; biên bản có trên 10 ảnh trên web.
+**Chưa kiểm tra:** trên A12: camera mở lại sau khi mở khóa máy, khung ngắm khi cầm tay xoay ngang, trả phòng (cả ba đã đạt trên máy ảo); biên bản có trên 10 ảnh trên web.
 
 ---
 
