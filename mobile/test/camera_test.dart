@@ -135,6 +135,7 @@ void main() {
     server.down = true;
     await tapText(tester, 'Dùng ảnh này');
     expect(find.textContaining('Ảnh vẫn còn'), findsOneWidget);
+    expect(tester.getBottomLeft(find.text('Thử lại')).dy, greaterThan(740)); // the photo keeps the room
     server.down = false;
     await tapText(tester, 'Thử lại');
     expect(find.text('Ảnh toàn cảnh phòng (1/2)'), findsOneWidget);

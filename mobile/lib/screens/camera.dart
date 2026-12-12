@@ -270,7 +270,8 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
               ),
               if (_busy) const LinearProgressIndicator(),
               if (message != null)
-                Flexible(
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .3),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Notice(NoticeKind.error, message),
