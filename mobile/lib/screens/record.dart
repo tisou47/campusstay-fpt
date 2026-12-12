@@ -10,6 +10,7 @@ import '../record_draft.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 import 'camera.dart';
+import 'refund_account.dart';
 
 /// Makes the record [make] of [stay] when it is not sent yet; else, or with [make] null, shows the stay's records.
 void openRecord(BuildContext context, StudentStore store, MyStay stay, {String? make}) =>
@@ -142,8 +143,15 @@ class _RecordScreenState extends State<RecordScreen> {
               ..._form(_draft!, _catalog!)
             else if (records.isEmpty)
               const Notice(NoticeKind.info, 'Chưa có biên bản nào')
-            else
+            else ...[
+              if (_leaving)
+                ListenableBuilder(
+                  listenable: widget.store,
+                  builder: (context, _) =>
+                      widget.store.missingAccount ? MissingAccountNotice(widget.store) : const SizedBox.shrink(),
+                ),
               for (final r in records) _RecordView(widget.store, r),
+            ],
           ],
         ),
       ),
@@ -158,7 +166,7 @@ class _RecordScreenState extends State<RecordScreen> {
       Section(
         title: 'Ảnh toàn cảnh phòng (${draft.overview.length}/${catalog.minOverviewPhotos})',
         children: [
-          _Photos(widget.store, draft.overview, onRemove: (id) => _change(() => draft.overview.remove(id))),
+          Photos(widget.store, draft.overview, onRemove: (id) => _change(() => draft.overview.remove(id))),
           OutlinedButton.icon(
             onPressed: () => _photo(draft.overview, null),
             icon: const Icon(Icons.camera_alt_outlined),
@@ -243,7 +251,7 @@ class _RecordScreenState extends State<RecordScreen> {
             decoration: const InputDecoration(labelText: 'Hỏng, mất thế nào?', counterText: ''),
             onChanged: (text) => _change(() => draft.note = text),
           ),
-          _Photos(widget.store, draft.photoIds, onRemove: (id) => _change(() => draft.photoIds.remove(id))),
+          Photos(widget.store, draft.photoIds, onRemove: (id) => _change(() => draft.photoIds.remove(id))),
           OutlinedButton.icon(
             onPressed: () => _photo(draft.photoIds, item.code),
             icon: const Icon(Icons.camera_alt_outlined),
@@ -278,20 +286,21 @@ class _RecordView extends StatelessWidget {
           if (i.condition != 'OK') ...[
             Text('${i.name}: ${labelOf(condition, i.condition)}', style: const TextStyle(fontWeight: FontWeight.bold)),
             if (i.note != null) Text(i.note!),
-            _Photos(store, record.itemPhotos[i.code] ?? const []),
+            Photos(store, record.itemPhotos[i.code] ?? const []),
           ],
         if (good.isNotEmpty) Text('${good.length} mục tốt: ${good.join(', ')}'),
         if (record.overviewPhotoIds.isNotEmpty) ...[
           const Text('Ảnh phòng', style: TextStyle(fontWeight: FontWeight.bold)),
-          _Photos(store, record.overviewPhotoIds),
+          Photos(store, record.overviewPhotoIds),
         ],
       ],
     );
   }
 }
 
-class _Photos extends StatelessWidget {
-  const _Photos(this.store, this.ids, {this.onRemove});
+/// Small pictures of stored photos.
+class Photos extends StatelessWidget {
+  const Photos(this.store, this.ids, {super.key, this.onRemove});
 
   final StudentStore store;
   final List<String> ids;

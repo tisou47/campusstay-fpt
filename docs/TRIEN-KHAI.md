@@ -360,7 +360,7 @@ Thiếu file này thì lệnh build release dừng với câu "Thiếu android/k
 
 ### 8.2 Build và đưa lên VPS
 
-1. Tăng số sau dấu `+` ở dòng `version:` trong `mobile/pubspec.yaml` (ví dụ `1.0.1+2`) rồi commit. Android không cài đè bản có số bằng hoặc nhỏ hơn bản đang có.
+1. Tăng số sau dấu `+` ở dòng `version:` trong `mobile/pubspec.yaml` (ví dụ `1.1.1+3`) rồi commit. Android không cài đè bản có số bằng hoặc nhỏ hơn bản đang có.
 2. Build. Không truyền `API_BASE`: mặc định là `https://campusstay.bid`.
 
    ```bash
@@ -384,9 +384,16 @@ Lần đầu có mục này, VPS phải `git pull` và `docker compose -f docker
 
 App không tự cập nhật và không gỡ được từ xa: có bản mới thì báo người dùng tải lại từ cùng đường dẫn.
 
+**Riêng bản 1.1.0+2** (sinh viên tự nhận phòng, trả phòng, xem bảng kê và theo dõi tiền hoàn):
+
+1. Deploy backend trước (mục 2), rồi mới đưa file cài lên. App mới gọi API mà backend cũ chưa có.
+2. **Nhập mã cửa cho mọi phòng đang dùng** trước khi báo sinh viên: web → **Phòng** → dòng của phòng → **Mã cửa**. Phòng chưa có mã thì sinh viên nhận phòng xong không xem được mã, phải hỏi ban quản lý.
+3. Cài đè lên bản cũ, không gỡ: vẫn giữ đăng nhập. Bản 1.0.0 vẫn chạy được với backend mới, chỉ thiếu phần tự phục vụ.
+
 ### 8.3 Cài trên điện thoại
 
 - In mã QR của địa chỉ `https://campusstay.bid/app/campusstay.apk` (Chrome trên máy tính có sẵn mục "Tạo mã QR"; quét thử trước khi in).
 - Quét, tải về, mở file. Android cảnh báo vì file không đến từ Google Play: cho phép trình duyệt "Cài ứng dụng không rõ nguồn gốc" rồi cài. Cần Android 7.0 trở lên.
+- Từ bản 1.1.0, lần đầu chụp ảnh biên bản app xin quyền **máy ảnh**: chọn cho phép. Lỡ từ chối thì mở Cài đặt của điện thoại → Ứng dụng → CampusStay → Quyền → Máy ảnh. App không dùng ảnh có sẵn trong máy, không ghi âm. Điện thoại không có máy ảnh thì ra quầy làm thủ tục.
 - Sinh viên dữ liệu mẫu có email giả nên không nhận được mã. Muốn thử thì vào **Sinh viên** → mở một sinh viên → sửa email thành hộp thư thật.
 - Mất điện thoại: phiên của app sống 30 ngày. Quản lý đổi trạng thái học tập của sinh viên sang "Thôi học" thì tài khoản khóa và phiên đó bị từ chối ngay. Giới hạn: mở khóa lại trong vòng 30 ngày thì phiên trên máy bị mất cũng dùng lại được, vì hệ thống chưa thu hồi được từng phiên.

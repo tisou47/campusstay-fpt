@@ -114,9 +114,24 @@ class MyStaysIT extends DamageTestBase {
         confirm(ba, Map.of());
         assertThat(this.<String>of(a, ba, "reviewDueAt")).isEqualTo("2026-12-14T03:00:00Z");
         assertThat(this.<Object>of(a, ba, "disputedAt")).isNull();
+        assertThat(this.<Boolean>of(a, ba, "disputed")).isFalse();
         call(token(a), "POST", "/me/bookings/" + ba + "/settlement/dispute",
                 "{\"reason\":\"Tôi không đồng ý với bảng kê này\"}").andExpect(status().isCreated());
         assertThat(this.<String>of(a, ba, "disputedAt")).isEqualTo("2026-12-11T03:00:00Z");
+        assertThat(this.<Boolean>of(a, ba, "disputed")).isTrue();
+    }
+
+    /** A roommate's dispute holds the leaver's statement too, but the leaver has not disputed, and still may. */
+    @Test
+    void roommateDispute_isNotTheLeavers() throws Exception {
+        aLeavesWithBrokenAirCon();
+        call(token(b), "POST", "/me/bookings/" + bb + "/settlement/dispute",
+                "{\"reason\":\"Điều hòa hỏng từ trước khi tôi vào ở\"}").andExpect(status().isCreated());
+        assertThat(this.<String>of(a, ba, "disputedAt")).isEqualTo("2026-12-11T03:00:00Z");
+        assertThat(this.<Boolean>of(a, ba, "disputed")).isFalse();
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/dispute",
+                "{\"reason\":\"Tôi cũng không đồng ý với bảng kê\"}").andExpect(status().isCreated());
+        assertThat(this.<Boolean>of(a, ba, "disputed")).isTrue();
     }
 
     @Test

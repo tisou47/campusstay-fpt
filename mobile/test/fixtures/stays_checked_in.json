@@ -17,6 +17,7 @@
     "reportDueAt": null,
     "reviewDueAt": null,
     "disputedAt": null,
+    "disputed": false,
     "sharedDamages": []
   }
 ]

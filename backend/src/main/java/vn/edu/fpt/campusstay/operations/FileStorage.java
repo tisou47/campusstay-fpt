@@ -113,8 +113,8 @@ public class FileStorage {
     }
 
     /**
-     * Staff read any file; a student only photos of records on their own bookings, or photos they uploaded themselves
-     * (not yet on a record). Anything else is 404.
+     * Staff read any file; a student only photos of records and staff reviews on their own bookings, or photos they
+     * uploaded themselves (not yet on a record). Anything else is 404.
      */
     public StoredFile load(UUID id, Long studentId) {
         String type = jdbc.sql("SELECT content_type FROM uploaded_files WHERE id = ?").param(id).query(String.class)
@@ -122,9 +122,11 @@ public class FileStorage {
         if (studentId != null && !jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM inspection_records r JOIN bookings b ON b.id = r.booking_id
                                        WHERE b.student_id = ? AND ? = ANY (r.photo_paths))
+                            OR EXISTS (SELECT 1 FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id
+                                       WHERE b.student_id = ? AND ? = ANY (r.photo_paths))
                             OR EXISTS (SELECT 1 FROM uploaded_files f JOIN users u ON u.id = f.uploaded_by
                                        WHERE f.id = ? AND u.student_id = ?)""")
-                .params(studentId, id.toString(), id, studentId).query(Boolean.class).single()) {
+                .params(studentId, id.toString(), studentId, id.toString(), id, studentId).query(Boolean.class).single()) {
             throw BusinessException.notFound();
         }
         try {
@@ -134,7 +136,7 @@ public class FileStorage {
         }
     }
 
-    /** Photos for a new record: at most 10, distinct, uploaded, and not already on another record. */
+    /** Photos for a new record: at most {@link #MAX_PHOTOS}, distinct, uploaded, and not already on another record. */
     public String[] requirePhotos(List<UUID> ids) {
         return requirePhotos(ids, MAX_PHOTOS);
     }

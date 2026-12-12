@@ -1,0 +1,50 @@
+{
+  "steps": [
+    {
+      "code": "CHECKED_OUT",
+      "label": "Đã trả phòng",
+      "at": "2026-11-03T01:03:21.656456Z"
+    },
+    {
+      "code": "REVIEWED",
+      "label": "Nhân viên đã kiểm tra",
+      "at": "2026-11-03T01:03:21.777148Z"
+    },
+    {
+      "code": "WAITING",
+      "label": "Chờ bạn xác nhận",
+      "at": "2026-11-03T01:03:21.777148Z"
+    },
+    {
+      "code": "SETTLED",
+      "label": "Đã quyết toán",
+      "at": "2026-11-03T01:03:21.893398Z"
+    },
+    {
+      "code": "REFUNDED",
+      "label": "Kế toán đã chuyển",
+      "at": null
+    }
+  ],
+  "statement": {
+    "bookingId": 5,
+    "bookingStatus": "CHECKED_OUT",
+    "depositAmount": 500000,
+    "defaultDamage": 75000,
+    "damageAmount": 75000,
+    "unpaidUtilityAmount": 0,
+    "roomRefundAmount": 630000,
+    "refundAmount": 425000,
+    "damageInvoiceAmount": 0,
+    "damageInvoiceId": null,
+    "continuing": false,
+    "changedItems": [
+      "CEILING_LIGHT"
+    ],
+    "overstayDays": 0,
+    "overstayAmount": 0,
+    "overstayInvoiceAmount": 0,
+    "overstayInvoiceId": null
+  },
+  "missingAccount": true
+}

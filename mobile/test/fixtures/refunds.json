@@ -1,0 +1,30 @@
+[
+  {
+    "id": 2,
+    "studentId": 10,
+    "studentCode": "SE190010",
+    "fullName": "Nguyễn Thu Ngân",
+    "bookingId": 5,
+    "kind": "DEPOSIT",
+    "amount": 425000,
+    "reason": "Hoàn cọc sau khi trừ hư hỏng",
+    "createdAt": "2026-11-03T01:03:21.892405Z",
+    "refundedAt": null,
+    "refundRef": null,
+    "refundNote": null
+  },
+  {
+    "id": 1,
+    "studentId": 10,
+    "studentCode": "SE190010",
+    "fullName": "Nguyễn Thu Ngân",
+    "bookingId": 5,
+    "kind": "ROOM_FEE",
+    "amount": 630000,
+    "reason": "Hoàn tiền phòng khi trả phòng trước ngày kết thúc kỳ",
+    "createdAt": "2026-11-03T01:03:21.890411Z",
+    "refundedAt": null,
+    "refundRef": null,
+    "refundNote": null
+  }
+]

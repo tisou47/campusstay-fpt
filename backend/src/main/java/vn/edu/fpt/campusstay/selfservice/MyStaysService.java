@@ -24,12 +24,15 @@ public class MyStaysService {
     /**
      * {@code checkInFrom}: the first day of check-in. {@code rollsOver}: the rollover job checks this booking in by
      * itself; {@code renewedSameBed} is the same renewal seen from the current booking. Deadlines are null when there
-     * is nothing to answer. {@code sharedDamages}: this student's shares of a roommate's check-out still open to dispute.
+     * is nothing to answer. {@code disputedAt}: anyone's dispute, which holds the statement until the manager decides;
+     * {@code disputed}: this student's own. {@code sharedDamages}: this student's shares of a roommate's check-out still
+     * open to dispute.
      */
     public record StayView(long bookingId, long termId, String termName, LocalDate startDate, LocalDate endDate, String room,
                            String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
                            LocalDate checkInFrom, boolean checkInAllowed, boolean rollsOver, boolean renewedSameBed,
-                           Instant reportDueAt, Instant reviewDueAt, Instant disputedAt, List<SharedDamage> sharedDamages) {}
+                           Instant reportDueAt, Instant reviewDueAt, Instant disputedAt, boolean disputed,
+                           List<SharedDamage> sharedDamages) {}
 
     public record SharedDamage(String itemName, BigDecimal total, BigDecimal amount, Instant dueAt, boolean disputed) {}
 
@@ -53,7 +56,8 @@ public class MyStaysService {
     public List<StayView> list(long studentId) {
         record Row(long bookingId, long termId, String termName, String termStatus, LocalDate startDate, LocalDate endDate,
                    String room, String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
-                   boolean rollsOver, boolean renewedSameBed, Instant reportDueAt, Instant reviewDueAt, Instant disputedAt) {}
+                   boolean rollsOver, boolean renewedSameBed, Instant reportDueAt, Instant reviewDueAt, Instant disputedAt,
+                   boolean disputed) {}
         int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
         LocalDate today = stays.today();
         Map<Long, List<SharedDamage>> shared = sharedDamages(studentId);
@@ -69,7 +73,9 @@ public class MyStaysService {
                                    WHERE ir.booking_id = bk.id AND ir.kind = 'CHECK_IN') THEN bk.checkin_report_due_at END
                                    AS report_due_at,
                                CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN bk.review_due_at END AS review_due_at,
-                               CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN cr.disputed_at END AS disputed_at
+                               CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN cr.disputed_at END AS disputed_at,
+                               bk.status = 'CHECKOUT_REVIEW' AND EXISTS (SELECT 1 FROM settlement_disputes d
+                                   WHERE d.review_booking_id = bk.id AND d.student_id = bk.student_id) AS disputed
                         FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id JOIN bed_spaces bs ON bs.id = bk.bed_space_id
                         JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         LEFT JOIN checkout_reviews cr ON cr.booking_id = bk.id
@@ -81,7 +87,7 @@ public class MyStaysService {
                             && (r.termStatus().equals("OPEN") || r.termStatus().equals("ACTIVE")) && !today.isBefore(from);
                     return new StayView(r.bookingId(), r.termId(), r.termName(), r.startDate(), r.endDate(), r.room(),
                             r.bedLabel(), r.status(), r.checkInDate(), r.checkOutDate(), from, allowed, r.rollsOver(),
-                            r.renewedSameBed(), r.reportDueAt(), r.reviewDueAt(), r.disputedAt(),
+                            r.renewedSameBed(), r.reportDueAt(), r.reviewDueAt(), r.disputedAt(), r.disputed(),
                             shared.getOrDefault(r.bookingId(), List.of()));
                 }).toList();
     }
