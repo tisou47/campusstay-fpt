@@ -49,6 +49,9 @@ class _FakePush implements Push {
     if (broken) throw StateError('mất mạng');
     _token++;
   }
+
+  @override
+  Future<void> clearTray() async => calls.add('clearTray');
 }
 
 void main() {
@@ -108,6 +111,7 @@ void main() {
     expect(registered().last, 'phone-7');
     expect(push.calls.where((c) => c == 'ask'), hasLength(1));
     expect(push.calls, isNot(contains('forget')));
+    expect(push.calls, isNot(contains('clearTray')));
   });
 
   testWidgets('từ chối quyền, máy không có Google Play: app vẫn chạy', (tester) async {
@@ -126,6 +130,8 @@ void main() {
     expect(registered(), ['phone-1']);
     push.slow!.complete();
     await tester.pumpAndSettle();
+    // Sau khi hủy token, để không còn thông báo nào tới thêm; và trước khi người sau nhận token.
+    expect(push.calls.where((c) => c != 'ask'), ['token', 'forget', 'clearTray', 'token']);
     expect(registered(), ['phone-1', 'phone-2']);
     expect(server.writes.last.headers['Authorization'], 'Bearer tok2');
   });
@@ -138,6 +144,7 @@ void main() {
     expect(find.text('Phiên đăng nhập đã hết'), findsOneWidget);
     final before = push.calls.where((c) => c == 'forget').length;
     expect(before, greaterThan(0));
+    expect(push.calls.last, 'clearTray', reason: 'mất mạng vẫn xóa thông báo của người cũ khỏi máy');
     push.broken = false;
     await leaveAndReturn(tester);
     expect(push.calls.where((c) => c == 'forget'), hasLength(before + 1));

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'session.dart';
@@ -40,9 +41,13 @@ class Push {
   Future<String?> token() => FirebaseMessaging.instance.getToken();
 
   Future<void> forget() => FirebaseMessaging.instance.deleteToken();
+
+  /// Takes this app's messages off the phone's notification list.
+  Future<void> clearTray() => const MethodChannel('campusstay/notifications').invokeMethod('clear');
 }
 
-/// Keeps this phone's token with the student logged in, and kills it when nobody is. Every failure is tried again
+/// Keeps this phone's token with the student logged in, and kills it when nobody is,
+/// along with the messages the last student left on the phone. Every failure is tried again
 /// the next time the app is opened.
 class PushRegistration {
   PushRegistration(this._push, this._session) {
@@ -65,7 +70,11 @@ class PushRegistration {
   Future<void> _run() async {
     try {
       if (_session.token == null) {
-        await _push.forget();
+        try {
+          await _push.forget();
+        } finally {
+          await _push.clearTray();
+        }
       } else if (await _push.token() case final token?) {
         await _session.api.send('PUT', '/me/devices', {'token': token});
       }
