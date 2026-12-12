@@ -1,5 +1,7 @@
 # Biên bản bàn giao — CampusStay FPT phiên bản 1.0.0
 
+> **Đây là mốc giữa (10/12/2026).** Phiên bản 1 chốt ở 1.2.1; danh sách lỗi và việc chưa làm mới nhất ở [BAN-GIAO-V1.2.1.md](BAN-GIAO-V1.2.1.md). Mục 2 và 7 dưới đây vẫn còn hiệu lực.
+
 | | |
 |---|---|
 | Phiên bản | **1.0.0** (tag git `v1.0.0`) |

@@ -4,6 +4,8 @@ Trạng thái: **BA duyệt 12/12/2026.** 8.1 A, **8.2 C**, 8.3 A, 8.4 A, 8.5 A.
 
 Cùng ngày BA gửi phiếu đề tài và trang hướng dẫn SEP490. Bộ phải nộp lớn hơn mục 5 rất nhiều, nên tách thành **lát 20** (mục 10).
 
+**13/12/2026: BA chốt phiên bản 1 sau PR 1 và PR 2.** PR 3–5, phần đo trên VPS và lát 20 chuyển sang phiên bản 2, xem [biên bản 1.2.1](../../BAN-GIAO-V1.2.1.md).
+
 Lát cuối của v2. Không thêm tính năng cho người dùng; kết quả là bằng chứng và tài liệu để bảo vệ đồ án.
 
 ## 1. Tiêu chí xong
