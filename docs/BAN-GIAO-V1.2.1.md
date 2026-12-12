@@ -4,7 +4,7 @@
 |---|---|
 | Phiên bản | **1.2.1**: cùng số với app Android 1.2.1+4 |
 | Ngày chốt | 13/12/2026 |
-| Mã nguồn | https://github.com/tisou47/campusstay-fpt (riêng tư), nhánh `main`, commit `4d70b43` cộng commit của biên bản này |
+| Mã nguồn | https://github.com/tisou47/campusstay-fpt (riêng tư), nhánh `main`, tag `v1.2.1` (commit `e44712b`) |
 | Đồ án | SEP490, mã đề tài FA26SE260 |
 | Vai trò | BA: chủ dự án · Senior dev: Claude |
 
@@ -36,22 +36,20 @@ Biên bản này ghi phiên bản 1 **có gì, chưa có gì, lỗi nào chưa s
 | 18 | App 1.2.0: thông báo đẩy qua Firebase | #28, #29 |
 | 19 (một phần) | Sửa lỗi treo hệ thống khi nhiều người mở phòng cùng lúc; script đo tải ngày nhận phòng; app 1.2.1 có biểu tượng mới và xóa thông báo khi đăng xuất | #30, #31 |
 
-**Kiểm thử lúc chốt:** 67 test đơn vị và 595 test tích hợp backend, 50 test web, 277 test app. CI trên `main` xanh ở `4d70b43`.
+**Kiểm thử lúc chốt:** 67 test đơn vị và 595 test tích hợp backend, 50 test web, 277 test app. CI trên `main` xanh ở `e44712b`.
 
-**Đã đi thử trên điện thoại thật** (Samsung A12, Android 10, nối với VPS): đăng nhập bằng email thật; giữ chỗ và trả tiền giả lập; quét QR bằng app ngân hàng tới màn xác nhận; xem mã cửa; chụp biên bản; trả phòng; đồng ý bảng kê; theo dõi hoàn tiền; nhận thông báo khi app mở, chạy nền, đã tắt. Một giao dịch SePay thật 2.000 ₫ đã đi trọn vòng ngày 11/12.
+**Đã đi thử trên điện thoại thật** (Samsung A12, Android 10, nối với VPS): đăng nhập bằng email thật; giữ chỗ và trả tiền giả lập; quét QR bằng app ngân hàng tới màn xác nhận; xem mã cửa; chụp biên bản; trả phòng; đồng ý bảng kê; theo dõi hoàn tiền; nhận thông báo khi app mở, chạy nền, đã tắt; biểu tượng mới và xóa thông báo khi đăng xuất (1.2.1). Một giao dịch SePay thật 2.000 ₫ đã đi trọn vòng ngày 11/12.
 
 ## 3. Trạng thái hệ thống lúc chốt
 
 | Hạng mục | Trạng thái |
 |---|---|
-| `https://campusstay.bid` | Chạy commit `5e616fb` (lát 18). **Chưa có bản sửa lỗi treo của #30** |
-| App tải từ web | 1.2.0. **1.2.1 chưa build bản ký, chưa phát hành** |
-| Database | Migration V17, 36 phòng, **chưa phòng nào có mã cửa** |
+| `https://campusstay.bid` | Chạy `v1.2.1` (commit `e44712b`), cập nhật ngày 13/12 |
+| App tải từ web | 1.2.1, phát hành ngày 13/12. Bản 1.2.0 giữ trên VPS ở `~/apk-cu` |
+| Database | Migration V17, 36 phòng, mới có mã cửa cho DOM_B-102 |
 | Giờ demo | Khoảng 08:40 ngày 04/11/2026, trôi theo giờ thật |
-| Mốc demo | Bản sao lưu `20261212-2230`. VPS chỉ giữ 7 bản gần nhất, R2 giữ 30 ngày |
+| Mốc demo | Bản sao lưu `20261213-0013`, tạo trước khi nhập mã cửa DOM_B-102. VPS chỉ giữ 7 bản gần nhất, R2 giữ 30 ngày |
 | Tài khoản nhận tiền | **Tài khoản thật.** Quét QR rồi xác nhận là chuyển tiền thật |
-
-**Để VPS khớp với bản chốt:** sao lưu, cập nhật theo [TRIEN-KHAI.md](TRIEN-KHAI.md) mục 2 (lần này không có migration mới), rồi phát hành app theo mục 8.2.
 
 **Bí mật nằm ngoài mã nguồn, phải bàn giao riêng và không gửi qua chat hay email:**
 - File `.env` trên VPS: khóa JWT, khóa mã cửa, khóa SePay, khóa Firebase, mật khẩu email, database và tài khoản quản trị.
@@ -64,10 +62,10 @@ Biên bản này ghi phiên bản 1 **có gì, chưa có gì, lỗi nào chưa s
 | Mã | Vấn đề | Hậu quả | Hướng xử lý |
 |---|---|---|---|
 | **T1** | **Không có màn hay API tạo tài khoản nhân viên và đổi mật khẩu.** Cả hệ thống có một tài khoản `manager.tanuyen`, gộp đủ 4 vai trò. Phân quyền theo vai trò đã có và có test, nhưng chưa có ai để gán riêng | Nhật ký ghi mọi việc dưới một tên. Không demo được "kế toán khác nhân viên quầy". Lộ mật khẩu thì phải sửa thẳng trong database | Màn Tài khoản cho `SUPER_ADMIN`: tạo, gán vai trò, khóa, đặt lại mật khẩu; mỗi người tự đổi mật khẩu |
-| **T2** | **Giờ demo trôi theo ngày thật, kể cả khi phục hồi bản sao lưu.** Đợt gia hạn đóng lúc 17:00 ngày 05/11 giờ demo, tức khoảng **08:30 sáng 14/12/2026** giờ thật | Sau lúc đó, phục hồi mốc `20261212-2230` không demo được gia hạn nữa | Lệnh `demo-mark.sh`: lưu giờ demo cùng mốc, phục hồi thì tính lại độ lệch (đặc tả lát 19 mục 6). Cách tạm: `deploy/demo-reset.sh` đưa giờ về 08:00 ngày 03/11, nhưng phải đổi lại email và mã cửa |
-| **T3** | **VPS còn lỗi treo.** Khoảng 10 lượt mở phòng trùng nhau làm cả hệ thống đứng 30 giây | Dễ gặp khi nhiều người cùng cài app thử | Đã sửa ở #30, chỉ cần cập nhật VPS |
+| **T2** | **Giờ demo trôi theo ngày thật, kể cả khi phục hồi bản sao lưu.** Đợt gia hạn đóng lúc 17:00 ngày 05/11 giờ demo, tức khoảng **08:30 sáng 14/12/2026** giờ thật | Sau lúc đó, phục hồi mốc `20261213-0013` không demo được gia hạn nữa | Lệnh `demo-mark.sh`: lưu giờ demo cùng mốc, phục hồi thì tính lại độ lệch (đặc tả lát 19 mục 6). Cách tạm: `deploy/demo-reset.sh` đưa giờ về 08:00 ngày 03/11, nhưng phải đổi lại email và mã cửa |
+| **T3** | **Đã xong ngày 13/12.** VPS đã có bản sửa lỗi treo của #30 (trước đó khoảng 10 lượt mở phòng trùng nhau làm cả hệ thống đứng 30 giây) | Mới xác nhận hết lỗi ở máy dev, chưa thử đông người trên VPS | Kiểm cùng lúc với T5 |
 | **T4** | **Chưa kiểm thử bảo mật trên site thật.** Danh sách đã soạn ở đặc tả lát 19 mục 4, chưa chạy | Chưa có bằng chứng cho báo cáo; lỗi quyền nếu có thì chưa biết | Chạy danh sách, lỗi nghiêm trọng sửa ngay |
-| **T5** | **Chưa đo tải ngày nhận phòng trên VPS.** `loadtest/run-checkin.sh` mới thử từng phần trên máy dev. Ở đó 300 người bấm cùng một khoảnh khắc thì chỉ 90 người xong, vì máy từ chối kết nối | Chưa có số liệu kịch bản 2 | Cập nhật VPS, hẹn giờ, chạy khoảng 20 phút ([TRIEN-KHAI.md](TRIEN-KHAI.md) mục 7) |
+| **T5** | **Chưa đo tải ngày nhận phòng trên VPS.** `loadtest/run-checkin.sh` mới thử từng phần trên máy dev. Ở đó 300 người bấm cùng một khoảnh khắc thì chỉ 90 người xong, vì máy từ chối kết nối | Chưa có số liệu kịch bản 2 | Hẹn giờ, chạy khoảng 20 phút ([TRIEN-KHAI.md](TRIEN-KHAI.md) mục 7) |
 
 ## 5. Việc chuyển sang phiên bản 2
 
@@ -116,7 +114,7 @@ Một số mục trên có trong phiếu đề tài ban đầu. Khi viết Repor
 
 ## 6. Trước khi dùng cho KTX thật
 
-1. Làm xong T1 tới T5.
+1. Làm xong T1, T2, T4, T5.
 2. **Tắt profile `demo`** và bắt đầu từ database trống. Profile này có nút giả lập chuyển khoản và tua giờ.
 3. Nhập số liệu thật: loại phòng, giá, cọc, đơn giá và định mức điện nước, giá đền tài sản. **Mọi con số hiện tại là giả lập.**
 4. Đổi tài khoản nhận tiền sang tài khoản của trường.
@@ -257,7 +255,6 @@ Nêu thẳng các điểm này trong báo cáo:
 
 ## 8. Chưa kiểm
 
-- App 1.2.1 trên máy thật: biểu tượng mới, xóa thông báo khi đăng xuất.
 - Trên VPS: tự nhận phòng và khiếu nại bằng app (đã đạt ở máy dev).
 - Hộp xin quyền thông báo trên Android 13 trở lên; quyền lưu ảnh trên Android 9 trở xuống.
 - Đổi sang sinh viên khác trên cùng điện thoại, và dòng "Được miễn, không tính tiền": mới có test tự động.
@@ -282,12 +279,11 @@ Nêu thẳng các điểm này trong báo cáo:
 - **API đang có app dùng:** chỉ thêm trường, không đổi hay xóa, vì app đã cài không tự cập nhật.
 
 **Thứ tự đề xuất:**
-1. Cập nhật VPS và phát hành app 1.2.1 (T3).
-2. Chốt bộ mẫu và phân công báo cáo với giảng viên hướng dẫn (mục 5.1).
-3. Tài khoản nhân viên (T1).
-4. Mốc demo và kịch bản (T2), kiểm thử bảo mật (T4), đo tải (T5).
-5. Nhóm lỗi 7.1.
-6. Tính năng mới ở mục 5.3, nếu còn thời gian.
+1. Chốt bộ mẫu và phân công báo cáo với giảng viên hướng dẫn (mục 5.1).
+2. Tài khoản nhân viên (T1).
+3. Mốc demo và kịch bản (T2), kiểm thử bảo mật (T4), đo tải (T5).
+4. Nhóm lỗi 7.1.
+5. Tính năng mới ở mục 5.3, nếu còn thời gian.
 
 Quy trình giữ như cũ: đặc tả → BA duyệt → viết test trước → review → PR → BA merge → hỏi trước khi triển khai.
 
