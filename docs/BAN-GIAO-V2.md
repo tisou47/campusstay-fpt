@@ -1,16 +1,16 @@
-# Biên bản bàn giao CampusStay FPT, phiên bản 1 (bản chốt 1.2.1)
+# Biên bản bàn giao CampusStay FPT, phiên bản 2
 
 | | |
 |---|---|
-| Phiên bản | **1.2.1**: cùng số với app Android 1.2.1+4 |
+| Phiên bản | **2.0.0**, kèm app Android 1.2.1+4 |
 | Ngày chốt | 13/12/2026 |
-| Mã nguồn | https://github.com/tisou47/campusstay-fpt (riêng tư), nhánh `main`, tag `v1.2.1` (commit `e44712b`) |
+| Mã nguồn | https://github.com/tisou47/campusstay-fpt (riêng tư), nhánh `main`, tag `v2.0.0`. Mã chạy giống hệt commit `e44712b`, từ đó chỉ đổi tài liệu |
 | Đồ án | SEP490, mã đề tài FA26SE260 |
 | Vai trò | BA: chủ dự án · Senior dev: Claude |
 
-Biên bản này ghi phiên bản 1 **có gì, chưa có gì, lỗi nào chưa sửa, việc nào chưa kiểm**. Người làm phiên bản 2 đọc mục 4 tới 8 trước khi lập kế hoạch.
+Biên bản này ghi phiên bản 2 **có gì, chưa có gì, lỗi nào chưa sửa, việc nào chưa kiểm**. Người làm phiên bản 3 đọc mục 4 tới 8 trước khi lập kế hoạch.
 
-**Về tên gọi.** Tag `v1.0.0` (10/12) là mốc giữa của phiên bản 1, gồm lát 0–9. Phần mà tài liệu thiết kế gọi là "v2" (lát 10–19) cũng thuộc phiên bản 1 theo quyết định của BA ngày 13/12. Những chỗ ghi "v2.1" trong đặc tả cũ nay hiểu là phiên bản 2. [Biên bản 1.0.0](BAN-GIAO-V1.md) giữ lại để tra cứu; **danh sách lỗi ở đây thay thế danh sách ở đó**.
+**Về tên gọi.** Phiên bản 1 là tag `v1.0.0` (10/12), gồm lát 0–9, có [biên bản riêng](BAN-GIAO-V1.md). Phiên bản 2 là lát 10–19, đúng như tài liệu thiết kế gọi. Phần chưa làm, kể cả những chỗ đặc tả cũ ghi "v2.1", chuyển sang phiên bản 3. App Android đánh số riêng: bản đi cùng phiên bản 2 là 1.2.1. **Danh sách lỗi ở đây thay thế danh sách trong biên bản phiên bản 1**.
 
 ---
 
@@ -18,7 +18,7 @@ Biên bản này ghi phiên bản 1 **có gì, chưa có gì, lỗi nào chưa s
 
 - **Dùng được từ đầu đến cuối:** đăng ký, trả tiền, xếp phòng, nhận phòng, điện nước, trả phòng, khiếu nại, hoàn cọc. Có web cho nhân viên, web và app Android cho sinh viên.
 - **Đang là bản demo.** Site chạy profile `demo` với dữ liệu giả lập. Chưa dùng cho KTX thật được; những việc phải làm trước ở mục 6.
-- **Chưa xong:** phần còn lại của lát 19 và toàn bộ lát 20 (hồ sơ SEP490), chuyển sang phiên bản 2.
+- **Chưa xong:** phần còn lại của lát 19 và toàn bộ lát 20 (hồ sơ SEP490), chuyển sang phiên bản 3.
 - **Ba việc gấp nhất:** hồ sơ SEP490 (mục 5), tài khoản nhân viên (T1), mốc giờ demo (T2).
 
 ## 2. Đã giao
@@ -44,7 +44,7 @@ Biên bản này ghi phiên bản 1 **có gì, chưa có gì, lỗi nào chưa s
 
 | Hạng mục | Trạng thái |
 |---|---|
-| `https://campusstay.bid` | Chạy `v1.2.1` (commit `e44712b`), cập nhật ngày 13/12 |
+| `https://campusstay.bid` | Chạy commit `e44712b`, cùng mã với `v2.0.0`, cập nhật ngày 13/12 |
 | App tải từ web | 1.2.1, phát hành ngày 13/12. Bản 1.2.0 giữ trên VPS ở `~/apk-cu` |
 | Database | Migration V17, 36 phòng, mới có mã cửa cho DOM_B-102 |
 | Giờ demo | Khoảng 08:40 ngày 04/11/2026, trôi theo giờ thật |
@@ -67,7 +67,7 @@ Biên bản này ghi phiên bản 1 **có gì, chưa có gì, lỗi nào chưa s
 | **T4** | **Chưa kiểm thử bảo mật trên site thật.** Danh sách đã soạn ở đặc tả lát 19 mục 4, chưa chạy | Chưa có bằng chứng cho báo cáo; lỗi quyền nếu có thì chưa biết | Chạy danh sách, lỗi nghiêm trọng sửa ngay |
 | **T5** | **Chưa đo tải ngày nhận phòng trên VPS.** `loadtest/run-checkin.sh` mới thử từng phần trên máy dev. Ở đó 300 người bấm cùng một khoảnh khắc thì chỉ 90 người xong, vì máy từ chối kết nối | Chưa có số liệu kịch bản 2 | Hẹn giờ, chạy khoảng 20 phút ([TRIEN-KHAI.md](TRIEN-KHAI.md) mục 7) |
 
-## 5. Việc chuyển sang phiên bản 2
+## 5. Việc chuyển sang phiên bản 3
 
 ### 5.1 Lát 20: bộ hồ sơ SEP490
 
@@ -83,7 +83,7 @@ Chưa bắt đầu. Bảng đối chiếu đầy đủ ở [đặc tả lát 19]
 3. Các workflow lõi. Quyết định này kéo theo kịch bản demo.
 
 **Chỉ nhóm làm được, không ai viết thay:**
-1. **Đóng góp từng người.** Toàn bộ commit đứng tên một tài khoản, trong khi phiếu có 4 thành viên. Hội đồng yêu cầu mỗi người mở repo và giải thích phần mình làm. Từ phiên bản 2, mỗi người nên commit bằng tài khoản của mình. Không sửa lại lịch sử cũ.
+1. **Đóng góp từng người.** Toàn bộ commit đứng tên một tài khoản, trong khi phiếu có 4 thành viên. Hội đồng yêu cầu mỗi người mở repo và giải thích phần mình làm. Từ phiên bản 3, mỗi người nên commit bằng tài khoản của mình. Không sửa lại lịch sử cũ.
 2. **Khai báo dùng AI** ở Report 2 và Report 7, đúng mức đã dùng, mỗi dòng có người kiểm chứng.
 3. **Bản ghi thật:** biên bản họp, ngày giảng viên đồng ý các thay đổi so với phiếu, người tham gia UAT.
 
@@ -262,7 +262,7 @@ Nêu thẳng các điểm này trong báo cáo:
 - Biên bản trên 10 ảnh xem trên web; giao diện web nhân viên trên điện thoại.
 - Dựng hệ thống từ đầu trên một máy sạch theo hướng dẫn. Report 6 bắt buộc có.
 
-## 9. Bắt đầu phiên bản 2
+## 9. Bắt đầu phiên bản 3
 
 **Đọc theo thứ tự:**
 1. Biên bản này.
