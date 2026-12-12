@@ -334,6 +334,20 @@ deploy/demo-reset.sh
 
 Khi còn `.env.before-loadtest`, `run.sh` từ chối chạy để không ghi đè bản gốc. Mỗi lần chạy tạo một bản sao lưu, mà `backup.sh` chỉ giữ 7 bản cục bộ (R2 vẫn giữ đủ).
 
+### Đo tải ngày nhận phòng
+
+```bash
+K6="/c/Program Files/k6/k6.exe" bash loadtest/run-checkin.sh             # bậc 50 100 200 300, khoảng 20 phút
+K6="/c/Program Files/k6/k6.exe" bash loadtest/run-checkin.sh 50          # chỉ một bậc (đo thử), khoảng 5 phút
+```
+
+Mỗi sinh viên ảo gọi đúng các API app gọi: nhận phòng, xem mã cửa, gửi 2 ảnh, nộp biên bản. Khác lần đo đăng ký:
+- Không đổi khóa nào trong `.env`.
+- Xong thì **phục hồi bản sao lưu lấy ở đầu lần đo** (`deploy/restore.sh`), không đặt lại về dữ liệu mẫu. Web đứng vài giây lúc phục hồi. Ai thao tác trên demo trong lúc đo sẽ mất phần đó.
+- Bộ mặc định ghi khoảng 700 MB ảnh lên VPS, mất đi khi phục hồi. Kiểm tra `df -h /` trước.
+
+**Nếu dừng giữa chừng**, dữ liệu kiểm thử được giữ lại để điều tra và script in ra lệnh phục hồi. Nếu máy đo mất kết nối, xem tên bản trong `loadtest/out/checkin-…/backup.log`, rồi trên VPS chạy `deploy/restore.sh <bản>` và lệnh `pkill` ở trên.
+
 ## 8. Phát hành app Android
 
 App ở thư mục `mobile/`, mã ứng dụng `bid.campusstay.app` (không bao giờ đổi). Build trên máy dev, chép file cài lên VPS, người dùng tải tại `https://campusstay.bid/app/campusstay.apk`. File cài và khóa ký không nằm trong git, image hay CI.
