@@ -141,7 +141,6 @@ Cột **Nguồn**: "Code" nghĩa là đã đọc lại mã ngày 13/12 và lỗi
 | 59 | Nhân viên sửa tay tiền bồi thường: sinh viên không thấy lý do | PR #26 |
 | 60 | Số tài khoản nhận hoàn chỉ khóa trong phạm vi một đơn. Có khoản chờ ở đơn khác thì vẫn đổi được | PR #17 |
 | 61 | Không thu hồi được một phiên riêng. Mất điện thoại, khóa rồi mở lại tài khoản trong 30 ngày thì máy cũ vào lại được | PR #20 |
-| 17 | Giường chuyển sang bảo trì sau khi có đơn gia hạn. Nhánh trả trễ đã kiểm tra lại giường; nhánh trả đúng hạn chưa xác minh | PR #3 |
 | 56 | Tải số liệu lỗi thì Tổng quan và Công nợ hiện 0 ₫ thay vì báo lỗi | Code |
 | 62 | Tương tự: không tải được kết quả kiểm tra thì Nhật ký kiểm toán ghi "Chưa kiểm tra lần nào" | Code |
 | 25 | Ngày hoàn tiền nhận cả ngày trong tương lai | Code |
