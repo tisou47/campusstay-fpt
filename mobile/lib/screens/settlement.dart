@@ -276,6 +276,7 @@ class _ChargedItems extends StatelessWidget {
         if (charged.isEmpty) const Text('Không có.'),
         for (final i in charged) ...[
           Text('${i.name}: ${labelOf(condition, i.condition)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          if (settlement.waived(i)) const Text('Được miễn, không tính tiền'),
           if (i.note != null) Text(i.note!),
         ],
         if (photoIds.isNotEmpty) ...[const Text('Ảnh nhân viên chụp'), Photos(store, photoIds)],

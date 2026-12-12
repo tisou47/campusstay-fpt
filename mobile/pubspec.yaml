@@ -2,7 +2,7 @@ name: app
 description: "CampusStay: ứng dụng sinh viên của KTX Đại học FPT Tân Uyên."
 publish_to: 'none'
 # Mỗi bản phát hành phải tăng số sau dấu "+": Android không cài đè bản có số bằng hoặc nhỏ hơn.
-version: 1.1.0+2
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.2
@@ -18,6 +18,8 @@ dependencies:
   camera: ^0.12.2
   image: ^4.13.1
   crypto: ^3.0.8
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   camera_platform_interface: ^2.15.1

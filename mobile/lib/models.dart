@@ -435,7 +435,9 @@ class StudentSettlement {
     : settled = j['finalSettlement'] != null,
       current = Settlement.fromJson(j['finalSettlement'] ?? j['statement']),
       _items = _list(j['items'], RecordItem.fromJson),
-      photoIds = (j['photoIds'] as List).cast<String>();
+      photoIds = (j['photoIds'] as List).cast<String>(),
+      // An older server does not send it.
+      _waived = (j['waivedItems'] as List? ?? const []).cast<String>();
 
   final bool settled;
 
@@ -446,7 +448,12 @@ class StudentSettlement {
   /// Taken by staff at the room check.
   final List<String> photoIds;
 
+  /// Codes of the items the manager let go.
+  final List<String> _waived;
+
   Iterable<RecordItem> get charged => _items.where((i) => current.changedItems.contains(i.code));
+
+  bool waived(RecordItem item) => _waived.contains(item.code);
 }
 
 /// What a record must tick, and how many photos it may have.
