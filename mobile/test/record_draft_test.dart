@@ -92,26 +92,26 @@ void main() {
       final draft = complete();
       broken(draft, 'DESK');
       await box.write(draft);
-      final back = await box.read(34, 'CHECK_IN', catalog);
+      final back = await box.read(34, 'CHECK_IN');
       expect(back.toJson(), draft.toJson());
       expect(back.missing(catalog), isEmpty);
     });
 
     test('sai đơn hoặc sai loại thì như chưa có, nháp cũ vẫn còn', () async {
       await box.write(complete());
-      expect((await box.read(35, 'CHECK_IN', catalog)).items, isEmpty);
-      final other = await box.read(34, 'CHECK_OUT', catalog);
+      expect((await box.read(35, 'CHECK_IN')).items, isEmpty);
+      final other = await box.read(34, 'CHECK_OUT');
       expect((other.bookingId, other.kind, other.items.length), (34, 'CHECK_OUT', 0));
-      expect((await box.read(34, 'CHECK_IN', catalog)).items, isNotEmpty);
+      expect((await box.read(34, 'CHECK_IN')).items, isNotEmpty);
     });
 
     test('nội dung hỏng hoặc kho hỏng thì bỏ qua', () async {
       for (final bad in ['{', '[]', '{"bookingId":34,"kind":"CHECK_IN","items":[],"overview":3}']) {
         storage.values['record_draft'] = bad;
-        expect((await box.read(34, 'CHECK_IN', catalog)).items, isEmpty);
+        expect((await box.read(34, 'CHECK_IN')).items, isEmpty);
       }
       storage.broken = true;
-      expect((await box.read(34, 'CHECK_IN', catalog)).items, isEmpty);
+      expect((await box.read(34, 'CHECK_IN')).items, isEmpty);
       await box.write(complete()); // does not throw
       await box.clear();
     });
@@ -127,7 +127,7 @@ void main() {
         'damagePrice': 1,
       });
       final changed = Catalog.fromJson(json);
-      final back = await box.read(34, 'CHECK_IN', changed);
+      final back = (await box.read(34, 'CHECK_IN'))..keepOnly(changed);
       expect(back.items.keys, isNot(contains('OLD_ITEM')));
       expect(back.missing(changed), ['Còn 1 mục chưa chọn tình trạng: Quạt']);
     });

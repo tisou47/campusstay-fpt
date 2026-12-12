@@ -33,6 +33,12 @@ class RecordDraft {
 
   ItemDraft item(String code) => items.putIfAbsent(code, ItemDraft.new);
 
+  /// Drops items the catalog no longer has: the server would refuse the whole record.
+  void keepOnly(Catalog catalog) {
+    final codes = {for (final i in catalog.items) i.code};
+    items.removeWhere((code, _) => !codes.contains(code));
+  }
+
   /// What still stops it from being sent, ready to show; the same rules as the server's.
   List<String> missing(Catalog catalog) {
     final unset = [
@@ -77,18 +83,16 @@ class DraftBox {
 
   final FlutterSecureStorage _storage;
 
-  /// What was kept for this very record, else an empty one. Items no longer in [catalog] are dropped.
-  Future<RecordDraft> read(int bookingId, String kind, Catalog catalog) async {
+  /// What was kept for this very record, else an empty one.
+  Future<RecordDraft> read(int bookingId, String kind) async {
     try {
       final text = await _storage.read(key: _key);
       if (text != null) {
         final json = jsonDecode(text) as Json;
         if (json['bookingId'] == bookingId && json['kind'] == kind) {
-          final codes = {for (final i in catalog.items) i.code};
           return RecordDraft(bookingId, kind)
             ..items.addAll({
-              for (final MapEntry(:key, :value) in (json['items'] as Json).entries)
-                if (codes.contains(key)) key: ItemDraft.fromJson(value),
+              for (final MapEntry(:key, :value) in (json['items'] as Json).entries) key: ItemDraft.fromJson(value),
             })
             ..overview.addAll((json['overview'] as List).cast<String>());
         }

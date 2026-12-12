@@ -8,6 +8,7 @@ import '../labels.dart';
 import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
+import 'record.dart';
 
 const _leaving = {'CHECKED_IN', 'OVERSTAY', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'};
 const _past = {'CHECKED_OUT', 'TRANSFERRED'};
@@ -22,10 +23,10 @@ class RoomScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final StudentStore(:room, :stays) = store;
-    return StoreList(store, loaded: room != null && stays != null, children: () => _content(room!, stays!));
+    return StoreList(store, loaded: room != null && stays != null, children: () => _content(context, room!, stays!));
   }
 
-  List<Widget> _content(MyRoom room, List<MyStay> stays) {
+  List<Widget> _content(BuildContext context, MyRoom room, List<MyStay> stays) {
     final open = stays.where((s) => !_past.contains(s.status) && !_never.contains(s.status));
     final past = stays.where((s) => _past.contains(s.status));
     // The server shows the code of the newest stay only.
@@ -61,7 +62,13 @@ class RoomScreen extends StatelessWidget {
           title: 'Các lần ở trước',
           children: [
             for (final s in past)
-              _stay('${s.room} / ${s.bedLabel}', s.status, [s.termName, ..._dates(s.checkInDate, s.checkOutDate)]),
+              InkWell(
+                onTap: () => openRecord(context, store, s),
+                child: _stay('${s.room} / ${s.bedLabel}', s.status, [
+                  s.termName,
+                  ..._dates(s.checkInDate, s.checkOutDate),
+                ]),
+              ),
           ],
         ),
     ];
@@ -154,6 +161,10 @@ class _StayCard extends StatelessWidget {
                 NoticeKind.warning,
                 'Nộp biên bản nhận phòng trước ${formatVn(stay.reportDueAt!)}',
                 description: 'Quá hạn thì hệ thống coi như mọi đồ đều tốt.',
+                action: FilledButton(
+                  onPressed: () => openRecord(context, store, stay, make: 'CHECK_IN'),
+                  child: const Text('Lập biên bản nhận phòng'),
+                ),
               ),
             if (doorCode) _DoorCode(store),
           ],
@@ -171,6 +182,8 @@ class _StayCard extends StatelessWidget {
           ],
           _ => const <Widget>[],
         },
+        if (stay.status != 'ASSIGNED' && stay.reportDueAt == null)
+          TextButton(onPressed: () => openRecord(context, store, stay), child: const Text('Xem biên bản')),
       ],
     );
   }

@@ -97,13 +97,19 @@ void useFakeStopwatch(WidgetTester tester) {
 }
 
 /// The whole app, already logged in, on a phone-sized screen.
-Future<void> openApp(WidgetTester tester, FakeServer server, {Size size = const Size(400, 800), String? tab}) async {
+Future<void> openApp(
+  WidgetTester tester,
+  FakeServer server, {
+  Size size = const Size(400, 800),
+  String? tab,
+  MemoryStorage? storage,
+}) async {
   useFakeStopwatch(tester);
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final session = Session(storage: MemoryStorage('tok'), client: server.client, base: 'https://x.test');
+  final session = Session(storage: storage ?? MemoryStorage('tok'), client: server.client, base: 'https://x.test');
   await session.load();
   await tester.pumpWidget(CampusStayApp(session: session));
   await tester.pumpAndSettle();
