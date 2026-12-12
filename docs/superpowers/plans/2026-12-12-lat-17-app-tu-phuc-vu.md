@@ -276,7 +276,9 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - `TRIEN-KHAI.md`: phát bản app mới, quyền camera, nhập mã cửa trước khi dùng.
 - Kịch bản demo bước 10: web sinh viên không có nút "Đồng ý". Sửa thành đồng ý trên app bằng `MC170004`, hoặc tua 72 giờ. **Tua 72 giờ làm đổi số ngày ở bước 11**, nên phải chạy lại để lấy số đúng trước khi ghi. Không làm lại cả kịch bản: đó là việc của lát 18.
 
-- [ ] Sửa, đi thử bước 10–11 trên máy dev. Commit `docs: app tự phục vụ và bước 10 của kịch bản demo`.
+- [x] Sửa, đi thử bước 10–11 trên máy dev. Commit `docs: app tự phục vụ và bước 10 của kịch bản demo`.
+
+**Đã đi thử cả hai cách ở bước 10** (từ dữ liệu mẫu qua bước 1–9): số tiền giống nhau; cách tua 72 giờ chỉ đổi ngày hoàn mặc định (22/01/2027) và SE200035 quá hạn 11 ngày thay vì 8. Hai số cũ ở bước 11 sai từ trước, đã sửa: cọc đã hoàn 500.000 (không phải 267.750), 10 hóa đơn quá hạn (không phải 9). Bản xem trước của nhân viên ghi hư hỏng chưa chia cho bạn cùng phòng (300.000 thay vì 75.000): lỗi có sẵn, không sửa ở PR này, kịch bản có ghi chú.
 
 ## Task 13: Chạy thật, review, PR 2
 
