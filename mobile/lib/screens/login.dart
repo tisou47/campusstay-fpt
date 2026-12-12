@@ -142,7 +142,6 @@ class _LoginScreenState extends State<LoginScreen> with RestorationMixin {
       decoration: InputDecoration(labelText: 'Mã 6 số cho $sentTo', border: const OutlineInputBorder()),
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-      autofillHints: const [AutofillHints.oneTimeCode],
       validator: (v) => v!.length == 6 ? null : 'Mã gồm 6 chữ số',
       onFieldSubmitted: (_) => _submit(),
     ),

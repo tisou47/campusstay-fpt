@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The template only declares INTERNET for debug builds. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Saving the QR image: only Android 10 and older ask for it. -->
+    <!-- Saving the QR image: only Android 9 and older ask for it. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <application
         android:label="CampusStay"

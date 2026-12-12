@@ -45,6 +45,21 @@ sinh viên kỳ Fall vẫn đang ở. Sau ngày 04/01 Fall đã đóng.
 
 Tổng ≈ 16–17 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
 
+### Làm bước 2 và 3 bằng app Android
+
+Thay tab Sinh viên trên web bằng app CampusStay; các bước khác giữ nguyên. Cài app trước giờ demo (cách tải ở
+`docs/TRIEN-KHAI.md` mục 8) và kiểm tra dải vàng đầu màn hình ghi đúng giờ demo.
+
+App **không có** nút giả lập chuyển khoản. Quản lý bấm thay trên web: **Thanh toán** → tab **Hóa đơn** → mở hóa đơn của
+sinh viên → **Giả lập đã chuyển khoản**. App đang mở thì tự đổi sang "Đã thanh toán" trong khoảng 5 giây.
+
+1. **Bước 2, sinh viên A**: nhập `AI180001` → **Gửi mã** → lấy mã ở Mailpit → **Đăng nhập** → tab **Đăng ký** →
+   **Gia hạn** → mã QR hiện ngay dưới đơn. Quản lý giả lập trên web → app hiện "Đã thanh toán / Bạn giữ giường DOM_A-101 / B2".
+2. Nút hình người → **Đăng xuất**. Quản lý tua 3 ngày trên web như bước 3.
+3. **Bước 3, sinh viên B**: đăng nhập `SE200035` → tab **Đăng ký** → **Phòng 6 người có điều hòa** → **Giữ chỗ** →
+   **Không theo nhóm** → **Giữ chỗ**. Quản lý giả lập trên web → app hiện "Đã thanh toán / Chờ xếp phòng".
+4. Sau bước 5 (xếp phòng), mở tab **Phòng** rồi kéo xuống để tải lại: thấy tòa, phòng, giường và bạn cùng phòng.
+
 ### Lệnh của bước 12 (sửa lén nhật ký)
 
 Cảnh này đóng vai người có quyền quản trị database: tắt trigger chặn sửa, đổi lý do của dòng "Đánh dấu đã hoàn tiền" đầu
