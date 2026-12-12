@@ -181,7 +181,13 @@ class _StayCard extends StatelessWidget {
               description: 'Hãy trả phòng sớm. Mã cửa không còn xem được.',
             ),
           ],
-          'CHECKOUT_PENDING' => const [Text('Nhân viên sẽ kiểm tra phòng')],
+          'CHECKOUT_PENDING' => [
+            const Text('Nhân viên sẽ kiểm tra phòng'),
+            OutlinedButton(
+              onPressed: () => openSettlement(context, store, stay),
+              child: const Text('Tiến độ hoàn tiền'),
+            ),
+          ],
           'CHECKOUT_REVIEW' when stay.reviewDueAt != null => [
             Text(disputeText(stay) ?? 'Bảng kê chờ bạn xác nhận trước ${formatVn(stay.reviewDueAt!)}'),
             FilledButton(onPressed: () => openSettlement(context, store, stay), child: const Text('Xem bảng kê')),

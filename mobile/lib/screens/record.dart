@@ -10,6 +10,7 @@ import '../record_draft.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 import 'camera.dart';
+import 'refund_account.dart';
 
 /// Makes the record [make] of [stay] when it is not sent yet; else, or with [make] null, shows the stay's records.
 void openRecord(BuildContext context, StudentStore store, MyStay stay, {String? make}) =>
@@ -142,8 +143,15 @@ class _RecordScreenState extends State<RecordScreen> {
               ..._form(_draft!, _catalog!)
             else if (records.isEmpty)
               const Notice(NoticeKind.info, 'Chưa có biên bản nào')
-            else
+            else ...[
+              if (_leaving)
+                ListenableBuilder(
+                  listenable: widget.store,
+                  builder: (context, _) =>
+                      widget.store.missingAccount ? MissingAccountNotice(widget.store) : const SizedBox.shrink(),
+                ),
               for (final r in records) _RecordView(widget.store, r),
+            ],
           ],
         ),
       ),

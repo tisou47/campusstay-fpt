@@ -57,6 +57,8 @@ class FakeServer {
       '/me/invoices': fixture('invoices_empty'),
       '/me/room': fixture('room_none'),
       '/me/stays': [],
+      '/me/refund-account': http.Response('', 204),
+      '/me/refunds': [],
       '/me/notifications': [],
       '/me/inspection-items': fixture('catalog'),
       '/me/survey': fixture('survey_done'),

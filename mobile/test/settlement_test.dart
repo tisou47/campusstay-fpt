@@ -29,7 +29,8 @@ void main() {
     statement = fixture('settlement_review');
     server = FakeServer()
       ..data['/me/stays'] = [review()]
-      ..data['/me/bookings/5/settlement'] = statement;
+      ..data['/me/bookings/5/settlement'] = statement
+      ..data['/me/bookings/5/refund-progress'] = fixture('progress_waiting');
     server.data['/files/${statement['photoIds'][0]}'] = http.Response.bytes(
       File('test/rotated.jpg').readAsBytesSync(),
       200,
@@ -151,7 +152,7 @@ void main() {
       await tapText(tester, 'Đồng ý');
       await tapText(tester, 'Đồng ý');
       expect(FakeServer.path(server.writes.single), '/me/bookings/5/settlement/accept');
-      expect(find.text('Đã quyết toán'), findsOneWidget);
+      expect(find.widgetWithText(SnackBar, 'Đã quyết toán'), findsOneWidget);
       expect(find.text('Bảng kê cuối'), findsOneWidget);
       expect(find.text('Đồng ý'), findsNothing);
     });

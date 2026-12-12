@@ -37,12 +37,22 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   /// Every booking, newest term first.
   List<MyStay>? stays;
   List<AppNotification>? notifications;
+  RefundAccount? refundAccount;
+
+  /// The server said there is none; false while unknown.
+  bool missingAccount = false;
+  bool _refundWaiting = false;
   Survey? survey;
   Student? profile;
   ClockInfo? clock;
   ServerClock? serverClock;
 
   MyStay? stay(int bookingId) => stays?.where((s) => s.bookingId == bookingId).firstOrNull;
+
+  /// Money waits to be sent back, and there is nowhere to send it.
+  bool get accountNeeded =>
+      missingAccount &&
+      (_refundWaiting || (invoices?.any((i) => i.transactions.any((t) => t.refundDue > t.refundedAmount)) ?? false));
 
   /// A write is being sent: no second one may start.
   bool busy = false;
@@ -63,6 +73,11 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     _load('/me/room', (j) => room = MyRoom.fromJson(j)),
     _load(_stays, (j) => stays = [for (final s in j as List) MyStay.fromJson(s)]),
     _load(_notifications, _setNotifications),
+    _load('/me/refund-account', (j) {
+      refundAccount = j == null ? null : RefundAccount.fromJson(j);
+      missingAccount = j == null;
+    }),
+    _load('/me/refunds', (j) => _refundWaiting = (j as List).any((r) => r['refundedAt'] == null)),
     _load('/me/survey', (j) => survey = Survey.fromJson(j)),
     _load('/me/profile', (j) => profile = Student.fromJson(j)),
     _load('/clock', (j) {
@@ -110,6 +125,9 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> dispute(int bookingId, String reason) =>
       _write('POST', '/me/bookings/$bookingId/settlement/dispute', {'reason': reason});
 
+  Future<bool> saveRefundAccount({required String bankBin, required String accountNo, required String holderName}) =>
+      _write('PUT', '/me/refund-account', {'bankBin': bankBin, 'accountNo': accountNo, 'holderName': holderName});
+
   Future<void> markRead(int id) async {
     try {
       await _api.send('POST', '$_notifications/$id/read');
@@ -141,6 +159,9 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
       rethrow;
     }
   }
+
+  Future<List<RefundStep>> refundProgress(int bookingId) async =>
+      refundSteps(await _api.get('/me/bookings/$bookingId/refund-progress'));
 
   Future<CaptureToken> captureToken(int bookingId, String kind) async {
     final json = await _api.send('POST', '/me/capture-tokens', {'bookingId': bookingId, 'recordKind': kind});

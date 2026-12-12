@@ -7,8 +7,17 @@ enum AppTab { home, registration, room, invoices }
 /// The one thing to do next; [tab] is where, null when there is nothing to do.
 typedef NextStep = ({String title, AppTab? tab});
 
+/// Done on its own screen, not on a tab.
+const NextStep refundAccountStep = (title: 'Nhập số tài khoản nhận tiền hoàn', tab: null);
+
 /// The first case that fits (slice 17 spec 4.1).
-NextStep nextStep(Registration registration, List<Invoice> invoices, MyRoom room, List<MyStay> stays) {
+NextStep nextStep(
+  Registration registration,
+  List<Invoice> invoices,
+  MyRoom room,
+  List<MyStay> stays, {
+  bool accountNeeded = false,
+}) {
   final current = registration.current;
   if (current != null && current.pending) {
     return (title: 'Thanh toán trước ${formatVn(current.holdExpiresAt)}', tab: AppTab.registration);
@@ -50,6 +59,7 @@ NextStep nextStep(Registration registration, List<Invoice> invoices, MyRoom room
       tab: AppTab.registration,
     );
   }
+  if (accountNeeded) return refundAccountStep;
   if (room.status == 'ALLOCATED') {
     return (
       title: 'Phòng của bạn: ${room.buildingName}, phòng ${room.roomNumber}, giường ${room.bedLabel}',

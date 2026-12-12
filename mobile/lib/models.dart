@@ -507,6 +507,20 @@ class RecordItem {
   final String? note;
 }
 
+/// [at] is null for a step not reached.
+typedef RefundStep = ({String code, String label, DateTime? at});
+
+List<RefundStep> refundSteps(dynamic json) =>
+    _list(json['steps'], (s) => (code: s['code'] as String, label: s['label'] as String, at: _time(s['at'])));
+
+class RefundAccount {
+  RefundAccount.fromJson(Json j) : bankBin = j['bankBin'], accountNo = j['accountNo'], holderName = j['holderName'];
+
+  final String bankBin;
+  final String accountNo;
+  final String holderName;
+}
+
 class AppNotification {
   AppNotification.fromJson(Json j)
     : id = j['id'],

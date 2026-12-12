@@ -7,6 +7,7 @@ import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 import 'record.dart';
+import 'refund_account.dart';
 
 void openSettlement(BuildContext context, StudentStore store, MyStay stay) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SettlementScreen(store, stay)));
@@ -33,9 +34,11 @@ class SettlementScreen extends StatefulWidget {
 
 class _SettlementScreenState extends State<SettlementScreen> {
   StudentSettlement? _settlement;
-  bool _loaded = false;
+
+  /// Null until loaded.
+  List<RefundStep>? _steps;
   ApiException? _error;
-  late List<MyStay>? _seen = widget.store.stays;
+  List<MyStay>? _seen;
   int _request = 0;
 
   StudentStore get _store => widget.store;
@@ -43,6 +46,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
   @override
   void initState() {
     super.initState();
+    _seen = _store.stays;
     _store.addListener(_follow);
     _load();
   }
@@ -63,9 +67,11 @@ class _SettlementScreenState extends State<SettlementScreen> {
   Future<void> _load() async {
     final mine = ++_request;
     StudentSettlement? settlement;
+    List<RefundStep>? steps;
     ApiException? error;
     try {
       settlement = await _store.settlement(widget.stay.bookingId);
+      steps = await _store.refundProgress(widget.stay.bookingId);
     } on ApiException catch (e) {
       error = e;
     }
@@ -74,7 +80,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
       _error = error;
       if (error != null) return;
       _settlement = settlement;
-      _loaded = true;
+      _steps = steps;
     });
   }
 
@@ -95,7 +101,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
         final settlement = _settlement;
         return StoreList(
           _store,
-          loaded: _loaded || _error != null,
+          loaded: _steps != null || _error != null,
           children: () => [
             if (_error != null)
               Notice(
@@ -108,6 +114,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
               _ChargedItems(_store, settlement),
               if (stay?.reviewDueAt != null) _answer(stay!),
             ],
+            if (_steps != null) _Progress(_store, _steps!, settlement, disputed: stay?.disputed ?? false),
             OutlinedButton(
               onPressed: () => openRecord(context, _store, widget.stay),
               child: const Text('Xem biên bản'),
@@ -157,6 +164,58 @@ class _SettlementScreenState extends State<SettlementScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Where the student's money is (slice 17 spec 4.8).
+class _Progress extends StatelessWidget {
+  const _Progress(this.store, this.steps, this.settlement, {required this.disputed});
+
+  final StudentStore store;
+  final List<RefundStep> steps;
+  final StudentSettlement? settlement;
+
+  /// By this student.
+  final bool disputed;
+
+  @override
+  Widget build(BuildContext context) {
+    final nothing = settlement != null && settlement!.current.received == 0;
+    final settled = settlement?.settled ?? false;
+    final sent = steps.any((s) => s.code == 'REFUNDED' && s.at != null);
+    String label(RefundStep s) => switch (s.code) {
+      // The server's step does not say whose dispute it is.
+      'DISPUTED' when settled => 'Khiếu nại đã được quyết định',
+      'DISPUTED' when !disputed => 'Bạn cùng phòng đang khiếu nại',
+      'REFUNDED' when settled && nothing => 'Không có tiền hoàn cần chuyển',
+      _ => s.label,
+    };
+    return Section(
+      title: 'Tiến độ hoàn tiền',
+      children: [
+        for (final s in steps)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              s.at == null
+                  ? Icon(Icons.radio_button_unchecked, color: NoticeKind.info.foreground, semanticLabel: 'Chưa tới')
+                  : Icon(Icons.check_circle, color: NoticeKind.success.foreground, semanticLabel: 'Đã tới'),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label(s)),
+                    // The accountant enters the day of the transfer, not the time.
+                    if (s.at != null) Text(s.code == 'REFUNDED' ? formatVn(s.at!).split(' ').first : formatVn(s.at!)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        if (store.missingAccount && !sent && !nothing) MissingAccountNotice(store),
+      ],
     );
   }
 }

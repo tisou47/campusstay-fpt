@@ -5,6 +5,7 @@ import '../models.dart';
 import '../next_step.dart';
 import '../student_store.dart';
 import '../widgets.dart';
+import 'refund_account.dart';
 import 'survey.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -22,7 +23,11 @@ class HomeScreen extends StatelessWidget {
       children: () => [
         Section(title: 'Xin chào, ${profile!.fullName}', children: [Text('MSSV ${profile.studentCode}')]),
         if (registration != null && invoices != null && room != null && stays != null)
-          _NextStepCard(nextStep(registration, invoices, room, stays), onOpen: onOpen),
+          _NextStepCard(
+            nextStep(registration, invoices, room, stays, accountNeeded: store.accountNeeded),
+            onOpen: onOpen,
+            onRefundAccount: () => openRefundAccount(context, store),
+          ),
         if (survey != null) _SurveyCard(store, survey),
       ],
     );
@@ -30,10 +35,11 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _NextStepCard extends StatelessWidget {
-  const _NextStepCard(this.step, {required this.onOpen});
+  const _NextStepCard(this.step, {required this.onOpen, required this.onRefundAccount});
 
   final NextStep step;
   final void Function(AppTab) onOpen;
+  final VoidCallback onRefundAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +48,10 @@ class _NextStepCard extends StatelessWidget {
       title: 'Việc tiếp theo',
       children: [
         Text(step.title, style: Theme.of(context).textTheme.titleLarge),
-        if (tab != null) FilledButton(onPressed: () => onOpen(tab), child: const Text('Mở')),
+        if (tab != null)
+          FilledButton(onPressed: () => onOpen(tab), child: const Text('Mở'))
+        else if (step == refundAccountStep)
+          FilledButton(onPressed: onRefundAccount, child: const Text('Mở')),
       ],
     );
   }

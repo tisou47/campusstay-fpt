@@ -278,6 +278,7 @@ void main() {
     // an old check-out has no statement
     const none = {'code': 'INVALID_STATE', 'message': 'Nhân viên chưa kiểm tra phòng, chưa có bảng kê'};
     server.data['/me/bookings/16/settlement'] = jsonResponse(none, 409);
+    server.data['/me/bookings/16/refund-progress'] = fixture('progress_left');
     await openApp(tester, server, tab: 'Phòng');
     await tapText(tester, 'DOM_A-101 / B2');
     expect(find.text('Số thực nhận'), findsNothing);

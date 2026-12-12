@@ -264,8 +264,10 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - "Việc tiếp theo" dòng 9: còn khoản hoàn chưa chuyển và chưa có số tài khoản.
 - Tiến độ 5 bước theo mục 4.8. Bước có `at` trống là chưa tới.
 
-- [ ] **Step 1: Test:** tìm ngân hàng không dấu ("viet" ra VietinBank); số tài khoản 5, 6, 20, 21 chữ số và có chữ; `REFUND_ACCOUNT_LOCKED`; sửa tài khoản đã có; tiến độ ở từng bước, lúc đang khiếu nại, thiếu số tài khoản; danh sách BIN không trùng và đều 6 số.
-- [ ] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): số tài khoản nhận hoàn và tiến độ`.
+- [x] **Step 1: Test:** tìm ngân hàng không dấu ("viet" ra VietinBank); số tài khoản 5, 6, 20, 21 chữ số và có chữ; `REFUND_ACCOUNT_LOCKED`; sửa tài khoản đã có; tiến độ ở từng bước, lúc đang khiếu nại, thiếu số tài khoản; danh sách BIN không trùng và đều 6 số.
+- [x] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): số tài khoản nhận hoàn và tiến độ`.
+
+**Lệch kế hoạch:** danh sách có 49 ngân hàng, không phải 50: ViCasso dùng chung mã BIN 971022 với BaoKim nên bỏ ra (lấy ngày 12/12/2026). Dòng 9 tính cả tiền chuyển khoản thừa chưa hoàn, vì kế toán cũng chuyển vào số tài khoản này. Không có tiền hoàn thì bước 5 ghi "Không có tiền hoàn cần chuyển" và không đòi số tài khoản. Trả phòng xong mà chưa có số tài khoản thì màn biên bản mời nhập (phần PR 1 để lại).
 
 ## Task 12: Tài liệu và số phiên bản
 

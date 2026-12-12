@@ -10,12 +10,20 @@ void main() {
     String invoices = 'invoices_empty',
     String room = 'room_none',
     List<Map<String, dynamic>> stays = const [],
+    bool accountNeeded = false,
   }) => nextStep(
     Registration.fromJson(fixture(registration)),
     [for (final i in fixture(invoices)) Invoice.fromJson(i)],
     MyRoom.fromJson(fixture(room)),
     [for (final s in stays) MyStay.fromJson(s)],
+    accountNeeded: accountNeeded,
   );
+
+  test('thiếu số tài khoản nhận hoàn: sau gia hạn và đăng ký, trước phòng đang ở', () {
+    expect(step('registration_renewal', accountNeeded: true).title, startsWith('Gia hạn'));
+    expect(step('registration_waiting', accountNeeded: true).title, 'Đang chờ xếp phòng');
+    expect(step('registration_closed', room: 'room_checked_in', accountNeeded: true), refundAccountStep);
+  });
 
   test('ở quá hạn, rồi biên bản nhận phòng: trước hóa đơn, sau đơn chờ thanh toán', () {
     final overstay = stay({'status': 'OVERSTAY'});

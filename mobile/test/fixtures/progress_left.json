@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "code": "CHECKED_OUT",
+      "label": "Đã trả phòng",
+      "at": "2026-11-03T01:03:21.656456Z"
+    },
+    {
+      "code": "REVIEWED",
+      "label": "Nhân viên đã kiểm tra",
+      "at": null
+    },
+    {
+      "code": "WAITING",
+      "label": "Chờ bạn xác nhận",
+      "at": null
+    },
+    {
+      "code": "SETTLED",
+      "label": "Đã quyết toán",
+      "at": null
+    },
+    {
+      "code": "REFUNDED",
+      "label": "Kế toán đã chuyển",
+      "at": null
+    }
+  ],
+  "statement": null,
+  "missingAccount": true
+}

@@ -30,6 +30,12 @@ void main() {
           (json as List).map((i) => InspectionRecord.fromJson(i)).toList();
         case 'settlement':
           StudentSettlement.fromJson(json);
+        case 'progress':
+          expect(refundSteps(json), hasLength(5));
+        case 'account':
+          RefundAccount.fromJson(json);
+        case 'refunds': // only whether one waits is read (test/refund_test.dart)
+          expect(json, isNotEmpty);
         case 'notifications':
           (json as List).map((i) => AppNotification.fromJson(i)).toList();
         case 'clock':
