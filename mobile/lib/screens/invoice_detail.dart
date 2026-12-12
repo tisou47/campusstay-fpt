@@ -138,7 +138,7 @@ class InvoiceBody extends StatelessWidget {
         _Money('Đã trả', invoice.paidAmount),
         _Money('Còn lại', invoice.remaining, bold: true),
         if (invoice.note != null) Text(invoice.note!),
-        if (payment != null) _PaymentBox(invoice, payment, store.serverClock!),
+        if (payment != null) _PaymentBox(invoice, payment, store.serverClock),
       ],
     );
   }
@@ -170,11 +170,14 @@ class _PaymentBox extends StatelessWidget {
 
   final Invoice invoice;
   final Payment payment;
-  final ServerClock clock;
+
+  /// Null until the server's time is known: then no countdown.
+  final ServerClock? clock;
 
   @override
   Widget build(BuildContext context) {
     final dueAt = invoice.dueAt;
+    final clock = this.clock;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -189,7 +192,8 @@ class _PaymentBox extends StatelessWidget {
         InfoRow.widget('Số tài khoản', Copyable(payment.accountNo, name: 'số tài khoản')),
         InfoRow('Tên tài khoản', payment.accountName),
         InfoRow.widget('Nội dung chuyển khoản', Copyable(payment.content, name: 'nội dung')),
-        if (dueAt != null)
+        if (dueAt != null && clock == null) InfoRow('Hạn thanh toán', formatVn(dueAt)),
+        if (dueAt != null && clock != null)
           InfoRow.widget(
             'Hạn thanh toán',
             Countdown(

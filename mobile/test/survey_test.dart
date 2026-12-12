@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,23 @@ void main() {
     expect(tester.widget<SegmentedButton<int>>(question(2)).selected, {3});
     expect(tester.widget<SegmentedButton<int>>(question(3)).selected, isEmpty);
     expect(find.text('4. Bạn chịu được tiếng ồn trong phòng tới đâu? (câu mới)'), findsOneWidget);
+  });
+
+  testWidgets('bấm quay lại lúc đang lưu thì về Trang chủ, không đóng nhầm thêm màn', (tester) async {
+    await openApp(tester, server);
+    await tapText(tester, 'Xem / sửa khảo sát');
+    final answer = Completer<dynamic>();
+    server.onWrite = (_) {
+      server.data['/me/survey'] = answer.future;
+      return jsonResponse({});
+    };
+    await tapText(tester, 'Lưu câu trả lời');
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    answer.complete(fixture('survey_done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('lưu lỗi thì ở lại màn, giữ câu trả lời', (tester) async {

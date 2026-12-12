@@ -76,6 +76,15 @@ void main() {
     expect(find.text('Đã sao chép nội dung'), findsOneWidget);
   });
 
+  testWidgets('chưa có giờ máy chủ: vẫn đủ thông tin chuyển khoản, chỉ không đếm ngược', (tester) async {
+    server.data['/me/registration'] = null;
+    server.data['/clock'] = null;
+    await openInvoice(tester, 'invoices_unpaid');
+    expect(find.text('KTX DAI HOC FPT'), findsOneWidget);
+    expect(find.text('Hạn thanh toán'), findsOneWidget);
+    expect(find.textContaining('còn 2'), findsNothing);
+  });
+
   testWidgets('không có nút giả lập dù backend cho phép', (tester) async {
     await openInvoice(tester, 'invoices_unpaid');
     expect(server.data['/me/invoices'][0]['simulateEnabled'], isTrue);

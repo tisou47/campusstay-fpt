@@ -38,7 +38,8 @@ class _SurveyScreenState extends State<SurveyScreen> {
     // Only the questions on screen: one switched off since must not be sent back.
     final answers = {for (final q in widget.survey.questions) q.code: _answers[q.code]!};
     final saved = await runWrite(context, () => widget.store.saveSurvey(answers), 'Đã lưu câu trả lời');
-    if (saved && mounted) Navigator.pop(context);
+    // Still mounted while it slides out after Back: a second pop would close the home screen.
+    if (saved && mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
   }
 
   @override
