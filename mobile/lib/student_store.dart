@@ -42,6 +42,8 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   ClockInfo? clock;
   ServerClock? serverClock;
 
+  MyStay? stay(int bookingId) => stays?.where((s) => s.bookingId == bookingId).firstOrNull;
+
   /// A write is being sent: no second one may start.
   bool busy = false;
 
@@ -102,6 +104,12 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> checkOut(int bookingId, RecordDraft draft) =>
       _write('POST', '/me/bookings/$bookingId/check-out', draft.toJson());
 
+  /// Settles the check-out now, as its statement says.
+  Future<bool> accept(int bookingId) => _write('POST', '/me/bookings/$bookingId/settlement/accept');
+
+  Future<bool> dispute(int bookingId, String reason) =>
+      _write('POST', '/me/bookings/$bookingId/settlement/dispute', {'reason': reason});
+
   Future<void> markRead(int id) async {
     try {
       await _api.send('POST', '$_notifications/$id/read');
@@ -123,6 +131,16 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<List<InspectionRecord>> records(int bookingId) async => [
     for (final r in await _api.get('/me/bookings/$bookingId/inspections') as List) InspectionRecord.fromJson(r),
   ];
+
+  /// Null before the staff checked the room (or a check-out older than statements).
+  Future<StudentSettlement?> settlement(int bookingId) async {
+    try {
+      return StudentSettlement.fromJson(await _api.get('/me/bookings/$bookingId/settlement'));
+    } on ApiException catch (e) {
+      if (e.code == 'INVALID_STATE') return null;
+      rethrow;
+    }
+  }
 
   Future<CaptureToken> captureToken(int bookingId, String kind) async {
     final json = await _api.send('POST', '/me/capture-tokens', {'bookingId': bookingId, 'recordKind': kind});

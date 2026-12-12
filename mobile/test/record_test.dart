@@ -275,8 +275,13 @@ void main() {
       stay({'status': 'CHECKED_OUT', 'checkOutDate': '2026-12-11'}),
     ];
     server.data['/me/bookings/16/inspections'] = [record()];
+    // an old check-out has no statement
+    const none = {'code': 'INVALID_STATE', 'message': 'Nhân viên chưa kiểm tra phòng, chưa có bảng kê'};
+    server.data['/me/bookings/16/settlement'] = jsonResponse(none, 409);
     await openApp(tester, server, tab: 'Phòng');
     await tapText(tester, 'DOM_A-101 / B2');
+    expect(find.text('Số thực nhận'), findsNothing);
+    await tapText(tester, 'Xem biên bản');
     expect(find.byType(Image), findsNWidgets(2));
     server.data['/files/$id'] = http.Response.bytes(photo, 200);
     await tester.tap(find.byTooltip('Tải lại ảnh'));

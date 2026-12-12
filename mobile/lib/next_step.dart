@@ -13,6 +13,16 @@ NextStep nextStep(Registration registration, List<Invoice> invoices, MyRoom room
   if (current != null && current.pending) {
     return (title: 'Thanh toán trước ${formatVn(current.holdExpiresAt)}', tab: AppTab.registration);
   }
+  // The app shows what was loaded, so the time of the load is "now".
+  final now = registration.now;
+  final answerBy = [
+    for (final s in stays) ...[
+      if (s.canDisputeStatement(now)) s.reviewDueAt!,
+      for (final d in s.sharedDamages)
+        if (d.canDispute(now)) d.dueAt,
+    ],
+  ]..sort();
+  if (answerBy.isNotEmpty) return (title: 'Xem và xác nhận trước ${formatVn(answerBy.first)}', tab: AppTab.room);
   // Before invoices: these cost money, or are settled without the student, within days.
   if (stays.any((s) => s.status == 'OVERSTAY')) {
     return (title: 'Bạn đang ở quá hạn, hãy trả phòng', tab: AppTab.room);

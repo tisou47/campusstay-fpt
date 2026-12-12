@@ -28,6 +28,43 @@ void main() {
     expect(s.tab, AppTab.registration);
   });
 
+  test('bảng kê và bồi thường dùng chung: sau đơn chờ thanh toán, trước quá hạn; lấy hạn sớm nhất', () {
+    final review = {...fixture('stays_review')[0] as Map<String, dynamic>, 'reviewDueAt': '2026-11-08T01:00:00Z'};
+    final shared = fixture('stays_shared')[0] as Map<String, dynamic>;
+    final overstay = stay({'status': 'OVERSTAY'});
+    const at = 'Xem và xác nhận trước';
+    var s = step('registration_open', invoices: 'invoices_utility', stays: [overstay, review]);
+    expect((s.title, s.tab), ('$at 08/11/2026 08:00', AppTab.room));
+    // the roommate's share is due first, 06/11 08:03; it is 06/11 08:00 now
+    s = step('registration_open', stays: [review, shared]);
+    expect(s.title, '$at 06/11/2026 08:03');
+    expect(step('registration_renewal_pending', stays: [review]).tab, AppTab.registration);
+
+    // answered by this student, or too late: nothing left to answer
+    for (final done in [
+      {...review, 'disputedAt': '2026-11-06T00:00:00Z', 'disputed': true},
+      {...review, 'reviewDueAt': '2026-11-06T01:00:00Z'},
+      {
+        ...shared,
+        'sharedDamages': [
+          <String, dynamic>{...shared['sharedDamages'][0], 'disputed': true},
+        ],
+      },
+    ]) {
+      expect(step('registration_open', stays: [done]).title, isNot(startsWith(at)));
+    }
+    // only a roommate disputed: this student may still answer
+    expect(
+      step(
+        'registration_open',
+        stays: [
+          {...review, 'disputedAt': '2026-11-06T00:00:00Z'},
+        ],
+      ).title,
+      startsWith(at),
+    );
+  });
+
   test('tới ngày nhận phòng: sau hóa đơn, trước chờ xếp phòng và đăng ký', () {
     final ready = nextStay({'checkInAllowed': true});
     expect(step('registration_open', invoices: 'invoices_utility', stays: [ready]).tab, AppTab.invoices);

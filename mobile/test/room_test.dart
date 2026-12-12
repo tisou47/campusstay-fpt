@@ -95,7 +95,12 @@ void main() {
     expect(find.text('Nhận phòng'), findsNothing);
 
     await openStays(tester, [
-      stay({'status': 'CHECKOUT_REVIEW', 'reviewDueAt': '2026-12-14T03:00:00Z', 'disputedAt': '2026-12-12T03:00:00Z'}),
+      stay({
+        'status': 'CHECKOUT_REVIEW',
+        'reviewDueAt': '2026-12-14T03:00:00Z',
+        'disputedAt': '2026-12-12T03:00:00Z',
+        'disputed': true,
+      }),
     ]);
     expect(find.text('Đang khiếu nại, chờ quản lý quyết định'), findsOneWidget);
     expect(find.textContaining('chờ bạn xác nhận trước'), findsNothing);

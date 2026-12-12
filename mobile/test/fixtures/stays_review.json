@@ -1,0 +1,23 @@
+[
+  {
+    "bookingId": 5,
+    "termId": 1,
+    "termName": "Fall2026",
+    "startDate": "2026-09-07",
+    "endDate": "2026-12-31",
+    "room": "DOM_B-102",
+    "bedLabel": "B1",
+    "status": "CHECKOUT_REVIEW",
+    "checkInDate": "2026-09-07",
+    "checkOutDate": "2026-11-03",
+    "checkInFrom": "2026-09-04",
+    "checkInAllowed": false,
+    "rollsOver": false,
+    "renewedSameBed": false,
+    "reportDueAt": null,
+    "reviewDueAt": "2026-11-06T01:03:21.777148Z",
+    "disputedAt": null,
+    "disputed": false,
+    "sharedDamages": []
+  }
+]

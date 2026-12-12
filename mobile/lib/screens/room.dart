@@ -10,6 +10,7 @@ import '../student_store.dart';
 import '../widgets.dart';
 import 'check_out.dart';
 import 'record.dart';
+import 'settlement.dart';
 
 const _leaving = {'CHECKED_IN', 'OVERSTAY', 'CHECKOUT_PENDING', 'CHECKOUT_REVIEW'};
 const _past = {'CHECKED_OUT', 'TRANSFERRED'};
@@ -44,6 +45,9 @@ class RoomScreen extends StatelessWidget {
           detail: room.status == 'ALLOCATED' && room.termName == s.termName ? room : null,
           doorCode: s == withCode,
         ),
+      // A share may outlive the student's own stay.
+      for (final s in stays)
+        if (s.sharedDamages.isNotEmpty) SharedDamages(store, s),
       if (room.status == 'WAITING')
         Section(
           title: 'Kỳ ${room.termName}',
@@ -64,7 +68,8 @@ class RoomScreen extends StatelessWidget {
           children: [
             for (final s in past)
               InkWell(
-                onTap: () => openRecord(context, store, s),
+                onTap: () =>
+                    s.status == 'CHECKED_OUT' ? openSettlement(context, store, s) : openRecord(context, store, s),
                 child: _stay('${s.room} / ${s.bedLabel}', s.status, [
                   s.termName,
                   ..._dates(s.checkInDate, s.checkOutDate),
@@ -177,9 +182,9 @@ class _StayCard extends StatelessWidget {
             ),
           ],
           'CHECKOUT_PENDING' => const [Text('Nhân viên sẽ kiểm tra phòng')],
-          'CHECKOUT_REVIEW' when stay.disputedAt != null => const [Text('Đang khiếu nại, chờ quản lý quyết định')],
           'CHECKOUT_REVIEW' when stay.reviewDueAt != null => [
-            Text('Bảng kê chờ bạn xác nhận trước ${formatVn(stay.reviewDueAt!)}'),
+            Text(disputeText(stay) ?? 'Bảng kê chờ bạn xác nhận trước ${formatVn(stay.reviewDueAt!)}'),
+            FilledButton(onPressed: () => openSettlement(context, store, stay), child: const Text('Xem bảng kê')),
           ],
           _ => const <Widget>[],
         },

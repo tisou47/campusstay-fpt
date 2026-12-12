@@ -1,0 +1,150 @@
+{
+  "bookingStatus": "CHECKOUT_REVIEW",
+  "statement": {
+    "bookingId": 5,
+    "bookingStatus": "CHECKOUT_REVIEW",
+    "depositAmount": 500000,
+    "defaultDamage": 75000,
+    "damageAmount": 75000,
+    "unpaidUtilityAmount": 0,
+    "roomRefundAmount": 630000,
+    "refundAmount": 425000,
+    "damageInvoiceAmount": 0,
+    "damageInvoiceId": null,
+    "continuing": false,
+    "changedItems": [
+      "CEILING_LIGHT"
+    ],
+    "overstayDays": 0,
+    "overstayAmount": 0,
+    "overstayInvoiceAmount": 0,
+    "overstayInvoiceId": null
+  },
+  "dueAt": "2026-11-06T01:03:21.777148Z",
+  "finalSettlement": null,
+  "disputedAt": null,
+  "items": [
+    {
+      "code": "BED",
+      "name": "Giường",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 1500000
+    },
+    {
+      "code": "DESK",
+      "name": "Bàn học",
+      "condition": "DAMAGED",
+      "note": "Nhân viên xác nhận",
+      "damagePrice": 600000
+    },
+    {
+      "code": "WARDROBE",
+      "name": "Tủ",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 1200000
+    },
+    {
+      "code": "WARDROBE_KEY",
+      "name": "Chìa khóa tủ",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 100000
+    },
+    {
+      "code": "AIR_CON",
+      "name": "Điều hòa",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 8000000
+    },
+    {
+      "code": "CURTAIN",
+      "name": "Rèm",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 500000
+    },
+    {
+      "code": "WATER_HEATER",
+      "name": "Bình nóng lạnh",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 2500000
+    },
+    {
+      "code": "CEILING_LIGHT",
+      "name": "Đèn trần",
+      "condition": "MISSING",
+      "note": "Nhân viên xác nhận",
+      "damagePrice": 300000
+    },
+    {
+      "code": "WALL_LIGHT",
+      "name": "Đèn tường",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 250000
+    },
+    {
+      "code": "FAUCET",
+      "name": "Vòi nước",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 300000
+    },
+    {
+      "code": "SHOWER",
+      "name": "Vòi sen",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 500000
+    },
+    {
+      "code": "TOILET",
+      "name": "Bồn cầu",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 2000000
+    },
+    {
+      "code": "SINK",
+      "name": "Lavabo",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 1000000
+    },
+    {
+      "code": "WALLS",
+      "name": "Tường và trần",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 500000
+    },
+    {
+      "code": "FLOOR",
+      "name": "Sàn",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 500000
+    },
+    {
+      "code": "DOOR",
+      "name": "Cửa ra vào và khóa số",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 3000000
+    },
+    {
+      "code": "WINDOW",
+      "name": "Cửa sổ và kính",
+      "condition": "OK",
+      "note": null,
+      "damagePrice": 800000
+    }
+  ],
+  "photoIds": [
+    "fade9b3d-d618-4a93-86c4-dbad71c3c9ee"
+  ]
+}

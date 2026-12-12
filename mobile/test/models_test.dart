@@ -28,6 +28,8 @@ void main() {
           Catalog.fromJson(json);
         case 'records':
           (json as List).map((i) => InspectionRecord.fromJson(i)).toList();
+        case 'settlement':
+          StudentSettlement.fromJson(json);
         case 'notifications':
           (json as List).map((i) => AppNotification.fromJson(i)).toList();
         case 'clock':

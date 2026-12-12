@@ -250,8 +250,10 @@ Biên bản: nhóm, "Tất cả Tốt" (chỉ điền mục chưa chọn, không
 - Lệnh `accept(id)`, `dispute(id, reason)`.
 - Bảng kê và thẻ "Bồi thường đồ dùng chung" theo mục 4.7. "Việc tiếp theo" thêm dòng 2: bảng kê chưa khiếu nại, hoặc `sharedDamages` chưa khiếu nại; lấy hạn sớm nhất.
 
-- [ ] **Step 1: Test:** bảng kê đủ dòng, có hoàn tiền, có phần thành hóa đơn, bảng kê cũ thiếu trường; đồng ý có hỏi lại; `DISPUTE_OPEN`; khiếu nại 19 và 20 ký tự (tính sau khi cắt khoảng trắng); `DISPUTE_CLOSED`, `DISPUTE_ALREADY_OPEN`; đã khiếu nại thì ẩn hai nút; bạn cùng phòng khiếu nại qua **đơn của mình**; hết hạn trong lúc đang mở màn; ảnh nhân viên hiện được.
-- [ ] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): bảng kê trả phòng và khiếu nại`.
+- [x] **Step 1: Test:** bảng kê đủ dòng, có hoàn tiền, có phần thành hóa đơn, bảng kê cũ thiếu trường; đồng ý có hỏi lại; `DISPUTE_OPEN`; khiếu nại 19 và 20 ký tự (tính sau khi cắt khoảng trắng); `DISPUTE_CLOSED`, `DISPUTE_ALREADY_OPEN`; đã khiếu nại thì ẩn hai nút; bạn cùng phòng khiếu nại qua **đơn của mình**; hết hạn trong lúc đang mở màn; ảnh nhân viên hiện được.
+- [x] **Step 2:** Đỏ → cài → xanh. **Step 3:** Commit `feat(mobile): bảng kê trả phòng và khiếu nại`.
+
+**Cách làm:** thẻ "Chờ xác nhận" ở tab Phòng có nút "Xem bảng kê" mở màn riêng; hai nút trả lời nằm ở màn đó. Dòng 2 của "Việc tiếp theo" hiện khi sinh viên **còn khiếu nại được** (chưa tự khiếu nại và chưa quá hạn), kể cả khi bạn cùng phòng đã khiếu nại. Khi chỉ bạn cùng phòng khiếu nại: ghi "Bạn cùng phòng đang khiếu nại", ẩn "Đồng ý" (máy chủ từ chối), giữ "Khiếu nại". Bạn cùng phòng đã trả phòng xong mà còn khoản chờ thì vẫn thấy thẻ bồi thường.
 
 ## Task 11: App, số tài khoản và tiến độ hoàn
 
