@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:app/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +131,62 @@ void main() {
       expect((e.status, e.code, e.message), (null, 'NETWORK', 'Không kết nối được máy chủ'));
       expect(sent, hasLength(1));
     }
+  });
+
+  group('tải ảnh', () {
+    Future<Object?> upload(ApiClient api) => api.upload(
+      '/me/photos',
+      file: Uint8List.fromList([0xff, 0xd8, 0x00, 0x0d]),
+      fields: {'token': 't1', 'sha256': 'ab'},
+    );
+
+    test('gửi đúng ba phần, có đăng nhập', () async {
+      final api = client((_) async => json(201, '{"id":"p1"}'));
+      expect(await upload(api), {'id': 'p1'});
+      final r = sent.single;
+      expect((r.method, r.url.path), ('POST', '/api/v1/me/photos'));
+      expect(r.headers['Authorization'], 'Bearer tok');
+      expect(r.headers['Content-Type'], startsWith('multipart/form-data; boundary='));
+      final body = latin1.decode(r.bodyBytes);
+      expect(
+        RegExp('name="([a-z0-9]+)"').allMatches(body).map((m) => m[1]),
+        unorderedEquals(['file', 'token', 'sha256']),
+      );
+      expect(body, contains('filename="photo.jpg"'));
+      expect(body, contains(latin1.decode([0xff, 0xd8, 0x00, 0x0d])));
+      expect(body, contains('t1'));
+    });
+
+    test('422 ra đúng câu, mất mạng chỉ gửi một lần, 401 thì mất phiên', () async {
+      final bad = await failure(
+        upload(client((_) async => json(422, '{"code":"CAPTURE_TOKEN_INVALID","message":"Hãy chụp lại"}'))),
+      );
+      expect((bad.code, bad.message), ('CAPTURE_TOKEN_INVALID', 'Hãy chụp lại'));
+      sent.clear();
+      final lostNetwork = await failure(upload(client((_) async => throw const SocketException('down'))));
+      expect((lostNetwork.code, sent.length), ('NETWORK', 1));
+      expect(lost, 0);
+      await failure(upload(client((_) async => json(401, '{}'))));
+      expect(lost, 1);
+    });
+
+    testWidgets('chờ tối đa 60 giây', (tester) async {
+      ApiException? error;
+      unawaited(failure(upload(client((_) => Completer<http.Response>().future))).then((e) => error = e));
+      await tester.pump(const Duration(seconds: 59));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 2));
+      expect(error?.code, 'NETWORK');
+    });
+  });
+
+  test('xem ảnh: trả nguyên các byte, lỗi như mọi yêu cầu khác', () async {
+    expect(await client((_) async => http.Response.bytes([1, 2, 255], 200)).bytes('/files/p1'), [1, 2, 255]);
+    expect(sent.single.headers['Authorization'], 'Bearer tok');
+    final e = await failure(
+      client((_) async => json(404, '{"code":"NOT_FOUND","message":"Không tìm thấy"}')).bytes('/files/p1'),
+    );
+    expect(e.code, 'NOT_FOUND');
   });
 
   testWidgets('quá 15 giây thì thôi chờ', (tester) async {

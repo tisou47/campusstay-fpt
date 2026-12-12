@@ -17,22 +17,23 @@ http.Response jsonResponse(Object? body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status);
 
 class MemoryStorage extends Fake implements FlutterSecureStorage {
-  MemoryStorage([this.value]);
+  MemoryStorage([String? token]) : values = {'token': ?token};
 
-  String? value;
+  final Map<String, String> values;
   bool broken = false;
 
   @override
   dynamic noSuchMethod(Invocation i) {
     if (broken) return i.memberName == #read ? Future<String?>.error('hỏng') : Future<void>.error('hỏng');
+    final key = i.namedArguments[#key] as String;
     switch (i.memberName) {
       case #read:
-        return Future<String?>.value(value);
+        return Future<String?>.value(values[key]);
       case #write:
-        value = i.namedArguments[#value] as String?;
+        values[key] = i.namedArguments[#value] as String;
         return Future<void>.value();
       case #delete:
-        value = null;
+        values.remove(key);
         return Future<void>.value();
     }
     return super.noSuchMethod(i);
@@ -46,6 +47,9 @@ class FakeServer {
       '/me/registration': fixture('registration_open'),
       '/me/invoices': fixture('invoices_empty'),
       '/me/room': fixture('room_none'),
+      '/me/stays': [],
+      '/me/notifications': [],
+      '/me/inspection-items': fixture('catalog'),
       '/me/survey': fixture('survey_done'),
       '/me/profile': fixture('profile'),
       '/clock': fixture('clock'),

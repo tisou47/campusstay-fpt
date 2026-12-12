@@ -69,7 +69,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late final _store = StudentStore(widget.session.api);
+  late final _store = StudentStore(widget.session.api, widget.session.drafts);
   var _tab = AppTab.home;
 
   void _open(AppTab tab) => setState(() => _tab = tab);

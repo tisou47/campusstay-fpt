@@ -39,6 +39,7 @@ void main() {
   covers('kết quả giao dịch', () => _javaEnum('payment/TransactionResult'), transactionResult, 'UNMATCHED');
   covers('trạng thái học', () => _javaEnum('student/AcademicStatus'), academicStatus, 'RESERVED');
   covers('giới tính', () => _javaEnum('common/Gender'), gender, 'FEMALE');
+  covers('tình trạng tài sản', () => _javaEnum('operations/InspectionService'), condition, 'MISSING');
   covers('trạng thái ở', _bookingStatuses, bookingStatus, 'OVERSTAY');
 
   test('trạng thái lạ nhắc cập nhật', () {

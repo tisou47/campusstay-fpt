@@ -1,29 +1,42 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
 import 'api_client.dart';
 import 'format.dart';
 import 'models.dart';
+import 'photo_stamp.dart';
+import 'record_draft.dart';
 
 const _registration = '/me/registration';
 const _invoices = '/me/invoices';
+const _stays = '/me/stays';
+const _notifications = '/me/notifications';
 const _pollEvery = Duration(seconds: 5);
+
+/// One photo may be sent with it, before [expiresAt] of the server's clock.
+typedef CaptureToken = ({String token, DateTime expiresAt});
 
 /// Everything the screens show, for one login: created after it, disposed at logout. The only place that reloads
 /// data, asks again while money is awaited, and sends writes.
 class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
-  StudentStore(this._api) {
+  StudentStore(this._api, this.drafts) {
     WidgetsBinding.instance.addObserver(this);
     refreshAll();
   }
 
   final ApiClient _api;
+  final DraftBox drafts;
 
   // Null until loaded.
   Registration? registration;
   List<Invoice>? invoices;
   MyRoom? room;
+
+  /// Every booking, newest term first.
+  List<MyStay>? stays;
+  List<AppNotification>? notifications;
   Survey? survey;
   Student? profile;
   ClockInfo? clock;
@@ -46,6 +59,8 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     _load(_registration, _setRegistration),
     _load(_invoices, _setInvoices),
     _load('/me/room', (j) => room = MyRoom.fromJson(j)),
+    _load(_stays, (j) => stays = [for (final s in j as List) MyStay.fromJson(s)]),
+    _load(_notifications, _setNotifications),
     _load('/me/survey', (j) => survey = Survey.fromJson(j)),
     _load('/me/profile', (j) => profile = Student.fromJson(j)),
     _load('/clock', (j) {
@@ -77,6 +92,50 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> leaveGroup(int id) => _write('DELETE', '/me/applications/$id/group');
 
   Future<bool> saveSurvey(Map<String, int> answers) => _write('PUT', '/me/survey', {'answers': answers});
+
+  Future<bool> checkIn(int bookingId) => _write('POST', '/me/bookings/$bookingId/check-in');
+
+  Future<bool> submitCheckIn(int bookingId, RecordDraft draft) =>
+      _write('POST', '/me/bookings/$bookingId/inspections', {'kind': 'CHECK_IN', ...draft.toJson()});
+
+  /// The record and the check-out are one request.
+  Future<bool> checkOut(int bookingId, RecordDraft draft) =>
+      _write('POST', '/me/bookings/$bookingId/check-out', draft.toJson());
+
+  Future<void> markRead(int id) async {
+    try {
+      await _api.send('POST', '$_notifications/$id/read');
+    } finally {
+      if (!_disposed) await _refresh([_load(_notifications, _setNotifications)]);
+    }
+  }
+
+  // Asked for by one screen and kept nowhere, least of all the door code.
+
+  /// [message] says why there is no code.
+  Future<({String? code, String? message})> doorCode() async {
+    final json = await _api.get('/me/door-code');
+    return (code: json['code'] as String?, message: json['message'] as String?);
+  }
+
+  Future<Catalog> catalog() async => Catalog.fromJson(await _api.get('/me/inspection-items'));
+
+  Future<List<InspectionRecord>> records(int bookingId) async => [
+    for (final r in await _api.get('/me/bookings/$bookingId/inspections') as List) InspectionRecord.fromJson(r),
+  ];
+
+  Future<CaptureToken> captureToken(int bookingId, String kind) async {
+    final json = await _api.send('POST', '/me/capture-tokens', {'bookingId': bookingId, 'recordKind': kind});
+    return (token: json['token'] as String, expiresAt: DateTime.parse(json['expiresAt']));
+  }
+
+  /// The id of the stored photo.
+  Future<String> uploadPhoto(StampedPhoto photo, String token) async {
+    final json = await _api.upload('/me/photos', file: photo.bytes, fields: {'token': token, 'sha256': photo.sha256});
+    return json['id'] as String;
+  }
+
+  Future<Uint8List> photo(String id) => _api.bytes('/files/$id');
 
   /// Asks again every 5 s while this invoice is open on screen and still owed.
   void watchInvoice(int id) {
@@ -114,6 +173,8 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _setInvoices(dynamic json) => invoices = [for (final i in json as List) Invoice.fromJson(i)];
+
+  void _setNotifications(dynamic json) => notifications = [for (final n in json as List) AppNotification.fromJson(n)];
 
   bool get _awaitingPayment => registration?.current?.pending ?? false;
 
@@ -169,6 +230,7 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
       if (!_disposed) {
         // Never act again on a state that may be out of date.
         if (_failed.containsKey(_registration)) registration = null;
+        if (_failed.containsKey(_stays)) stays = null;
         busy = false;
         notifyListeners();
       }

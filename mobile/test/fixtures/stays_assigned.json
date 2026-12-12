@@ -1,0 +1,22 @@
+[
+  {
+    "bookingId": 34,
+    "termId": 2,
+    "termName": "Spring2027",
+    "startDate": "2027-01-04",
+    "endDate": "2027-04-30",
+    "room": "DOM_A-303",
+    "bedLabel": "B2",
+    "status": "ASSIGNED",
+    "checkInDate": null,
+    "checkOutDate": null,
+    "checkInFrom": "2027-01-01",
+    "checkInAllowed": false,
+    "rollsOver": false,
+    "renewedSameBed": false,
+    "reportDueAt": null,
+    "reviewDueAt": null,
+    "disputedAt": null,
+    "sharedDamages": []
+  }
+]

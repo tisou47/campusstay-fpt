@@ -323,3 +323,136 @@ class Stay {
   final String? checkOutDate;
   final String? note;
 }
+
+/// One booking and what the student may do with it now; the server decides, the app only shows.
+class MyStay {
+  MyStay.fromJson(Json j)
+    : bookingId = j['bookingId'],
+      termName = j['termName'],
+      startDate = j['startDate'],
+      room = j['room'],
+      bedLabel = j['bedLabel'],
+      status = j['status'],
+      checkInDate = j['checkInDate'],
+      checkOutDate = j['checkOutDate'],
+      checkInFrom = j['checkInFrom'],
+      checkInAllowed = j['checkInAllowed'],
+      rollsOver = j['rollsOver'],
+      renewedSameBed = j['renewedSameBed'],
+      reportDueAt = _time(j['reportDueAt']),
+      reviewDueAt = _time(j['reviewDueAt']),
+      disputedAt = _time(j['disputedAt']),
+      sharedDamages = _list(j['sharedDamages'], SharedDamage.fromJson);
+
+  final int bookingId;
+  final String termName;
+  final String startDate;
+  final String room;
+  final String bedLabel;
+  final String status;
+  final String? checkInDate;
+  final String? checkOutDate;
+  final String checkInFrom;
+  final bool checkInAllowed;
+
+  /// Same bed as now: the system checks this booking in by itself.
+  final bool rollsOver;
+
+  /// The same renewal, seen from the booking lived in now.
+  final bool renewedSameBed;
+
+  /// Null when there is no check-in record to send, or no statement to answer.
+  final DateTime? reportDueAt;
+  final DateTime? reviewDueAt;
+  final DateTime? disputedAt;
+  final List<SharedDamage> sharedDamages;
+}
+
+/// This student's share of something a leaving roommate's room check found broken.
+class SharedDamage {
+  SharedDamage.fromJson(Json j)
+    : itemName = j['itemName'],
+      total = j['total'],
+      amount = j['amount'],
+      dueAt = DateTime.parse(j['dueAt']),
+      disputed = j['disputed'];
+
+  final String itemName;
+  final num total;
+  final num amount;
+  final DateTime dueAt;
+  final bool disputed;
+}
+
+/// What a record must tick, and how many photos it may have.
+class Catalog {
+  Catalog.fromJson(Json j)
+    : minOverviewPhotos = j['minOverviewPhotos'],
+      maxPhotos = j['maxPhotos'],
+      items = _list(j['items'], CatalogItem.fromJson);
+
+  final int minOverviewPhotos;
+  final int maxPhotos;
+  final List<CatalogItem> items;
+}
+
+class CatalogItem {
+  CatalogItem.fromJson(Json j) : code = j['code'], name = j['name'], category = j['category'], scope = j['scope'];
+
+  final String code;
+  final String name;
+  final String category;
+  final String scope;
+}
+
+class InspectionRecord {
+  InspectionRecord.fromJson(Json j)
+    : kind = j['kind'],
+      items = _list(j['items'], RecordItem.fromJson),
+      photoIds = (j['photoIds'] as List).cast<String>(),
+      itemPhotos = (j['itemPhotos'] as Json).map((code, ids) => MapEntry(code, (ids as List).cast<String>())),
+      note = j['note'],
+      createdAt = DateTime.parse(j['createdAt']),
+      autoAccepted = j['autoAccepted'];
+
+  final String kind;
+  final List<RecordItem> items;
+
+  /// All of them; [itemPhotos] says which belong to an item.
+  final List<String> photoIds;
+  final Map<String, List<String>> itemPhotos;
+  final String? note;
+  final DateTime createdAt;
+
+  /// Nobody sent it in time: the system closed it as "everything OK".
+  final bool autoAccepted;
+
+  List<String> get overviewPhotoIds {
+    final ofItems = {for (final ids in itemPhotos.values) ...ids};
+    return photoIds.where((id) => !ofItems.contains(id)).toList();
+  }
+}
+
+class RecordItem {
+  RecordItem.fromJson(Json j) : code = j['code'], name = j['name'], condition = j['condition'], note = j['note'];
+
+  final String code;
+  final String name;
+  final String condition;
+  final String? note;
+}
+
+class AppNotification {
+  AppNotification.fromJson(Json j)
+    : id = j['id'],
+      title = j['title'],
+      body = j['body'],
+      read = j['read'],
+      createdAt = DateTime.parse(j['createdAt']);
+
+  final int id;
+  final String title;
+  final String body;
+  final bool read;
+  final DateTime createdAt;
+}

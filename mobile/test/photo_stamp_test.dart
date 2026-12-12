@@ -16,16 +16,13 @@ final _lines = stampLines(
   token: '3f9c0a1b2c3d4e5f3f9c0a1b2c3d4e5f',
 );
 
-Uint8List _photo(int width, int height) => img.encodeJpg(
-  img.Image(width: width, height: height)..clear(img.ColorRgb8(0, 160, 0)),
-  quality: 95,
-);
+Uint8List _photo(int width, int height) =>
+    img.encodeJpg(img.Image(width: width, height: height)..clear(img.ColorRgb8(0, 160, 0)), quality: 95);
 
 img.Image _stamped(Uint8List jpeg, [List<String>? lines]) =>
     img.decodeJpg(stampPhoto((jpeg: jpeg, lines: lines ?? _lines)).bytes)!;
 
-bool _near(img.Pixel p, int r, int g, int b) =>
-    (p.r - r).abs() < 30 && (p.g - g).abs() < 30 && (p.b - b).abs() < 30;
+bool _near(img.Pixel p, int r, int g, int b) => (p.r - r).abs() < 30 && (p.g - g).abs() < 30 && (p.b - b).abs() < 30;
 
 void main() {
   test('stampLines: giờ Việt Nam, loại biên bản, mã chụp', () {
@@ -88,8 +85,10 @@ void main() {
   });
 
   test('sha256 là băm của đúng các byte gửi đi', () {
-    expect(sha256.convert(utf8.encode('abc')).toString(),
-        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(
+      sha256.convert(utf8.encode('abc')).toString(),
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
     final out = stampPhoto((jpeg: _photo(400, 300), lines: _lines));
     expect(out.sha256, sha256.convert(out.bytes).toString());
     expect(out.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));

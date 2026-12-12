@@ -1,0 +1,125 @@
+{
+  "minOverviewPhotos": 2,
+  "maxPhotos": 25,
+  "items": [
+    {
+      "code": "BED",
+      "name": "Giường",
+      "category": "Nội thất",
+      "scope": "PERSONAL",
+      "damagePrice": 1500000
+    },
+    {
+      "code": "DESK",
+      "name": "Bàn học",
+      "category": "Nội thất",
+      "scope": "PERSONAL",
+      "damagePrice": 600000
+    },
+    {
+      "code": "WARDROBE",
+      "name": "Tủ",
+      "category": "Nội thất",
+      "scope": "PERSONAL",
+      "damagePrice": 1200000
+    },
+    {
+      "code": "WARDROBE_KEY",
+      "name": "Chìa khóa tủ",
+      "category": "Nội thất",
+      "scope": "PERSONAL",
+      "damagePrice": 100000
+    },
+    {
+      "code": "AIR_CON",
+      "name": "Điều hòa",
+      "category": "Thiết bị",
+      "scope": "SHARED",
+      "damagePrice": 8000000
+    },
+    {
+      "code": "CURTAIN",
+      "name": "Rèm",
+      "category": "Thiết bị",
+      "scope": "SHARED",
+      "damagePrice": 500000
+    },
+    {
+      "code": "WATER_HEATER",
+      "name": "Bình nóng lạnh",
+      "category": "Thiết bị",
+      "scope": "SHARED",
+      "damagePrice": 2500000
+    },
+    {
+      "code": "CEILING_LIGHT",
+      "name": "Đèn trần",
+      "category": "Chiếu sáng",
+      "scope": "SHARED",
+      "damagePrice": 300000
+    },
+    {
+      "code": "WALL_LIGHT",
+      "name": "Đèn tường",
+      "category": "Chiếu sáng",
+      "scope": "SHARED",
+      "damagePrice": 250000
+    },
+    {
+      "code": "FAUCET",
+      "name": "Vòi nước",
+      "category": "Phòng tắm",
+      "scope": "SHARED",
+      "damagePrice": 300000
+    },
+    {
+      "code": "SHOWER",
+      "name": "Vòi sen",
+      "category": "Phòng tắm",
+      "scope": "SHARED",
+      "damagePrice": 500000
+    },
+    {
+      "code": "TOILET",
+      "name": "Bồn cầu",
+      "category": "Phòng tắm",
+      "scope": "SHARED",
+      "damagePrice": 2000000
+    },
+    {
+      "code": "SINK",
+      "name": "Lavabo",
+      "category": "Phòng tắm",
+      "scope": "SHARED",
+      "damagePrice": 1000000
+    },
+    {
+      "code": "WALLS",
+      "name": "Tường và trần",
+      "category": "Hoàn thiện",
+      "scope": "SHARED",
+      "damagePrice": 500000
+    },
+    {
+      "code": "FLOOR",
+      "name": "Sàn",
+      "category": "Hoàn thiện",
+      "scope": "SHARED",
+      "damagePrice": 500000
+    },
+    {
+      "code": "DOOR",
+      "name": "Cửa ra vào và khóa số",
+      "category": "Hoàn thiện",
+      "scope": "SHARED",
+      "damagePrice": 3000000
+    },
+    {
+      "code": "WINDOW",
+      "name": "Cửa sổ và kính",
+      "category": "Hoàn thiện",
+      "scope": "SHARED",
+      "damagePrice": 800000
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:app/api_client.dart';
+import 'package:app/record_draft.dart';
 import 'package:app/student_store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,7 @@ void main() {
     lost = 0;
     final store = StudentStore(
       ApiClient(server.client, base: 'https://x.test', token: () => 'tok', onSessionLost: () => lost++),
+      DraftBox(MemoryStorage()),
     );
     await tester.pump();
     return store;
@@ -153,6 +156,68 @@ void main() {
       'PUT /me/survey {"answers":{"NOISE":3}}',
       'POST /me/applications {"type":"RENEWAL","termId":2}',
     ]);
+    store.dispose();
+  });
+
+  testWidgets('nhận phòng, biên bản, trả phòng gửi đúng đường và đúng thân', (tester) async {
+    final store = await open(tester);
+    final draft = RecordDraft(34, 'CHECK_IN')
+      ..item('BED').condition = 'OK'
+      ..overview.add('p1');
+    await store.checkIn(34);
+    await store.submitCheckIn(34, draft);
+    await store.checkOut(34, draft);
+    const record = '"items":[{"code":"BED","condition":"OK"}],"overviewPhotoIds":["p1"]';
+    expect(server.writes.map((r) => '${r.method} ${FakeServer.path(r)} ${r.body}'), [
+      'POST /me/bookings/34/check-in ',
+      'POST /me/bookings/34/inspections {"kind":"CHECK_IN",$record}',
+      'POST /me/bookings/34/check-out {$record}',
+    ]);
+    store.dispose();
+  });
+
+  testWidgets('gọi riêng: mã cửa, danh mục, biên bản, mã chụp, ảnh; không tải lại cả store', (tester) async {
+    server.data['/me/door-code'] = {'code': '2580', 'message': null};
+    server.data['/me/bookings/34/inspections'] = fixture('records_check_in');
+    server.data['/files/p1'] = http.Response.bytes([1, 2], 200);
+    final store = await open(tester);
+    final before = server.reads('/me/stays');
+    expect((await store.doorCode()).code, '2580');
+    expect((await store.catalog()).items, hasLength(17));
+    expect((await store.records(34)).single.kind, 'CHECK_IN');
+    expect(await store.photo('p1'), [1, 2]);
+    server.onWrite = (_) => jsonResponse({'token': 'abc', 'expiresAt': '2026-11-03T01:05:00Z'}, 201);
+    final token = await store.captureToken(34, 'CHECK_IN');
+    expect((token.token, token.expiresAt), ('abc', DateTime.utc(2026, 11, 3, 1, 5)));
+    expect(server.writes.last.body, '{"bookingId":34,"recordKind":"CHECK_IN"}');
+    server.onWrite = (_) => jsonResponse({'id': 'p2'}, 201);
+    expect(await store.uploadPhoto((bytes: Uint8List(3), sha256: 'ff'), 'abc'), 'p2');
+    expect(server.reads('/me/stays'), before);
+    store.dispose();
+  });
+
+  testWidgets('đọc thông báo: chỉ tải lại thông báo', (tester) async {
+    server.data['/me/notifications'] = fixture('notifications');
+    final store = await open(tester);
+    expect(store.notifications!.single.read, isFalse);
+    server.onWrite = (_) {
+      server.data['/me/notifications'][0]['read'] = true;
+      return http.Response('', 204);
+    };
+    await store.markRead(31);
+    expect(FakeServer.path(server.writes.single), '/me/notifications/31/read');
+    expect(store.notifications!.single.read, isTrue);
+    expect(server.reads('/me/stays'), 1);
+    store.dispose();
+  });
+
+  testWidgets('vẫn mất mạng sau khi nhận phòng thì không giữ đơn ở cũ', (tester) async {
+    server.data['/me/stays'] = fixture('stays_assigned');
+    final store = await open(tester);
+    expect(store.stays!.single.status, 'ASSIGNED');
+    server.down = true;
+    await expectLater(store.checkIn(34), throwsA(isA<ApiException>()));
+    expect(store.stays, isNull);
     store.dispose();
   });
 
