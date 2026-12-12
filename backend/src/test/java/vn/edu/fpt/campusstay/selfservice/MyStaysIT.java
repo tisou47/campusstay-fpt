@@ -163,7 +163,7 @@ class MyStaysIT extends DamageTestBase {
                 .andExpect(jsonPath("$.items[0].category").value("Nội thất")).andExpect(jsonPath("$.items[0].scope").value("PERSONAL"))
                 .andExpect(jsonPath("$.items[0].damagePrice").value(1500000))
                 .andExpect(jsonPath("$.items[*].code", not(hasItem("SINK"))))
-                .andExpect(jsonPath("$.minOverviewPhotos").value(2)).andExpect(jsonPath("$.maxPhotos").value(10));
+                .andExpect(jsonPath("$.minOverviewPhotos").value(2)).andExpect(jsonPath("$.maxPhotos").value(25));
         setting(SettingKey.MIN_OVERVIEW_PHOTOS, "4");
         call(token(a), "GET", "/me/inspection-items", null).andExpect(jsonPath("$.minOverviewPhotos").value(4));
         call(staff, "GET", "/me/inspection-items", null).andExpect(status().isForbidden());

@@ -106,7 +106,7 @@ public class MyStaysService {
     }
 
     public Catalog catalog() {
-        return new Catalog(settings.getInt(SettingKey.MIN_OVERVIEW_PHOTOS), FileStorage.MAX_PHOTOS, items.active().stream()
+        return new Catalog(settings.getInt(SettingKey.MIN_OVERVIEW_PHOTOS), FileStorage.MAX_STUDENT_PHOTOS, items.active().stream()
                 .map(i -> new CatalogItem(i.code(), i.name(), i.category(), i.scope(), i.damagePrice())).toList());
     }
 }
