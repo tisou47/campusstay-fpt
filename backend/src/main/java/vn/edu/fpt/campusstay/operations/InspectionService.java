@@ -166,20 +166,25 @@ public class InspectionService {
      * check-out has no baseline and damage reads 0. The caller holds the booking row lock.
      */
     public void closeDueCheckIn(long bookingId) {
-        boolean due = jdbc.sql("""
-                        SELECT checkin_report_due_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inspection_records r
-                            WHERE r.booking_id = b.id AND r.kind = 'CHECK_IN') FROM bookings b WHERE id = ?""")
-                .param(bookingId).query(Boolean.class).single();
-        if (due) {
+        if (checkInDue(bookingId)) {
             autoAcceptCheckIn(bookingId, settings.getInt(SettingKey.CHECKIN_REPORT_HOURS));
         }
     }
 
+    private boolean checkInDue(long bookingId) {
+        return jdbc.sql("""
+                        SELECT checkin_report_due_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inspection_records r
+                            WHERE r.booking_id = b.id AND r.kind = 'CHECK_IN') FROM bookings b WHERE id = ?""")
+                .param(bookingId).query(Boolean.class).single();
+    }
+
+    private List<Item> allOk() {
+        return catalog.active().stream().map(c -> new Item(c.code(), c.name(), Condition.OK, null, c.damagePrice())).toList();
+    }
+
     /** Slice 13 spec 5.3: the student did not send their check-in record in time; every active item counts as OK. */
     public long autoAcceptCheckIn(long bookingId, int hours) {
-        List<Item> items = catalog.active().stream()
-                .map(c -> new Item(c.code(), c.name(), Condition.OK, null, c.damagePrice())).toList();
-        long id = insert(bookingId, "CHECK_IN", items, new String[0], "Tự chốt sau " + hours + " giờ", "AUTO", true, Map.of());
+        long id = insert(bookingId, "CHECK_IN", allOk(), new String[0], "Tự chốt sau " + hours + " giờ", "AUTO", true, Map.of());
         audit.record("INSPECTION_AUTO", AuditTarget.inspection(id), null, Map.of("bookingId", bookingId), null);
         return id;
     }
@@ -195,8 +200,12 @@ public class InspectionService {
     }
 
     /** The baseline a check-out is compared with (plan ruling 4): this booking's CHECK_IN record, else that of the
-     *  predecessor on the same bed (a term rollover), and so on. */
+     *  predecessor on the same bed (a term rollover), and so on; a record still due counts as {@link #closeDueCheckIn}
+     *  would write it, so a preview reads the same damage. */
     public List<Item> baseline(long bookingId) {
+        if (checkInDue(bookingId)) {
+            return allOk();
+        }
         return jdbc.sql("""
                         WITH RECURSIVE chain AS (
                             SELECT id, previous_booking_id, bed_space_id, 0 AS depth FROM bookings WHERE id = ?
