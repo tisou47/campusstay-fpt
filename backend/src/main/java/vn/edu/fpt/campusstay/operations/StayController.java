@@ -53,7 +53,7 @@ public class StayController {
     @PostMapping("/bookings/{id}/check-out/preview")
     @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
     StayService.Settlement previewCheckOut(@PathVariable long id, @Valid @RequestBody StayService.CheckOutInput r) {
-        return stays.previewCheckOut(id, r);
+        return reviews.previewStaffCheckOut(id, r);
     }
 
     @PostMapping("/bookings/{id}/transfer")

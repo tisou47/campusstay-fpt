@@ -36,6 +36,23 @@ class DamageChargeIT extends DamageTestBase {
         call(staff, "GET", "/admin/bookings/" + ba + "/checkout-review", null).andExpect(status().isOk());
     }
 
+    /** At the desk: the numbers the clerk confirms are the ones the student gets, the shared damage split. */
+    @Test
+    void staffCheckOutPreviewEqualsStatement() throws Exception {
+        checkInRecord(bc);
+        clock.set(DEC_11);
+        for (String path : List.of("/check-out/preview", "/check-out")) {
+            call(staff, "POST", "/admin/bookings/" + ba + path, review(Map.of("AIR_CON", "DAMAGED"))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.defaultDamage").value(2667000))
+                    .andExpect(jsonPath("$.damageAmount").value(2667000))
+                    .andExpect(jsonPath("$.refundAmount").value(0))
+                    .andExpect(jsonPath("$.damageInvoiceAmount").value(2167000));
+            if (path.endsWith("/preview")) {
+                assertThat(count("SELECT count(*) FROM damage_charges")).isZero();
+            }
+        }
+    }
+
     @Test
     void personalItemOnlyLeaver() throws Exception {
         checkInRecord(bc);

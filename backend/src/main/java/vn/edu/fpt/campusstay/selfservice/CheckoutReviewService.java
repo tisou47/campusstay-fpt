@@ -139,6 +139,21 @@ public class CheckoutReviewService {
         return detail(bookingId);
     }
 
+    /** The numbers of {@link #staffCheckOut} without writing anything (the form shows them before the clerk confirms). */
+    @Transactional(readOnly = true)
+    public StayService.Settlement previewStaffCheckOut(long bookingId, StayService.CheckOutInput in) {
+        StayService.Locked b = stays.find(bookingId);
+        StayService.Settlement forced = stays.forcedLeave(b, false);
+        if (forced != null) {
+            return forced;
+        }
+        StayService.requireStatus(b, "CHECKED_IN", "OVERSTAY");
+        List<InspectionService.Item> items = inspections.items(in.record());
+        BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
+        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note()), stays.today(), false)
+                .settlement();
+    }
+
     /**
      * BA 9.3: a staff check-out of a CHECKED_IN booking records and reviews in one step, then waits for the student
      * like any other; an ASSIGNED booking of a RESERVED/DROPPED student still leaves at once (v1).

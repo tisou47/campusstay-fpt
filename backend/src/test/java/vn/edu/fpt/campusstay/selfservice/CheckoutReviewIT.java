@@ -256,11 +256,41 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 .params(Timestamp.from(DEC_11.plus(Duration.ofHours(24))), pending).update();
         heldDeposit(b);
         clock.set(DEC_11);
-        call(staff, "POST", "/admin/bookings/" + pending + "/check-out",
-                "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.damageAmount").value(600000));
+        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")));
+        for (String path : List.of("/check-out/preview", "/check-out")) { // the preview shows what is sent
+            call(staff, "POST", "/admin/bookings/" + pending + path, body).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.defaultDamage").value(600000))
+                    .andExpect(jsonPath("$.damageAmount").value(600000))
+                    .andExpect(jsonPath("$.changedItems[0]").value("DESK"))
+                    .andExpect(jsonPath("$.changedItems.length()").value(1))
+                    .andExpect(jsonPath("$.damageInvoiceAmount").value(100000))
+                    .andExpect(jsonPath("$.refundAmount").value(0));
+            int written = path.endsWith("/preview") ? 0 : 1;
+            assertThat(count("SELECT count(*) FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'", pending))
+                    .isEqualTo(written);
+            assertThat(count("SELECT count(*) FROM damage_charges WHERE booking_id = ?", pending)).isEqualTo(written);
+            assertThat(count("SELECT count(*) FROM checkout_reviews WHERE booking_id = ?", pending)).isEqualTo(written);
+        }
         assertThat(jdbc.sql("SELECT submitted_by_role FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'")
                 .param(pending).query(String.class).single()).isEqualTo("AUTO");
+    }
+
+    /** Same, on the bed of an earlier stay recorded with the desk broken: the close writes all OK, so does the preview. */
+    @Test
+    void previewOfDueCheckInIgnoresEarlierStay() throws Exception {
+        long b = student("SE130006", Gender.MALE);
+        long bedId = bed(room, "B3");
+        long earlier = booking(b, bedId, fall, "CHECKED_OUT");
+        checkInRecord(earlier, "DESK");
+        long pending = booking(b, bedId, fall, "CHECKED_IN");
+        jdbc.sql("UPDATE bookings SET previous_booking_id = ?, checkin_report_due_at = ? WHERE id = ?")
+                .params(earlier, Timestamp.from(DEC_11.plus(Duration.ofHours(24))), pending).update();
+        clock.set(DEC_11);
+        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")));
+        for (String path : List.of("/check-out/preview", "/check-out")) {
+            call(staff, "POST", "/admin/bookings/" + pending + path, body).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.damageAmount").value(600000));
+        }
     }
 
     /** A pending check-in record follows the booking to its new bed (review fix): the job still closes it. */
