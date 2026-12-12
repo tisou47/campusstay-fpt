@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -165,6 +166,29 @@ void main() {
     expect(find.text('Nộp biên bản và trả phòng'), findsNothing);
     expect(server.writes, hasLength(1));
   });
+
+  for (final ok in [true, false]) {
+    testWidgets('gửi xong mà tải lại chậm (${ok ? 'nhận được' : 'bị từ chối'}): không bấm gửi lần hai được', (
+      tester,
+    ) async {
+      await openForm(tester);
+      await fill(tester);
+      final slow = Completer<Object>();
+      server.onWrite = (_) {
+        server.data['/me/bookings/16/inspections'] = slow.future;
+        return ok ? jsonResponse(checkOut, 201) : jsonResponse({'code': 'INVALID_STATE', 'message': 'Không được'}, 409);
+      };
+      await tapText(tester, 'Nộp biên bản và trả phòng');
+      await tester.tap(find.widgetWithText(FilledButton, 'Trả phòng'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Nộp biên bản và trả phòng'), findsNothing);
+      slow.complete(ok ? [checkIn, checkOut] : [checkIn]);
+      await tester.pumpAndSettle();
+      expect(find.text('Nộp biên bản và trả phòng'), ok ? findsNothing : findsOneWidget);
+      expect(server.writes, hasLength(1));
+    });
+  }
 
   testWidgets('chưa tới lúc hoặc đã trả thì không có nút Trả phòng', (tester) async {
     server.data['/me/stays'] = [

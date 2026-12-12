@@ -34,6 +34,12 @@ class _RecordScreenState extends State<RecordScreen> {
   RecordDraft? _draft;
   ApiException? _error;
 
+  /// From a send until the server's state is known again: the form must not be used.
+  bool _sending = false;
+
+  /// The stay no longer takes the record [RecordScreen.make].
+  bool _tooLate = false;
+
   bool get _leaving => widget.make == 'CHECK_OUT';
 
   @override
@@ -51,7 +57,15 @@ class _RecordScreenState extends State<RecordScreen> {
       final records = await widget.store.records(widget.stay.bookingId);
       RecordDraft? draft;
       Catalog? catalog;
-      if (make != null && records.every((r) => r.kind != make)) {
+      // Null when unknown: then the server decides.
+      final stay = widget.store.stays?.where((s) => s.bookingId == widget.stay.bookingId).firstOrNull;
+      final tooLate = switch (stay?.status) {
+        null || 'CHECKED_IN' => false,
+        'OVERSTAY' => !_leaving,
+        _ => true,
+      };
+      final missing = make != null && records.every((r) => r.kind != make);
+      if (missing && !tooLate) {
         catalog = await widget.store.catalog();
         draft = (_draft ?? await drafts.read(widget.stay.bookingId, make))..keepOnly(catalog);
       } else if (make != null) {
@@ -62,6 +76,7 @@ class _RecordScreenState extends State<RecordScreen> {
         _records = records;
         _catalog = catalog;
         _draft = draft;
+        _tooLate = missing && tooLate;
         _error = null;
       });
     } on ApiException catch (e) {
@@ -90,10 +105,12 @@ class _RecordScreenState extends State<RecordScreen> {
         : await confirm(context, 'Nộp rồi không sửa được. Nộp biên bản?', 'Nộp');
     if (!sure || !mounted) return;
     final id = widget.stay.bookingId;
+    setState(() => _sending = true);
     await (_leaving
         ? runWrite(context, () => widget.store.checkOut(id, _draft!), 'Đã trả phòng')
         : runWrite(context, () => widget.store.submitCheckIn(id, _draft!), 'Đã nộp biên bản'));
     if (mounted) await _load();
+    if (mounted) setState(() => _sending = false);
   }
 
   @override
@@ -109,7 +126,10 @@ class _RecordScreenState extends State<RecordScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            if (error != null)
+            if (_tooLate) const Notice(NoticeKind.info, 'Đơn ở này không còn nhận biên bản nữa'),
+            if (_sending)
+              const Center(child: CircularProgressIndicator())
+            else if (error != null)
               Notice(
                 NoticeKind.error,
                 error.message,

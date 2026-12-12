@@ -51,6 +51,9 @@ class _CameraScreen extends StatefulWidget {
   State<_CameraScreen> createState() => _CameraScreenState();
 }
 
+/// Done when the last camera used is closed. Closing one releases every camera of the app, so a new one waits for it.
+Future<void> _closed = Future.value();
+
 class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserver {
   CameraController? _camera;
   bool _opening = false;
@@ -77,7 +80,7 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _camera?.dispose();
+    _release(_camera);
     super.dispose();
   }
 
@@ -95,10 +98,12 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
   }
 
   void _close() {
-    final camera = _camera;
-    if (camera == null) return;
-    setState(() => _camera = null);
-    camera.dispose();
+    _release(_camera);
+    if (_camera != null) setState(() => _camera = null);
+  }
+
+  static void _release(CameraController? camera) {
+    if (camera != null) _closed = camera.dispose().catchError((_) {});
   }
 
   Future<void> _open() async {
@@ -110,6 +115,7 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
     CameraController? camera;
     String? message;
     try {
+      await _closed.timeout(const Duration(seconds: 3), onTimeout: () {}); // rather try than wait forever
       final back = (await availableCameras()).where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull;
       if (back == null) {
         message = 'Máy này không có camera sau. Mang CCCD/thẻ sinh viên tới quầy KTX để được làm hộ.';
@@ -119,7 +125,7 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
         await camera.setFlashMode(FlashMode.off);
       }
     } on CameraException catch (e) {
-      unawaited(camera?.dispose());
+      _release(camera);
       camera = null;
       message = e.code.startsWith('CameraAccess')
           ? 'CampusStay cần camera để chụp ảnh biên bản. Hãy mở Cài đặt của máy → Ứng dụng → CampusStay → Quyền → '
@@ -127,7 +133,7 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
           : 'Không mở được camera. Hãy đóng ứng dụng khác đang dùng camera rồi thử lại.';
     }
     if (!mounted || _background) {
-      unawaited(camera?.dispose());
+      _release(camera);
       camera = null;
     }
     if (!mounted) return;
@@ -157,7 +163,11 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
     StampedPhoto? shot;
     String? message;
     try {
-      final clock = widget.store.serverClock!;
+      if (widget.store.profile == null || widget.store.serverClock == null) await widget.store.refreshAll();
+      final StudentStore(:profile, serverClock: clock) = widget.store;
+      if (profile == null || clock == null) {
+        throw const ApiException('NOT_LOADED', 'Chưa tải được hồ sơ của bạn, hãy thử lại');
+      }
       var token = _token;
       if (token == null || token.expiresAt.difference(clock.now) < const Duration(seconds: 30)) {
         token = _token = await widget.store.captureToken(widget.stay.bookingId, widget.kind);
@@ -173,7 +183,7 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
       shot = await compute(stampPhoto, (
         jpeg: jpeg,
         lines: stampLines(
-          studentCode: widget.store.profile!.studentCode,
+          studentCode: profile.studentCode,
           room: widget.stay.room,
           itemCode: widget.itemCode,
           now: now,
@@ -183,13 +193,16 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
       ));
     } on ApiException catch (e) {
       if (e.code == 'INVALID_STATE' && mounted) {
-        // The record was closed meanwhile: nothing to photograph any more.
+        // The record was closed, or the stay changed, meanwhile: the form needs to know.
+        await widget.store.refreshAll();
+        if (!mounted) return;
         showMessage(ScaffoldMessenger.of(context), 'Biên bản này không nhận thêm ảnh nữa');
         if (ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
         return;
       }
       message = e.message;
-    } on Exception {
+    } catch (_) {
+      // Anything, also an Error from the isolate: the buttons must come back.
       message = 'Không chụp được ảnh, hãy thử lại';
     }
     if (!mounted) return;
@@ -234,69 +247,76 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
     final shot = _shot;
     final camera = _camera;
     final message = _message;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.itemCode == null ? 'Chụp toàn cảnh phòng' : 'Chụp ảnh mục hỏng')),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: shot != null
-                  ? Center(
-                      child: Image.memory(shot.bytes, fit: BoxFit.contain, semanticLabel: 'Ảnh vừa chụp'),
-                    )
-                  : camera != null
-                  ? Center(child: CameraPreview(camera))
-                  : message == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : const SizedBox(),
-            ),
-            if (_busy) const LinearProgressIndicator(),
-            if (message != null)
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Notice(NoticeKind.error, message),
+    return PopScope(
+      // At once: by the end of the transition the next camera may be open.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _close();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.itemCode == null ? 'Chụp toàn cảnh phòng' : 'Chụp ảnh mục hỏng')),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: shot != null
+                    ? Center(
+                        child: Image.memory(shot.bytes, fit: BoxFit.contain, semanticLabel: 'Ảnh vừa chụp'),
+                      )
+                    : camera != null
+                    ? Center(child: CameraPreview(camera))
+                    : message == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : const SizedBox(),
+              ),
+              if (_busy) const LinearProgressIndicator(),
+              if (message != null)
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Notice(NoticeKind.error, message),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    if (shot != null) ...[
+                      OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                if (_uploadUnsure) _token = null; // may be used up
+                                _shot = null;
+                                _uploadUnsure = false;
+                                _message = null;
+                              }),
+                        child: const Text('Chụp lại'),
+                      ),
+                      FilledButton(
+                        onPressed: _busy ? null : _use,
+                        child: Text(_uploadUnsure ? 'Thử lại' : 'Dùng ảnh này'),
+                      ),
+                    ] else if (camera != null) ...[
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _switchTorch,
+                        icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
+                        label: Text(_torch ? 'Tắt đèn' : 'Bật đèn'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _take,
+                        icon: const Icon(Icons.camera_alt_outlined),
+                        label: const Text('Chụp'),
+                      ),
+                    ] else if (message != null)
+                      FilledButton(onPressed: _open, child: const Text('Mở lại camera')),
+                  ],
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  if (shot != null) ...[
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
-                              _shot = null;
-                              _uploadUnsure = false;
-                              _message = null;
-                            }),
-                      child: const Text('Chụp lại'),
-                    ),
-                    FilledButton(
-                      onPressed: _busy ? null : _use,
-                      child: Text(_uploadUnsure ? 'Thử lại' : 'Dùng ảnh này'),
-                    ),
-                  ] else if (camera != null) ...[
-                    OutlinedButton.icon(
-                      onPressed: _busy ? null : _switchTorch,
-                      icon: Icon(_torch ? Icons.flash_on : Icons.flash_off),
-                      label: Text(_torch ? 'Tắt đèn' : 'Bật đèn'),
-                    ),
-                    FilledButton.icon(
-                      onPressed: _busy ? null : _take,
-                      icon: const Icon(Icons.camera_alt_outlined),
-                      label: const Text('Chụp'),
-                    ),
-                  ] else if (message != null)
-                    FilledButton(onPressed: _open, child: const Text('Mở lại camera')),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
