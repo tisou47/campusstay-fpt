@@ -260,7 +260,7 @@ deploy/restore.sh 20261211-0200
 deploy/demo-reset.sh    # gõ 'xoa' để xác nhận
 ```
 
-Xóa volume database và ảnh, khởi động lại; profile `demo` nạp lại dữ liệu mẫu (giờ demo 03/11/2026 08:00). `.env` giữ nguyên, tài khoản nhân viên được tạo lại từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+Xóa volume database và ảnh, khởi động lại; profile `demo` nạp lại dữ liệu mẫu (giờ demo 03/11/2026 08:00). `.env` giữ nguyên, tài khoản nhân viên được tạo lại từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Tài khoản nhận tiền tự về tài khoản VietinBank đã liên kết SePay (`db/demo/R__demo_bank.sql`), không cần nhập lại. Đây là tài khoản thật: quét mã QR rồi xác nhận là chuyển tiền thật.
 
 ## 5. Xoay vòng khóa bí mật
 
