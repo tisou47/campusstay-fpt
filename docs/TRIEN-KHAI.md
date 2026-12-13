@@ -246,6 +246,11 @@ Lát 24 thêm V21 (đợt tính điện nước theo kỳ). **Sao lưu trước 
 - Hóa đơn điện nước theo tháng đã phát hành giữ nguyên, và **không bị trừ** khỏi đợt tính của kỳ. Máy nào đã phát hành điện nước theo tháng của kỳ đang chạy (ví dụ VPS từng chạy thử demo) thì nên đặt lại demo; **hỏi BA trước khi đặt lại**.
 - Sau khi cập nhật: khi tháng cuối của kỳ kết thúc, Việc hôm nay nhắc "Điện nước kỳ … chưa phát hành"; kế toán mở đợt tính ở **Chốt điện nước → Điện nước theo kỳ**.
 
+Lát 25 thêm V22 (bảng `credit_violations` cho điểm uy tín). V22 chỉ thêm bảng, không đổi dữ liệu cũ.
+
+- Màn **Cấu hình**, nhóm Đăng ký, có hai khóa mới: `CREDIT_START` = 100 (điểm ban đầu) và `CREDIT_MIN_TO_REGISTER` = 50 (dưới mức này thì không tạo được đơn gia hạn hay đơn mới). Mọi sinh viên bắt đầu ở 100.
+- Máy chạy profile `demo`: dữ liệu mẫu tự chạy lại khi cập nhật và thêm 2 vi phạm cho `IA170012` (điểm 45, dùng ở bước demo 2b) nếu bạn này chưa có vi phạm nào. Các bước demo khác chỉ đúng số trên dữ liệu vừa đặt lại; **hỏi BA trước khi đặt lại**.
+
 ## 3. Sao lưu và phục hồi
 
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.

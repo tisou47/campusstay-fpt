@@ -277,4 +277,16 @@ void main() {
     expect(find.text('Đơn đăng ký của bạn'), findsOneWidget);
     expect(server.writes, hasLength(1));
   });
+
+  testWidgets('lát 25: điểm uy tín thấp, gia hạn bị từ chối thì hiện câu của máy chủ', (tester) async {
+    const low = 'Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX';
+    server.data['/me/registration'] = fixture('registration_renewal')
+      ..['creditScore'] = 45
+      ..['creditMinToRegister'] = 50; // fields app 1.2.1 does not know
+    await open(tester);
+    expect(find.text('Giữ giường hiện tại DOM_A-101 / B2'), findsOneWidget);
+    server.onWrite = (_) => error(422, 'CREDIT_TOO_LOW', low);
+    await tapText(tester, 'Gia hạn');
+    expect(find.text(low), findsOneWidget);
+  });
 }
