@@ -41,7 +41,7 @@ class ReviewFixesTest {
         UserAccountRepository repo = mock(UserAccountRepository.class);
         when(repo.findByEmail("student@fpt.edu.vn"))
                 .thenReturn(Optional.of(new UserAccount("student@fpt.edu.vn", null, Set.of(Role.STUDENT))));
-        AuthService service = new AuthService(repo, counting, null);
+        AuthService service = new AuthService(repo, counting, null, null);
 
         assertThatThrownBy(() -> service.login("student@fpt.edu.vn", "anything"))
                 .isInstanceOf(BusinessException.class);

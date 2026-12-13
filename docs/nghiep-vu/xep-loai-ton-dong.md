@@ -9,26 +9,26 @@
 
 ## 1. Số đếm
 
-Đủ 90 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
+Đủ 91 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
 
 **Theo kết luận**
 
 | Kết luận | Số mục |
 |---|---|
-| **Lỗi thật** | 45 |
+| **Lỗi thật** | 46 |
 | **Đúng quy tắc** | 1 |
 | **Hết lý do** | 5 |
 | **Đã hết** | 1 |
 | **Giao diện** | 17 |
 | **Chấp nhận** | 21 |
 | **Cần BA** | 0 |
-| **Tổng** | **90** |
+| **Tổng** | **91** |
 
 **Theo lát**
 
 | Lát | Số mục |
 |---|---|
-| Lát 22 | 5 |
+| Lát 22 | 6 |
 | Lát 23 | 11 |
 | Lát 24 | 5 |
 | Lát 25 | 0 |
@@ -36,7 +36,7 @@
 | GĐ2 | 20 |
 | GĐ3 | 7 |
 | — | 16 |
-| **Tổng** | **90** |
+| **Tổng** | **91** |
 
 Lát 25 (điểm uy tín) là tính năng mới, không có mục tồn đọng nào. Số mục ở GĐ2 nhiều hơn số "Giao diện" vì có ba mục "Chấp nhận" phải đi thử trên điện thoại khi thiết kế lại app (C2, C3, C4).
 
@@ -57,7 +57,7 @@ Không còn câu hỏi mở.
 
 | Lát | Mục | Ghi chú |
 |---|---|---|
-| Lát 22 | T1, T4, 61, 16, H6 | Tài khoản nhân viên, kiểm thử bảo mật, thu hồi phiên, OTP lệch giờ, giới hạn tần suất IPv6 |
+| Lát 22 | T1, T4, 61, 81, 16, H6 | Tài khoản nhân viên, kiểm thử bảo mật, thu hồi phiên (61 và 81 cùng sửa bằng số phiên bản token), OTP lệch giờ, giới hạn tần suất IPv6 |
 | Lát 23 | 58, 59, 60, 25, 63, 69, 70, 73, 50, 53, 54 | Cùng bỏ cọc (BR-TT-03), hoàn theo lý do (BR-HOAN-03 tới 07), nhắc nợ (BR-BT-06). 50 và 54 hết lý do khi bỏ cọc: giữ trường API bằng 0, bỏ thẻ "Cọc" |
 | Lát 24 | 45, 44, 46, 48, 49 | Cùng điện nước theo kỳ (BR-DN-02 tới 07). 46, 48, 49 hết lý do khi viết lại phát hành; 49 thành test của luồng mới |
 | Lát 25 | — | Chỉ điểm uy tín (BR-UT-01 tới 05) |
@@ -107,6 +107,7 @@ Không còn câu hỏi mở.
 | 59 | Nhân viên sửa tay tiền bồi thường, sinh viên không thấy lý do | Lỗi thật | Code | Vi phạm BR-BT-02 (phần sinh viên thấy lý do). `CheckoutReviewService.forStudent` không trả `damage_reason`; lý do chỉ vào ghi chú sau quyết toán. Thêm trường lý do vào bảng kê | 23 |
 | 60 | Số tài khoản nhận hoàn chỉ khóa trong phạm vi một đơn | Lỗi thật | Code | Vi phạm BR-HOAN-09. `RefundAccountService.put` chỉ khóa khi cùng `booking_id` có khoản đã chuyển và khoản còn chờ. Sau khi bỏ cọc mỗi đơn thường chỉ còn một khoản (hai khoản chỉ khi đổi xuống phòng rẻ hơn rồi trả phòng), nên điều kiện hiếm khi đúng. Khóa theo sinh viên khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". `RefundService.queueCsv` hiện không ghi lại lần xuất, nên cần thêm dấu "đã xuất" | 23 |
 | 61 | Không thu hồi được một phiên riêng; máy cũ vào lại được sau khi mở khóa | Lỗi thật | Code | Bảo mật, BR-TK-03. Phiên app sống 30 ngày (`app.jwt.app-ttl`). Thêm số phiên bản token theo tài khoản, tăng khi khóa hoặc khi người dùng đăng xuất mọi máy | 22 |
+| 81 | Vai trò đọc từ token, bớt vai trò không có tác dụng tới khi token hết hạn | Lỗi thật | Code | Vi phạm BR-TK-01. `SecurityConfig` lấy quyền từ claim `roles` của token; phiên web sống 8 giờ, app 30 ngày. Sửa cùng 61: đổi vai trò làm tăng số phiên bản token, token cũ hết hiệu lực | 22 |
 | 56 | Tải số liệu lỗi thì Tổng quan và Công nợ hiện 0 ₫ | Giao diện | Code | API trả mã lỗi HTTP đúng; `DashboardPage`, `DebtsPage` dùng `?? 0` khi không có dữ liệu. Màn mới phải báo lỗi | GĐ2 |
 | 62 | Không tải được kết quả kiểm tra thì nhật ký ghi "Chưa kiểm tra lần nào" | Giao diện | Code | API trả 204 khi chưa kiểm, mã lỗi khi lỗi. `AuditLogPage.CheckBanner` coi lỗi như chưa kiểm | GĐ2 |
 | 25 | Ngày hoàn tiền nhận cả ngày trong tương lai | Lỗi thật | Code | Vi phạm BR-HOAN-12. `RefundService.markRefunded` và `PaymentService.markRefunded` không kiểm ngày. Từ chối ngày sau hôm nay | 23 |

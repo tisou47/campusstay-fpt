@@ -13,6 +13,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -29,6 +31,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.List;
 
 @Configuration
 @EnableMethodSecurity
@@ -61,6 +64,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/otp/request", "/api/v1/auth/otp/verify", "/api/v1/payments/webhook/**", "/actuator/health", "/swagger-ui/**",
                                 "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
+                        // A temporary-password token opens these three and nothing else (spec lát 22, 3.2).
+                        .requestMatchers("/api/v1/auth/me", "/api/v1/auth/change-password", "/api/v1/auth/logout-all").authenticated()
+                        .requestMatchers(r -> passwordChangePending()).denyAll()
                         // Reading the admin API is for any staff member; writes are narrowed per method.
                         .requestMatchers("/api/v1/admin/**")
                         .hasAnyRole("DORM_STAFF", "DORM_MANAGER", "ACCOUNTANT", "SUPER_ADMIN")
@@ -71,14 +77,28 @@ public class SecurityConfig {
                         .jwt(j -> j.jwtAuthenticationConverter(enabledUsersOnly(users, jwtAuthenticationConverter())))
                         .authenticationEntryPoint((req, res, e) ->
                                 writeError(res, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", "Bạn cần đăng nhập"))
-                        .accessDeniedHandler((req, res, e) ->
-                                writeError(res, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này")))
+                        .accessDeniedHandler((req, res, e) -> forbidden(res)))
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) ->
                                 writeError(res, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", "Bạn cần đăng nhập"))
-                        .accessDeniedHandler((req, res, ex) ->
-                                writeError(res, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này")));
+                        .accessDeniedHandler((req, res, ex) -> forbidden(res)));
         return http.build();
+    }
+
+    /** Authorities of a temporary-password token: this one only, no role. */
+    static final String PASSWORD_CHANGE = "PASSWORD_CHANGE";
+
+    private static boolean passwordChangePending() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> PASSWORD_CHANGE.equals(a.getAuthority()));
+    }
+
+    private static void forbidden(HttpServletResponse res) throws IOException {
+        if (passwordChangePending()) {
+            writeError(res, HttpServletResponse.SC_FORBIDDEN, "PASSWORD_CHANGE_REQUIRED", "Bạn cần đổi mật khẩu trước khi tiếp tục");
+        } else {
+            writeError(res, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này");
+        }
     }
 
     // Fixed codes/messages only, so building the JSON by hand is safe and avoids coupling to a Jackson version.
@@ -94,16 +114,22 @@ public class SecurityConfig {
         authorities.setAuthoritiesClaimName("roles");
         authorities.setAuthorityPrefix("ROLE_");
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> Boolean.TRUE.equals(jwt.getClaim(JwtService.PASSWORD_CHANGE_CLAIM))
+                ? List.of(new SimpleGrantedAuthority(PASSWORD_CHANGE))
+                : authorities.convert(jwt));
         return converter;
     }
 
-    /** A token outlives a lock-out, so every request re-checks the account (one primary-key lookup). */
+    /**
+     * A token outlives a lock-out or a role change, so every request re-checks the account and the token version
+     * (one primary-key lookup). A token without {@code ver} predates lát 22 and is refused (spec 4.2).
+     */
     private static Converter<Jwt, AbstractAuthenticationToken> enabledUsersOnly(
             UserAccountRepository users, JwtAuthenticationConverter delegate) {
         return jwt -> {
-            if (!users.existsByIdAndEnabledTrue(Long.valueOf(jwt.getSubject()))) {
-                throw new DisabledException("Account disabled");
+            if (!(jwt.getClaim("ver") instanceof Number ver)
+                    || !users.existsByIdAndEnabledTrueAndTokenVersion(Long.valueOf(jwt.getSubject()), ver.intValue())) {
+                throw new DisabledException("Account disabled or token revoked");
             }
             return delegate.convert(jwt);
         };

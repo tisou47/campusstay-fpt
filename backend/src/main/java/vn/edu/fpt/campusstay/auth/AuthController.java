@@ -39,6 +39,20 @@ public class AuthController {
         return authService.me(Long.parseLong(jwt.getSubject()));
     }
 
+    public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
+
+    /** Also works with a temporary-password token; answers with a fresh token, every older one stops working. */
+    @PostMapping("/change-password")
+    AuthService.LoginResult changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
+        return authService.changePassword(Long.parseLong(jwt.getSubject()), request.currentPassword(), request.newPassword());
+    }
+
+    @PostMapping("/logout-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void logoutAll(@AuthenticationPrincipal Jwt jwt) {
+        authService.logoutAll(Long.parseLong(jwt.getSubject()));
+    }
+
     public record OtpRequest(@NotBlank @Size(max = 30) String studentCode) {}
 
     /** {@code app}: true from the mobile app, which gets a longer-lived token; the web leaves it out. */

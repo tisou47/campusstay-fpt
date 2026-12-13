@@ -8,6 +8,8 @@ export interface User {
   id: number
   email: string
   roles: Role[]
+  /** Logged in with a temporary password: only the change-password screen works until it is changed. */
+  passwordChangeRequired: boolean
 }
 interface LoginResult {
   accessToken: string
@@ -23,6 +25,10 @@ interface AuthState {
   /** Mails a code if the MSSV exists (the answer never says whether it does). */
   requestOtp(studentCode: string): Promise<void>
   verifyOtp(studentCode: string, code: string): Promise<void>
+  /** Needs the current password; the server answers with a fresh token, every other session ends. */
+  changePassword(currentPassword: string, newPassword: string): Promise<void>
+  /** Ends every session of this account, on every device, then this one. */
+  logoutAll(): Promise<void>
   logout(): void
 }
 
@@ -58,12 +64,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     start(await api<LoginResult>('/auth/otp/verify', { method: 'POST', body: JSON.stringify({ studentCode, code }) }))
   }
 
+  async function changePassword(currentPassword: string, newPassword: string) {
+    start(await api<LoginResult>('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }))
+  }
+
+  async function logoutAll() {
+    await api('/auth/logout-all', { method: 'POST' })
+    logout()
+  }
+
   function logout() {
     clearSession()
     setUser(null)
   }
 
-  return <AuthContext.Provider value={{ user, loading, unreachable, login, requestOtp, verifyOtp, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, loading, unreachable, login, requestOtp, verifyOtp, changePassword, logoutAll, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(): AuthState {

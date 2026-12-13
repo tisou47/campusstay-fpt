@@ -28,6 +28,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   INSPECTION_ITEM_CREATE: 'Thêm mục tài sản',
   INSPECTION_ITEM_UPDATE: 'Sửa mục tài sản',
   INSPECTION_ITEM_DELETE: 'Xóa mục tài sản',
+  PASSWORD_CHANGE: 'Đổi mật khẩu',
+  LOGOUT_ALL: 'Đăng xuất mọi máy',
+  ACCOUNT_CREATE: 'Tạo tài khoản',
+  ACCOUNT_UPDATE: 'Sửa tài khoản',
+  ACCOUNT_LOCK: 'Khóa tài khoản',
+  ACCOUNT_UNLOCK: 'Mở khóa tài khoản',
+  ACCOUNT_RESET_PASSWORD: 'Đặt lại mật khẩu',
 }
 
 export const AUDIT_TARGET_LABELS: Record<string, string> = {
@@ -41,6 +48,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   TRANSACTION: 'Giao dịch',
   INSPECTION_ITEM: 'Mục tài sản',
   TERM: 'Kỳ học',
+  ACCOUNT: 'Tài khoản',
 }
 
 export const ROLE_LABELS: Record<string, string> = {

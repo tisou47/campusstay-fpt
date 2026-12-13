@@ -47,6 +47,9 @@ app:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
   # Tham số bảo mật của đăng nhập OTP (giờ thật). Không đưa lên màn Cấu hình nghiệp vụ.
+  # Tài khoản nhân viên (lát 22): mật khẩu tạm do quản trị cấp, gửi qua email (giờ thật).
+  accounts:
+    temp-password-ttl: PT72H
   otp:
     ttl: PT5M
     max-attempts: 5

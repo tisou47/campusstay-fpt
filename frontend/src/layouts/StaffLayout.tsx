@@ -1,4 +1,4 @@
-import { Button, Layout, Menu, Space, Typography } from 'antd'
+import { App, Button, Dropdown, Layout, Menu, Space, Typography } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, type Role } from '../auth/AuthContext'
 import { DemoClockBar } from '../components/DemoClockBar'
@@ -27,10 +27,12 @@ const NAV: NavItem[] = [
   { key: '/inspection-items', label: 'Danh mục tài sản', roles: [] },
   { key: '/settings', label: 'Cấu hình', roles: [] },
   { key: '/audit-log', label: 'Nhật ký kiểm toán', roles: ['DORM_MANAGER', 'SUPER_ADMIN'] },
+  { key: '/accounts', label: 'Tài khoản', roles: ['SUPER_ADMIN'] },
 ]
 
 export function StaffLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, logoutAll } = useAuth()
+  const { modal } = App.useApp()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // /terms/5 highlights "Kỳ học".
@@ -54,7 +56,28 @@ export function StaffLayout() {
         <DemoClockBar editable={!!user?.roles.some((r) => r === 'DORM_MANAGER' || r === 'SUPER_ADMIN')} />
         <Layout.Header style={{ background: '#fff', display: 'flex', justifyContent: 'flex-end' }}>
           <Space>
-            <Typography.Text>{user?.email}</Typography.Text>
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'password', label: 'Đổi mật khẩu', onClick: () => navigate('/change-password') },
+                  {
+                    key: 'everywhere',
+                    label: 'Đăng xuất mọi máy',
+                    onClick: () => modal.confirm({
+                      title: 'Đăng xuất khỏi mọi máy?',
+                      content: 'Mọi phiên đăng nhập của tài khoản này, kể cả máy này, sẽ kết thúc ngay.',
+                      okText: 'Đăng xuất mọi máy',
+                      onOk: async () => {
+                        await logoutAll()
+                        navigate('/login', { replace: true })
+                      },
+                    }),
+                  },
+                ],
+              }}
+            >
+              <Button type="text">{user?.email}</Button>
+            </Dropdown>
             <Button onClick={logout}>Đăng xuất</Button>
           </Space>
         </Layout.Header>

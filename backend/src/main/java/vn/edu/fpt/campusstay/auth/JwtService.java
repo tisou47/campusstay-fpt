@@ -17,6 +17,9 @@ public class JwtService {
 
     public record IssuedToken(String token, Instant expiresAt) {}
 
+    /** Set on a token from a temporary password: it may only change the password (spec lát 22, 3.2). */
+    static final String PASSWORD_CHANGE_CLAIM = "pcr";
+
     private final JwtEncoder encoder;
     private final Duration ttl;
     private final Duration appTtl;
@@ -39,13 +42,16 @@ public class JwtService {
     IssuedToken issue(UserAccount user, Duration validFor) {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(validFor);
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .subject(String.valueOf(user.getId()))
                 .issuedAt(validFor.isNegative() ? expiresAt.minusSeconds(1) : now)
                 .expiresAt(expiresAt)
                 .claim("roles", user.getRoles().stream().map(Role::name).toList())
-                .build();
-        String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .claim("ver", user.getTokenVersion());
+        if (user.isPasswordChangeRequired()) {
+            claims.claim(PASSWORD_CHANGE_CLAIM, true);
+        }
+        String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build()))
                 .getTokenValue();
         return new IssuedToken(token, expiresAt);
     }

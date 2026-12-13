@@ -244,4 +244,17 @@ class DemoSeedIT extends IntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.JwtService jwtService;
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.UserAccountRepository users;
+
+    /** Lát 22, spec 3.3: one account per staff role, none with a password in the repo. */
+    @Test
+    void demoStaffAccounts_haveRolesButNoPassword() {
+        java.util.List<String> rows = jdbc.sql("""
+                        SELECT email || ' ' || array_to_string(roles, ',') || ' ' || (password_hash IS NULL) FROM users
+                        WHERE email LIKE '%@campusstay.test' ORDER BY email""")
+                .query(String.class).list();
+        org.assertj.core.api.Assertions.assertThat(rows).containsExactly(
+                "ketoan@campusstay.test ACCOUNTANT true",
+                "quanly@campusstay.test DORM_MANAGER true",
+                "quay@campusstay.test DORM_STAFF true");
+    }
 }

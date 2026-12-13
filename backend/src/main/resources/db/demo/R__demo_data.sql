@@ -125,6 +125,15 @@ WHERE s.email LIKE '%@demo.campusstay.local'
   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id)
 ON CONFLICT DO NOTHING;
 
+-- Lát 22: ba tài khoản nhân viên theo vai trò, để demo "kế toán không làm được việc của quầy". KHÔNG có mật khẩu
+-- (site public, không mật khẩu nào nằm trong repo): quản trị bấm "Đặt lại mật khẩu", thư tới Mailpit trên máy dev.
+INSERT INTO users (email, roles, full_name, enabled)
+SELECT v.email, v.roles, v.full_name, TRUE
+FROM (VALUES ('quay@campusstay.test', ARRAY['DORM_STAFF'], 'Nguyễn Thị Quầy'),
+             ('quanly@campusstay.test', ARRAY['DORM_MANAGER'], 'Trần Văn Quản'),
+             ('ketoan@campusstay.test', ARRAY['ACCOUNTANT'], 'Lê Thị Toán')) AS v (email, roles, full_name)
+WHERE NOT EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = v.email);
+
 -- Lát 3, lát 9 — GIẢ LẬP: lịch demo cố định. Giờ nghiệp vụ của dữ liệu mới nạp là 03/11/2026 08:00 (cuối file):
 -- Fall2026 đang diễn ra; Spring2027 đang mở GIA HẠN (01/11 08:00 → 05/11 17:00), đăng ký mới từ 05/11 18:00 tới
 -- 20/12 17:00, bắt đầu 04/01/2027. Không cần sửa mốc ngày: tua giờ bằng thanh "Giờ demo".
