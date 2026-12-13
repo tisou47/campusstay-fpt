@@ -112,7 +112,7 @@ Không còn câu hỏi mở.
 | 62 | Không tải được kết quả kiểm tra thì nhật ký ghi "Chưa kiểm tra lần nào" | Giao diện | Code | API trả 204 khi chưa kiểm, mã lỗi khi lỗi. `AuditLogPage.CheckBanner` coi lỗi như chưa kiểm | GĐ2 |
 | 25 | Ngày hoàn tiền nhận cả ngày trong tương lai | Lỗi thật | Code | Vi phạm BR-HOAN-12. `RefundService.markRefunded` và `PaymentService.markRefunded` không kiểm ngày. Từ chối ngày sau hôm nay | Đã sửa ở lát 23 |
 | 63 | Ghi "Đã hoàn" lần hai trên một giao dịch thì mất mã tham chiếu lần đầu | Lỗi thật | Code | BR-HOAN-11. `PaymentService.markRefunded` ghi đè `refund_note`, `refunded_at`; chỉ nhật ký kiểm toán còn giữ lần đầu. Ghi mỗi lần hoàn thành một dòng riêng | Đã sửa ở lát 23 |
-| 45 | Nhập nhầm chỉ số tháng trước sau khi tháng sau đã nhập thì không sửa được | Lỗi thật | Code | BR-DN-01. `ReadingService` chặn `READING_USED_LATER` ở cả màn lẫn CSV. Cho sửa khi tháng sau chưa phát hành, chỉ số đầu tháng sau đổi theo | 24 |
+| 45 | Nhập nhầm chỉ số tháng trước sau khi tháng sau đã nhập thì không sửa được | Lỗi thật | Code | BR-DN-01. `ReadingService` chặn `READING_USED_LATER` ở cả màn lẫn CSV. Cho sửa khi tháng sau chưa phát hành, chỉ số đầu tháng sau đổi theo. Test `UtilityReadingIT.editOldMonth_rewritesNextMonthPrev`, `csvOldMonth_rewritesNextPrev` | Đã sửa ở lát 24 |
 
 ### 7.2 Không gian, kỳ học, sinh viên
 
@@ -170,10 +170,10 @@ Không còn câu hỏi mở.
 
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
-| 44 | Phòng đã ngừng dùng mà còn đêm ở không hiện ở màn nhập chỉ số | Lỗi thật | Code | Vi phạm BR-DN-07. `ReadingService` chỉ lấy phòng đang dùng hoặc đã có chỉ số. Lấy thêm phòng còn đêm ở trong kỳ | 24 |
-| 46 | Trả phòng ở tháng sau cũng buộc xem trước lại tháng đang chờ phát hành | Hết lý do | Code | Bước xem trước, phát hành theo tháng ở `UtilityPeriodService` được thay bằng phát hành theo kỳ (BR-DN-06) | 24 |
-| 48 | Phát hành điện nước chạy thừa một truy vấn | Hết lý do | Code | Luồng phát hành theo tháng được viết lại theo kỳ (BR-DN-06) | 24 |
-| 49 | Thiếu test trả thừa hóa đơn điện nước và hai người lưu chỉ số cùng lúc | Hết lý do | Code | Luồng phát hành được viết lại (BR-DN-06). Lát 24 viết hai test này cho luồng mới; lưu chỉ số vẫn theo tháng | 24 |
+| 44 | Phòng đã ngừng dùng mà còn đêm ở không hiện ở màn nhập chỉ số | Lỗi thật | Code | Vi phạm BR-DN-07. `ReadingService` chỉ lấy phòng đang dùng hoặc đã có chỉ số. Lấy thêm phòng còn đêm ở trong kỳ. Test `UtilityReadingIT.inactiveRoomWithNights_listed`, `inactiveRoomWithNights_requiredByPreview` | Đã sửa ở lát 24 |
+| 46 | Trả phòng ở tháng sau cũng buộc xem trước lại tháng đang chờ phát hành | Hết lý do | Code | Bước xem trước, phát hành theo tháng ở `UtilityPeriodService` được thay bằng phát hành theo kỳ (BR-DN-06) | Đã xử lý ở lát 24 (code bị xóa) |
+| 48 | Phát hành điện nước chạy thừa một truy vấn | Hết lý do | Code | Luồng phát hành theo tháng được viết lại theo kỳ (BR-DN-06) | Đã xử lý ở lát 24 (code bị xóa) |
+| 49 | Thiếu test trả thừa hóa đơn điện nước và hai người lưu chỉ số cùng lúc | Hết lý do | Code | Luồng phát hành được viết lại (BR-DN-06). Lát 24 viết hai test này cho luồng mới: `UtilityRunIT.overpay_excessToRefundQueue`, `UtilityReadingIT.concurrentSaves_sameRoom_noLossNo500` | Đã sửa ở lát 24 |
 | 50 | `unpaidUtilityAmount` gồm cả nợ chênh lệch giá | Hết lý do | Code | Trường này là phần cọc trả nợ (`StayService.payUtility`). Bỏ cọc thì trường luôn bằng 0, giữ trong API cho app 1.2.1 (BR-TT-03) | Đã sửa ở lát 23 |
 | 51 | Biểu đồ tiền thu theo tháng tính mọi kỳ, thẻ tiền thu chỉ tính kỳ đang chọn | Giao diện | Code | `DashboardService.revenue` cố ý: biểu đồ là dòng tiền theo tháng của cả KTX. Màn phải ghi rõ hai phạm vi | GĐ2 |
 | 53 | Hóa đơn quá hạn chưa đủ 24 giờ ghi "0 ngày" | Lỗi thật | Code | Không BR. `DashboardService` lấy `Duration.toDays()` làm tròn xuống. Tính theo ngày lịch, quá hạn là ít nhất 1 ngày. Nhắc nợ BR-BT-06 dùng cùng số này | Đã sửa ở lát 23 |
