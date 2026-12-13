@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.credit.CreditService;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.inventory.TermService;
@@ -77,7 +78,8 @@ public class RegistrationService {
     /** {@code now} lets the page count down with the server's (business) clock. */
     public record RegistrationView(Instant now, TermView term, Phase phase, Instant phaseClosesAt, Instant nextOpensAt,
                                    boolean eligible, RenewalInfo renewal, List<RoomTypeOption> roomTypes,
-                                   ApplicationView current, boolean surveyDone) {}
+                                   ApplicationView current, boolean surveyDone, int creditScore,
+                                   int creditMinToRegister) {}
 
     public record CancelResult(ApplicationView application, boolean refundRequired) {}
 
@@ -134,9 +136,11 @@ public class RegistrationService {
     private final SettingsService settings;
     private final AcademicSystemPort academicSystem;
     private final InvoiceService invoices;
+    private final CreditService credit;
 
     public RegistrationService(JdbcClient jdbc, Clock clock, TermService terms, QuotaService quota, GroupService groups,
-                               SettingsService settings, AcademicSystemPort academicSystem, InvoiceService invoices) {
+                               SettingsService settings, AcademicSystemPort academicSystem, InvoiceService invoices,
+                               CreditService credit) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.terms = terms;
@@ -145,6 +149,7 @@ public class RegistrationService {
         this.settings = settings;
         this.academicSystem = academicSystem;
         this.invoices = invoices;
+        this.credit = credit;
     }
 
     // ---------------------------------------------------------------- student
@@ -156,7 +161,8 @@ public class RegistrationService {
         boolean eligible = eligible(s);
         Optional<TermView> open = firstOpenTerm();
         if (open.isEmpty()) {
-            return new RegistrationView(now, null, Phase.CLOSED, null, null, eligible, null, List.of(), null, s.surveyDone());
+            return new RegistrationView(now, null, Phase.CLOSED, null, null, eligible, null, List.of(), null, s.surveyDone(),
+                    credit.score(studentId), creditMin());
         }
         TermView t = open.get();
         Phase phase = phase(t, now);
@@ -184,7 +190,7 @@ public class RegistrationService {
                 Map.of("student", studentId, "term", t.id()), now).stream().findFirst()
                 .map(v -> withGroup(v, studentId, now)).orElse(null);
         return new RegistrationView(now, t, phase, closesAt, nextOpensAt, eligible, renewalInfo(s, t, now), roomTypes,
-                current, s.surveyDone());
+                current, s.surveyDone(), credit.score(studentId), creditMin());
     }
 
     /** All of the student's applications, newest first, past terms included. */
@@ -228,6 +234,12 @@ public class RegistrationService {
         if (!eligible(s)) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ELIGIBLE",
                     "Chỉ sinh viên đang học mới được đăng ký ở ký túc xá");
+        }
+        int score = credit.score(studentId);
+        int min = creditMin();
+        if (score < min) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "CREDIT_TOO_LOW",
+                    "Điểm uy tín của bạn là " + score + ", dưới mức tối thiểu " + min + " để đăng ký ở KTX");
         }
         App app = r.type() == ApplicationType.RENEWAL ? createRenewal(s, term, now) : createNew(s, term, r.roomTypeId(), now);
         invoices.createForApplication(app.id(), s.id(), term.id(), app.roomTypeId(), app.holdExpiresAt(), now);
@@ -612,6 +624,10 @@ public class RegistrationService {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_STATE",
                     "Chỉ đổi nhóm được khi đơn đang giữ chỗ hoặc đã thanh toán chờ xếp phòng");
         }
+    }
+
+    private int creditMin() {
+        return settings.getInt(SettingKey.CREDIT_MIN_TO_REGISTER);
     }
 
     private boolean eligible(StudentRow s) {
