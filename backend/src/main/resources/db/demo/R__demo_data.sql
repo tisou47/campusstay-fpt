@@ -353,6 +353,18 @@ WHERE s.email LIKE '%@demo.campusstay.local' AND i.status = 'PAID' AND i.paid_am
   AND NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = i.id)
 ON CONFLICT (gateway, gateway_tx_id) DO NOTHING;
 
+-- Lát 25 — GIẢ LẬP: sv012 có hai vi phạm, điểm uy tín 45, dưới mức 50: dùng ở bước 2b để thấy màn đăng ký báo không
+-- gia hạn được. Chỉ chèn khi sv012 chưa có vi phạm nào.
+INSERT INTO credit_violations (student_id, occurred_on, content, points, recorded_by, recorded_at)
+SELECT s.id, v.occurred_on, v.content, v.points, u.id, v.recorded_at
+FROM students s
+JOIN users u ON u.email = 'quanly@campusstay.test'
+CROSS JOIN (VALUES (DATE '2026-09-25', 'Nấu ăn bằng bếp điện trong phòng', 30, TIMESTAMPTZ '2026-09-25 20:00+07'),
+                   (DATE '2026-10-20', 'Về ký túc xá sau giờ đóng cửa ba lần trong tháng mà không báo trước', 25,
+                    TIMESTAMPTZ '2026-10-20 23:30+07')) AS v (occurred_on, content, points, recorded_at)
+WHERE s.email = 'sv012@demo.campusstay.local'
+  AND NOT EXISTS (SELECT 1 FROM credit_violations c WHERE c.student_id = s.id);
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))

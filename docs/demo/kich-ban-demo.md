@@ -1,4 +1,4 @@
-# Kịch bản demo CampusStay FPT (~17,5 phút)
+# Kịch bản demo CampusStay FPT (~18,5 phút)
 
 Kịch bản đi được **từ dữ liệu mẫu mới nạp**, không phải sửa ngày bằng tay. Toàn bộ các bước 2–10 cũng được chạy tự động
 bằng API trong test `DemoScriptIT` (mỗi lần build), nên nếu test xanh thì kịch bản đi được.
@@ -23,6 +23,7 @@ Sinh viên dùng trong kịch bản (đều là dữ liệu **giả lập**):
 | Sinh viên A | `AI180001` | `sv001@demo.campusstay.local` | Đang ở DOM_A-101/B2 kỳ Fall2026, gia hạn giường cũ |
 | Sinh viên B | `SE200035` | `sv035@demo.campusstay.local` | Sinh viên mới, đăng ký phòng 6 người |
 | Sinh viên C | `MC170004` | `sv004@demo.campusstay.local` | Ở DOM_B-101 kỳ Fall2026, dùng điện nước vượt định mức; Fall kết thúc 31/12 mà chưa trả phòng nên từ 02/01 thành "Quá hạn trả phòng", trả phòng ở bước 10 |
+| Sinh viên D | `IA170012` | `sv012@demo.campusstay.local` | Ở DOM_B-102 kỳ Fall2026, điểm uy tín 45 (2 vi phạm), dưới mức 50 nên không gia hạn được (bước 2b) |
 
 ## Các bước
 
@@ -34,6 +35,7 @@ bước 6.
 |---|---|---|---|---|---|
 | 1 | Quản lý | **Tổng quan** (trang chủ) | Chọn kỳ Fall2026 rồi Spring2027 ở ô "Kỳ". Lướt menu **Tòa nhà**, **Loại phòng**, **Kỳ học → Spring2027 → tab Giá** | Fall2026: lấp đầy **15,0%** (30 đang ở / 200 giường), 14 giường bảo trì. Việc hôm nay có số và nút "Mở". Spring2027: tiền thu **84.300.000 ₫** | 1,5 |
 | 2 | Sinh viên A | Đăng nhập tab **Sinh viên** → **Đăng ký phòng** | Nhập `AI180001` → **Gửi mã** → lấy mã ở Mailpit → **Gia hạn** → **Giả lập đã chuyển khoản** | Đợt gia hạn đóng 17:00 05/11. Sau khi trả: "Đã thanh toán — Bạn giữ giường DOM_A-101 / B2" | 1 |
+| 2b | Quản lý → Sinh viên D | Menu **Sinh viên** → tìm `IA190002` → mở → khung **Điểm uy tín** → **Ghi vi phạm**: ngày 02/11/2026, nội dung "Phơi quần áo ở hành lang sau khi đã được nhắc", 10 điểm → **Ghi**. Tab sinh viên: đăng xuất A, đăng nhập `IA170012` (mã ở Mailpit) → **Trang chủ** → **Đăng ký phòng** | Giờ demo vẫn 03/11. Điểm `IA190002`: **100 / 100** → **90 / 100**, một dòng "Đang tính"; sinh viên nhận thông báo trong app. `IA170012`: trang chủ **45 / 100**, 2 vi phạm; màn đăng ký có dải đỏ "Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX.", nút **Gia hạn** mờ | 1 |
 | 3 | Quản lý → Sinh viên B | Thanh cam → **Tùy chọn…** 3 ngày → **Tua**. Rồi đăng nhập `SE200035` → **Đăng ký phòng** | Phòng 6 người có điều hòa → **Giữ chỗ** → **Giữ chỗ** (không theo nhóm) → xem QR → **Giả lập đã chuyển khoản** | Giờ demo 06/11, "Đợt đăng ký mới". Có mã QR, nội dung chuyển khoản, đếm ngược hạn giữ chỗ. Trả xong: "Đã thanh toán, chờ xếp phòng" | 1,5 |
 | 4 | Người trình bày | (nói) | — | Chống bán vượt suất: 20 sinh viên giành 5 suất cùng lúc thì đúng 5 người được. Test `ConcurrencyIT.twentyStudents_fiveSlots_exactlyFiveWin` | 1 |
 | 5 | Quản lý | **Kỳ học → Spring2027 → tab Xếp phòng** | **Xem trước** → bấm vào một phòng xem điểm hợp nhau → **Bỏ bản này** → bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | Lần 1: 34 sẽ xếp, **7 ngoại lệ** (nhóm 7 nam GRP7MX không vừa phòng nào). Lần 2: **41 sẽ xếp, 0 ngoại lệ**. Sau xác nhận: "Đã xác nhận", sinh viên nhận email | 2,5 |
@@ -46,7 +48,7 @@ bước 6.
 | 11 | Quản lý | **Tổng quan**, kỳ Spring2027 | — | Lấp đầy **2 đang ở**. Tiền thu **88.800.000 ₫** (= 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A). Công nợ có **SE200035 500.000 ₫ quá hạn 8 ngày** (chênh lệch đổi phòng chưa trả); bước 10 làm theo cách b thì là **11 ngày**, các số khác ở dòng này không đổi. Việc hôm nay: không còn dòng điện nước; **31 hóa đơn quá hạn** (30 điện nước kỳ Fall2026 hạn 14/01, quá hạn 5 ngày; 1 của SE200035); làm theo cách b thì điện nước quá hạn 8 ngày. **Xem tất cả** → trang Công nợ → **Xuất CSV** mở được bằng Excel, đúng tiếng Việt | 0,5 |
 | 12 | Quản lý + người trình bày | Menu **Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. Chạy lệnh sửa lén (mục dưới) → **Kiểm tra toàn vẹn** → **Xem dòng …**. Chạy lệnh khôi phục → **Kiểm tra toàn vẹn** | Lần 1 dải xanh "Đạt". Sau khi sửa lén: dải đỏ "nội dung bị sửa ở dòng …", đúng dòng "Tải ảnh lên" đầu tiên; **Tổng quan** có việc "Nhật ký kiểm toán bị sửa". Sau khi khôi phục: xanh lại | 1,5 |
 
-Tổng ≈ 16–17 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
+Tổng ≈ 17–18 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
 
 ### Làm bước 2 và 3 bằng app Android
 
@@ -128,6 +130,7 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | Nhật ký có chống được người sửa thẳng database không? | Phát hiện được việc sửa, xóa, chèn dòng và sửa file ảnh, chỉ đúng chỗ hỏng. Không chống được người có quyền quản trị tính lại cả chuỗi và sửa cả kết quả kiểm tra cũ | `audit/AuditCheckIT`, `audit/AuditChainIT`, `audit/AuditDemoSqlIT` |
 | Nhiều người thao tác cùng lúc thì chuỗi có bị rẽ nhánh? | Không: 20 giao dịch ghi cùng lúc cho một chuỗi thẳng, không khóa chết | `audit/AuditChainIT.twentyWritersOneChain`, `auditThenRowLockDoesNotDeadlock` |
 | Tua giờ có làm sai hạn đăng nhập/OTP? | Không, hạn đăng nhập và OTP theo giờ thật | `jobs/DemoClockIT`, `common/RealTimeGuardTest` |
+| Điểm uy tín tính thế nào, có lệch không? | Không lưu điểm: mỗi lần cần thì lấy điểm ban đầu (100) trừ điểm của các vi phạm chưa hủy; hủy vi phạm thì điểm trở lại ngay. Đúng 50 vẫn đăng ký được, 49 thì không | `registration/CreditIT.cancel_restoresScore_keepsRow`, `registration/CreditGateIT.scoreEqualMin_allowed` |
 | Kịch bản này có chắc chạy được? | Có, cả kịch bản được chạy tự động bằng API mỗi lần build | `DemoScriptIT` |
 
 ## Hạn chế đã biết
@@ -150,6 +153,8 @@ Các lỗi nhỏ đã biết, chưa sửa, không gặp trong kịch bản trên
   hai số khác nhau.
 - Thời điểm "cập nhật lúc" do database tự ghi theo giờ thật, không theo giờ demo.
 - File CSV công nợ chặn ô bắt đầu bằng `= + - @`, nhưng chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng.
+- Điểm uy tín chưa có trên app Android (giai đoạn 2); sinh viên điểm thấp bấm gia hạn trên app vẫn nhận đúng câu từ
+  chối của máy chủ.
 - Khi tải số liệu lỗi, trang Công nợ và các thẻ Tổng quan hiện 0 ₫ thay vì báo lỗi.
 - Đặt lại demo nên làm ngay trước buổi demo: giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì
   bắt đầu ở 05/11, sát giờ đóng gia hạn).

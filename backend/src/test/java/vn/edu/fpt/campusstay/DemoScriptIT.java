@@ -30,6 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -162,6 +163,22 @@ class DemoScriptIT extends IntegrationTest {
         call(sv001, "POST", "/me/applications", "{\"type\":\"RENEWAL\"}").andExpect(status().isCreated());
         payNewestInvoice(sv001);
         assertThat((String) JsonPath.read(ok(sv001, "GET", "/me/registration", null), "$.current.status")).isEqualTo("ALLOCATED");
+
+        // Step 2b (lát 25) — the manager records 10 points on sv002; sv012 (seeded score 45) cannot renew.
+        long sv002 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA190002'").query(Long.class).single();
+        String recorded = body(call(manager, "POST", "/admin/students/" + sv002 + "/violations", """
+                {"occurredOn":"2026-11-02","content":"Phơi quần áo ở hành lang sau khi đã được nhắc","points":10}""")
+                .andExpect(status().isCreated()));
+        assertThat((Integer) JsonPath.read(recorded, "$.score")).isEqualTo(90);
+        String sv012 = login("IA170012");
+        assertThat((Integer) JsonPath.read(ok(sv012, "GET", "/me/credit", null), "$.score")).isEqualTo(45);
+        String reg012 = ok(sv012, "GET", "/me/registration", null);
+        assertThat((Integer) JsonPath.read(reg012, "$.creditScore")).isEqualTo(45);
+        assertThat((Integer) JsonPath.read(reg012, "$.creditMinToRegister")).isEqualTo(50);
+        call(sv012, "POST", "/me/applications", "{\"type\":\"RENEWAL\",\"termId\":" + spring + "}")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CREDIT_TOO_LOW"))
+                .andExpect(jsonPath("$.message").value("Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX"));
 
         // Step 3 — past the renewal close: sv035 registers new for R6_AC, gets the QR invoice, pays.
         advanceDays(3);
