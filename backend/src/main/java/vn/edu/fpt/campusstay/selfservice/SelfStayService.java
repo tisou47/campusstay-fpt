@@ -141,9 +141,9 @@ public class SelfStayService {
     }
 
     @Transactional
-    public StayService.Settlement accept(long studentId, long bookingId) {
+    public StayService.Settlement accept(long studentId, long bookingId, Instant reviewedAt) {
         requireOwner(studentId, bookingId);
-        return reviews.finalizeSettlement(bookingId, "STUDENT_ACCEPT");
+        return reviews.finalizeSettlement(bookingId, "STUDENT_ACCEPT", reviewedAt);
     }
 
     @Transactional(readOnly = true)
