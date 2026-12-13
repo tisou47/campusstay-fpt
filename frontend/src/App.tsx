@@ -7,10 +7,12 @@ import { RequireAuth } from './auth/RequireAuth'
 import { StaffLayout } from './layouts/StaffLayout'
 import { StudentLayout } from './layouts/StudentLayout'
 import { AuditLogPage } from './pages/AuditLogPage'
+import { AccountsPage } from './pages/AccountsPage'
 import { BuildingsPage } from './pages/BuildingsPage'
 import { FrontDeskPage } from './pages/FrontDeskPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DebtsPage } from './pages/DebtsPage'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { InspectionItemsPage } from './pages/InspectionItemsPage'
 import { PaymentsPage } from './pages/PaymentsPage'
 import { LoginPage } from './pages/LoginPage'
@@ -44,6 +46,14 @@ export default function App() {
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route
+                  path="/change-password"
+                  element={
+                    <RequireAuth area="staff">
+                      <ChangePasswordPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
                   element={
                     <RequireAuth area="staff">
                       <StaffLayout />
@@ -59,6 +69,7 @@ export default function App() {
                   <Route path="/terms/:id" element={<TermDetailPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/audit-log" element={<AuditLogPage />} />
+                  <Route path="/accounts" element={<AccountsPage />} />
                   <Route path="/students" element={<StudentsPage />} />
                   <Route path="/students/:id" element={<StudentDetailPage />} />
                   <Route path="/payments" element={<PaymentsPage />} />

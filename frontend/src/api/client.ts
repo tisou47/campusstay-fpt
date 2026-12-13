@@ -14,7 +14,8 @@ export class ApiErrorResponse extends Error {
 }
 
 // A 401 from these is "wrong password / wrong code", not "session gone".
-const LOGIN_PATHS = ['/auth/login', '/auth/otp/verify']
+// A wrong current password on change-password is also not "session gone".
+const LOGIN_PATHS = ['/auth/login', '/auth/otp/verify', '/auth/change-password']
 
 async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)

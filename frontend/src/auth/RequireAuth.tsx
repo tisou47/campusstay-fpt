@@ -19,6 +19,8 @@ export function RequireAuth({ area, children }: { area: 'staff' | 'student'; chi
       />
     )
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // A temporary password opens nothing but the change-password screen (the server refuses the rest anyway).
+  if (user.passwordChangeRequired && location.pathname !== '/change-password') return <Navigate to="/change-password" replace />
   const home = homeOf(user)
   if ((area === 'student') !== (home === '/student')) return <Navigate to={home} replace />
   return children
