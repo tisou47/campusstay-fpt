@@ -27,6 +27,7 @@ export function RegistrationPage() {
   if (!reg.term) return <Card><Empty description="Hiện chưa có kỳ nào mở đăng ký ký túc xá." /></Card>
 
   const renewal = reg.renewal
+  const lowCredit = reg.creditScore < reg.creditMinToRegister
   // In the renewal window only a renewer whose old bed cannot be kept may hold a slot, of that same room type.
   const roomTypes =
     reg.phase === 'REGISTRATION'
@@ -39,6 +40,9 @@ export function RegistrationPage() {
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <PhaseCard reg={reg} server={{ now: reg.now, fetchedAt: dataUpdatedAt }} />
       {!reg.eligible && <Alert type="error" showIcon title="Chỉ sinh viên đang học mới được đăng ký ở ký túc xá." />}
+      {lowCredit && !reg.current && (
+        <Alert type="error" showIcon title={`Điểm uy tín của bạn là ${reg.creditScore}, dưới mức tối thiểu ${reg.creditMinToRegister} để đăng ký ở KTX.`} />
+      )}
       {!reg.surveyDone && (
         <Alert
           type="info"
@@ -73,7 +77,7 @@ export function RegistrationPage() {
                       <Tag color={t.remaining > 0 ? 'green' : 'red'}>{t.remaining > 0 ? `Còn ${t.remaining} suất` : 'Hết suất'}</Tag>
                     </Space>
                     {t.description && <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }}>{t.description}</Typography.Paragraph>}
-                    <Button type="primary" block style={{ marginTop: 12 }} disabled={t.remaining <= 0 || !reg.eligible} onClick={() => setHolding(t)}>
+                    <Button type="primary" block style={{ marginTop: 12 }} disabled={t.remaining <= 0 || !reg.eligible || lowCredit} onClick={() => setHolding(t)}>
                       Giữ chỗ
                     </Button>
                   </Card>
@@ -139,7 +143,7 @@ function RenewalCard({ reg, onOtherType }: { reg: Registration; onOtherType: () 
         <Descriptions.Item label="Loại phòng">{r.roomTypeName}</Descriptions.Item>
         <Descriptions.Item label="Giá cả kỳ">{r.price != null ? formatVnd(r.price) : '—'}</Descriptions.Item>
       </Descriptions>
-      <Button type="primary" loading={renew.isPending} disabled={!reg.eligible} onClick={() => renew.mutate()}>
+      <Button type="primary" loading={renew.isPending} disabled={!reg.eligible || reg.creditScore < reg.creditMinToRegister} onClick={() => renew.mutate()}>
         Gia hạn
       </Button>
     </Card>

@@ -256,6 +256,28 @@ export interface Registration {
   roomTypes: RoomTypeOption[]
   current: Application | null
   surveyDone: boolean
+  creditScore: number
+  creditMinToRegister: number
+}
+
+export interface Violation {
+  id: number
+  occurredOn: string
+  content: string
+  points: number
+  recordedBy: string
+  recordedAt: string
+  cancelled: boolean
+  cancelledBy: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+}
+
+export interface Credit {
+  score: number
+  start: number
+  minToRegister: number
+  violations: Violation[]
 }
 
 export interface QuotaRow {

@@ -28,6 +28,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   SETTING_UPDATE: 'Sửa cấu hình',
   TERM_PRICE_UPDATE: 'Sửa giá phòng của kỳ',
   INVOICE_WRITE_OFF: 'Xóa nợ hóa đơn',
+  CREDIT_VIOLATION_RECORD: 'Ghi vi phạm nội quy',
+  CREDIT_VIOLATION_CANCEL: 'Hủy vi phạm nội quy',
   INSPECTION_ITEM_CREATE: 'Thêm mục tài sản',
   INSPECTION_ITEM_UPDATE: 'Sửa mục tài sản',
   INSPECTION_ITEM_DELETE: 'Xóa mục tài sản',
