@@ -64,22 +64,60 @@ class RefundAccountIT extends OperationsTestBase {
         put("{\"bankBin\":\"970436\",\"accountNo\":\"12345678901234567890\",\"holderName\":\"A\"}");
     }
 
-    /** Locked once the accountant sent one refund of a check-out while another of it still waits; open again after. */
-    @Test
-    void lockedWhileARefundIsHalfSent() throws Exception {
-        put(ACCOUNT);
-        long first = refund(new BigDecimal(200_000));
-        long second = jdbc.sql("""
-                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
-                        VALUES (?, ?, 'ROOM_FEE', 100000, 'Hoàn tiền phòng', ?) RETURNING id""")
-                .params(a, ba, Timestamp.from(NOW)).query(Long.class).single();
-        put(ACCOUNT); // nothing sent yet
-        call(accountant, "POST", "/admin/refunds/" + first + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
-                .andExpect(status().isOk());
+    void exportCsv() throws Exception {
+        call(accountant, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk());
+    }
+
+    void locked() throws Exception {
         call(token(a), "PUT", "/me/refund-account", ACCOUNT).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REFUND_ACCOUNT_LOCKED"));
-        call(accountant, "POST", "/admin/refunds/" + second + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-2\"}")
+    }
+
+    /** Lát 23, lỗi 60: locked once a refund went out in the bank file and is not yet marked sent. */
+    @Test
+    void lockedWhileExportedNotMarked() throws Exception {
+        put(ACCOUNT);
+        refund(new BigDecimal(200_000));
+        exportCsv();
+        locked();
+    }
+
+    @Test
+    void unlockedAfterMarked() throws Exception {
+        put(ACCOUNT);
+        long r = refund(new BigDecimal(200_000));
+        exportCsv();
+        call(accountant, "POST", "/admin/refunds/" + r + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
                 .andExpect(status().isOk());
+        put(ACCOUNT);
+    }
+
+    @Test
+    void notLockedBeforeExport() throws Exception {
+        put(ACCOUNT);
+        refund(new BigDecimal(200_000));
+        put(ACCOUNT);
+    }
+
+    /** No longer per check-out: a line exported for booking A still locks while booking B is settled. */
+    @Test
+    void lockAcrossBookings() throws Exception {
+        put(ACCOUNT);
+        refund(new BigDecimal(200_000));
+        exportCsv();
+        long bb = booking(a, bed(room(r4, "102", Gender.MALE), "B1"), spring, "CHECKED_OUT");
+        jdbc.sql("""
+                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
+                        VALUES (?, ?, 'ROOM_FEE', 100000, 'Hoàn tiền phòng', ?)""")
+                .params(a, bb, Timestamp.from(NOW)).update();
+        locked();
+    }
+
+    /** A line exported with no account could not be sent: the student must still be able to add one. */
+    @Test
+    void exportedWithoutAccount_notLocked() throws Exception {
+        refund(new BigDecimal(200_000));
+        exportCsv();
         put(ACCOUNT);
     }
 

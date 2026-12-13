@@ -129,8 +129,15 @@ public class SelfStayService {
             CheckoutReviewService.StudentSettlement s = reviews.forStudent(bookingId);
             statement = s.finalSettlement() != null ? s.finalSettlement() : s.statement();
         }
-        boolean missing = !jdbc.sql("SELECT EXISTS (SELECT 1 FROM refund_accounts WHERE student_id = ?)").param(studentId)
-                .query(Boolean.class).single();
+        // Lát 23, lỗi 73: ask for an account only while there is money to send, or a statement yet to settle shows some.
+        boolean toSend = (t.settledAt() == null && statement != null && statement.roomRefundAmount().signum() > 0)
+                || jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM refunds WHERE student_id = :s AND refunded_at IS NULL)
+                            OR EXISTS (SELECT 1 FROM payment_transactions p JOIN invoices i ON i.id = p.invoice_id
+                                       WHERE i.student_id = :s AND p.refund_due > p.refunded_amount)""")
+                .param("s", studentId).query(Boolean.class).single();
+        boolean missing = toSend && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM refund_accounts WHERE student_id = ?)")
+                .param(studentId).query(Boolean.class).single();
         return new RefundProgress(List.of(
                 new Step("CHECKED_OUT", "Đã trả phòng", t.leftAt()),
                 new Step("REVIEWED", "Nhân viên đã kiểm tra", t.reviewedAt()),

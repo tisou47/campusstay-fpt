@@ -52,7 +52,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         assertThat(at(p, "CHECKED_OUT")).isEqualTo(LEAVE.toString());
         assertThat(at(p, "REVIEWED")).isNull();
         assertThat(at(p, "SETTLED")).isNull();
-        assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isTrue();
+        assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isFalse(); // lát 23, lỗi 73: no statement yet, nothing to send
 
         clock.set(REVIEW);
         call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
@@ -60,6 +60,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         p = progress();
         assertThat(at(p, "REVIEWED")).isEqualTo(REVIEW.toString());
         assertThat(at(p, "WAITING")).isEqualTo(REVIEW.toString());
+        assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isTrue(); // the statement shows a room refund
         assertThat(((Number) JsonPath.read(p, "$.statement.roomRefundAmount")).longValue()).isPositive();
 
         call(token(a), "PUT", "/me/refund-account",
@@ -93,6 +94,30 @@ class RefundProgressIT extends SelfServiceTestBase {
         String p = progress();
         assertThat(at(p, "DISPUTED")).isEqualTo(ACCEPT.toString());
         assertThat(at(p, "WAITING")).isEqualTo("missing");
+    }
+
+    void settleVoluntary() throws Exception {
+        clock.set(LEAVE);
+        call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+                .andExpect(status().isOk());
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", null).andExpect(status().isOk());
+    }
+
+    /** Lát 23, lỗi 73: VOLUNTARY refunds 0% by default, so there is nothing to send and no account to ask for. */
+    @Test
+    void noPendingRefund_doesNotAskForAccount() throws Exception {
+        settleVoluntary();
+        assertThat(count("SELECT count(*) FROM refunds WHERE student_id = ?", a)).isZero();
+        assertThat((Boolean) JsonPath.read(progress(), "$.missingAccount")).isFalse();
+    }
+
+    @Test
+    void pendingRefund_noAccount_asks() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50");
+        settleVoluntary();
+        assertThat((Boolean) JsonPath.read(progress(), "$.missingAccount")).isTrue();
     }
 
     /** Spec 8.3 A: settle anyway, and tell the student to add the account. */
