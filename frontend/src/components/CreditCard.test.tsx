@@ -92,3 +92,47 @@ test('hủy gửi lý do', async () => {
   await vi.waitFor(() => expect(api).toHaveBeenCalledWith('/admin/students/5/violations/9/cancel',
     expect.objectContaining({ method: 'POST', body: JSON.stringify({ reason: 'Ghi nhầm sinh viên cùng phòng' }) })))
 })
+
+test('dòng đã hủy ghi rõ ai hủy, lúc nào, vì sao', async () => {
+  await render(['DORM_STAFF'], '/admin/students/5/credit', 5)
+  expect(document.body.textContent).toContain('Trần Văn Quản hủy lúc')
+  expect(document.body.textContent).toContain('Ghi nhầm sinh viên cùng phòng')
+})
+
+test('mở hủy vi phạm khác thì ô lý do trống', async () => {
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_MANAGER'] } } as unknown as ReturnType<typeof useAuth>)
+  const two: Credit = { ...CREDIT, violations: [CREDIT.violations[0], { ...CREDIT.violations[0], id: 10, content: 'Hút thuốc trong phòng' }] }
+  vi.mocked(api).mockImplementation(async () => two)
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><CreditCard path="/admin/students/5/credit" studentId={5} /></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Hút thuốc trong phòng'))
+  const cancels = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.ant-table button'))
+  await act(async () => cancels()[0].click())
+  const box = () => document.querySelector<HTMLTextAreaElement>('.ant-modal-wrap:not([style*="display: none"]) textarea')!
+  await vi.waitFor(() => expect(box()).not.toBeNull())
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box(), 'Ghi nhầm sinh viên cùng phòng')
+    box().dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => button('Đóng')!.click())
+  await act(async () => cancels()[1].click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Hút thuốc trong phòng (trừ'))
+  expect(box().value).toBe('')
+})
+
+test('lịch chọn ngày vi phạm không tự khóa ngày theo giờ máy (máy chủ kiểm tra theo giờ nghiệp vụ)', async () => {
+  await render(['DORM_MANAGER'], '/admin/students/5/credit', 5)
+  await act(async () => button('Ghi vi phạm')!.click())
+  const input = await vi.waitFor(() => {
+    const el = document.querySelector<HTMLInputElement>('.ant-modal .ant-picker input')
+    expect(el).not.toBeNull()
+    return el!
+  })
+  await act(async () => {
+    input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    input.focus()
+    input.click()
+  })
+  await vi.waitFor(() => expect(document.querySelectorAll('.ant-picker-cell').length).toBeGreaterThan(0))
+  expect(document.querySelectorAll('.ant-picker-cell-in-view.ant-picker-cell-disabled').length).toBe(0)
+})

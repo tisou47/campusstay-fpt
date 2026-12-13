@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, DatePicker, Empty, Form, Input, InputNumber, Modal, Table, Tag, Tooltip, Typography } from 'antd'
+import { App, Button, Card, DatePicker, Empty, Form, Input, InputNumber, Modal, Table, Tag, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api/client'
@@ -52,9 +52,12 @@ export function CreditCard({ path, studentId }: { path: string; studentId?: numb
                   key: 'status',
                   render: (_: unknown, v: Violation) =>
                     v.cancelled ? (
-                      <Tooltip title={`${v.cancelledBy} hủy lúc ${fmtDateTime(v.cancelledAt!)}: ${v.cancelReason}`}>
+                      <>
                         <Tag>Đã hủy</Tag>
-                      </Tooltip>
+                        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                          {v.cancelledBy} hủy lúc {fmtDateTime(v.cancelledAt!)}: {v.cancelReason}
+                        </Typography.Text>
+                      </>
                     ) : (
                       <Tag color="red">Đang tính</Tag>
                     ),
@@ -111,7 +114,7 @@ function RecordModal({ open, studentId, path, onClose }: { open: boolean; studen
       onOk={() => form.submit()} onCancel={onClose} destroyOnHidden>
       <Form form={form} layout="vertical" onFinish={(v) => save.mutate(v)}>
         <Form.Item name="occurredOn" label="Ngày vi phạm" rules={[{ required: true, message: 'Chọn ngày vi phạm' }]}>
-          <DatePicker format="DD/MM/YYYY" disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
+          <DatePicker format="DD/MM/YYYY" />
         </Form.Item>
         <Form.Item name="content" label="Nội dung"
           rules={[{ required: true, whitespace: true, min: 10, max: 500, message: 'Nội dung dài 10–500 ký tự' }]}>
@@ -127,19 +130,21 @@ function RecordModal({ open, studentId, path, onClose }: { open: boolean; studen
 
 function CancelModal({ violation, studentId, path, onClose }: { violation: Violation | null; studentId: number; path: string; onClose: () => void }) {
   const [reason, setReason] = useState('')
-  const { onError, done } = useSave(path, onClose)
+  // A reason typed for one violation must never carry over to another: clear it on every close.
+  const close = () => {
+    setReason('')
+    onClose()
+  }
+  const { onError, done } = useSave(path, close)
   const save = useMutation({
     mutationFn: () => api<Credit>(`/admin/students/${studentId}/violations/${violation!.id}/cancel`, json('POST', { reason })),
-    onSuccess: (credit) => {
-      setReason('')
-      done('Đã hủy vi phạm', credit)
-    },
+    onSuccess: (credit) => done('Đã hủy vi phạm', credit),
     onError,
   })
   const ok = reason.trim().length >= 10 && reason.trim().length <= 500
   return (
     <Modal title="Hủy vi phạm" open={violation !== null} okText="Hủy vi phạm" cancelText="Đóng"
-      okButtonProps={{ danger: true, disabled: !ok }} confirmLoading={save.isPending} onOk={() => save.mutate()} onCancel={onClose}>
+      okButtonProps={{ danger: true, disabled: !ok }} confirmLoading={save.isPending} onOk={() => save.mutate()} onCancel={close}>
       {violation && (
         <Typography.Paragraph>
           {day(violation.occurredOn)}: {violation.content} (trừ {violation.points} điểm)
