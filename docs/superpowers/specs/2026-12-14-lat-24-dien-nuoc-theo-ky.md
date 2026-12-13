@@ -1,6 +1,6 @@
 # Lát 24: điện nước theo kỳ
 
-**Trạng thái:** chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026.
 
 **Nguồn:** [đặc tả giai đoạn 1](2026-12-13-phien-ban-3-giai-doan-1-design.md) mục 4.2 (BA đã duyệt); [quy tắc](../../nghiep-vu/quy-tac.md) BR-DN-01 tới 07; [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) các dòng gán lát 24 (44, 45, 46, 48, 49).
 
