@@ -62,7 +62,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
 
     String review(String extra) throws Exception {
         return body(call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[]%s}".formatted(allOk(), extra)).andExpect(status().isOk()));
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]%s}".formatted(allOk(), extra)).andExpect(status().isOk()));
     }
 
     String accept() throws Exception {
@@ -131,12 +131,12 @@ class OverstaySettlementIT extends SelfServiceTestBase {
     void staffCheckOutNeedsPhotoAndReason() throws Exception {
         clock.set(JAN_3);
         String path = "/admin/bookings/" + ba + "/check-out";
-        call(staff, "POST", path, "{\"items\":%s,\"photoIds\":[],\"note\":\"%s\"}".formatted(allOk(), REASON))
+        call(staff, "POST", path, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"note\":\"%s\"}".formatted(allOk(), REASON))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PHOTO_REQUIRED"));
         String photo = staffPhoto();
-        call(staff, "POST", path, "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Đã đi\"}".formatted(allOk(), photo))
+        call(staff, "POST", path, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Đã đi\"}".formatted(allOk(), photo))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("REASON_TOO_SHORT"));
-        call(staff, "POST", path, "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"%s\"}".formatted(allOk(), photo, REASON))
+        call(staff, "POST", path, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"%s\"}".formatted(allOk(), photo, REASON))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.overstayAmount").value(39_000));
         assertThat(bookingStatus(ba)).isEqualTo("CHECKOUT_REVIEW");
         assertThat(openContactTasks()).isZero();

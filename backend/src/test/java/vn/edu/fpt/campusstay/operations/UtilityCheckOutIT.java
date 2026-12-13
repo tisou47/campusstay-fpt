@@ -42,7 +42,7 @@ class UtilityCheckOutIT extends UtilityTestBase {
     }
 
     String body(String extra) {
-        return "{\"items\":%s,\"photoIds\":[]%s}".formatted(allOk(), extra == null ? "" : "," + extra);
+        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]%s}".formatted(allOk(), extra == null ? "" : "," + extra);
     }
 
     @Test

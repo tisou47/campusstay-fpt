@@ -57,7 +57,7 @@ abstract class DamageTestBase extends SelfServiceTestBase {
     }
 
     String review(Map<String, String> conditions) {
-        return "{\"items\":%s,\"photoIds\":[]}".formatted(items(conditions));
+        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(items(conditions));
     }
 
     void confirm(long booking, Map<String, String> conditions) throws Exception {

@@ -326,7 +326,7 @@ class AuditCheckIT extends OperationsTestBase {
         long b = booking(student("SE180001", Gender.MALE), bed(room(r4, "101", Gender.MALE), "B1"), fall, "CHECKED_IN");
         tamper("UPDATE audit_log SET reason = 'sửa lén' WHERE id = 3");
         assertBroken("CONTENT", 3L);
-        checkOutAndSettle(b, "{\"items\":" + allOk() + ",\"photoIds\":[]}").andExpect(status().isOk());
+        checkOutAndSettle(b, "{\"leaveReason\":\"VOLUNTARY\",\"items\":" + allOk() + ",\"photoIds\":[]}").andExpect(status().isOk());
         assertThat(bookingStatus(b)).isEqualTo("CHECKED_OUT");
         assertBroken("CONTENT", 3L);
     }

@@ -608,7 +608,11 @@ export interface Settlement {
   overstayAmount?: number | null
   overstayInvoiceAmount?: number | null
   overstayInvoiceId?: number | null
+  /** Lát 23: null when no day of the term was left. */
+  leaveReason?: LeaveReason | null
 }
+
+export type LeaveReason = 'VOLUNTARY' | 'DISCIPLINE' | 'SCHOOL'
 
 export interface TransferTarget {
   bedSpaceId: number

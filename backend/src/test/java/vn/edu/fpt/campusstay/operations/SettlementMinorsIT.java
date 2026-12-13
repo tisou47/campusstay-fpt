@@ -55,14 +55,14 @@ class SettlementMinorsIT extends OperationsTestBase {
     }
 
     String checkOut(Map<String, String> conditions) throws Exception {
-        return checkOutAndSettle(booking, "{\"items\":%s,\"photoIds\":[]}".formatted(items(conditions))).andExpect(status().isOk())
+        return checkOutAndSettle(booking, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(items(conditions))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
 
     @Test
     void unpaidRoomDiffDeductedFromDeposit() throws Exception {
         long diff = openInvoice("ROOM_DIFF", 300_000, null);
-        checkOutAndSettle(booking, "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        checkOutAndSettle(booking, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unpaidUtilityAmount").value(300_000))
                 .andExpect(jsonPath("$.refundAmount").value(200_000));

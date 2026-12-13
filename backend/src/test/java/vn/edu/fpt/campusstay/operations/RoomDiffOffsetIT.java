@@ -80,9 +80,10 @@ class RoomDiffOffsetIT extends OperationsTestBase {
      */
     @Test
     void upUnpaidThenLeaveEarly_refundOffsetsTheDiff() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
         clock.set(Instant.parse("2027-03-30T03:00:00Z"));
-        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
+        String body = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk());
 
         call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out/preview", body).andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomRefundAmount").value(0));
@@ -103,11 +104,12 @@ class RoomDiffOffsetIT extends OperationsTestBase {
      */
     @Test
     void upUnpaidThenLeaveEarly_withDeposit_previewEqualsCheckOut() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, 500000, 'HELD', now())")
                 .param(student).update();
         long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
         clock.set(Instant.parse("2027-03-30T03:00:00Z"));
-        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
+        String body = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk());
 
         for (boolean preview : new boolean[] {true, false}) {
             (preview ? call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out/preview", body) : checkOutAndSettle(onR2, body))

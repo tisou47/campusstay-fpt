@@ -78,7 +78,7 @@ class OverstayJobIT extends SelfServiceTestBase {
         assertThat(bookingStatus(ba)).isEqualTo("CHECKED_IN");
         call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
                 studentRecord(java.util.Map.of(), java.util.Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
-        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.overstayDays").value(0))
                 .andExpect(jsonPath("$.review.statement.overstayAmount").value(0));

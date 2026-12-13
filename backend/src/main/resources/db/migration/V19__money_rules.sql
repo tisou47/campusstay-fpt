@@ -1,0 +1,10 @@
+-- Lát 23: lý do rời trước hạn quyết định tỷ lệ hoàn tiền phòng; lần gửi lại bảng kê có cột riêng (BA 14/12/2026).
+ALTER TABLE checkout_reviews
+    ADD COLUMN leave_reason VARCHAR(12),
+    ADD COLUMN resent_at    TIMESTAMPTZ;
+
+ALTER TABLE checkout_settlements
+    ADD COLUMN leave_reason VARCHAR(12);
+
+-- Nghĩa đã đổi (một tỷ lệ cho mọi lý do), nên bỏ giá trị đang đặt; ba khóa mới nhận mặc định lúc khởi động.
+DELETE FROM system_settings WHERE key = 'REFUND_PERCENT_LEAVE';

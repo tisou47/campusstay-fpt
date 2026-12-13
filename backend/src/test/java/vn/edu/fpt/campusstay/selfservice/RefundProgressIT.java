@@ -43,6 +43,7 @@ class RefundProgressIT extends SelfServiceTestBase {
 
     @Test
     void stepsFillInAsTheRefundMoves() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         clock.set(LEAVE);
         call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
@@ -53,7 +54,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isTrue();
 
         clock.set(REVIEW);
-        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk());
         p = progress();
         assertThat(at(p, "REVIEWED")).isEqualTo(REVIEW.toString());
@@ -87,7 +88,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
         clock.set(REVIEW);
-        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk());
         clock.set(ACCEPT);
         call(token(a), "POST", "/me/bookings/" + ba + "/settlement/dispute",
@@ -103,7 +104,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         clock.set(LEAVE);
         call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());
-        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
+        call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
                 .andExpect(status().isOk());
         call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", null).andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT body FROM notifications WHERE title = 'Đã quyết toán trả phòng'").query(String.class).single())

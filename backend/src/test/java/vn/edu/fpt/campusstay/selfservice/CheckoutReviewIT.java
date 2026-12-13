@@ -56,7 +56,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
 
     String review(Map<String, String> conditions, List<String> photoIds, String extra) {
         String photos = photoIds.stream().map(p -> "\"" + p + "\"").collect(java.util.stream.Collectors.joining(",", "[", "]"));
-        return "{\"items\":%s,\"photoIds\":%s%s}".formatted(items(conditions), photos, extra == null ? "" : "," + extra);
+        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":%s%s}".formatted(items(conditions), photos, extra == null ? "" : "," + extra);
     }
 
     void confirm(String body) throws Exception {
@@ -138,7 +138,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
     void staffCheckOutPhotosAreOnTheRecord() throws Exception {
         clock.set(DEC_11);
         String photo = staffPhoto();
-        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", "{\"items\":%s,\"photoIds\":[\"%s\"]}"
+        call(staff, "POST", "/admin/bookings/" + booking + "/check-out", "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"]}"
                 .formatted(items(Map.of("DESK", "DAMAGED")), photo)).andExpect(status().isOk());
         call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[?(@.code == 'DESK')].condition").value("DAMAGED"))
@@ -225,7 +225,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
     void staffCheckOut() throws Exception {
         clock.set(DEC_11);
         call(staff, "POST", "/admin/bookings/" + booking + "/check-out",
-                "{\"items\":%s,\"photoIds\":[]}".formatted(allOk())).andExpect(status().isOk())
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKOUT_REVIEW"))
                 .andExpect(jsonPath("$.refundAmount").value(500000));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKOUT_REVIEW");
@@ -241,7 +241,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         long dropped = student("SE130003", Gender.MALE, "DROPPED");
         long assigned = booking(dropped, bed(room, "B2"), fall, "ASSIGNED");
         heldDeposit(dropped);
-        call(staff, "POST", "/admin/bookings/" + assigned + "/check-out", "{\"items\":[],\"photoIds\":[]}")
+        call(staff, "POST", "/admin/bookings/" + assigned + "/check-out", "{\"leaveReason\":\"VOLUNTARY\",\"items\":[],\"photoIds\":[]}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bookingStatus").value("CANCELLED"));
         assertThat(bookingStatus(assigned)).isEqualTo("CANCELLED");
         assertThat(count("SELECT count(*) FROM refunds WHERE student_id = ?", dropped)).isPositive();
@@ -256,7 +256,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 .params(Timestamp.from(DEC_11.plus(Duration.ofHours(24))), pending).update();
         heldDeposit(b);
         clock.set(DEC_11);
-        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")));
+        String body = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")));
         for (String path : List.of("/check-out/preview", "/check-out")) { // the preview shows what is sent
             call(staff, "POST", "/admin/bookings/" + pending + path, body).andExpect(status().isOk())
                     .andExpect(jsonPath("$.defaultDamage").value(600000))
@@ -286,7 +286,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         jdbc.sql("UPDATE bookings SET previous_booking_id = ?, checkin_report_due_at = ? WHERE id = ?")
                 .params(earlier, Timestamp.from(DEC_11.plus(Duration.ofHours(24))), pending).update();
         clock.set(DEC_11);
-        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")));
+        String body = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("DESK", "DAMAGED")));
         for (String path : List.of("/check-out/preview", "/check-out")) {
             call(staff, "POST", "/admin/bookings/" + pending + path, body).andExpect(status().isOk())
                     .andExpect(jsonPath("$.damageAmount").value(600000));

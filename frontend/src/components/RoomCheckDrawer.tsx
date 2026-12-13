@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Col, Divider, Drawer, Input, InputNumber, Row, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
-import { CONDITION, json, type InspectionRecord, type RecordItem, type ReviewDetail, type Settlement } from '../api/types'
+import { CONDITION, json, type InspectionRecord, type LeaveReason, type RecordItem, type ReviewDetail, type Settlement } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { moneyInput } from '../lib/format'
 import { bookingStatusLabel, vnTime } from '../lib/tasks'
@@ -11,7 +11,7 @@ import { useDisputeHours } from '../lib/useDisputeHours'
 import { DoorCodeModal } from './DoorCodeModal'
 import { InspectionForm, emptyInspection, recordBody, type InspectionValue } from './InspectionForm'
 import { PhotoThumbs } from './PhotoThumbs'
-import { SettlementTable, bookingLabel } from './StayModals'
+import { LeaveReasonSelect, SettlementTable, bookingLabel } from './StayModals'
 
 const ROLE_LABEL = { STUDENT: 'sinh viên lập', STAFF: 'nhân viên lập', AUTO: 'tự chốt' } as const
 
@@ -80,6 +80,7 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
   const [note, setNote] = useState('')
   const [damage, setDamage] = useState<number | null>(null)
   const [reason, setReason] = useState('')
+  const [leaveReason, setLeaveReason] = useState<LeaveReason | null>(null)
   const [preview, setPreview] = useState<Settlement | null>(null)
   const [doorCode, setDoorCode] = useState(false)
   const { data, isLoading } = useQuery({
@@ -93,10 +94,14 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
     setNote('')
     setDamage(null)
     setReason('')
+    setLeaveReason(null)
     setPreview(null)
     onClose()
   }
-  const body = () => ({ ...recordBody(value), note, damageAmount: damage ?? undefined, damageReason: reason || undefined })
+  // Lát 23: leaving before the term ends needs a reason; the leave day is the one the student checked out.
+  const early = !!data?.booking.checkOutDate && data.booking.checkOutDate < data.booking.endDate
+  const body = () => ({ ...recordBody(value), note, damageAmount: damage ?? undefined, damageReason: reason || undefined,
+    leaveReason: early ? leaveReason ?? undefined : undefined })
   const edit = (f: () => void) => {
     f()
     setPreview(null)
@@ -162,9 +167,10 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
                 <Input style={{ width: 360 }} maxLength={500} placeholder="Lý do (bắt buộc khi sửa số tiền)" value={reason}
                   onChange={(e) => edit(() => setReason(e.target.value))} />
               </Space>
+              {early && <LeaveReasonSelect value={leaveReason} onChange={(v) => edit(() => setLeaveReason(v))} />}
               {preview && <SettlementTable s={preview} statement />}
               <Space style={{ marginTop: 16 }}>
-                <Button onClick={() => calc.mutate()} loading={calc.isPending} disabled={uploading}>Tính bảng kê</Button>
+                <Button onClick={() => calc.mutate()} loading={calc.isPending} disabled={uploading || (early && leaveReason === null)}>Tính bảng kê</Button>
                 <Button type="primary" onClick={() => confirm.mutate()} loading={confirm.isPending} disabled={!preview || uploading}>
                   Xác nhận kiểm tra
                 </Button>

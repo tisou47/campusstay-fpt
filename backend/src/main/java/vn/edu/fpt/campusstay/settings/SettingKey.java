@@ -40,9 +40,14 @@ public enum SettingKey {
                     + "bị tính tiền quá hạn và được nhắc mỗi ngày."),
     OVERSTAY_RATE(SettingType.DECIMAL, "FINANCE", "1.5", 1, 5,
             "Hệ số tiền quá hạn: mỗi ngày ở quá hạn tính bằng đơn giá ngày (giá phòng kỳ chia số ngày của kỳ) nhân hệ số này."),
-    REFUND_PERCENT_LEAVE(SettingType.PERCENT, "FINANCE", "50", 0, 100,
-            "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên rời giữa kỳ (bảo lưu, thôi học, tự xin rời). "
+    REFUND_PERCENT_VOLUNTARY(SettingType.PERCENT, "FINANCE", "0", 0, 100,
+            "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên tự xin rời, bảo lưu hoặc thôi học giữa kỳ. "
                     + "0% là không hoàn, 100% là hoàn đủ phần ngày còn lại."),
+    REFUND_PERCENT_DISCIPLINE(SettingType.PERCENT, "FINANCE", "0", 0, 100,
+            "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên rời giữa kỳ do kỷ luật hoặc chấm dứt dịch vụ."),
+    REFUND_PERCENT_SCHOOL(SettingType.PERCENT, "FINANCE", "100", 0, 100,
+            "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên phải rời giữa kỳ vì lý do khách quan từ nhà "
+                    + "trường. Chỉ quản lý KTX hoặc quản trị chọn được lý do này."),
     REFUND_PERCENT_NO_SHOW(SettingType.PERCENT, "FINANCE", "0", 0, 100,
             "Tỷ lệ (%) hoàn tiền phòng khi sinh viên không đến nhận phòng (tính trọn kỳ). Tiền cọc luôn được hoàn đủ."),
     ROOM_DIFF_MODE("FINANCE", "PRORATA", "^(NONE|PRORATA)$", "Chỉ nhận NONE hoặc PRORATA",

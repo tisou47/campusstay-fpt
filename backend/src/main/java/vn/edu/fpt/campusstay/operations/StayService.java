@@ -16,6 +16,8 @@ import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationService;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.Gender;
@@ -176,19 +178,20 @@ public class StayService {
     public record CheckOutInput(List<InspectionService.@Valid @NotNull ItemInput> items, List<UUID> photoIds,
                                 @Size(max = 1000) String note,
                                 @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damageAmount,
-                                @Size(max = 500) String damageReason) {
+                                @Size(max = 500) String damageReason, LeaveReason leaveReason) {
 
         public InspectionService.RecordInput record() {
             return new InspectionService.RecordInput(items == null ? List.of() : items, photoIds, note);
         }
     }
 
-    /** What a check-out settles. {@code refundAmount}: deposit going back. Ids are null in a preview. */
+    /** What a check-out settles. {@code refundAmount}: deposit going back. Ids are null in a preview. {@code leaveReason}: why
+     * the student left before the term ended (lát 23), null when no day was left to refund. */
     public record Settlement(long bookingId, String bookingStatus, BigDecimal depositAmount, BigDecimal defaultDamage,
                              BigDecimal damageAmount, BigDecimal unpaidUtilityAmount, BigDecimal roomRefundAmount,
                              BigDecimal refundAmount, BigDecimal damageInvoiceAmount, Long damageInvoiceId,
                              boolean continuing, List<String> changedItems, Long overstayDays, BigDecimal overstayAmount,
-                             BigDecimal overstayInvoiceAmount, Long overstayInvoiceId) {
+                             BigDecimal overstayInvoiceAmount, Long overstayInvoiceId, String leaveReason) {
 
         /** Slice 14: a statement sent before 14b has no overstay fields; read them as 0. */
         public BigDecimal overstay() {
@@ -205,10 +208,12 @@ public class StayService {
     /**
      * What a check-out is settled on: the final item list, the leaver's share of the damage charges (slice 14; null =
      * the v1 rule, every changed item at catalog price), an optional damage amount by hand with its reason, a note, and
-     * the manager's overstay amount after a dispute (slice 14 plan ruling 11; null = computed).
+     * the manager's overstay amount after a dispute (slice 14 plan ruling 11; null = computed), the leave reason (lát 23; null
+     * = VOLUNTARY, a statement sent before it).
      */
     public record CheckoutBasis(List<InspectionService.Item> items, BigDecimal ownDamage, BigDecimal damageOverride,
-                                String damageReason, String note, BigDecimal overstayOverride) {}
+                                String damageReason, String note, BigDecimal overstayOverride,
+                                LeaveReason leaveReason) {}
 
     /** A ROOM_DIFF invoice cut by money owed back (BA 5.2 A, slice 11): its new amount, status and note. */
     public record RoomDiffOffset(long invoiceId, BigDecimal take, BigDecimal newAmount, String status, String note) {}
@@ -232,6 +237,7 @@ public class StayService {
             return forced;
         }
         requireStatus(b, "CHECKED_IN");
+        requireLeaveReason(b, today(), input.leaveReason());
         List<InspectionService.Item> items = inspections.items(input.record());
         SettlementPlan p = plan(b, basis(items, input), today(), true);
         inspections.insert(bookingId, "CHECK_OUT", items, input.record());
@@ -245,15 +251,32 @@ public class StayService {
             String academic = jdbc.sql("SELECT academic_status FROM students WHERE id = ?").param(b.studentId())
                     .query(String.class).single();
             if (academic.equals("RESERVED") || academic.equals("DROPPED")) {
-                return leaveUnused(b, "CANCELLED", settings.getInt(SettingKey.REFUND_PERCENT_LEAVE),
-                        "Buộc rời trước khi nhận phòng", write);
+                return leaveUnused(b, "CANCELLED", LeaveReason.VOLUNTARY, "Buộc rời trước khi nhận phòng", write);
             }
         }
         return null;
     }
 
+    /**
+     * Lát 23: leaving before the term ends needs a reason (422), and only a dorm manager or an admin may give the school's
+     * own reason, the one that refunds in full (403, BA 13/12/2026). Checked when staff send the input, preview included.
+     */
+    public static void requireLeaveReason(Locked b, LocalDate leaveDate, LeaveReason reason) {
+        if (MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate) == 0) {
+            return;
+        }
+        if (reason == null) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "LEAVE_REASON_REQUIRED", "Chọn lý do rời trước hạn");
+        }
+        if (reason == LeaveReason.SCHOOL && !CurrentUser.hasRole(Role.DORM_MANAGER) && !CurrentUser.hasRole(Role.SUPER_ADMIN)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "LEAVE_REASON_FORBIDDEN",
+                    "Chỉ quản lý KTX chọn được lý do từ phía nhà trường");
+        }
+    }
+
     private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input) {
-        return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note(), null);
+        return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note(), null,
+                input.leaveReason());
     }
 
     /**
@@ -273,8 +296,11 @@ public class StayService {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "DAMAGE_REASON_REQUIRED",
                     "Sửa tiền hư hỏng khác mức hệ thống tính thì phải ghi lý do");
         }
-        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate),
-                MoneyPolicy.total(b.startDate(), b.endDate()), settings.getInt(SettingKey.REFUND_PERCENT_LEAVE));
+        long remaining = MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate);
+        // Lát 23: no day left, no reason; a statement sent before lát 23 has none and settles as VOLUNTARY.
+        LeaveReason leaveReason = remaining == 0 ? null : basis.leaveReason() == null ? LeaveReason.VOLUNTARY : basis.leaveReason();
+        BigDecimal roomRefund = leaveReason == null ? BigDecimal.ZERO : MoneyPolicy.prorata(price(b), remaining,
+                MoneyPolicy.total(b.startDate(), b.endDate()), settings.getInt(leaveReason.percentKey()));
         // What the student never paid of a room difference is not paid back (BA 5.2 A, slice 11).
         List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, "trả phòng trước hạn", lock);
         roomRefund = roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
@@ -311,7 +337,7 @@ public class StayService {
                 .filter(Objects::nonNull).collect(Collectors.joining(". "));
         Settlement s = new Settlement(b.id(), "CHECKED_OUT", depositAmount, defaultDamage, damage, unpaidUtility, roomRefund,
                 refund, toInvoice, null, continuing, changed.stream().map(InspectionService.Item::code).toList(), overstayDays,
-                overstay, overstayInvoice, null);
+                overstay, overstayInvoice, null, leaveReason == null ? null : leaveReason.name());
         return new SettlementPlan(b, leaveDate, s, deposit, offsets, takes, note);
     }
 
@@ -345,11 +371,11 @@ public class StayService {
         refunds.create(b.studentId(), b.id(), "DEPOSIT", s.refundAmount(),
                 depositReason(s.damageAmount().signum() > 0, s.overstay().signum() > 0, s.unpaidUtilityAmount().signum() > 0));
         recordSettlement(b.id(), s.continuing() ? null : p.deposit(), s.depositAmount(), s.damageAmount(),
-                s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), invoiceId, p.note());
+                s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), invoiceId, p.note(), s.leaveReason());
         return new Settlement(s.bookingId(), finalStatus, s.depositAmount(), s.defaultDamage(), s.damageAmount(),
                 s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), s.damageInvoiceAmount(), invoiceId,
                 s.continuing(), s.changedItems(), s.overstayDays(), s.overstayAmount(), s.overstayInvoiceAmount(),
-                overstayInvoiceId);
+                overstayInvoiceId, s.leaveReason());
     }
 
     private static BigDecimal sum(Stream<BigDecimal> values) {
@@ -360,7 +386,8 @@ public class StayService {
      * A booking that ends before the student ever moved in: forced leave (CANCELLED) or no-show (NO_SHOW). Room fee
      * back for the whole term at {@code percent}; the deposit back in full unless another booking still needs it.
      */
-    Settlement leaveUnused(Locked b, String newStatus, int percent, String reason, boolean write) {
+    Settlement leaveUnused(Locked b, String newStatus, LeaveReason leaveReason, String reason, boolean write) {
+        int percent = settings.getInt(leaveReason == null ? SettingKey.REFUND_PERCENT_NO_SHOW : leaveReason.percentKey());
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
         List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write);
@@ -384,11 +411,12 @@ public class StayService {
                         reason + ": " + depositReason(false, false, utility.signum() > 0).toLowerCase(Locale.ROOT));
             }
             recordSettlement(b.id(), deposit, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO, utility,
-                    roomRefund, refund, null, reason);
+                    roomRefund, refund, null, reason, leaveReason == null ? null : leaveReason.name());
         }
         return new Settlement(b.id(), newStatus, deposit == null ? BigDecimal.ZERO : deposit.amount(), BigDecimal.ZERO,
                 BigDecimal.ZERO, utility, roomRefund,
-                refund, BigDecimal.ZERO, null, otherBooking, List.of(), 0L, BigDecimal.ZERO, BigDecimal.ZERO, null);
+                refund, BigDecimal.ZERO, null, otherBooking, List.of(), 0L, BigDecimal.ZERO, BigDecimal.ZERO, null,
+                leaveReason == null ? null : leaveReason.name());
     }
 
     /** Spec §6, from the daily job (inside its day's transaction): skipped when the booking moved on meanwhile. */
@@ -396,7 +424,7 @@ public class StayService {
     public void noShow(long bookingId) {
         Locked b = lock(bookingId);
         if (b.status().equals("ASSIGNED")) {
-            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), "Không đến nhận phòng", true);
+            leaveUnused(b, "NO_SHOW", null, "Không đến nhận phòng", true);
         }
     }
 
@@ -558,13 +586,14 @@ public class StayService {
     }
 
     private void recordSettlement(long bookingId, Deposit deposit, BigDecimal depositAmount, BigDecimal damage, BigDecimal utility,
-                                  BigDecimal roomRefund, BigDecimal refund, Long invoiceId, String note) {
+                                  BigDecimal roomRefund, BigDecimal refund, Long invoiceId, String note,
+                                  String leaveReason) {
         jdbc.sql("""
                         INSERT INTO checkout_settlements (booking_id, deposit_id, deposit_amount, damage_amount,
-                            unpaid_utility_amount, room_refund_amount, refund_amount, damage_invoice_id, note, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                            unpaid_utility_amount, room_refund_amount, refund_amount, damage_invoice_id, note, created_at, leave_reason)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(bookingId, deposit == null ? null : deposit.id(), depositAmount, damage, utility, roomRefund, refund,
-                        invoiceId, note == null || note.isBlank() ? null : note, Timestamp.from(clock.instant()))
+                        invoiceId, note == null || note.isBlank() ? null : note, Timestamp.from(clock.instant()), leaveReason)
                 .update();
     }
 

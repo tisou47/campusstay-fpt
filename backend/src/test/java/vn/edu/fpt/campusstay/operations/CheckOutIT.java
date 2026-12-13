@@ -44,7 +44,7 @@ class CheckOutIT extends OperationsTestBase {
     }
 
     String body(Map<String, String> conditions, String extra) {
-        return "{\"items\":%s,\"photoIds\":[]%s}".formatted(items(conditions), extra == null ? "" : "," + extra);
+        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]%s}".formatted(items(conditions), extra == null ? "" : "," + extra);
     }
 
     String depositStatus() {
@@ -109,6 +109,7 @@ class CheckOutIT extends OperationsTestBase {
 
     @Test
     void leavingBeforeTheEnd_roomRefundAtLeavePercent() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         // 2026-12-09: 22 of 115 days left → 3,000,000 × 22/115 × 50% = 286,956 → 286,000
         checkOut(staff, booking, body(Map.of(), null)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomRefundAmount").value(286000))
@@ -169,7 +170,7 @@ class CheckOutIT extends OperationsTestBase {
     @Test
     void missingItemsOnCheckOut_422_accountant_403() throws Exception {
         checkOut(accountant, booking, body(Map.of(), null)).andExpect(status().isForbidden());
-        checkOut(staff, booking, "{\"items\":[]}").andExpect(status().isUnprocessableContent())
+        checkOut(staff, booking, "{\"leaveReason\":\"VOLUNTARY\",\"items\":[]}").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MISSING_ITEMS"));
     }
 
@@ -205,6 +206,7 @@ class CheckOutIT extends OperationsTestBase {
 
     @Test
     void forcedLeaveOfAnAssignedBooking_cancelled_fullDepositBack() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long dropped = student("SE180009", Gender.MALE, "DROPPED");
         heldDeposit(dropped);
         long assigned = booking(dropped, bed(room(r4, "103", Gender.MALE), "B1"), spring, "ASSIGNED");

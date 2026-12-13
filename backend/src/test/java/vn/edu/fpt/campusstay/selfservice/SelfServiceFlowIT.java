@@ -30,6 +30,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
 
     @Test
     void wholeLoop() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long room = room(r4, "101", Gender.MALE);
         long a = student("SE130001", Gender.MALE);
         long b = student("SE130002", Gender.MALE);
@@ -61,7 +62,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
                 .file(new MockMultipartFile("file", "desk.jpg", "image/jpeg", jpeg(9))).header("Authorization", staff))
                 .andExpect(status().isCreated()), "$.id");
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[\"%s\"],\"damageAmount\":300000,\"damageReason\":\"Giảm do bàn cũ\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"damageAmount\":300000,\"damageReason\":\"Giảm do bàn cũ\"}"
                         .formatted(items(Map.of("WARDROBE_KEY", "MISSING", "DESK", "DAMAGED")), desk))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.defaultDamage").value(700000))
@@ -170,7 +171,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
         call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_OUT", 2))).andExpect(status().isOk());
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[],\"damageAmount\":450000,\"damageReason\":\"Tường bẩn, phải sơn lại toàn bộ\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"damageAmount\":450000,\"damageReason\":\"Tường bẩn, phải sơn lại toàn bộ\"}"
                         .formatted(allOk()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.overstayDays").value(3))
@@ -188,6 +189,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
 
     @Test
     void sharedDamageDisputedAndReduced() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long room = room(r4, "101", Gender.MALE);
         long[] students = {student("SE130001", Gender.MALE), student("SE130002", Gender.MALE), student("SE130003", Gender.MALE)};
         long[] bookings = new long[3];
@@ -211,7 +213,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
                 studentRecord(Map.of("AIR_CON", "DAMAGED"), Map.of("AIR_CON", airCon), photos(a, ba, "CHECK_OUT", 2)))
                 .andExpect(status().isOk());
         call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk())
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.roomRefundAmount").value(260000))
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(2667000))
                 .andExpect(jsonPath("$.review.statement.refundAmount").value(0))

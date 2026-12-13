@@ -208,7 +208,7 @@ class DemoScriptIT extends IntegrationTest {
                         .file(new MockMultipartFile("file", "giuong.png", "image/png", PNG)).header("Authorization", staff))
                 .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b035 + "/check-in",
-                "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(Map.of()), photo));
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(Map.of()), photo));
         assertThat(rowStatus("bookings", b035)).isEqualTo("CHECKED_IN");
 
         // Step 7 — transfer to a pricier room type (R4_AC), with a check-in record at the new bed → ROOM_DIFF invoice.
@@ -216,7 +216,7 @@ class DemoScriptIT extends IntegrationTest {
                 "$[?(@.diff > 0)]");
         assertThat(targets).isNotEmpty();
         String moved = ok(manager, "POST", "/admin/bookings/" + b035 + "/transfer",
-                "{\"bedSpaceId\":%s,\"reason\":\"Xin đổi sang phòng 4 người\",\"inspection\":{\"items\":%s,\"photoIds\":[]}}"
+                "{\"bedSpaceId\":%s,\"reason\":\"Xin đổi sang phòng 4 người\",\"inspection\":{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}}"
                         .formatted(targets.getFirst().get("bedSpaceId"), allOk(Map.of())));
         BigDecimal diff = money(moved, "$.diff");
         assertThat(diff).isPositive();
@@ -244,7 +244,7 @@ class DemoScriptIT extends IntegrationTest {
                         .file(new MockMultipartFile("file", "den.png", "image/png", PNG)).header("Authorization", staff))
                 .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
-                "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
                         .formatted(allOk(Map.of("CEILING_LIGHT", "MISSING")), lampPhoto));
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
