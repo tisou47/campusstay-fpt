@@ -42,4 +42,4 @@ Script chờ 61 giây giữa hai lần xin OTP cho cùng sinh viên (giới hạ
 
 ## Trên VPS
 
-Làm ở PR 2 của lát 22, sau khi đã triển khai: sao lưu trước, phục hồi sau, hỏi BA giờ chạy trước.
+Hỏi BA giờ chạy, sao lưu trước. Quản trị tự nhập mật khẩu; VPS không có Mailpit nên đặt `OTP_SOURCE=none`, `CHECK_INFRA=1`, `HOST_IP=<IP VPS>`. Nếu script chỉ đọc (không tạo tài khoản) thì không cần phục hồi sau. Lần chạy 13/12/2026: xem kết quả.
