@@ -115,6 +115,17 @@ class DepositMigrationIT extends IntegrationTest {
         return db.sql("SELECT kind, amount, reason, booking_id FROM refunds WHERE student_id = ?").param(student).query().listOfRows();
     }
 
+    /** Review: dated by the business clock, so on the demo machine (clock moved forward) the refund is not in the past. */
+    @Test
+    void datedByBusinessClock() {
+        long an = student("SE180001");
+        booking(an, term1, "CHECKED_IN");
+        deposit(an, "HELD");
+        db.sql("UPDATE demo_clock SET offset_seconds = 864000 WHERE id = 1").update(); // 10 days
+        toV20();
+        assertThat(db.sql("SELECT created_at > now() + interval '9 days' FROM refunds").query(Boolean.class).single()).isTrue();
+    }
+
     @Test
     void heldDeposit_becomesFullRefund() {
         long an = student("SE180001");

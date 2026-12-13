@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 import vn.edu.fpt.campusstay.operations.OperationsTestBase;
@@ -26,6 +27,8 @@ class DebtReminderIT extends OperationsTestBase {
 
     @Autowired JobRunner jobs;
     @Autowired InvoiceService invoices;
+    @Autowired DebtReminderJob reminders;
+    @Autowired TransactionTemplate tx;
 
     long student;
     long room;
@@ -97,14 +100,15 @@ class DebtReminderIT extends OperationsTestBase {
     }
 
     @Test
-    void catchUp60Days_remindsOncePerDueDay() {
+    void catchUp60Days_remindsOnceOnToday() {
         debt(student, "CHECKED_OUT", "2026-12-01T03:00:00Z");
         jdbc.sql("""
                 INSERT INTO job_runs (job_name, last_run_date, last_run_at, last_result)
                 VALUES ('DEBT_REMINDER', '2026-12-08', now(), '[]'::jsonb)""").update();
         clock.set(Instant.parse("2027-02-07T03:00:00Z")); // 2026-12-09 + 60
         jobs.tick(clock.instant(), true);
-        assertThat(notes()).hasSize(3); // 12-09, 01-08, 02-07
+        assertThat(notes()).hasSize(1); // review: past days of a catch-up send nothing, only today does
+        verify(mailSender, times(1)).send(any(SimpleMailMessage.class));
         assertThat(remindedOn()).isEqualTo(LocalDate.of(2027, 2, 7));
     }
 
@@ -117,6 +121,18 @@ class DebtReminderIT extends OperationsTestBase {
         assertThat(notes()).hasSize(1);
     }
 
+
+    /** Review: a day that rolls back (it runs again next tick) must not have mailed anyone already. */
+    @Test
+    void rolledBackDay_sendsNoMail() {
+        debt(student, "CHECKED_OUT", "2026-12-01T03:00:00Z");
+        tx.executeWithoutResult(s -> {
+            reminders.run(LocalDate.of(2026, 12, 9));
+            s.setRollbackOnly();
+        });
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        assertThat(remindedOn()).isNull();
+    }
     @Test
     void mailHasNoFullAccountNumber() {
         setting(SettingKey.BANK_ACCOUNT_NO, "1234567890123");

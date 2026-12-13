@@ -21,6 +21,8 @@ DECLARE
     v_prev    TEXT;
     v_before  JSONB;
     v_after   JSONB;
+    -- Giờ nghiệp vụ: trên máy demo cộng độ lệch đồng hồ demo (0 ở môi trường thật).
+    v_now     TIMESTAMPTZ := now() + make_interval(secs => coalesce((SELECT offset_seconds FROM demo_clock WHERE id = 1), 0));
 BEGIN
     PERFORM pg_advisory_xact_lock(15000001); -- AuditService.CHAIN_LOCK_KEY
 
@@ -29,9 +31,9 @@ BEGIN
         SELECT b.id INTO v_booking FROM bookings b JOIN academic_terms t ON t.id = b.term_id
         WHERE b.student_id = d.student_id ORDER BY t.start_date DESC, b.id DESC LIMIT 1;
         INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
-        VALUES (d.student_id, v_booking, 'DEPOSIT', d.amount, 'Hoàn cọc: KTX bỏ thu cọc', now())
+        VALUES (d.student_id, v_booking, 'DEPOSIT', d.amount, 'Hoàn cọc: KTX bỏ thu cọc', v_now)
         RETURNING id INTO v_refund;
-        UPDATE deposits SET status = 'SETTLED', settled_at = now() WHERE id = d.id;
+        UPDATE deposits SET status = 'SETTLED', settled_at = v_now WHERE id = d.id;
 
         v_id := nextval(pg_get_serial_sequence('audit_log', 'id'));
         v_at := clock_timestamp();
@@ -58,17 +60,14 @@ BEGIN
         v_excess := greatest(inv.paid_amount - v_amount, 0);
         v_status := CASE WHEN inv.paid_amount >= v_amount THEN 'PAID' ELSE inv.status END;
         UPDATE invoices SET amount = v_amount, status = v_status,
-                            paid_at = CASE WHEN v_status = 'PAID' THEN coalesce(paid_at, now()) ELSE paid_at END
+                            paid_at = CASE WHEN v_status = 'PAID' THEN coalesce(paid_at, v_now) ELSE paid_at END
         WHERE id = inv.id;
         IF v_excess > 0 THEN
             SELECT id INTO v_tx FROM payment_transactions WHERE invoice_id = inv.id ORDER BY received_at DESC, id DESC LIMIT 1;
             UPDATE payment_transactions SET refund_due = refund_due + v_excess WHERE id = v_tx;
         END IF;
-        -- Đủ tiền trong hạn giữ chỗ: đơn sang chờ xếp phòng như khi trả đủ (RegistrationService.markPaid, đơn NEW).
-        IF v_status = 'PAID' THEN
-            UPDATE room_applications SET status = 'PAID_WAITING_ALLOCATION', paid_at = now(), updated_at = now()
-            WHERE id = inv.application_id AND status = 'PENDING_PAYMENT' AND type = 'NEW' AND hold_expires_at > now();
-        END IF;
+        -- Đơn đăng ký còn chờ thanh toán mà hóa đơn nay đã PAID: tác vụ HOLD_EXPIRY xử lý như một lần trả đủ
+        -- (RegistrationService.markPaid hoặc settleLate), để đơn gia hạn và đơn quá hạn giữ chỗ đi đúng luồng.
 
         v_id := nextval(pg_get_serial_sequence('audit_log', 'id'));
         v_at := clock_timestamp();

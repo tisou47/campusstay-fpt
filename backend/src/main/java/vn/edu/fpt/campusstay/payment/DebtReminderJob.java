@@ -9,6 +9,7 @@ import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,8 +26,10 @@ class DebtReminderJob implements DailyJob {
     private final JdbcClient jdbc;
     private final NotificationService notifications;
     private final DebtMailer mailer;
+    private final Clock clock;
 
-    DebtReminderJob(JdbcClient jdbc, NotificationService notifications, DebtMailer mailer) {
+    DebtReminderJob(JdbcClient jdbc, NotificationService notifications, DebtMailer mailer, Clock clock) {
+        this.clock = clock;
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.mailer = mailer;
@@ -43,6 +46,10 @@ class DebtReminderJob implements DailyJob {
 
     @Override
     public List<String> run(LocalDate day) {
+        // Review: a catch-up over many days reminds once, today, not once per past milestone in the same minute.
+        if (day.isBefore(LocalDate.now(clock))) {
+            return List.of();
+        }
         record Debtor(long id, String email, String fullName, BigDecimal owed, int invoices) {}
         List<Debtor> due = jdbc.sql("""
                         SELECT s.id, s.email, s.full_name, sum(i.amount - i.paid_amount) AS owed, count(*) AS invoices

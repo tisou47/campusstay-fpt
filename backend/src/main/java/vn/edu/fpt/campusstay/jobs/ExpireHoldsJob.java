@@ -32,6 +32,25 @@ class ExpireHoldsJob implements InstantJob {
 
     @Override
     public Optional<String> run(Instant now) {
+        // Lát 23: V20 dropped the deposit line, so an invoice can be PAID while its application still waits. Settle it as
+        // a payment would (renewal bed, late restore) before the expiry below refunds it.
+        record Paid(long id, boolean live) {}
+        List<Paid> paid = jdbc.sql("""
+                        SELECT a.id, a.hold_expires_at > ? AS live FROM room_applications a
+                        JOIN invoices i ON i.application_id = a.id AND i.kind = 'REGISTRATION'
+                        WHERE a.status = 'PENDING_PAYMENT' AND i.status = 'PAID' ORDER BY a.id""")
+                .param(Timestamp.from(now)).query(Paid.class).list();
+        for (Paid p : paid) {
+            try {
+                if (p.live()) {
+                    registration.markPaid(p.id());
+                } else {
+                    registration.settleLate(p.id());
+                }
+            } catch (RuntimeException e) {
+                log.error("Could not settle paid application {}", p.id(), e);
+            }
+        }
         List<Long> ids = jdbc.sql("""
                         SELECT id FROM room_applications WHERE status = 'PENDING_PAYMENT' AND hold_expires_at <= ? ORDER BY id""")
                 .param(Timestamp.from(now)).query(Long.class).list();

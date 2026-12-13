@@ -46,7 +46,7 @@ public enum SettingKey {
             "Tỷ lệ (%) hoàn tiền phòng theo số ngày còn lại khi sinh viên phải rời giữa kỳ vì lý do khách quan từ nhà "
                     + "trường. Chỉ quản lý KTX hoặc quản trị chọn được lý do này."),
     REFUND_PERCENT_NO_SHOW(SettingType.PERCENT, "FINANCE", "0", 0, 100,
-            "Tỷ lệ (%) hoàn tiền phòng khi sinh viên không đến nhận phòng (tính trọn kỳ). Tiền cọc luôn được hoàn đủ."),
+            "Tỷ lệ (%) hoàn tiền phòng khi sinh viên không đến nhận phòng (tính trọn kỳ)."),
     ROOM_DIFF_MODE("FINANCE", "PRORATA", "^(NONE|PRORATA)$", "Chỉ nhận NONE hoặc PRORATA",
             "Chênh lệch giá khi đổi sang loại phòng khác: PRORATA = thu thêm hoặc hoàn theo số ngày còn lại; "
                     + "NONE = không tính chênh lệch."),

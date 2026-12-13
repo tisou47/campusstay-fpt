@@ -215,6 +215,9 @@ public class InvoiceService {
                     "Chỉ xóa nợ được hóa đơn bồi thường, ở quá hạn, điện nước hoặc chênh lệch giá chưa trả đủ");
         }
         String why = reason.trim();
+        if (why.length() < 20) { // @Size counts the spaces around it
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Lý do xóa nợ cần ít nhất 20 ký tự");
+        }
         boolean nothingPaid = c.paidAmount().signum() == 0;
         InvoiceStatus status = nothingPaid ? InvoiceStatus.CANCELLED : InvoiceStatus.PAID;
         BigDecimal amount = nothingPaid ? c.amount() : c.paidAmount();

@@ -77,6 +77,8 @@ class WriteOffIT extends OperationsTestBase {
         long inv = damage(300_000);
         call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", "{\"reason\":\"quá ngắn\"}")
                 .andExpect(status().isBadRequest());
+        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", "{\"reason\":\"a                   \"}")
+                .andExpect(status().isBadRequest()); // review: 20 characters only with the spaces
         assertThat(invoice(inv).get("status")).isEqualTo("UNPAID");
     }
 

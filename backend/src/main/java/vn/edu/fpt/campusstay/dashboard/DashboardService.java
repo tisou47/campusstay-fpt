@@ -220,7 +220,8 @@ public class DashboardService {
             AND (i.kind <> 'REGISTRATION' OR EXISTS (SELECT 1 FROM room_applications a WHERE a.id = i.application_id
                                                      AND a.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')))""";
 
-    private record CashEvent(String kind, long termId, java.time.Instant at, BigDecimal amount) {}
+    private record CashEvent(String kind, Long termId, // null: refund with no booking (V20)
+                              java.time.Instant at, BigDecimal amount) {}
 
     /**
      * Matched cash by the day it arrived, less whatever of it was decided to go back (refund_due, sent or not: BA 5.4 A,
@@ -258,7 +259,7 @@ public class DashboardService {
             byMonth.put(m, BigDecimal.ZERO);
         }
         for (CashEvent e : events) {
-            if (term.isPresent() && e.termId() == term.get().id()) {
+            if (term.isPresent() && e.termId() != null && e.termId() == term.get().id()) {
                 byKind.merge(e.kind(), e.amount(), BigDecimal::add);
             }
             byMonth.computeIfPresent(YearMonth.from(e.at().atZone(ClockConfig.ZONE)), (m, v) -> v.add(e.amount()));

@@ -45,6 +45,29 @@ class ExpiryJobIT extends PaymentTestBase {
         return report.items().stream().map(JobReport.Item::summary).toList();
     }
 
+    /** Lát 23 (V20): dropping the deposit line can leave an invoice PAID while its application still waits for payment. */
+    void paidByV20(long app) {
+        jdbc.sql("UPDATE invoices SET paid_amount = amount, status = 'PAID', paid_at = now() WHERE application_id = ?").param(app).update();
+    }
+
+    @Test
+    void invoicePaidByMigration_holdLive_applicationMovesOn() throws Exception {
+        long app = apply(token(student("SE180001", Gender.MALE)), "null");
+        paidByV20(app);
+        tick();
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+    }
+
+    @Test
+    void invoicePaidByMigration_holdLapsed_restoredNotRefunded() throws Exception {
+        long app = apply(token(student("SE180001", Gender.MALE)), "null");
+        paidByV20(app);
+        clock.set(NOW.plus(HOUR.multipliedBy(30)));
+        tick();
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+        assertThat(invoiceOf(app).get("status")).isEqualTo("PAID");
+    }
+
     @Test
     void expiry_after25h_expiresCancelsInvoiceFreesSlotLeavesGroup() throws Exception {
         String an = token(student("SE180001", Gender.MALE));

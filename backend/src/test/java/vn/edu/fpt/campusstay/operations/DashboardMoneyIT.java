@@ -94,6 +94,16 @@ class DashboardMoneyIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.pendingRefund").value(0));
     }
 
+    /** Review (V20): a deposit refunded to a student with no booking has no term; the revenue still loads and counts it. */
+    @Test
+    void revenue_refundWithoutBooking_noError() throws Exception {
+        long s = student("SE180009", Gender.MALE);
+        jdbc.sql("""
+                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
+                        VALUES (?, NULL, 'DEPOSIT', 500000, 'Hoàn cọc: KTX bỏ thu cọc', ?)""").params(s, ts(NOW)).update();
+        call(accountant, "GET", "/dashboard/revenue", null).andExpect(status().isOk());
+    }
+
     /**
      * Lát 23 (BR-TT-03): a deposit is no longer set apart. The cash it came in with is room fee, its refund comes off
      * room fee, and what it paid inside (gateway DEPOSIT, before lát 23) is not counted a second time.
