@@ -27,6 +27,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   REFUND_ACCOUNT_UPDATE: 'Sửa số tài khoản nhận hoàn',
   SETTING_UPDATE: 'Sửa cấu hình',
   TERM_PRICE_UPDATE: 'Sửa giá phòng của kỳ',
+  INVOICE_WRITE_OFF: 'Xóa nợ hóa đơn',
   INSPECTION_ITEM_CREATE: 'Thêm mục tài sản',
   INSPECTION_ITEM_UPDATE: 'Sửa mục tài sản',
   INSPECTION_ITEM_DELETE: 'Xóa mục tài sản',

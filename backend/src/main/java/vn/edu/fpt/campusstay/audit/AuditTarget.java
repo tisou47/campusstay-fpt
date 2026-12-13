@@ -45,6 +45,10 @@ public record AuditTarget(String type, String id) {
         return new AuditTarget("ACCOUNT", String.valueOf(id));
     }
 
+    public static AuditTarget invoice(long id) {
+        return new AuditTarget("INVOICE", String.valueOf(id));
+    }
+
     public static AuditTarget term(long id) {
         return new AuditTarget("TERM", String.valueOf(id));
     }

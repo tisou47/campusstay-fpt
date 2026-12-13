@@ -10,3 +10,5 @@ ALTER TABLE checkout_settlements
 DELETE FROM system_settings WHERE key = 'REFUND_PERCENT_LEAVE';
 -- BR-TT-03: KTX bỏ thu cọc.
 DELETE FROM system_settings WHERE key = 'DEPOSIT_AMOUNT';
+-- BR-BT-06: ngày nhắc nợ gần nhất cho sinh viên đã rời; nhắc lại sau 30 ngày.
+ALTER TABLE students ADD COLUMN debt_reminded_on DATE;

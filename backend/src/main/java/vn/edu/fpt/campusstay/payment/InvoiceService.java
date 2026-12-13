@@ -1,10 +1,13 @@
 package vn.edu.fpt.campusstay.payment;
 
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.settings.SettingKey;
@@ -73,8 +76,10 @@ public class InvoiceService {
     private final SettingsService settings;
     private final boolean demo;
     private final Clock clock;
+    private final AuditService audit;
 
-    public InvoiceService(JdbcClient jdbc, SettingsService settings, Environment env, Clock clock) {
+    public InvoiceService(JdbcClient jdbc, SettingsService settings, Environment env, Clock clock, AuditService audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.clock = clock;
         this.settings = settings;
@@ -193,6 +198,35 @@ public class InvoiceService {
     public InvoiceView mine(long studentId, long invoiceId) {
         return views("i.student_id = :student AND i.id = :id", Map.of("student", studentId, "id", invoiceId), true)
                 .stream().findFirst().orElseThrow(BusinessException::notFound);
+    }
+
+    /**
+     * Lát 23 (BR-BT-06): the accountant gives up a debt. Nothing paid → CANCELLED; part paid → the amount drops to what
+     * was paid and it is PAID, nothing goes back. No new status: app 1.2.1 knows only four.
+     */
+    @Transactional
+    public InvoiceView writeOff(long invoiceId, String reason) {
+        record Cur(String kind, InvoiceStatus status, BigDecimal amount, BigDecimal paidAmount) {}
+        Cur c = jdbc.sql("SELECT kind, status, amount, paid_amount FROM invoices WHERE id = ? FOR UPDATE").param(invoiceId)
+                .query(Cur.class).optional().orElseThrow(BusinessException::notFound);
+        if (!List.of("DAMAGE", "OVERSTAY", "UTILITY", "ROOM_DIFF").contains(c.kind())
+                || !List.of(InvoiceStatus.UNPAID, InvoiceStatus.PARTIALLY_PAID).contains(c.status())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
+                    "Chỉ xóa nợ được hóa đơn bồi thường, ở quá hạn, điện nước hoặc chênh lệch giá chưa trả đủ");
+        }
+        String why = reason.trim();
+        boolean nothingPaid = c.paidAmount().signum() == 0;
+        InvoiceStatus status = nothingPaid ? InvoiceStatus.CANCELLED : InvoiceStatus.PAID;
+        BigDecimal amount = nothingPaid ? c.amount() : c.paidAmount();
+        jdbc.sql("""
+                        UPDATE invoices SET status = ?, amount = ?, paid_at = CASE WHEN ? = 'PAID' THEN ? ELSE paid_at END,
+                            note = concat_ws(E'\\n', note, ?) WHERE id = ?""")
+                .params(status.name(), amount, status.name(), Timestamp.from(clock.instant()), "Xóa nợ: " + why, invoiceId)
+                .update();
+        audit.record("INVOICE_WRITE_OFF", AuditTarget.invoice(invoiceId),
+                Map.of("status", c.status().name(), "amount", c.amount(), "paidAmount", c.paidAmount()),
+                Map.of("status", status.name(), "amount", amount), why);
+        return get(invoiceId);
     }
 
     @Transactional(readOnly = true)
