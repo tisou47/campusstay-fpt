@@ -45,6 +45,7 @@ public class OtpService {
     private final int maxPerHour;
     private final String mailFrom;
     private final SecureRandom random = new SecureRandom();
+    private final String dummyHash;
     private Clock clock = Clock.systemUTC();
 
     public OtpService(JdbcClient jdbc, UserAccountRepository users, PasswordEncoder encoder, JwtService jwtService,
@@ -64,6 +65,7 @@ public class OtpService {
         this.resendInterval = resendInterval;
         this.maxPerHour = maxPerHour;
         this.mailFrom = mailFrom;
+        this.dummyHash = encoder.encode("dummy-otp-for-timing");
     }
 
     /** Tests only: move real time. */
@@ -80,6 +82,8 @@ public class OtpService {
                         WHERE s.student_code = ? AND u.enabled FOR UPDATE OF u""")
                 .param(normalize(studentCode)).query(Long.class).optional();
         if (userId.isEmpty()) {
+            // Same BCrypt cost as a real code, so the answer time does not tell whether the MSSV exists (lỗi 16).
+            encoder.encode("000000");
             return;
         }
         Instant now = clock.instant();
@@ -103,17 +107,18 @@ public class OtpService {
                         SELECT u.id FROM users u JOIN students s ON s.id = u.student_id
                         WHERE s.student_code = ? AND u.enabled""")
                 .param(normalize(studentCode)).query(Long.class).optional()
-                .flatMap(users::findById).orElseThrow(OtpService::invalid);
+                .flatMap(users::findById).orElseThrow(() -> invalidAfterHash(code));
         Code latest = jdbc.sql("""
                         SELECT id, code_hash, expires_at, used_at, attempts FROM otp_codes
                         WHERE user_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE""")
-                .param(user.getId()).query(Code.class).optional().orElseThrow(OtpService::invalid);
+                .param(user.getId()).query(Code.class).optional().orElseThrow(() -> invalidAfterHash(code));
         Instant now = clock.instant();
         if (latest.usedAt() != null || !now.isBefore(latest.expiresAt()) || latest.attempts() >= maxAttempts) {
-            throw invalid();
+            throw invalidAfterHash(code);
         }
         String given = code == null ? "" : code.trim();
-        if (!given.matches("\\d{6}") || !encoder.matches(given, latest.codeHash())) {
+        // BCrypt first, always: a malformed code must cost the same as a wrong one.
+        if (!encoder.matches(given, latest.codeHash()) || !given.matches("\\d{6}")) {
             jdbc.sql("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?").param(latest.id()).update();
             throw invalid();
         }
@@ -146,6 +151,12 @@ public class OtpService {
 
     private static String normalize(String studentCode) {
         return studentCode == null ? "" : studentCode.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** A refusal that costs one BCrypt check, like a wrong code, so timing does not tell whether the MSSV exists. */
+    private BusinessException invalidAfterHash(String code) {
+        encoder.matches(code == null ? "" : code, dummyHash);
+        return invalid();
     }
 
     private static BusinessException invalid() {
