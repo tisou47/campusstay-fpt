@@ -151,15 +151,15 @@ public class InvoiceService {
     }
 
     /**
-     * A student's UTILITY invoice of one period (spec slice 8 §5), one line per room. The unique index on
-     * (student_id, utility_period_id) keeps it to one per month.
+     * A student's UTILITY invoice of one term's run (lát 24 spec §5), one line per room. The unique index on
+     * (student_id, utility_run_id) keeps it to one per run.
      */
-    public long createUtility(long studentId, long termId, long periodId, List<Line> lines, Instant dueAt) {
+    public long createUtility(long studentId, long termId, long runId, List<Line> lines, Instant dueAt) {
         BigDecimal amount = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         long id = jdbc.sql("""
-                        INSERT INTO invoices (student_id, term_id, utility_period_id, kind, amount, status, due_at, created_at)
+                        INSERT INTO invoices (student_id, term_id, utility_run_id, kind, amount, status, due_at, created_at)
                         VALUES (?, ?, ?, 'UTILITY', ?, 'UNPAID', ?, ?) RETURNING id""")
-                .params(studentId, termId, periodId, amount, Timestamp.from(dueAt), Timestamp.from(clock.instant()))
+                .params(studentId, termId, runId, amount, Timestamp.from(dueAt), Timestamp.from(clock.instant()))
                 .query(Long.class).single();
         lines.forEach(l -> addLine(id, l.lineType(), l.description(), l.amount()));
         return id;
@@ -172,10 +172,11 @@ public class InvoiceService {
                                rr.total AS room_total, sum(sh.nights) AS nights, rr.total_nights AS room_nights,
                                sum(sh.amount) AS amount
                         FROM utility_shares sh
-                        JOIN utility_room_results rr ON rr.period_id = sh.period_id AND rr.room_id = sh.room_id
+                        JOIN utility_room_results rr ON rr.room_id = sh.room_id AND rr.period_id IS NOT DISTINCT FROM sh.period_id
+                             AND rr.run_id IS NOT DISTINCT FROM sh.run_id
                         JOIN rooms r ON r.id = sh.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE sh.invoice_id = ?
-                        GROUP BY rr.period_id, rr.room_id, r.id, bu.id HAVING sum(sh.amount) > 0
+                        GROUP BY rr.id, r.id, bu.id HAVING sum(sh.amount) > 0
                         ORDER BY bu.code, r.floor, r.room_number""")
                 .param(invoiceId).query(UtilityDetail.class).list();
     }
