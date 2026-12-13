@@ -197,9 +197,11 @@ public class DamageChargeService {
                 .query(LocalDate.class).single();
         for (Row r : rows) {
             Long invoiceId;
-            if (r.bookingId() == leaver.id()) {
+            if (r.status().equals("WAIVED")) {
+                continue; // lát 23, lỗi 69: phần đã miễn không có hóa đơn
+            } else if (r.bookingId() == leaver.id()) {
                 invoiceId = done.damageInvoiceId();
-            } else if (r.amount().signum() > 0 && !r.status().equals("WAIVED")) {
+            } else if (r.amount().signum() > 0) {
                 long term = jdbc.sql("SELECT term_id FROM bookings WHERE id = ?").param(r.bookingId()).query(Long.class).single();
                 invoiceId = invoices.createCharge(r.studentId(), term, r.bookingId(), "DAMAGE",
                         "Bồi thường " + r.itemName() + " phòng " + label + " ngày " + DAY.format(left), r.amount(),

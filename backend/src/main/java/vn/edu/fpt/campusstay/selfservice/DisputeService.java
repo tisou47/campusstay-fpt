@@ -321,7 +321,12 @@ public class DisputeService {
             studentOf.put(s.bookingId(), s.studentId());
         });
         Map<Long, BigDecimal> after = new LinkedHashMap<>(before);
+        Set<Long> seen = new LinkedHashSet<>();
         for (ShareInput s : in.shares()) {
+            if (!seen.add(s.bookingId())) {
+                throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "DUPLICATE_SHARE",
+                        "Mỗi người chỉ có một phần", Map.of("bookingId", s.bookingId()));
+            }
             if (!before.containsKey(s.bookingId())) {
                 throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "VALIDATION_ERROR",
                         "Chỉ chia giữa những người đã có phần", Map.of("bookingId", s.bookingId()));
