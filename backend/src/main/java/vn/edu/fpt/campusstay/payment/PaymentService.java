@@ -261,7 +261,7 @@ public class PaymentService {
                 }
                 BigDecimal excess = paid.subtract(inv.amount());
                 outcome = new Outcome(excess.signum() > 0 ? TransactionResult.OVERPAID : TransactionResult.MATCHED,
-                        excess.add(holdDeposit(inv, now)), null);
+                        excess, null);
             }
         } else if (paid.compareTo(inv.amount()) < 0) {
             // Late and still short: kept, waiting for the rest.
@@ -271,7 +271,7 @@ public class PaymentService {
             status = InvoiceStatus.PAID;
             LateOutcome late = registration.settleLate(app.id());
             if (late == LateOutcome.RESTORED) {
-                outcome = new Outcome(TransactionResult.LATE, paid.subtract(inv.amount()).add(holdDeposit(inv, now)),
+                outcome = new Outcome(TransactionResult.LATE, paid.subtract(inv.amount()),
                         "Trả sau hạn giữ chỗ, còn suất nên đơn được khôi phục");
             } else {
                 // Every đồng goes back: the invoice bought nothing, so it is cancelled, not paid (BA 5.1 A, slice 11).
@@ -302,24 +302,6 @@ public class PaymentService {
             notifications.inApp(inv.studentId(), "Khoản chuyển sẽ được hoàn lại", "Đã nhận " + vnd(amount)
                     + " ₫ cho hóa đơn " + inv.code() + ". " + outcome.note() + ".");
         }
-    }
-
-    /**
-     * The invoice's deposit line becomes the student's HELD deposit. If one is already held (two invoices charging it,
-     * paid almost together), the partial unique index refuses the second and its amount is returned for refunding.
-     */
-    private BigDecimal holdDeposit(Invoice inv, Instant now) {
-        BigDecimal deposit = jdbc.sql("""
-                        SELECT coalesce(sum(amount), 0) FROM invoice_lines WHERE invoice_id = ? AND line_type = 'DEPOSIT'""")
-                .param(inv.id()).query(BigDecimal.class).single();
-        if (deposit.signum() == 0) {
-            return BigDecimal.ZERO;
-        }
-        int held = jdbc.sql("""
-                        INSERT INTO deposits (student_id, invoice_id, amount, status, created_at) VALUES (?, ?, ?, 'HELD', ?)
-                        ON CONFLICT (student_id) WHERE status = 'HELD' DO NOTHING""")
-                .params(inv.studentId(), inv.id(), deposit, Timestamp.from(now)).update();
-        return held == 1 ? BigDecimal.ZERO : deposit;
     }
 
     private void note(long transactionId, String note) {

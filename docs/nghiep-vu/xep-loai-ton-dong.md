@@ -9,20 +9,20 @@
 
 ## 1. Số đếm
 
-Đủ 91 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
+Đủ 92 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1) và mục 82 tìm thấy khi review lát 23 (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
 
 **Theo kết luận**
 
 | Kết luận | Số mục |
 |---|---|
-| **Lỗi thật** | 46 |
+| **Lỗi thật** | 47 |
 | **Đúng quy tắc** | 1 |
 | **Hết lý do** | 5 |
 | **Đã hết** | 1 |
 | **Giao diện** | 17 |
 | **Chấp nhận** | 21 |
 | **Cần BA** | 0 |
-| **Tổng** | **91** |
+| **Tổng** | **92** |
 
 **Theo lát**
 
@@ -32,11 +32,11 @@
 | Lát 23 | 11 |
 | Lát 24 | 5 |
 | Lát 25 | 0 |
-| Lát 26 | 26 |
+| Lát 26 | 27 |
 | GĐ2 | 20 |
 | GĐ3 | 7 |
 | — | 16 |
-| **Tổng** | **91** |
+| **Tổng** | **92** |
 
 Lát 25 (điểm uy tín) là tính năng mới, không có mục tồn đọng nào. Số mục ở GĐ2 nhiều hơn số "Giao diện" vì có ba mục "Chấp nhận" phải đi thử trên điện thoại khi thiết kế lại app (C2, C3, C4).
 
@@ -61,7 +61,7 @@ Không còn câu hỏi mở.
 | Lát 23 | 58, 59, 60, 25, 63, 69, 70, 73, 50, 53, 54 | Cùng bỏ cọc (BR-TT-03), hoàn theo lý do (BR-HOAN-03 tới 07), nhắc nợ (BR-BT-06). 50 và 54 hết lý do khi bỏ cọc: giữ trường API bằng 0, bỏ thẻ "Cọc" |
 | Lát 24 | 45, 44, 46, 48, 49 | Cùng điện nước theo kỳ (BR-DN-02 tới 07). 46, 48, 49 hết lý do khi viết lại phát hành; 49 thành test của luồng mới |
 | Lát 25 | — | Chỉ điểm uy tín (BR-UT-01 tới 05) |
-| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
+| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11, 82 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
 | GĐ2 | 56, 62, 3, 6, 13, 15, 19, 20, 64, 41, 71, 72, 51, 31, 74, 77, C2, C3, C4, C5 | 64 cần thêm một trường vào API khi làm màn mới |
 | GĐ3 | T2, T5, 9, 32, H12, C1, C6 | 32 trùng T2 |
 
@@ -103,15 +103,15 @@ Không còn câu hỏi mở.
 
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
-| 58 | Sinh viên bấm "Đồng ý" có thể chốt theo số mới mà họ chưa thấy | Lỗi thật | Code | Vi phạm BR-NP-07. `SelfStayService.accept` không mang phiên bản bảng kê; quyết toán chỉ ghi chú thay đổi. Thêm trường phiên bản tùy chọn: có thì lệch là 409; app 1.2.1 không gửi thì giữ cách cũ | 23 |
-| 59 | Nhân viên sửa tay tiền bồi thường, sinh viên không thấy lý do | Lỗi thật | Code | Vi phạm BR-BT-02 (phần sinh viên thấy lý do). `CheckoutReviewService.forStudent` không trả `damage_reason`; lý do chỉ vào ghi chú sau quyết toán. Thêm trường lý do vào bảng kê | 23 |
-| 60 | Số tài khoản nhận hoàn chỉ khóa trong phạm vi một đơn | Lỗi thật | Code | Vi phạm BR-HOAN-09. `RefundAccountService.put` chỉ khóa khi cùng `booking_id` có khoản đã chuyển và khoản còn chờ. Sau khi bỏ cọc mỗi đơn thường chỉ còn một khoản (hai khoản chỉ khi đổi xuống phòng rẻ hơn rồi trả phòng), nên điều kiện hiếm khi đúng. Khóa theo sinh viên khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". `RefundService.queueCsv` hiện không ghi lại lần xuất, nên cần thêm dấu "đã xuất" | 23 |
+| 58 | Sinh viên bấm "Đồng ý" có thể chốt theo số mới mà họ chưa thấy | Lỗi thật | Code | Vi phạm BR-NP-07. `SelfStayService.accept` không mang phiên bản bảng kê; quyết toán chỉ ghi chú thay đổi. Thêm trường phiên bản tùy chọn: có thì lệch là 409; app 1.2.1 không gửi thì giữ cách cũ | Đã sửa ở lát 23 |
+| 59 | Nhân viên sửa tay tiền bồi thường, sinh viên không thấy lý do | Lỗi thật | Code | Vi phạm BR-BT-02 (phần sinh viên thấy lý do). `CheckoutReviewService.forStudent` không trả `damage_reason`; lý do chỉ vào ghi chú sau quyết toán. Thêm trường lý do vào bảng kê | Đã sửa ở lát 23 |
+| 60 | Số tài khoản nhận hoàn chỉ khóa trong phạm vi một đơn | Lỗi thật | Code | Vi phạm BR-HOAN-09. `RefundAccountService.put` chỉ khóa khi cùng `booking_id` có khoản đã chuyển và khoản còn chờ. Sau khi bỏ cọc mỗi đơn thường chỉ còn một khoản (hai khoản chỉ khi đổi xuống phòng rẻ hơn rồi trả phòng), nên điều kiện hiếm khi đúng. Khóa theo sinh viên khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". `RefundService.queueCsv` hiện không ghi lại lần xuất, nên cần thêm dấu "đã xuất" | Đã sửa ở lát 23 |
 | 61 | Không thu hồi được một phiên riêng; máy cũ vào lại được sau khi mở khóa | Lỗi thật | Code | Bảo mật, BR-TK-03. Phiên app sống 30 ngày (`app.jwt.app-ttl`). Thêm số phiên bản token theo tài khoản, tăng khi khóa hoặc khi người dùng đăng xuất mọi máy | 22 |
 | 81 | Vai trò đọc từ token, bớt vai trò không có tác dụng tới khi token hết hạn | Lỗi thật | Code | Vi phạm BR-TK-01. `SecurityConfig` lấy quyền từ claim `roles` của token; phiên web sống 8 giờ, app 30 ngày. Sửa cùng 61: đổi vai trò làm tăng số phiên bản token, token cũ hết hiệu lực | 22 |
 | 56 | Tải số liệu lỗi thì Tổng quan và Công nợ hiện 0 ₫ | Giao diện | Code | API trả mã lỗi HTTP đúng; `DashboardPage`, `DebtsPage` dùng `?? 0` khi không có dữ liệu. Màn mới phải báo lỗi | GĐ2 |
 | 62 | Không tải được kết quả kiểm tra thì nhật ký ghi "Chưa kiểm tra lần nào" | Giao diện | Code | API trả 204 khi chưa kiểm, mã lỗi khi lỗi. `AuditLogPage.CheckBanner` coi lỗi như chưa kiểm | GĐ2 |
-| 25 | Ngày hoàn tiền nhận cả ngày trong tương lai | Lỗi thật | Code | Vi phạm BR-HOAN-12. `RefundService.markRefunded` và `PaymentService.markRefunded` không kiểm ngày. Từ chối ngày sau hôm nay | 23 |
-| 63 | Ghi "Đã hoàn" lần hai trên một giao dịch thì mất mã tham chiếu lần đầu | Lỗi thật | Code | BR-HOAN-11. `PaymentService.markRefunded` ghi đè `refund_note`, `refunded_at`; chỉ nhật ký kiểm toán còn giữ lần đầu. Ghi mỗi lần hoàn thành một dòng riêng | 23 |
+| 25 | Ngày hoàn tiền nhận cả ngày trong tương lai | Lỗi thật | Code | Vi phạm BR-HOAN-12. `RefundService.markRefunded` và `PaymentService.markRefunded` không kiểm ngày. Từ chối ngày sau hôm nay | Đã sửa ở lát 23 |
+| 63 | Ghi "Đã hoàn" lần hai trên một giao dịch thì mất mã tham chiếu lần đầu | Lỗi thật | Code | BR-HOAN-11. `PaymentService.markRefunded` ghi đè `refund_note`, `refunded_at`; chỉ nhật ký kiểm toán còn giữ lần đầu. Ghi mỗi lần hoàn thành một dòng riêng | Đã sửa ở lát 23 |
 | 45 | Nhập nhầm chỉ số tháng trước sau khi tháng sau đã nhập thì không sửa được | Lỗi thật | Code | BR-DN-01. `ReadingService` chặn `READING_USED_LATER` ở cả màn lẫn CSV. Cho sửa khi tháng sau chưa phát hành, chỉ số đầu tháng sau đổi theo | 24 |
 
 ### 7.2 Không gian, kỳ học, sinh viên
@@ -159,11 +159,12 @@ Không còn câu hỏi mở.
 | 42 | Hai biên bản nhân viên tạo cùng lúc có thể dùng chung ảnh | Lỗi thật | Code | Không BR, sai bằng chứng. `FileStorage.requirePhotos` kiểm rồi mới ghi, không khóa. Khóa dòng ảnh khi gắn vào biên bản | 26 |
 | 67 | Nhân viên thêm nhiều món hỏng chỉ cần một ảnh cho cả lần | Lỗi thật | Code | Yếu bằng chứng cho BR-BT-05. `CheckoutReviewService.reviewItems` chỉ đòi có ảnh nào đó. Đòi ảnh cho từng món, như biên bản sinh viên | 26 |
 | 68 | Nhận phòng trong 24 giờ cuối kỳ rồi tự chuyển kỳ: hạn nộp biên bản không đi theo | Chấp nhận | Code | Rất hiếm, cần nhận phòng sát cuối kỳ rồi gia hạn đúng giường. Nhân viên lập biên bản tay nếu gặp | — |
-| 69 | Phần chia đã miễn của người trả phòng vẫn trỏ tới hóa đơn bồi thường | Lỗi thật | Code | BR-BT-04. `DamageChargeService.issue` gán hóa đơn cho phần của người trả phòng mà không xét `WAIVED`. Số tiền không sai, liên kết sai. Bỏ qua phần đã miễn | 23 |
-| 70 | Sửa cách chia: gửi trùng một người không báo lỗi; phần dưới 1.000 ₫ tính là 0 | Lỗi thật | Code | Sai tiền, BR-BT-03. `DisputeService.editSplit` để dòng sau ghi đè dòng trước. Khi quản lý quyết định giảm, `DamageSplit.scale` lấy trọng số là phần chia 1.000, nên các phần đều dưới 1.000 ₫ làm cả khoản giảm về 0. Báo lỗi khi trùng, tính trọng số theo đồng | 23 |
+| 69 | Phần chia đã miễn của người trả phòng vẫn trỏ tới hóa đơn bồi thường | Lỗi thật | Code | BR-BT-04. `DamageChargeService.issue` gán hóa đơn cho phần của người trả phòng mà không xét `WAIVED`. Số tiền không sai, liên kết sai. Bỏ qua phần đã miễn | Đã sửa ở lát 23 |
+| 70 | Sửa cách chia: gửi trùng một người không báo lỗi; phần dưới 1.000 ₫ tính là 0 | Lỗi thật | Code | Sai tiền, BR-BT-03. `DisputeService.editSplit` để dòng sau ghi đè dòng trước. Khi quản lý quyết định giảm, `DamageSplit.scale` lấy trọng số là phần chia 1.000, nên các phần đều dưới 1.000 ₫ làm cả khoản giảm về 0. Báo lỗi khi trùng, tính trọng số theo đồng | Đã sửa ở lát 23 |
 | 71 | Đổi mã cửa xong thì mất nút "Bồi thường" ở việc đó | Giao diện | Code | Việc đóng khi đổi mã là đúng BR-NP-06; màn phải cho mở bồi thường từ chỗ khác | GĐ2 |
 | 72 | Nhân viên quầy thấy việc khiếu nại nhưng chỉ xem được | Giao diện | Code | Quyền đúng BR-BT-04: chỉ quản lý quyết. Màn phải ghi "chờ quản lý" | GĐ2 |
-| 73 | Đơn trả phòng từ trước lát 13 không có bảng kê mà vẫn mời nhập số tài khoản | Lỗi thật | Code | BR-HOAN-09. `SelfStayService.refundProgress` báo thiếu tài khoản mà không xét còn khoản hoàn nào. Sau khi bỏ cọc, nhiều lượt trả phòng không còn khoản hoàn nên lỗi gặp nhiều hơn. Chỉ báo khi có khoản chưa chuyển | 23 |
+| 73 | Đơn trả phòng từ trước lát 13 không có bảng kê mà vẫn mời nhập số tài khoản | Lỗi thật | Code | BR-HOAN-09. `SelfStayService.refundProgress` báo thiếu tài khoản mà không xét còn khoản hoàn nào. Sau khi bỏ cọc, nhiều lượt trả phòng không còn khoản hoàn nên lỗi gặp nhiều hơn. Chỉ báo khi có khoản chưa chuyển | Đã sửa ở lát 23 |
+| 82 | Ngân hàng trả lại tiền một khoản hoàn đã xuất file thì không bỏ được dấu "đã xuất" | Lỗi thật | Code | Tính năng thiếu, BR-HOAN-09. Tìm thấy khi review lát 23 PR 2. Lát 23 khóa số tài khoản khi khoản hoàn đã nằm trong file chuyển tiền (`refunds.exported_at`) mà chưa ghi "Đã hoàn". Chuyển hỏng vì sai số tài khoản thì khoản vẫn khóa, sinh viên không sửa được. Cần thao tác cho kế toán bỏ dấu đã xuất (BA 14/12/2026) | 26 |
 
 ### 7.5 Điện nước, Tổng quan, tác vụ
 
@@ -173,10 +174,10 @@ Không còn câu hỏi mở.
 | 46 | Trả phòng ở tháng sau cũng buộc xem trước lại tháng đang chờ phát hành | Hết lý do | Code | Bước xem trước, phát hành theo tháng ở `UtilityPeriodService` được thay bằng phát hành theo kỳ (BR-DN-06) | 24 |
 | 48 | Phát hành điện nước chạy thừa một truy vấn | Hết lý do | Code | Luồng phát hành theo tháng được viết lại theo kỳ (BR-DN-06) | 24 |
 | 49 | Thiếu test trả thừa hóa đơn điện nước và hai người lưu chỉ số cùng lúc | Hết lý do | Code | Luồng phát hành được viết lại (BR-DN-06). Lát 24 viết hai test này cho luồng mới; lưu chỉ số vẫn theo tháng | 24 |
-| 50 | `unpaidUtilityAmount` gồm cả nợ chênh lệch giá | Hết lý do | Code | Trường này là phần cọc trả nợ (`StayService.payUtility`). Bỏ cọc thì trường luôn bằng 0, giữ trong API cho app 1.2.1 (BR-TT-03) | 23 |
+| 50 | `unpaidUtilityAmount` gồm cả nợ chênh lệch giá | Hết lý do | Code | Trường này là phần cọc trả nợ (`StayService.payUtility`). Bỏ cọc thì trường luôn bằng 0, giữ trong API cho app 1.2.1 (BR-TT-03) | Đã sửa ở lát 23 |
 | 51 | Biểu đồ tiền thu theo tháng tính mọi kỳ, thẻ tiền thu chỉ tính kỳ đang chọn | Giao diện | Code | `DashboardService.revenue` cố ý: biểu đồ là dòng tiền theo tháng của cả KTX. Màn phải ghi rõ hai phạm vi | GĐ2 |
-| 53 | Hóa đơn quá hạn chưa đủ 24 giờ ghi "0 ngày" | Lỗi thật | Code | Không BR. `DashboardService` lấy `Duration.toDays()` làm tròn xuống. Tính theo ngày lịch, quá hạn là ít nhất 1 ngày. Nhắc nợ BR-BT-06 dùng cùng số này | 23 |
-| 54 | Thẻ "Cọc" tính cả KTX, không theo kỳ | Hết lý do | Code | Bỏ cọc (BR-TT-02 bỏ ở lát 23) | 23 |
+| 53 | Hóa đơn quá hạn chưa đủ 24 giờ ghi "0 ngày" | Lỗi thật | Code | Không BR. `DashboardService` lấy `Duration.toDays()` làm tròn xuống. Tính theo ngày lịch, quá hạn là ít nhất 1 ngày. Nhắc nợ BR-BT-06 dùng cùng số này | Đã sửa ở lát 23 |
+| 54 | Thẻ "Cọc" tính cả KTX, không theo kỳ | Hết lý do | Code | Bỏ cọc (BR-TT-02 bỏ ở lát 23) | Đã sửa ở lát 23 |
 | 28 | Bấm "Chạy tác vụ" dồn nhiều lần, mỗi lần giữ một kết nối database | Lỗi thật | Code | Không BR, có thể treo bản demo (pool 10 kết nối). `DemoController.run` gọi `JobRunner.tick(…, true)` nên chờ khóa. Không chờ: báo "đang chạy" | 26 |
 | 29 | Database mới tua một bước lớn trước lượt chạy đầu có thể lỡ cảnh báo mở gia hạn | Chấp nhận | Code | Chỉ một cảnh báo, chỉ khi database mới; `TermStatusJob` không mở kỳ thay người. Quy trình demo đã chạy tác vụ trước khi tua | — |
 | 30 | Tua giờ xong mà tác vụ lỗi: báo 500 nhưng giờ đã tiến | Chấp nhận | Code | Giờ tiến là đúng ý người bấm; `JobRunner` chạy bù các ngày ở lượt sau. Chỉ có ở bản demo | — |

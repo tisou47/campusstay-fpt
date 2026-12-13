@@ -202,11 +202,9 @@ public class DashboardService {
 
     // ---------------------------------------------------------------- §3.3 revenue (BA 7.1: cash received)
 
-    public record DepositSummary(BigDecimal held, BigDecimal settled, BigDecimal refunded) {}
-
     public record MonthAmount(String month, BigDecimal amount) {}
 
-    public record Revenue(TermRef term, BigDecimal total, Map<String, BigDecimal> byKind, DepositSummary deposits,
+    public record Revenue(TermRef term, BigDecimal total, Map<String, BigDecimal> byKind,
                           List<MonthAmount> months, BigDecimal pendingRefund) {}
 
     static final List<String> REVENUE_KINDS = List.of("ROOM_FEE", "UTILITY", "DAMAGE", "ROOM_DIFF", "OVERSTAY");
@@ -227,8 +225,9 @@ public class DashboardService {
     /**
      * Matched cash by the day it arrived, less whatever of it was decided to go back (refund_due, sent or not: BA 5.4 A,
      * slice 11), less the deposit taken through a registration invoice (held for the student, not revenue), less
-     * room-fee / room-difference refunds from the day they were decided. {@code pendingRefund}: the whole "Cần hoàn"
-     * queue, money held for students until the accountant sends it.
+     * room-fee / room-difference refunds from the day they were decided. A deposit refund (old or V20) is not taken off:
+     * the deposit never counted (BA 14/12/2026). {@code pendingRefund}: the whole "Cần hoàn" queue, money held for
+     * students until the accountant sends it.
      */
     @Transactional(readOnly = true)
     public Revenue revenue(Long termId, int months) {
@@ -268,27 +267,13 @@ public class DashboardService {
             }
             byMonth.computeIfPresent(YearMonth.from(e.at().atZone(ClockConfig.ZONE)), (m, v) -> v.add(e.amount()));
         }
-        DepositSummary deposits = jdbc.sql("""
-                        WITH d AS (
-                            SELECT d.amount, d.status, coalesce(i.status = 'CANCELLED', false) AS cancelled,
-                                   NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = d.invoice_id
-                                               AND t.refund_due > t.refunded_amount) AS sent_back
-                            FROM deposits d LEFT JOIN invoices i ON i.id = d.invoice_id)
-                        SELECT coalesce(sum(amount) FILTER (WHERE status = 'HELD'), 0) AS held,
-                               coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND NOT cancelled), 0)
-                                   -- what the deposit paid on invoices is revenue now (slice 11, bug 55)
-                                   - (SELECT coalesce(sum(amount), 0) FROM payment_transactions WHERE gateway = 'DEPOSIT') AS settled,
-                               (SELECT coalesce(sum(amount), 0) FROM refunds WHERE kind = 'DEPOSIT' AND refunded_at IS NOT NULL)
-                                   + coalesce(sum(amount) FILTER (WHERE status = 'SETTLED' AND cancelled AND sent_back), 0) AS refunded
-                        FROM d""")
-                .query(DepositSummary.class).single();
         BigDecimal pendingRefund = jdbc.sql("""
                         SELECT (SELECT coalesce(sum(refund_due - refunded_amount), 0) FROM payment_transactions
                                 WHERE refund_due > refunded_amount)
                              + (SELECT coalesce(sum(amount), 0) FROM refunds WHERE refunded_at IS NULL)""")
                 .query(BigDecimal.class).single();
         return new Revenue(term.orElse(null), byKind.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add), byKind,
-                deposits, byMonth.entrySet().stream().map(e -> new MonthAmount(e.getKey().toString(), e.getValue())).toList(),
+                byMonth.entrySet().stream().map(e -> new MonthAmount(e.getKey().toString(), e.getValue())).toList(),
                 pendingRefund);
     }
 

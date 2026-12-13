@@ -75,7 +75,7 @@ function Dashboard() {
               <Card loading={revenue.isLoading}>
                 <Statistic title={`Tiền thu kỳ ${revenue.data?.term?.name ?? ''}`} value={formatVnd(revenue.data?.total ?? 0)} />
                 <Typography.Text type="secondary">
-                  Tiền thực nhận, đã trừ khoản đã hoàn. Cọc đang giữ (không tính): {formatVnd(revenue.data?.deposits.held ?? 0)}
+                  Tiền thực nhận, đã trừ khoản đã hoàn.
                 </Typography.Text>
               </Card>
             </Col>
@@ -132,9 +132,6 @@ function Dashboard() {
                 <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
                   Kỳ {revenue.data.term?.name}:{' '}
                   {(Object.keys(REVENUE_KIND) as RevenueKind[]).map((k) => `${REVENUE_KIND[k]} ${formatVnd(revenue.data!.byKind[k])}`).join(' · ')}
-                  <br />
-                  Cọc: đang giữ {formatVnd(revenue.data.deposits.held)} · đã quyết toán {formatVnd(revenue.data.deposits.settled)} · đã hoàn{' '}
-                  {formatVnd(revenue.data.deposits.refunded)}
                   <br />
                   Chờ hoàn (đang giữ hộ, chưa chuyển trả): {formatVnd(revenue.data.pendingRefund)}
                 </Typography.Paragraph>

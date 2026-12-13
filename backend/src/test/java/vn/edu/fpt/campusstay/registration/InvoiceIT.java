@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import java.sql.Timestamp;
-import java.time.LocalDate;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,29 +34,28 @@ class InvoiceIT extends PaymentTestBase {
         assertThat((String) inv.get("code")).matches("CS\\d{8}");
         assertThat(inv).containsEntry("kind", "REGISTRATION").containsEntry("status", "UNPAID")
                 .containsEntry("student_id", anId).containsEntry("term_id", spring);
-        assertThat(money(inv.get("amount"))).isEqualByComparingTo("3000000");
+        assertThat(money(inv.get("amount"))).isEqualByComparingTo("2500000");
         assertThat(money(inv.get("paid_amount"))).isEqualByComparingTo("0");
         Timestamp hold = jdbc.sql("SELECT hold_expires_at FROM room_applications WHERE id = ?").param(app)
                 .query(Timestamp.class).single();
         assertThat(inv.get("due_at")).isEqualTo(hold);
-        assertThat(lines(invoiceId(app))).extracting(l -> l.get("line_type")).containsExactly("ROOM_FEE", "DEPOSIT");
-        assertThat(lines(invoiceId(app))).extracting(l -> money(l.get("amount")).longValue()).containsExactly(2_500_000L, DEPOSIT);
+        assertThat(lines(invoiceId(app))).extracting(l -> l.get("line_type")).containsExactly("ROOM_FEE");
+        assertThat(lines(invoiceId(app))).extracting(l -> money(l.get("amount")).longValue()).containsExactly(2_500_000L);
 
-        // The price and the deposit setting change afterwards: the invoice keeps what it was made with.
+        // The price changes afterwards: the invoice keeps what it was made with.
         jdbc.sql("UPDATE term_room_prices SET price = 9000000 WHERE term_id = ?").param(spring).update();
-        jdbc.sql("UPDATE system_settings SET value = '700000' WHERE key = 'DEPOSIT_AMOUNT'").update();
-        assertThat(money(invoiceOf(app).get("amount"))).isEqualByComparingTo("3000000");
+        assertThat(money(invoiceOf(app).get("amount"))).isEqualByComparingTo("2500000");
 
         call(an, "GET", "/me/invoices", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].code").value((String) inv.get("code")))
-                .andExpect(jsonPath("$[0].amount").value(3_000_000))
-                .andExpect(jsonPath("$[0].remaining").value(3_000_000))
+                .andExpect(jsonPath("$[0].amount").value(2_500_000))
+                .andExpect(jsonPath("$[0].remaining").value(2_500_000))
                 .andExpect(jsonPath("$[0].applicationId").value(app))
-                .andExpect(jsonPath("$[0].lines.length()").value(2))
+                .andExpect(jsonPath("$[0].lines.length()").value(1))
                 // SePay only hears VietinBank personal-account transfers whose content starts with SEVQR.
                 .andExpect(jsonPath("$[0].payment.content").value("SEVQR " + inv.get("code")))
                 .andExpect(jsonPath("$[0].payment.qrUrl").value(
-                        "https://img.vietqr.io/image/970422-0000000000-compact2.png?amount=3000000&addInfo=SEVQR%20"
+                        "https://img.vietqr.io/image/970422-0000000000-compact2.png?amount=2500000&addInfo=SEVQR%20"
                                 + inv.get("code") + "&accountName=KTX%20DAI%20HOC%20FPT"));
     }
 
@@ -70,7 +68,7 @@ class InvoiceIT extends PaymentTestBase {
                 .andExpect(status().isOk());
         call(an, "GET", "/me/invoices", null)
                 .andExpect(jsonPath("$[0].payment.qrUrl").value(org.hamcrest.Matchers.startsWith(
-                        "https://img.vietqr.io/image/970436-1234567890123-compact2.png?amount=3000000&addInfo=SEVQR%20CS")))
+                        "https://img.vietqr.io/image/970436-1234567890123-compact2.png?amount=2500000&addInfo=SEVQR%20CS")))
                 .andExpect(jsonPath("$[0].payment.accountNo").value("1234567890123"))
                 .andExpect(jsonPath("$[0].payment.accountName").value("KTX FPT"));
     }
@@ -90,22 +88,6 @@ class InvoiceIT extends PaymentTestBase {
     }
 
     @Test
-    void twoTermsBeforeAnyDepositIsHeld_onlyTheFirstInvoiceChargesIt() throws Exception {
-        long summer = term("SUMMER", 2027, "OPEN", LocalDate.parse("2027-05-10"), LocalDate.parse("2027-08-20"),
-                NOW.minus(DAY.multipliedBy(10)), NOW.minus(DAY.multipliedBy(5)),
-                NOW.minus(DAY.multipliedBy(5)), NOW.plus(DAY.multipliedBy(5)));
-        price(summer, r4, 1_200_000);
-        String an = token(student("SE180001", Gender.MALE));
-
-        long first = id(applyNew(an, r4).andExpect(status().isCreated()));
-        long second = id(call(an, "POST", "/me/applications", """
-                {"type":"NEW","roomTypeId":%d,"termId":%d}""".formatted(r4, summer)).andExpect(status().isCreated()));
-
-        assertThat(lines(invoiceId(first))).extracting(l -> l.get("line_type")).containsExactly("ROOM_FEE", "DEPOSIT");
-        assertThat(lines(invoiceId(second))).extracting(l -> l.get("line_type")).containsExactly("ROOM_FEE");
-    }
-
-    @Test
     void cancellingAnUnpaidApplication_cancelsItsInvoice() throws Exception {
         String an = token(student("SE180001", Gender.MALE));
         long app = id(applyNew(an, r4));
@@ -119,6 +101,27 @@ class InvoiceIT extends PaymentTestBase {
         assertThat(invoiceOf(other)).containsEntry("status", "CANCELLED");
     }
 
+
+    /**
+     * Lát 23 (V20): an invoice paid before lát 23 keeps its 500.000 deposit line, and V20 already sent that deposit back
+     * as a DEPOSIT refund. Cancelling the application afterwards gives back only the rest, never the deposit twice.
+     */
+    @Test
+    void cancellingAnOldPaidInvoice_depositPartNotRefundedTwice() throws Exception {
+        String an = token(student("SE180001", Gender.MALE));
+        long app = id(applyNew(an, r4));
+        long inv = invoiceId(app);
+        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'DEPOSIT', 'Tiền cọc', 500000)")
+                .param(inv).update();
+        jdbc.sql("UPDATE invoices SET amount = amount + 500000 WHERE id = ?").param(inv).update();
+        long tx = pay(code(app), 3_000_000);
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+
+        call(manager, "POST", "/admin/applications/" + app + "/cancel", """
+                {"reason":"Sinh viên xin hủy"}""").andExpect(status().isOk());
+        assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("2500000");
+    }
     @Test
     void expiredHoldCleanedUpOnReapply_cancelsItsInvoice() throws Exception {
         String an = token(student("SE180001", Gender.MALE));

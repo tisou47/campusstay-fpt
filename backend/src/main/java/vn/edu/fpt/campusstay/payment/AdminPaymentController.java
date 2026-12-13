@@ -76,4 +76,13 @@ public class AdminPaymentController {
     InvoiceService.InvoiceView invoice(@PathVariable long id) {
         return invoices.get(id);
     }
+
+    public record WriteOffInput(@NotBlank @Size(min = 20, max = 500) String reason) {}
+
+    /** Lát 23 (BR-BT-06): give up a debt nobody will pay. */
+    @PostMapping("/invoices/{id}/write-off")
+    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'SUPER_ADMIN')")
+    InvoiceService.InvoiceView writeOff(@PathVariable long id, @Valid @RequestBody WriteOffInput r) {
+        return invoices.writeOff(id, r.reason());
+    }
 }

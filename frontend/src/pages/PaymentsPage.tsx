@@ -19,6 +19,7 @@ import {
 import { useHasRole } from '../auth/useHasRole'
 import { InvoiceDetail, InvoiceStatusTag } from '../components/InvoiceDetail'
 import { businessDay, formatVnd, moneyInput } from '../lib/format'
+import { canWriteOff } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from './TermsPage'
 
@@ -280,6 +281,8 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
     enabled: id !== null,
   })
   const invoice = id !== null && data?.id === id ? data : null
+  const canEdit = useHasRole('ACCOUNTANT', 'SUPER_ADMIN')
+  const [writingOff, setWritingOff] = useState(false)
   return (
     <Drawer title={invoice ? `Hóa đơn ${invoice.code} — ${invoice.fullName} (${invoice.studentCode})` : 'Hóa đơn'} open={id !== null} onClose={onClose} size={640}>
       {invoice && (
@@ -288,11 +291,53 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
             <InvoiceStatusTag status={invoice.status} paidAmount={invoice.paidAmount} />
             <span>Kỳ {invoice.termName}</span>
             <span>Hạn trả {fmtDateTime(invoice.dueAt)}</span>
+            {canEdit && canWriteOff(invoice) && <Button danger onClick={() => setWritingOff(true)}>Xóa nợ</Button>}
           </Space>
           <InvoiceDetail invoice={invoice} showTransactions viewer="staff" />
+          <WriteOffModal invoice={writingOff ? invoice : null} onClose={() => setWritingOff(false)} />
         </Space>
       )}
     </Drawer>
+  )
+}
+
+/** Lát 23 (BR-BT-06): nothing paid → cancelled; part paid → cut to what was paid, nothing goes back. */
+function WriteOffModal({ invoice, onClose }: { invoice: Invoice | null; onClose: () => void }) {
+  const qc = useQueryClient()
+  const onError = useApiError()
+  const { message } = App.useApp()
+  const [form] = Form.useForm<{ reason: string }>()
+  const writeOff = useMutation({
+    mutationFn: (v: { reason: string }) => api(`/admin/invoices/${invoice!.id}/write-off`, json('POST', v)),
+    onSuccess: () => {
+      message.success('Đã xóa nợ')
+      qc.invalidateQueries({ queryKey: ['payments'] })
+      onClose()
+    },
+    onError,
+  })
+  return (
+    <Modal
+      title={invoice ? `Xóa nợ ${formatVnd(invoice.amount - invoice.paidAmount)}` : ''}
+      open={invoice !== null}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText="Xóa nợ"
+      okButtonProps={{ danger: true }}
+      confirmLoading={writeOff.isPending}
+      destroyOnHidden
+    >
+      <Typography.Paragraph type="secondary">
+        {invoice && invoice.paidAmount > 0
+          ? `Hóa đơn giảm còn ${formatVnd(invoice.paidAmount)} đã trả và thành đã thanh toán. Không hoàn phần đã trả.`
+          : 'Hóa đơn chưa trả đồng nào sẽ bị hủy.'}
+      </Typography.Paragraph>
+      <Form form={form} layout="vertical" onFinish={(v) => writeOff.mutate(v)} preserve={false}>
+        <Form.Item name="reason" label="Lý do" rules={[{ required: true, whitespace: true, min: 20, message: 'Lý do cần ít nhất 20 ký tự' }]}>
+          <Input.TextArea rows={3} maxLength={500} showCount />
+        </Form.Item>
+      </Form>
+    </Modal>
   )
 }
 

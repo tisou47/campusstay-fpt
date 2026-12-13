@@ -80,9 +80,10 @@ class RoomDiffOffsetIT extends OperationsTestBase {
      */
     @Test
     void upUnpaidThenLeaveEarly_refundOffsetsTheDiff() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
         clock.set(Instant.parse("2027-03-30T03:00:00Z"));
-        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
+        String body = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk());
 
         call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out/preview", body).andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomRefundAmount").value(0));
@@ -102,21 +103,20 @@ class RoomDiffOffsetIT extends OperationsTestBase {
      * invoice, paid from the deposit → 441,000 of the deposit back.
      */
     @Test
-    void upUnpaidThenLeaveEarly_withDeposit_previewEqualsCheckOut() throws Exception {
-        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, 500000, 'HELD', now())")
-                .param(student).update();
+    void upUnpaidThenLeaveEarly_previewEqualsCheckOut_restStaysOwed() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long onR2 = transfer(onR4, bed(r2Room, "B1"), 620_000);
         clock.set(Instant.parse("2027-03-30T03:00:00Z"));
-        String body = "{\"items\":%s,\"photoIds\":[]}".formatted(allOk());
+        String body = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk());
 
         for (boolean preview : new boolean[] {true, false}) {
             (preview ? call(staff, "POST", "/admin/bookings/" + onR2 + "/check-out/preview", body) : checkOutAndSettle(onR2, body))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.roomRefundAmount").value(0))
-                    .andExpect(jsonPath("$.unpaidUtilityAmount").value(59000))
-                    .andExpect(jsonPath("$.refundAmount").value(441000));
+                    .andExpect(jsonPath("$.unpaidUtilityAmount").value(0))
+                    .andExpect(jsonPath("$.refundAmount").value(0));
         }
-        assertThat(roomDiff()).containsEntry("status", "PAID");
+        assertThat(roomDiff()).containsEntry("status", "UNPAID"); // 59,000 still owed, no deposit to take it from (lát 23)
     }
 
     @Test

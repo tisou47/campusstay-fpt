@@ -45,13 +45,13 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(24)))
-                .andExpect(jsonPath("$[0].key").value("DEPOSIT_AMOUNT"))
-                .andExpect(jsonPath("$[0].value").value(500000))
+                .andExpect(jsonPath("$", hasSize(25)))
+                .andExpect(jsonPath("$[0].key").value("ELEC_PRICE_PER_KWH"))
+                .andExpect(jsonPath("$[0].value").value(3500))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))
                 .andExpect(jsonPath("$[0].group").value("FINANCE"))
                 .andExpect(jsonPath("$[0].description").isNotEmpty());
-        assertThat(settings.getMoney(SettingKey.DEPOSIT_AMOUNT)).isEqualByComparingTo("500000");
+        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualByComparingTo("3500");
         assertThat(settings.getInt(SettingKey.HOLD_HOURS)).isEqualTo(24);
         assertThat(settings.getInt(SettingKey.UTILITY_DUE_DAYS)).isEqualTo(10);
         assertThat(settings.getDecimal(SettingKey.MATCH_WEIGHT_LIFESTYLE)).isEqualByComparingTo("60");
@@ -60,22 +60,22 @@ class SettingsIT extends IntegrationTest {
     @Test
     void update_valid_persistsAndServiceReadsIt() throws Exception {
         putSettings("""
-                {"DEPOSIT_AMOUNT":600000,"MATCH_WEIGHT_LIFESTYLE":55,"MATCH_WEIGHT_COHORT":30}""")
+                {"ELEC_PRICE_PER_KWH":4000,"MATCH_WEIGHT_LIFESTYLE":55,"MATCH_WEIGHT_COHORT":30}""")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].value").value(600000));
-        assertThat(settings.getMoney(SettingKey.DEPOSIT_AMOUNT)).isEqualTo(new BigDecimal("600000"));
+                .andExpect(jsonPath("$[0].value").value(4000));
+        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualTo(new BigDecimal("4000"));
         assertThat(settings.getInt(SettingKey.MATCH_WEIGHT_COHORT)).isEqualTo(30);
     }
 
     @Test
     void outOfRange_returns422() throws Exception {
         putSettings("""
-                {"DEPOSIT_AMOUNT":50000001,"HOLD_HOURS":0}""")
+                {"ELEC_PRICE_PER_KWH":100001,"HOLD_HOURS":0}""")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_SETTINGS"))
-                .andExpect(jsonPath("$.details.DEPOSIT_AMOUNT").exists())
+                .andExpect(jsonPath("$.details.ELEC_PRICE_PER_KWH").exists())
                 .andExpect(jsonPath("$.details.HOLD_HOURS").exists());
-        assertThat(settings.getMoney(SettingKey.DEPOSIT_AMOUNT)).isEqualByComparingTo("500000");
+        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualByComparingTo("3500");
     }
 
     @Test

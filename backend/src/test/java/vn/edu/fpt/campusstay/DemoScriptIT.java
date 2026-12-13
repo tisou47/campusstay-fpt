@@ -155,7 +155,7 @@ class DemoScriptIT extends IntegrationTest {
         assertThat((String) JsonPath.read(ok(sv035, "GET", "/me/registration", null), "$.phase")).isEqualTo("REGISTRATION");
         call(sv035, "POST", "/me/applications", "{\"type\":\"NEW\",\"roomTypeId\":" + r6 + "}").andExpect(status().isCreated());
         String inv = ok(sv035, "GET", "/me/invoices", null);
-        assertThat(money(inv, "$[0].amount")).isEqualByComparingTo("2500000"); // 2.000.000 room + 500.000 deposit
+        assertThat(money(inv, "$[0].amount")).isEqualByComparingTo("2000000"); // room only, no deposit since lát 23
         payNewestInvoice(sv035);
         assertThat((String) JsonPath.read(ok(sv035, "GET", "/me/registration", null), "$.current.status"))
                 .isEqualTo("PAID_WAITING_ALLOCATION");
@@ -208,7 +208,7 @@ class DemoScriptIT extends IntegrationTest {
                         .file(new MockMultipartFile("file", "giuong.png", "image/png", PNG)).header("Authorization", staff))
                 .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b035 + "/check-in",
-                "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(Map.of()), photo));
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(Map.of()), photo));
         assertThat(rowStatus("bookings", b035)).isEqualTo("CHECKED_IN");
 
         // Step 7 — transfer to a pricier room type (R4_AC), with a check-in record at the new bed → ROOM_DIFF invoice.
@@ -216,7 +216,7 @@ class DemoScriptIT extends IntegrationTest {
                 "$[?(@.diff > 0)]");
         assertThat(targets).isNotEmpty();
         String moved = ok(manager, "POST", "/admin/bookings/" + b035 + "/transfer",
-                "{\"bedSpaceId\":%s,\"reason\":\"Xin đổi sang phòng 4 người\",\"inspection\":{\"items\":%s,\"photoIds\":[]}}"
+                "{\"bedSpaceId\":%s,\"reason\":\"Xin đổi sang phòng 4 người\",\"inspection\":{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}}"
                         .formatted(targets.getFirst().get("bedSpaceId"), allOk(Map.of())));
         BigDecimal diff = money(moved, "$.diff");
         assertThat(diff).isPositive();
@@ -225,18 +225,16 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(JsonPath.<List<Object>>read(ok(staff, "GET", "/admin/bookings/" + newBooking + "/inspections", null), "$"))
                 .hasSize(1);
 
-        // Step 8 — past the no-show deadline (start + 14 days): untaken bookings cancelled, beds back, deposits refunded.
+        // Step 8 — past the no-show deadline (start + 14 days): untaken bookings cancelled, beds back (no deposit since lát 23).
         advanceDays(15);
         assertThat(jdbc.sql("""
                         SELECT b.status FROM bookings b JOIN students s ON s.id = b.student_id JOIN academic_terms t ON t.id = b.term_id
                         WHERE t.code = 'SPRING_2027' AND s.student_code IN ('AI200031', 'IA170032', 'GD180033', 'MC190034')""")
                 .query(String.class).list()).hasSize(4).containsOnly("NO_SHOW");
         String queue = ok(accountant, "GET", "/admin/refund-queue", null);
-        assertThat(JsonPath.<List<Number>>read(queue, "$[?(@.studentCode == 'AI200031' && @.kind == 'DEPOSIT')].amount"))
-                .singleElement().satisfies(a -> assertThat(a.longValue()).isEqualTo(500_000));
+        assertThat(JsonPath.<List<Object>>read(queue, "$[?(@.studentCode == 'AI200031')]")).isEmpty(); // REFUND_PERCENT_NO_SHOW 0
 
-        // Step 10 — sv004 checks out with a missing lamp: the deposit pays the damage, then the overstay; the accountant
-        // records a refund as sent.
+        // Step 10 — sv004 checks out with a missing lamp: the damage and the overstay are each invoiced in full (lát 23).
         // Slice 14: FALL ended 31/12, so sv004 overstays from 02/01; staff checking out for them leave a photo and a reason.
         String fallStays = ok(staff, "GET", "/admin/terms/" + fall + "/bookings?status=OVERSTAY", null);
         long b004 = ((Number) JsonPath.<List<Object>>read(fallStays, "$[?(@.studentCode == 'MC170004')].id").getFirst()).longValue();
@@ -244,24 +242,18 @@ class DemoScriptIT extends IntegrationTest {
                         .file(new MockMultipartFile("file", "den.png", "image/png", PNG)).header("Authorization", staff))
                 .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
-                "{\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
                         .formatted(allOk(Map.of("CEILING_LIGHT", "MISSING")), lampPhoto));
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
         assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room
-        // 17 days (02/01–18/01) × 21.000 × 1,5 = 535.000: the deposit left after the light (425.000) pays part of it, the
-        // rest is an OVERSTAY invoice; nothing is left for the November utility bill, which stays open.
+        // 17 days (02/01–18/01) × 21.000 × 1,5 = 535.000, all of it an OVERSTAY invoice; the November utility bill stays
+        // open on its own.
         assertThat(money(settlement, "$.overstayDays")).isEqualByComparingTo("17");
         assertThat(money(settlement, "$.overstayAmount")).isEqualByComparingTo("535000");
-        assertThat(money(settlement, "$.overstayInvoiceAmount")).isEqualByComparingTo("110000");
+        assertThat(money(settlement, "$.overstayInvoiceAmount")).isEqualByComparingTo("535000");
         assertThat(money(settlement, "$.unpaidUtilityAmount")).isZero();
         assertThat(money(settlement, "$.refundAmount")).isZero();
-        // The accountant sends the no-show deposit of step 8 instead.
-        queue = ok(accountant, "GET", "/admin/refund-queue", null);
-        long refundId = ((Number) JsonPath.<List<Object>>read(queue,
-                "$[?(@.studentCode == 'AI200031' && @.kind == 'DEPOSIT')].id").getFirst()).longValue();
-        ok(accountant, "POST", "/admin/refunds/" + refundId + "/refund",
-                "{\"refundedOn\":\"%s\",\"reference\":\"UNC-DEMO-01\"}".formatted(today()));
 
         // Step 11 — the dashboard reflects all of it.
         occ = ok(manager, "GET", "/dashboard/occupancy", null);
@@ -269,11 +261,10 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(id(occ, "$.total.checkedIn")).isEqualTo(2); // sv001 rolled over + sv035
         assertThat(id(occ, "$.total.assigned")).isZero();
         String revenue = ok(accountant, "GET", "/dashboard/revenue", null);
-        // Spring cash: the seeded fees + sv001's renewal (R4_AC 2.500.000) + sv035's room fee (deposit kept apart).
+        // Spring cash: the seeded fees + sv001's renewal (R4_AC 2.500.000) + sv035's room fee (2.000.000).
         assertThat(money(revenue, "$.total")).isEqualByComparingTo(springRevenue0.add(new BigDecimal(4_500_000)));
         assertThat(money(revenue, "$.byKind.ROOM_DIFF")).isZero(); // invoiced, not paid
-        assertThat(money(revenue, "$.deposits.refunded")).isEqualByComparingTo("500000"); // AI200031's no-show deposit
-        // Slice 14: sv004's deposit went to the light and the overstay, so the November bill is still owed and the OVERSTAY
+        // Slice 14: the November bill is still owed and the OVERSTAY
         // invoice is open; neither is Fall revenue yet.
         String fallRevenue = ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null);
         assertThat(money(fallRevenue, "$.byKind.UTILITY")).isZero();

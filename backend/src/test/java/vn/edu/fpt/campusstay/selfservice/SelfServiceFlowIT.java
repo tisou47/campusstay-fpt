@@ -30,6 +30,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
 
     @Test
     void wholeLoop() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long room = room(r4, "101", Gender.MALE);
         long a = student("SE130001", Gender.MALE);
         long b = student("SE130002", Gender.MALE);
@@ -61,15 +62,15 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
                 .file(new MockMultipartFile("file", "desk.jpg", "image/jpeg", jpeg(9))).header("Authorization", staff))
                 .andExpect(status().isCreated()), "$.id");
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[\"%s\"],\"damageAmount\":300000,\"damageReason\":\"Giảm do bàn cũ\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"damageAmount\":300000,\"damageReason\":\"Giảm do bàn cũ\"}"
                         .formatted(items(Map.of("WARDROBE_KEY", "MISSING", "DESK", "DAMAGED")), desk))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.defaultDamage").value(700000))
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(300000))
                 .andExpect(jsonPath("$.review.statement.roomRefundAmount").value(260000))
                 .andExpect(jsonPath("$.review.statement.unpaidUtilityAmount").value(0))
-                .andExpect(jsonPath("$.review.statement.refundAmount").value(200000))
-                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(0));
+                .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
+                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(300000));
 
         // 5: the clerk changes the code; B is told, A (no longer staying) is not; the room check is done.
         call(staff, "PUT", "/admin/rooms/" + room + "/door-code", "{\"code\":\"9930\"}").andExpect(status().isNoContent());
@@ -87,26 +88,26 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
                 .params(a, fall, ts(DEC_12.plusSeconds(7 * 86_400)), ts(DEC_11)).query(Long.class).single();
         clock.set(DEC_12);
         call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.statement.refundAmount").value(200000));
+                .andExpect(jsonPath("$.statement.refundAmount").value(0));
         call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"));
         Map<String, Object> s = jdbc.sql("""
                         SELECT deposit_amount, damage_amount, unpaid_utility_amount, room_refund_amount, refund_amount,
                                damage_invoice_id, note FROM checkout_settlements WHERE booking_id = ?""")
                 .param(booking).query().singleRow();
-        assertThat(money(s.get("deposit_amount"))).isEqualByComparingTo("500000");
+        assertThat(money(s.get("deposit_amount"))).isEqualByComparingTo("0");
         assertThat(money(s.get("damage_amount"))).isEqualByComparingTo("300000");
-        assertThat(money(s.get("unpaid_utility_amount"))).isEqualByComparingTo("80000");
+        assertThat(money(s.get("unpaid_utility_amount"))).isEqualByComparingTo("0");
         assertThat(money(s.get("room_refund_amount"))).isEqualByComparingTo("260000");
-        assertThat(money(s.get("refund_amount"))).isEqualByComparingTo("120000");
-        assertThat(s.get("damage_invoice_id")).isNull();
-        assertThat((String) s.get("note")).contains("Bảng kê thay đổi").contains("80.000");
+        assertThat(money(s.get("refund_amount"))).isEqualByComparingTo("0");
+        assertThat(s.get("damage_invoice_id")).isNotNull();
+        assertThat((String) s.get("note")).contains("Giảm do bàn cũ").doesNotContain("Bảng kê thay đổi"); // the utility bill stays its own debt (lát 23)
         assertThat(refunds(a)).extracting(r -> r.get("kind") + " " + money(r.get("amount")).toBigInteger())
-                .containsExactly("ROOM_FEE 260000", "DEPOSIT 120000");
+                .containsExactly("ROOM_FEE 260000");
         assertThat(jdbc.sql("SELECT status FROM invoices WHERE id = ?").param(utility).query(String.class).single())
-                .isEqualTo("PAID");
+                .isEqualTo("UNPAID");
         assertThat(jdbc.sql("SELECT status FROM deposits WHERE student_id = ?").param(a).query(String.class).single())
-                .isEqualTo("SETTLED");
+                .isEqualTo("HELD");
         assertThat(jdbc.sql("SELECT check_out_date FROM bookings WHERE id = ?").param(booking).query(LocalDate.class).single())
                 .isEqualTo("2026-12-11");
         String notes = call(token(a), "GET", "/me/notifications", null).andExpect(status().isOk()).andReturn().getResponse()
@@ -170,16 +171,16 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
         call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_OUT", 2))).andExpect(status().isOk());
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[],\"damageAmount\":450000,\"damageReason\":\"Tường bẩn, phải sơn lại toàn bộ\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"damageAmount\":450000,\"damageReason\":\"Tường bẩn, phải sơn lại toàn bộ\"}"
                         .formatted(allOk()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.overstayDays").value(3))
                 .andExpect(jsonPath("$.review.statement.overstayAmount").value(117000))
-                .andExpect(jsonPath("$.review.statement.overstayInvoiceAmount").value(67000))
+                .andExpect(jsonPath("$.review.statement.overstayInvoiceAmount").value(117000))
                 .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
                 .andExpect(jsonPath("$.review.statement.roomRefundAmount").value(0));
         call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isOk());
-        assertThat(count("SELECT count(*) FROM invoices WHERE student_id = ? AND kind = 'OVERSTAY' AND amount = 67000", a))
+        assertThat(count("SELECT count(*) FROM invoices WHERE student_id = ? AND kind = 'OVERSTAY' AND amount = 117000", a))
                 .isEqualTo(1);
         assertThat(count("SELECT count(*) FROM refunds WHERE student_id = ?", a)).isZero();
         call(token(a), "GET", "/me/bookings/" + booking + "/refund-progress", null).andExpect(status().isOk())
@@ -188,6 +189,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
 
     @Test
     void sharedDamageDisputedAndReduced() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%
         long room = room(r4, "101", Gender.MALE);
         long[] students = {student("SE130001", Gender.MALE), student("SE130002", Gender.MALE), student("SE130003", Gender.MALE)};
         long[] bookings = new long[3];
@@ -211,11 +213,11 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
                 studentRecord(Map.of("AIR_CON", "DAMAGED"), Map.of("AIR_CON", airCon), photos(a, ba, "CHECK_OUT", 2)))
                 .andExpect(status().isOk());
         call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk())
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(items(Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.roomRefundAmount").value(260000))
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(2667000))
                 .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
-                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(2167000));
+                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(2667000));
 
         // B disputes through B's own booking; the manager compares the photos and reduces to 6,000,000.
         clock.set(DEC_12);
@@ -236,7 +238,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
         assertThat(money(s.get("room_refund_amount"))).isEqualByComparingTo("260000");
         assertThat(money(s.get("refund_amount"))).isEqualByComparingTo("0");
         assertThat(jdbc.sql("SELECT amount FROM invoices WHERE id = ?").param(s.get("damage_invoice_id"))
-                .query(BigDecimal.class).single()).isEqualByComparingTo("1500000");
+                .query(BigDecimal.class).single()).isEqualByComparingTo("2000000"); // in full, no deposit (lát 23)
         for (long roommate : new long[] {b, c}) {
             assertThat(jdbc.sql("""
                             SELECT i.amount || ' ' || l.description FROM invoices i JOIN invoice_lines l ON l.invoice_id = i.id

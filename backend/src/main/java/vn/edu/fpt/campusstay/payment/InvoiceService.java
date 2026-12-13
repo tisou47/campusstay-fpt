@@ -1,10 +1,13 @@
 package vn.edu.fpt.campusstay.payment;
 
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.settings.SettingKey;
@@ -73,8 +76,10 @@ public class InvoiceService {
     private final SettingsService settings;
     private final boolean demo;
     private final Clock clock;
+    private final AuditService audit;
 
-    public InvoiceService(JdbcClient jdbc, SettingsService settings, Environment env, Clock clock) {
+    public InvoiceService(JdbcClient jdbc, SettingsService settings, Environment env, Clock clock, AuditService audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.clock = clock;
         this.settings = settings;
@@ -83,11 +88,7 @@ public class InvoiceService {
 
     // ---------------------------------------------------------------- called by registration, in its transaction
 
-    /**
-     * Room fee at today's term price, plus the deposit at today's DEPOSIT_AMOUNT unless the student already has one
-     * HELD or another still-open REGISTRATION invoice charges it. The caller holds the student's row lock, so two
-     * applications of one student never both decide to charge it.
-     */
+    /** Room fee at today's term price; no deposit since lát 23 (BR-TT-03). */
     public long createForApplication(long applicationId, long studentId, long termId, long roomTypeId, Instant dueAt,
                                      Instant now) {
         Map<String, Object> fee = jdbc.sql("""
@@ -96,30 +97,20 @@ public class InvoiceService {
                         JOIN academic_terms t ON t.id = p.term_id
                         WHERE p.term_id = ? AND p.room_type_id = ?""")
                 .params(termId, roomTypeId).query().singleRow();
-        boolean chargeDeposit = jdbc.sql("""
-                        SELECT NOT EXISTS (SELECT 1 FROM deposits WHERE student_id = :student AND status = 'HELD')
-                           AND NOT EXISTS (SELECT 1 FROM invoices i JOIN invoice_lines l ON l.invoice_id = i.id
-                                           WHERE i.student_id = :student AND i.kind = 'REGISTRATION'
-                                             AND i.status IN ('UNPAID', 'PARTIALLY_PAID') AND i.due_at > :now
-                                             AND l.line_type = 'DEPOSIT')""")
-                .param("student", studentId).param("now", Timestamp.from(now)).query(Boolean.class).single();
         BigDecimal price = (BigDecimal) fee.get("price");
-        BigDecimal deposit = chargeDeposit ? settings.getMoney(SettingKey.DEPOSIT_AMOUNT) : BigDecimal.ZERO;
         long id = jdbc.sql("""
                         INSERT INTO invoices (student_id, term_id, application_id, kind, amount, status, due_at, created_at)
                         VALUES (?, ?, ?, 'REGISTRATION', ?, 'UNPAID', ?, ?) RETURNING id""")
-                .params(studentId, termId, applicationId, price.add(deposit), Timestamp.from(dueAt), Timestamp.from(now))
+                .params(studentId, termId, applicationId, price, Timestamp.from(dueAt), Timestamp.from(now))
                 .query(Long.class).single();
         addLine(id, "ROOM_FEE", "Tiền phòng " + fee.get("room_type_name") + " kỳ " + fee.get("term_name"), price);
-        if (chargeDeposit) {
-            addLine(id, "DEPOSIT", "Tiền cọc (thu một lần, giữ qua các kỳ)", deposit);
-        }
         return id;
     }
 
     /**
      * The application was cancelled, or its lapsed hold replaced by a new application: its invoice too, paid or not.
-     * Returns true when money already paid must go back; all of it does, the deposit taken from it included.
+     * Returns true when money already paid must go back; all of it does, except a deposit line left on an invoice paid
+     * before lát 23: V20 already sent that deposit back as a DEPOSIT refund, so it is kept off the newest transfers.
      */
     public boolean cancelForApplication(long applicationId) {
         return jdbc.sql("""
@@ -128,9 +119,17 @@ public class InvoiceService {
                 .param(applicationId).query((rs, i) -> {
                     boolean paid = rs.getBigDecimal("paid_amount").signum() > 0;
                     if (paid) {
-                        refundAll(rs.getLong("id"));
-                        jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = ? WHERE invoice_id = ? AND status = 'HELD'")
-                                .params(Timestamp.from(clock.instant()), rs.getLong("id")).update();
+                        jdbc.sql("""
+                                        UPDATE payment_transactions t
+                                        SET refund_due = t.amount - least(t.amount, greatest(0, d.kept - d.newer))
+                                        FROM (SELECT x.id,
+                                                     coalesce(sum(x.amount) OVER (ORDER BY x.received_at DESC, x.id DESC
+                                                         ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS newer,
+                                                     (SELECT coalesce(sum(l.amount), 0) FROM invoice_lines l
+                                                      WHERE l.invoice_id = :inv AND l.line_type = 'DEPOSIT') AS kept
+                                              FROM payment_transactions x WHERE x.invoice_id = :inv) d
+                                        WHERE t.id = d.id""")
+                                .param("inv", rs.getLong("id")).update();
                     }
                     return paid;
                 }).optional().orElse(false);
@@ -199,6 +198,38 @@ public class InvoiceService {
     public InvoiceView mine(long studentId, long invoiceId) {
         return views("i.student_id = :student AND i.id = :id", Map.of("student", studentId, "id", invoiceId), true)
                 .stream().findFirst().orElseThrow(BusinessException::notFound);
+    }
+
+    /**
+     * Lát 23 (BR-BT-06): the accountant gives up a debt. Nothing paid → CANCELLED; part paid → the amount drops to what
+     * was paid and it is PAID, nothing goes back. No new status: app 1.2.1 knows only four.
+     */
+    @Transactional
+    public InvoiceView writeOff(long invoiceId, String reason) {
+        record Cur(String kind, InvoiceStatus status, BigDecimal amount, BigDecimal paidAmount) {}
+        Cur c = jdbc.sql("SELECT kind, status, amount, paid_amount FROM invoices WHERE id = ? FOR UPDATE").param(invoiceId)
+                .query(Cur.class).optional().orElseThrow(BusinessException::notFound);
+        if (!List.of("DAMAGE", "OVERSTAY", "UTILITY", "ROOM_DIFF").contains(c.kind())
+                || !List.of(InvoiceStatus.UNPAID, InvoiceStatus.PARTIALLY_PAID).contains(c.status())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
+                    "Chỉ xóa nợ được hóa đơn bồi thường, ở quá hạn, điện nước hoặc chênh lệch giá chưa trả đủ");
+        }
+        String why = reason.trim();
+        if (why.length() < 20) { // @Size counts the spaces around it
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Lý do xóa nợ cần ít nhất 20 ký tự");
+        }
+        boolean nothingPaid = c.paidAmount().signum() == 0;
+        InvoiceStatus status = nothingPaid ? InvoiceStatus.CANCELLED : InvoiceStatus.PAID;
+        BigDecimal amount = nothingPaid ? c.amount() : c.paidAmount();
+        jdbc.sql("""
+                        UPDATE invoices SET status = ?, amount = ?, paid_at = CASE WHEN ? = 'PAID' THEN ? ELSE paid_at END,
+                            note = concat_ws(E'\\n', note, ?) WHERE id = ?""")
+                .params(status.name(), amount, status.name(), Timestamp.from(clock.instant()), "Xóa nợ: " + why, invoiceId)
+                .update();
+        audit.record("INVOICE_WRITE_OFF", AuditTarget.invoice(invoiceId),
+                Map.of("status", c.status().name(), "amount", c.amount(), "paidAmount", c.paidAmount()),
+                Map.of("status", status.name(), "amount", amount), why);
+        return get(invoiceId);
     }
 
     @Transactional(readOnly = true)

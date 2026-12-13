@@ -48,12 +48,11 @@ public class RefundAccountService {
     @Transactional
     public Account put(long studentId, AccountInput in) {
         jdbc.sql("SELECT id FROM students WHERE id = ? FOR UPDATE").param(studentId).query(Long.class).single();
-        // Locked once the accountant sent one refund of a check-out and another of it still waits (spec 6.1).
-        boolean halfSent = jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM refunds o JOIN refunds d ON d.booking_id = o.booking_id
-                                       WHERE o.student_id = ? AND o.refunded_at IS NULL AND d.refunded_at IS NOT NULL)""")
+        // Lát 23, lỗi 60: locked while a refund is in the bank file the accountant exported and not yet marked sent.
+        boolean exported = jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM refunds WHERE student_id = ? AND exported_at IS NOT NULL AND refunded_at IS NULL)""")
                 .param(studentId).query(Boolean.class).single();
-        if (halfSent) {
+        if (exported) {
             throw new BusinessException(HttpStatus.CONFLICT, "REFUND_ACCOUNT_LOCKED",
                     "Kế toán đang chuyển tiền hoàn vào tài khoản cũ, chưa sửa được số tài khoản");
         }

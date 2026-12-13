@@ -30,7 +30,8 @@ import java.util.Map;
 @Service
 public class RefundService {
 
-    public record RefundView(long id, long studentId, String studentCode, String fullName, long bookingId, String kind,
+    /** {@code bookingId}: null for a deposit V20 returned before the student had any booking (lát 23). */
+    public record RefundView(long id, long studentId, String studentCode, String fullName, Long bookingId, String kind,
                              BigDecimal amount, String reason, Instant createdAt, Instant refundedAt, String refundRef,
                              String refundNote) {}
 
@@ -95,12 +96,17 @@ public class RefundService {
     }
 
     /** Spec 6.3: the transfer list for the bank, accountant only (the controller checks the role). */
-    @Transactional(readOnly = true)
+    @Transactional // lát 23, lỗi 60: stamps refund lines with an account as exported, which locks the account until marked sent
     public byte[] queueCsv() {
         StringBuilder out = new StringBuilder("\uFEFF");
         out.append(CsvCells.row(List.of("Họ tên", "MSSV", "Số tiền", "Ngân hàng", "Số tài khoản", "Tên chủ tài khoản",
                 "Nội dung chuyển khoản"))).append("\r\n");
-        for (QueueItem q : queue(false)) {
+        List<QueueItem> items = queue(false);
+        Long[] exported = items.stream().filter(q -> "REFUND".equals(q.source()) && !q.missingAccount())
+                .map(QueueItem::id).toArray(Long[]::new);
+        jdbc.sql("UPDATE refunds SET exported_at = ? WHERE id = ANY(?)").params(Timestamp.from(clock.instant()), exported)
+                .update();
+        for (QueueItem q : items) {
             String content = q.studentCode() == null ? null
                     : ("DEPOSIT".equals(q.kind()) ? "HOAN COC " : "HOAN TIEN ") + q.studentCode();
             out.append(CsvCells.row(java.util.Arrays.asList(q.fullName(), q.studentCode(), q.amount().toPlainString(),

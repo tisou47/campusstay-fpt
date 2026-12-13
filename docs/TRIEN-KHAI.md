@@ -231,6 +231,13 @@ Giới hạn cần biết:
 
 Không xóa dữ liệu thử trong `audit_log` bằng tay: lần kiểm tra sau sẽ báo lỗi, và chỉ hết khi phục hồi đúng dữ liệu cũ.
 
+Lát 23 thêm V19 (lý do rời, cột `resent_at` của bảng kê, `students.debt_reminded_on`, `refunds.exported_at`) và V20 (bỏ cọc). **Sao lưu trước khi cập nhật**: V20 đổi tiền thật và không có lệnh lùi.
+
+- V20 chuyển mọi cọc đang giữ thành khoản **Cần hoàn** loại cọc, nguyên số, gắn đơn ở mới nhất của sinh viên (không có đơn thì để trống). Hóa đơn chưa trả đủ còn dòng cọc thì bỏ dòng đó; số đã chuyển đủ tiền phòng thì hóa đơn thành đã thanh toán, phần thừa vào Cần hoàn của giao dịch mới nhất. Đơn đăng ký của hóa đơn đó được tác vụ hết hạn giữ chỗ xử lý ở lượt chạy kế tiếp như một lần trả đủ (gia hạn thì giữ giường cũ, quá hạn giữ chỗ thì khôi phục nếu còn suất). Mỗi thay đổi có một dòng nhật ký kiểm toán. Thời điểm ghi theo giờ nghiệp vụ (trên máy demo có cộng đồng hồ demo). Sau khi deploy, vào **Cần hoàn** kiểm tra danh sách, rồi bấm **Kiểm tra toàn vẹn** ở Nhật ký kiểm toán.
+- Khóa `DEPOSIT_AMOUNT` và `REFUND_PERCENT_LEAVE` bị xóa. Ba khóa hoàn theo lý do nhận mặc định lúc khởi động: `REFUND_PERCENT_VOLUNTARY` 0%, `REFUND_PERCENT_DISCIPLINE` 0%, `REFUND_PERCENT_SCHOOL` 100%. Kiểm lại trên màn **Cấu hình**.
+- Bảng kê trả phòng gửi trước khi cập nhật chưa có lý do rời: khi quyết toán được tính theo lý do "tự xin rời" (`REFUND_PERCENT_VOLUNTARY`). Muốn tính theo lý do khác thì nhân viên gửi lại bảng kê và chọn lý do.
+- Tác vụ ngày mới `DEBT_REMINDER` bắt đầu từ ngày deploy (không chạy bù): sinh viên đã rời còn hóa đơn quá hạn nhận nhắc nợ ngay lần chạy đầu, rồi 30 ngày một lần.
+
 ## 3. Sao lưu và phục hồi
 
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.

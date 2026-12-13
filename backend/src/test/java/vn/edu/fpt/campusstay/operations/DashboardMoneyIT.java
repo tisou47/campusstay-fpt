@@ -94,45 +94,62 @@ class DashboardMoneyIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.pendingRefund").value(0));
     }
 
-    /** Bug 55 (BA 5.3 A): utility paid from the deposit is revenue, once, and no longer "cọc đã quyết toán". */
+    /** Review (V20): a deposit refunded to a student with no booking has no term; the revenue still loads and counts it. */
     @Test
-    void depositPaidUtility_isRevenue_notSettledDeposit() throws Exception {
-        long s = stay("SE180006");
-        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, 500000, 'HELD', ?)")
-                .params(s, ts(NOW.minus(Duration.ofDays(30)))).update();
-        long inv = invoice(s, fall, "UTILITY", 120_000, 0, "UNPAID", NOW);
-        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'UTILITY', 'Điện nước', 120000)")
-                .param(inv).update();
-        checkOutAndSettle(bookingOf(s), "{\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.unpaidUtilityAmount").value(120000));
-
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.byKind.UTILITY").value(120_000))
-                .andExpect(jsonPath("$.deposits.held").value(0))
-                .andExpect(jsonPath("$.deposits.settled").value(380_000));
+    void revenue_refundWithoutBooking_noError() throws Exception {
+        long s = student("SE180009", Gender.MALE);
+        jdbc.sql("""
+                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
+                        VALUES (?, NULL, 'DEPOSIT', 500000, 'Hoàn cọc: KTX bỏ thu cọc', ?)""").params(s, ts(NOW)).update();
+        call(accountant, "GET", "/dashboard/revenue", null).andExpect(status().isOk());
     }
 
+    /**
+     * BA 14/12/2026: a deposit was never revenue. The deposit taken through a registration invoice comes off room fee
+     * in its own term and month, its refund (old or V20) is not taken off again, and what it paid on an invoice
+     * (gateway DEPOSIT, bug 55) is revenue of that invoice's kind. Total as before lát 23 PR 2: 3,120,000.
+     */
     @Test
-    void revenue_depositApart() throws Exception {
+    void revenue_oldDeposit_notRevenue_refundNotSubtracted() throws Exception {
         long s = stay("SE180002");
-        long inv = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "PAID", NOW);
-        tx(inv, 3_000_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
-        jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at) VALUES (?, ?, 500000, 'HELD', ?)")
-                .params(s, inv, ts(NOW.minus(Duration.ofDays(3)))).update();
-        long other = student("SE180003", Gender.MALE);
-        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at, settled_at) VALUES (?, 500000, 'SETTLED', ?, ?)")
-                .params(other, ts(NOW), ts(NOW)).update();
-        refund(s, bookingOf(s), "DEPOSIT", 300_000, NOW);
+        long reg = invoice(s, fall, "REGISTRATION", 3_500_000, 3_500_000, "PAID", NOW);
+        tx(reg, 3_500_000, NOW.minus(Duration.ofDays(30)), "MATCHED");
+        jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at, settled_at) VALUES (?, ?, 500000, 'SETTLED', ?, ?)")
+                .params(s, reg, ts(NOW.minus(Duration.ofDays(30))), ts(NOW)).update();
+        long util = invoice(s, fall, "UTILITY", 120_000, 120_000, "PAID", NOW);
+        jdbc.sql("""
+                        INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id, result, created_at)
+                        VALUES ('DEPOSIT', 'CO1-1', 120000, 'Trừ vào cọc khi trả phòng', ?, ?, 'MATCHED', ?)""")
+                .params(ts(NOW), util, ts(NOW)).update();
+        refund(s, bookingOf(s), "DEPOSIT", 380_000, null);
 
         call(manager, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2_500_000))
-                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_500_000))
-                .andExpect(jsonPath("$.deposits.held").value(500_000))
-                .andExpect(jsonPath("$.deposits.settled").value(500_000))
-                .andExpect(jsonPath("$.deposits.refunded").value(300_000));
+                .andExpect(jsonPath("$.total").value(3_120_000))
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(3_000_000))
+                .andExpect(jsonPath("$.byKind.UTILITY").value(120_000))
+                .andExpect(jsonPath("$.deposits").doesNotExist());
     }
 
-    /** Paid 3,500,000 (deposit included), cancelled, everything sent back: no revenue, deposit counted as refunded. */
+    /** BA 14/12/2026: V20 turns held deposits into refunds in the deploy term; that term's room fee does not drop. */
+    @Test
+    void revenue_v20DepositRefund_deployTermUnchanged() throws Exception {
+        long s = stay("SE180003");
+        long reg = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "PAID", NOW);
+        tx(reg, 3_000_000, NOW.minus(Duration.ofDays(1)), "MATCHED");
+        refund(s, bookingOf(s), "DEPOSIT", 500_000, null); // what V20 writes for a held deposit
+        jdbc.sql("""
+                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
+                        VALUES (?, NULL, 'DEPOSIT', 500000, 'Hoàn cọc: KTX bỏ thu cọc', ?)""").params(s, ts(NOW)).update();
+
+        call(accountant, "GET", "/dashboard/revenue?termId=" + fall + "&months=1", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(3_000_000))
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(3_000_000))
+                .andExpect(jsonPath("$.months[0].amount").value(3_000_000))
+                .andExpect(jsonPath("$.pendingRefund").value(1_000_000));
+    }
+
+
+    /** Paid 3,500,000 (deposit included), cancelled, everything sent back: no revenue. */
     @Test
     void revenue_cancelledPaidRegistration_refundedInFull_zero() throws Exception {
         long s = student("SE180009", Gender.MALE);
@@ -140,14 +157,10 @@ class DashboardMoneyIT extends OperationsTestBase {
         tx(inv, 3_500_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
         jdbc.sql("UPDATE payment_transactions SET refund_due = amount, refunded_amount = amount, refunded_at = ? WHERE invoice_id = ?")
                 .params(ts(NOW.minus(Duration.ofDays(1))), inv).update();
-        jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at, settled_at) VALUES (?, ?, 500000, 'SETTLED', ?, ?)")
-                .params(s, inv, ts(NOW.minus(Duration.ofDays(3))), ts(NOW.minus(Duration.ofDays(2)))).update();
 
         call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0))
-                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0))
-                .andExpect(jsonPath("$.deposits.settled").value(0))
-                .andExpect(jsonPath("$.deposits.refunded").value(500_000));
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0));
     }
 
     @Test

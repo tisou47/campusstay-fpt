@@ -239,7 +239,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
 
     protected ResultActions checkIn(String token, long bookingId, String itemsJson, String photoIdsJson) throws Exception {
         return call(token, "POST", "/admin/bookings/" + bookingId + "/check-in",
-                "{\"items\":%s,\"photoIds\":%s}".formatted(itemsJson, photoIdsJson == null ? "[]" : photoIdsJson));
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":%s}".formatted(itemsJson, photoIdsJson == null ? "[]" : photoIdsJson));
     }
 
     /**

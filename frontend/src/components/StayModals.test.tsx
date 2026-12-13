@@ -6,10 +6,13 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../api/client'
 import type { Booking } from '../api/types'
-import { CheckOutModal } from './StayModals'
+import { useAuth } from '../auth/AuthContext'
+import { CheckOutModal, SettlementTable } from './StayModals'
+import type { Settlement } from '../api/types'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../api/client', async (original) => ({ ...(await original<object>()), api: vi.fn() }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn(() => ({ user: { roles: ['DORM_STAFF'] } })) }))
 
 const SETTLEMENT = {
   bookingStatus: 'CHECKED_OUT', depositAmount: 500000, defaultDamage: 0, damageAmount: 0, unpaidUtilityAmount: 0,
@@ -41,4 +44,48 @@ test('an overstay check-out shows the numbers first and needs photo and reason o
   await vi.waitFor(() => expect(ok().textContent).toBe('Lập biên bản và gửi bảng kê'))
   expect(document.body.textContent).toContain('Tiền ở quá hạn (1 ngày)')
   expect(ok().disabled).toBe(true)
+})
+
+const CLOCK = { now: '2026-12-09T03:00:00Z', zone: 'Asia/Ho_Chi_Minh', demo: false, offsetSeconds: 0 }
+
+async function renderEarlyLeave(roles: string[]) {
+  vi.mocked(api).mockImplementation(async (path: string) => (path === '/clock' ? CLOCK : path.endsWith('/preview') ? SETTLEMENT : []))
+  vi.mocked(useAuth).mockReturnValue({ user: { roles } } as unknown as ReturnType<typeof useAuth>)
+  const booking = { id: 2, status: 'CHECKED_IN', endDate: '2027-02-07' } as Booking
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><CheckOutModal booking={booking} onClose={() => {}} /></App></QueryClientProvider>))
+}
+
+test('hiện ô chọn lý do khi rời trước hạn', async () => {
+  await renderEarlyLeave(['DORM_STAFF'])
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Lý do rời trước hạn'))
+  const ok = document.querySelector<HTMLButtonElement>('.ant-modal-footer .ant-btn-primary')!
+  expect(ok.disabled).toBe(true)
+})
+
+test('nhân viên quầy không thấy lựa chọn "Nhà trường"', async () => {
+  await renderEarlyLeave(['DORM_STAFF'])
+  await vi.waitFor(() => expect(document.querySelector('.leave-reason')).not.toBeNull())
+  await act(async () => {
+    document.querySelector('.leave-reason')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  })
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Kỷ luật, chấm dứt dịch vụ'))
+  expect(document.body.textContent).not.toContain('Lý do khách quan từ nhà trường')
+})
+
+test('quản lý thấy lựa chọn "Nhà trường"', async () => {
+  await renderEarlyLeave(['DORM_MANAGER'])
+  await vi.waitFor(() => expect(document.querySelector('.leave-reason')).not.toBeNull())
+  await act(async () => {
+    document.querySelector('.leave-reason')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  })
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Lý do khách quan từ nhà trường'))
+})
+
+test('bảng kê mới không còn dòng cọc; bảng kê cũ vẫn hiện', async () => {
+  const fresh = { ...SETTLEMENT, depositAmount: 0, refundAmount: 0 } as unknown as Settlement
+  await act(async () => root.render(<SettlementTable s={fresh} statement />))
+  expect(document.body.textContent).not.toContain('cọc')
+  await act(async () => root.render(<SettlementTable s={SETTLEMENT as unknown as Settlement} statement />))
+  expect(document.body.textContent).toContain('Hoàn cọc')
 })

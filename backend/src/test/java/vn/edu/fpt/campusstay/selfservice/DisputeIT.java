@@ -215,7 +215,7 @@ class DisputeIT extends DamageTestBase {
         handSetDamage(1_000_000);
         dispute(b, bb, REASON).andExpect(status().isCreated());
         decide(manager, "KEEP", null).andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(1000000))
-                .andExpect(jsonPath("$.damageInvoiceAmount").value(500000));
+                .andExpect(jsonPath("$.damageInvoiceAmount").value(1000000));
     }
 
     @Test
@@ -229,7 +229,7 @@ class DisputeIT extends DamageTestBase {
     void reduceResplits() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated());
         decide(manager, "REDUCE", 6_000_000L).andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(2000000))
-                .andExpect(jsonPath("$.damageInvoiceAmount").value(1500000));
+                .andExpect(jsonPath("$.damageInvoiceAmount").value(2000000));
         assertThat(shares("AIR_CON")).containsExactly(ba + ":2000000", bb + ":2000000", bc + ":2000000");
         decide(manager, "REDUCE", 6_000_000L).andExpect(status().isConflict());
     }

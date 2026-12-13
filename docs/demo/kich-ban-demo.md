@@ -30,7 +30,7 @@ sinh viên kỳ Fall vẫn đang ở. Sau ngày 04/01 Fall đã đóng.
 
 | # | Vai trò | Màn hình | Bấm gì | Khán giả cần thấy | ~phút |
 |---|---|---|---|---|---|
-| 1 | Quản lý | **Tổng quan** (trang chủ) | Chọn kỳ Fall2026 rồi Spring2027 ở ô "Kỳ". Lướt menu **Tòa nhà**, **Loại phòng**, **Kỳ học → Spring2027 → tab Giá** | Fall2026: lấp đầy **15,0%** (30 đang ở / 200 giường), 14 giường bảo trì. Việc hôm nay có số và nút "Mở". Spring2027: tiền thu **84.300.000 ₫**, cọc tách riêng 37.000.000 ₫ | 1,5 |
+| 1 | Quản lý | **Tổng quan** (trang chủ) | Chọn kỳ Fall2026 rồi Spring2027 ở ô "Kỳ". Lướt menu **Tòa nhà**, **Loại phòng**, **Kỳ học → Spring2027 → tab Giá** | Fall2026: lấp đầy **15,0%** (30 đang ở / 200 giường), 14 giường bảo trì. Việc hôm nay có số và nút "Mở". Spring2027: tiền thu **84.300.000 ₫** | 1,5 |
 | 2 | Sinh viên A | Đăng nhập tab **Sinh viên** → **Đăng ký phòng** | Nhập `AI180001` → **Gửi mã** → lấy mã ở Mailpit → **Gia hạn** → **Giả lập đã chuyển khoản** | Đợt gia hạn đóng 17:00 05/11. Sau khi trả: "Đã thanh toán — Bạn giữ giường DOM_A-101 / B2" | 1 |
 | 3 | Quản lý → Sinh viên B | Thanh cam → **Tùy chọn…** 3 ngày → **Tua**. Rồi đăng nhập `SE200035` → **Đăng ký phòng** | Phòng 6 người có điều hòa → **Giữ chỗ** → **Giữ chỗ** (không theo nhóm) → xem QR → **Giả lập đã chuyển khoản** | Giờ demo 06/11, "Đợt đăng ký mới". Có mã QR, nội dung chuyển khoản, đếm ngược hạn giữ chỗ. Trả xong: "Đã thanh toán, chờ xếp phòng" | 1,5 |
 | 4 | Người trình bày | (nói) | — | Chống bán vượt suất: 20 sinh viên giành 5 suất cùng lúc thì đúng 5 người được. Test `ConcurrencyIT.twentyStudents_fiveSlots_exactlyFiveWin` | 1 |
@@ -38,10 +38,10 @@ sinh viên kỳ Fall vẫn đang ở. Sau ngày 04/01 Fall đã đóng.
 | 9 | Quản lý | Thanh cam → **Tùy chọn…** 25 ngày. **Chốt điện nước** → chọn tháng `11/2026` → **Mở kỳ chốt**. **Chỉ số điện nước** → **Tải file CSV** (file ở trên). **Chốt điện nước** → **Xem trước** → **Phát hành** → **Đồng ý** | Giờ demo 01/12. Nhập CSV: "Đã nhập 4/4 phòng" mỗi tòa. Xem trước: tổng **728.000 ₫**, **3 phòng vượt định mức**, từng phòng có đêm-người, điện/nước dùng và định mức. Phát hành: 9 hóa đơn | 2 |
 | 6 | Quản lý | Thanh cam → **Tùy chọn…** 34 ngày. **Quầy KTX** → tìm `SE200035` → **Check-in** | Báo cáo tác vụ: Fall2026 **CLOSED**, Spring2027 **ACTIVE**, "1 sinh viên ở lại đúng giường cũ được chuyển kỳ tự động" (sinh viên A). Biên bản: **Tất cả OK**, thêm 1 ảnh, **Xác nhận nhận phòng** → "Đang ở" | 1,5 |
 | 7 | Quản lý | **Kỳ học → Spring2027 → tab Đang ở** → lọc "Đang ở" → dòng `SE200035` → **Đổi phòng** | Chọn giường phòng 4 người (gõ "4 người" để lọc, vd. DOM_A-202 / B1). Hiện "**Chênh lệch giá: Thu thêm 500.000 ₫** (hóa đơn hạn 7 ngày)". Nhập lý do, tick **Lập biên bản nhận phòng ở phòng mới**, **Tất cả OK**, **Đổi phòng** | 1 |
-| 8 | Quản lý | Thanh cam → **Tùy chọn…** 15 ngày | Báo cáo: "Spring2027: **44 booking không đến nhận phòng**, giường được trả lại" (4 sinh viên có giường sẵn trong dữ liệu mẫu + 40 sinh viên vừa xếp ở bước 5 mà chưa ai đến). **Thanh toán → Cần hoàn**: mỗi người một khoản hoàn cọc 500.000 ₫ | 1 |
-| 10 | Quản lý (quầy) → Sinh viên C → Kế toán | **Quầy KTX** → tìm `MC170004` (trạng thái "Quá hạn trả phòng") → **Check-out** | **Tất cả Tốt**, dòng **Đèn trần** chọn **Mất**; vì đơn quá hạn nên bắt buộc tải **một ảnh** và ghi **lý do** (≥ 20 ký tự) → **Tính quyết toán** → **Lập biên bản và gửi bảng kê**. Sinh viên trả lời bằng **một trong hai cách**. **(a)** Trên app Android: đăng nhập `MC170004` → **Việc tiếp theo** → **Mở** → **Xem bảng kê** → **Đồng ý** (web của sinh viên không có nút này). **(b)** Không có app: thanh cam → **Tùy chọn…** 3 ngày → **Tua**, báo cáo ghi "1 lượt trả phòng được tự quyết toán". Cả hai cách ra cùng số tiền: cọc 500.000 trả phần bồi thường đèn 75.000 (đèn trần là đồ dùng chung, 300.000 chia 4 người; 3 bạn cùng phòng nhận hóa đơn phần mình) rồi tiền ở quá hạn 17 ngày (02/01–18/01) × 21.000 × 1,5 = 535.000: cọc còn 425.000 trả một phần, **hóa đơn quá hạn 110.000 ₫**; hoàn cọc 0, hóa đơn điện nước tháng 11 vẫn còn nợ. Rồi **Thanh toán → Cần hoàn** → dòng cọc của `AI200031` (không đến, bước 8) → **Đã hoàn**: ngày mặc định là ngày demo (19/01/2027 với cách a, 22/01/2027 với cách b), nhập mã tham chiếu → **Lưu** | 1,5 |
-| 11 | Quản lý | **Tổng quan**, kỳ Spring2027 | — | Lấp đầy **2 đang ở**. Tiền thu **88.800.000 ₫** (= 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A). Cọc đã hoàn 500.000 ₫ (của `AI200031`). Công nợ có **SE200035 500.000 ₫ quá hạn 8 ngày** (chênh lệch đổi phòng chưa trả); bước 10 làm theo cách b thì là **11 ngày**, các số khác ở dòng này không đổi. Việc hôm nay: kỳ điện nước 12/2026 chưa phát hành, 10 hóa đơn quá hạn (9 điện nước tháng 11 và 1 của SE200035). **Xem tất cả** → trang Công nợ → **Xuất CSV** mở được bằng Excel, đúng tiếng Việt | 0,5 |
-| 12 | Quản lý + người trình bày | Menu **Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. Chạy lệnh sửa lén (mục dưới) → **Kiểm tra toàn vẹn** → **Xem dòng …**. Chạy lệnh khôi phục → **Kiểm tra toàn vẹn** | Lần 1 dải xanh "Đạt". Sau khi sửa lén: dải đỏ "nội dung bị sửa ở dòng …", đúng dòng "Đánh dấu đã hoàn tiền" của bước 10; **Tổng quan** có việc "Nhật ký kiểm toán bị sửa". Sau khi khôi phục: xanh lại | 1,5 |
+| 8 | Quản lý | Thanh cam → **Tùy chọn…** 15 ngày | Báo cáo: "Spring2027: **44 booking không đến nhận phòng**, giường được trả lại" (4 sinh viên có giường sẵn trong dữ liệu mẫu + 40 sinh viên vừa xếp ở bước 5 mà chưa ai đến). Không đến nhận phòng hoàn 0% tiền phòng (`REFUND_PERCENT_NO_SHOW`), KTX không thu cọc (lát 23), nên **Cần hoàn** không có khoản mới | 1 |
+| 10 | Quản lý (quầy) → Sinh viên C | **Quầy KTX** → tìm `MC170004` (trạng thái "Quá hạn trả phòng") → **Check-out** | **Tất cả Tốt**, dòng **Đèn trần** chọn **Mất**; vì đơn quá hạn nên bắt buộc tải **một ảnh** và ghi **lý do** (≥ 20 ký tự) → **Tính quyết toán** → **Lập biên bản và gửi bảng kê**. Sinh viên trả lời bằng **một trong hai cách**. **(a)** Trên app Android: đăng nhập `MC170004` → **Việc tiếp theo** → **Mở** → **Xem bảng kê** → **Đồng ý** (web của sinh viên không có nút này). **(b)** Không có app: thanh cam → **Tùy chọn…** 3 ngày → **Tua**, báo cáo ghi "1 lượt trả phòng được tự quyết toán". Cả hai cách ra cùng số tiền, không còn cọc (lát 23): **hóa đơn bồi thường đèn 75.000 ₫** (đèn trần là đồ dùng chung, 300.000 chia 4 người; 3 bạn cùng phòng nhận hóa đơn phần mình) và **hóa đơn quá hạn 535.000 ₫** (17 ngày 02/01–18/01 × 21.000 × 1,5); hoàn 0, hóa đơn điện nước tháng 11 vẫn còn nợ | 1,5 |
+| 11 | Quản lý | **Tổng quan**, kỳ Spring2027 | — | Lấp đầy **2 đang ở**. Tiền thu **88.800.000 ₫** (= 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A). Công nợ có **SE200035 500.000 ₫ quá hạn 8 ngày** (chênh lệch đổi phòng chưa trả); bước 10 làm theo cách b thì là **11 ngày**, các số khác ở dòng này không đổi. Việc hôm nay: kỳ điện nước 12/2026 chưa phát hành, 10 hóa đơn quá hạn (9 điện nước tháng 11 và 1 của SE200035). **Xem tất cả** → trang Công nợ → **Xuất CSV** mở được bằng Excel, đúng tiếng Việt | 0,5 |
+| 12 | Quản lý + người trình bày | Menu **Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. Chạy lệnh sửa lén (mục dưới) → **Kiểm tra toàn vẹn** → **Xem dòng …**. Chạy lệnh khôi phục → **Kiểm tra toàn vẹn** | Lần 1 dải xanh "Đạt". Sau khi sửa lén: dải đỏ "nội dung bị sửa ở dòng …", đúng dòng "Tải ảnh lên" đầu tiên; **Tổng quan** có việc "Nhật ký kiểm toán bị sửa". Sau khi khôi phục: xanh lại | 1,5 |
 
 Tổng ≈ 16–17 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
 
@@ -62,9 +62,9 @@ sinh viên → **Giả lập đã chuyển khoản**. App đang mở thì tự �
 
 ### Lệnh của bước 12 (sửa lén nhật ký)
 
-Cảnh này đóng vai người có quyền quản trị database: tắt trigger chặn sửa, đổi lý do của dòng "Đánh dấu đã hoàn tiền" đầu
-tiên, rồi bật lại trigger. Cần có dòng đó trước, nên làm **sau bước 10**. Mỗi lệnh phải in `UPDATE 1`; in `UPDATE 0`
-là chưa có khoản nào được đánh dấu đã hoàn.
+Cảnh này đóng vai người có quyền quản trị database: tắt trigger chặn sửa, đổi lý do của dòng "Tải ảnh lên" đầu
+tiên, rồi bật lại trigger. Cần có dòng đó trước, nên làm **sau bước 6** (ảnh nhận phòng). Mỗi lệnh phải in `UPDATE 1`; in `UPDATE 0`
+là chưa có ảnh nào được tải lên.
 
 Trên VPS demo, trong `/opt/campusstay`:
 
@@ -112,9 +112,9 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | Xếp phòng dựa vào đâu, có tách nhóm bạn không? | Điểm hợp nhau từ khảo sát; nhóm được giữ nguyên, quá lớn thì báo ngoại lệ hoặc tách khi được cho phép | `allocation/AllocatorTest`, `allocation/AllocationIT` |
 | Tiền điện nước chia thế nào, có lệch đồng nào không? | Chia theo số đêm ở, phần dư chia theo phần dư lớn nhất, tổng khớp từng đồng | `operations/UtilityPreviewIT`, `operations/UtilityIssueIT` |
 | Đổi phòng giữa tháng thì điện nước tính sao? | Đêm ở chia theo từng phòng | `operations/UtilityPreviewIT.transferOn15_nightsSplitBetweenRooms` |
-| Trả phòng trừ cọc thế nào? | Cọc − hư hỏng − nợ điện nước và chênh lệch giá chưa trả; âm thì lập hóa đơn bồi thường | `operations/CheckOutIT`, `operations/UtilityCheckOutIT`, `operations/SettlementMinorsIT` |
-| Không đến nhận phòng thì sao? | Quá hạn thì tự hủy, giường trả lại; cọc vào hàng chờ hoàn, tiền phòng hoàn theo tỉ lệ cấu hình | `operations/JobsIT` |
-| "Tiền thu" trên Tổng quan có tính cọc không? | Không. Là tiền thực nhận trừ khoản đã hoàn; cọc hiện riêng | `operations/DashboardMoneyIT.revenue_depositApart` |
+| Trả phòng có trừ cọc không? | Không, KTX không thu cọc (lát 23). Hư hỏng và ở quá hạn thành hóa đơn đủ số; tiền phòng hoàn theo lý do rời | `operations/CheckOutIT`, `operations/NoDepositIT`, `selfservice/OverstaySettlementIT` |
+| Không đến nhận phòng thì sao? | Quá hạn thì tự hủy, giường trả lại; tiền phòng hoàn theo tỉ lệ cấu hình (mặc định 0%) | `operations/JobsIT` |
+| Cọc thu trước lát 23 tính vào "Tiền thu" thế nào? | Tính một lần như tiền phòng; khoản hoàn cọc trừ vào tiền phòng | `operations/DashboardMoneyIT.revenue_oldDeposit_countedOnceAsRoomFee` |
 | Chuyển khoản lúc 23:30 ngày 31/10 tính vào tháng nào? | Tháng 10, vì tính theo giờ Việt Nam | `operations/DashboardMoneyIT.revenue_monthByVietnamTime` |
 | Tỷ lệ lấp đầy tính thế nào? | Đang ở + đã xếp trên số giường dùng được (không tính giường bảo trì, dành cho nhân viên) | `operations/DashboardOccupancyIT.handComputed` |
 | File CSV công nợ có an toàn khi mở bằng Excel? | Có BOM để Excel đọc đúng tiếng Việt; ô bắt đầu bằng `= + - @` được chặn thành chữ | `operations/DashboardMoneyIT.csv_bomHeaderVietnameseAndFormulaGuard`, `dashboard/CsvCellsTest` |
@@ -147,9 +147,6 @@ Các lỗi nhỏ đã biết, chưa sửa, không gặp trong kịch bản trên
   hai số khác nhau.
 - Thời điểm "cập nhật lúc" do database tự ghi theo giờ thật, không theo giờ demo.
 - File CSV công nợ chặn ô bắt đầu bằng `= + - @`, nhưng chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng.
-- Cột "Quá hạn lâu nhất (ngày)" ghi 0 ngày với hóa đơn mới quá hạn chưa đủ 24 giờ.
-- Thẻ "Cọc" tính cả KTX, không lọc theo kỳ như "Tiền thu kỳ …" bên cạnh.
-- Tiền điện nước trừ vào cọc khi trả phòng không tính là "tiền thu" (không có tiền chuyển vào), mà nằm trong "cọc đã quyết toán".
 - Khi tải số liệu lỗi, trang Công nợ và các thẻ Tổng quan hiện 0 ₫ thay vì báo lỗi.
 - Đặt lại demo nên làm ngay trước buổi demo: giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì
   bắt đầu ở 05/11, sát giờ đóng gia hạn).

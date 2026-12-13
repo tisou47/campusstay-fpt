@@ -41,7 +41,7 @@ class DamageSplitEditIT extends DamageTestBase {
                 .andExpect(jsonPath("$.shares[1].amount").value(0));
         call(staff, "GET", "/admin/bookings/" + ba + "/checkout-review", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(8000000))
-                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(7500000));
+                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(8000000));
         assertThat(jdbc.sql("SELECT review_due_at FROM bookings WHERE id = ?").param(ba).query(Timestamp.class).single()
                 .toInstant()).isEqualTo(EDIT.plus(Duration.ofHours(72)));
         assertThat(count("SELECT count(*) FROM notifications WHERE student_id = ? AND title = 'Cách chia bồi thường đã thay đổi'", b))
@@ -76,7 +76,7 @@ class DamageSplitEditIT extends DamageTestBase {
         checkInRecord(bc);
         selfCheckOut(a, ba, java.util.Map.of("AIR_CON", "DAMAGED"));
         call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[],\"damageAmount\":100000,\"damageReason\":\"Giảm\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"damageAmount\":100000,\"damageReason\":\"Giảm\"}"
                         .formatted(items(java.util.Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(100000));
         charge = jdbc.sql("SELECT id FROM damage_charges").query(Long.class).single();
@@ -91,7 +91,7 @@ class DamageSplitEditIT extends DamageTestBase {
         checkInRecord(bc);
         selfCheckOut(a, ba, java.util.Map.of("AIR_CON", "DAMAGED"));
         call(staff, "POST", "/admin/bookings/" + ba + "/checkout-review",
-                "{\"items\":%s,\"photoIds\":[],\"damageAmount\":100000,\"damageReason\":\"Giảm\"}"
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"damageAmount\":100000,\"damageReason\":\"Giảm\"}"
                         .formatted(items(java.util.Map.of("AIR_CON", "DAMAGED")))).andExpect(status().isOk());
         charge = jdbc.sql("SELECT id FROM damage_charges").query(Long.class).single();
         call(manager, "PUT", path(), split(2_667_000, 5_333_000, 0, "C không dùng điều hòa")).andExpect(status().isOk());
@@ -161,5 +161,22 @@ class DamageSplitEditIT extends DamageTestBase {
                 .formatted(ba, ba)).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_SHARE"));
         assertThat(shares("AIR_CON")).isEqualTo(before);
+    }
+
+    /** BA 14/12/2026: gửi lại bảng kê ghi resent_at, giữ reviewed_at là giờ nhân viên quầy kiểm phòng. */
+    @Test
+    void resend_keepsReviewedAt_versionMovesToResentAt() throws Exception {
+        setUpCharge();
+        java.sql.Timestamp reviewed = jdbc.sql("SELECT reviewed_at FROM checkout_reviews WHERE booking_id = ?").param(ba)
+                .query(java.sql.Timestamp.class).single();
+        call(manager, "PUT", path(), split(8_000_000, 0, 0, "A làm hỏng một mình")).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT reviewed_at FROM checkout_reviews WHERE booking_id = ?").param(ba)
+                .query(java.sql.Timestamp.class).single()).isEqualTo(reviewed);
+        call(staff, "GET", "/admin/bookings/" + ba + "/checkout-review", null)
+                .andExpect(jsonPath("$.review.reviewedAt").value(reviewed.toInstant().toString()));
+        call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null)
+                .andExpect(jsonPath("$.reviewedAt").value(EDIT.toString()));
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", "{\"reviewedAt\":\"" + EDIT + "\"}")
+                .andExpect(status().isOk());
     }
 }

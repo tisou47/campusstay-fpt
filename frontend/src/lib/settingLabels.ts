@@ -1,5 +1,4 @@
 export const SETTING_LABELS: Record<string, string> = {
-  DEPOSIT_AMOUNT: 'Tiền cọc',
   ELEC_PRICE_PER_KWH: 'Đơn giá điện (mỗi kWh)',
   WATER_PRICE_PER_M3: 'Đơn giá nước (mỗi m³)',
   HOLD_HOURS: 'Thời gian giữ chỗ (giờ)',
@@ -17,7 +16,9 @@ export const SETTING_LABELS: Record<string, string> = {
   DISPUTE_HOURS: 'Hạn đồng ý hoặc khiếu nại bảng kê (giờ)',
   OVERSTAY_GRACE_HOURS: 'Ân hạn trả phòng sau khi hết kỳ (giờ)',
   OVERSTAY_RATE: 'Hệ số tiền ở quá hạn',
-  REFUND_PERCENT_LEAVE: 'Hoàn tiền phòng khi rời giữa kỳ (%)',
+  REFUND_PERCENT_VOLUNTARY: 'Hoàn tiền phòng khi tự xin rời, bảo lưu, thôi học (%)',
+  REFUND_PERCENT_DISCIPLINE: 'Hoàn tiền phòng khi kỷ luật, chấm dứt dịch vụ (%)',
+  REFUND_PERCENT_SCHOOL: 'Hoàn tiền phòng vì lý do khách quan từ nhà trường (%)',
   REFUND_PERCENT_NO_SHOW: 'Hoàn tiền phòng khi không đến nhận phòng (%)',
   ROOM_DIFF_MODE: 'Cách tính chênh lệch khi đổi phòng',
   BANK_BIN: 'Mã BIN ngân hàng nhận tiền',

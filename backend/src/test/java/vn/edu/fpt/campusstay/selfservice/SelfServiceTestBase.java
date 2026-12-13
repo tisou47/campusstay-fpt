@@ -54,7 +54,7 @@ abstract class SelfServiceTestBase extends OperationsTestBase {
             return "{\"code\":\"%s\",\"condition\":\"%s\"%s%s}".formatted(c, condition, note, photo);
         }).collect(Collectors.joining(",", "[", "]"));
         String ov = overview.stream().map(p -> "\"" + p + "\"").collect(Collectors.joining(",", "[", "]"));
-        return "{\"items\":%s,\"overviewPhotoIds\":%s}".formatted(items, ov);
+        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"overviewPhotoIds\":%s}".formatted(items, ov);
     }
 
     static String withKind(String body, String kind) {

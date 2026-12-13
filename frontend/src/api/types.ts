@@ -608,7 +608,11 @@ export interface Settlement {
   overstayAmount?: number | null
   overstayInvoiceAmount?: number | null
   overstayInvoiceId?: number | null
+  /** Lát 23: null when no day of the term was left. */
+  leaveReason?: LeaveReason | null
 }
+
+export type LeaveReason = 'VOLUNTARY' | 'DISCIPLINE' | 'SCHOOL'
 
 export interface TransferTarget {
   bedSpaceId: number
@@ -658,7 +662,7 @@ export interface Refund {
   studentId: number
   studentCode: string
   fullName: string
-  bookingId: number
+  bookingId: number | null // null: cọc hoàn bởi V20 khi chưa có đơn ở (lát 23)
   kind: string
   amount: number
   reason: string
@@ -826,7 +830,6 @@ export interface Revenue {
   term: TermRef | null
   total: number
   byKind: Record<RevenueKind, number>
-  deposits: { held: number; settled: number; refunded: number }
   months: { month: string; amount: number }[]
   pendingRefund: number
 }

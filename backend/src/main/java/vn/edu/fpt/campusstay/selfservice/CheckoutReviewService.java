@@ -17,6 +17,7 @@ import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.operations.FileStorage;
 import vn.edu.fpt.campusstay.operations.InspectionService;
+import vn.edu.fpt.campusstay.operations.LeaveReason;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
@@ -34,6 +35,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,7 +54,8 @@ public class CheckoutReviewService {
     /** {@code items}: the full list after the clerk's edits; {@code photoIds}: staff photos (v1 upload) of added damage. */
     public record ReviewInput(@NotNull List<InspectionService.@Valid @NotNull ItemInput> items, List<UUID> photoIds,
                               @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damageAmount,
-                              @Size(max = 500) String damageReason, @Size(max = 1000) String note) {}
+                              @Size(max = 500) String damageReason, @Size(max = 1000) String note,
+                              LeaveReason leaveReason) {}
 
     public record ReviewView(List<InspectionService.Item> items, List<String> photoIds, BigDecimal damageAmount,
                              String damageReason, StayService.Settlement statement, Instant dueAt, Instant reviewedAt) {}
@@ -68,7 +71,13 @@ public class CheckoutReviewService {
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
                        String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage,
-                       Instant disputedAt, BigDecimal overstayOverride) {}
+                       Instant disputedAt, BigDecimal overstayOverride, String leaveReason, Instant resentAt) {
+
+        /** The statement version the student accepts against (lát 23, BA 14/12/2026). */
+        Instant version() {
+            return resentAt != null ? resentAt : reviewedAt;
+        }
+    }
 
     private static final int OVERSTAY_REASON_MIN = 20;
 
@@ -116,10 +125,12 @@ public class CheckoutReviewService {
     public StayService.Settlement preview(long bookingId, ReviewInput in) {
         StayService.Locked b = stays.find(bookingId);
         StayService.requireStatus(b, "CHECKOUT_PENDING");
+        StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
         files.requirePhotos(in.photoIds());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
-        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note()), leaveDate(bookingId), false)
+        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()),
+                        leaveDate(bookingId), false)
                 .settlement();
     }
 
@@ -128,15 +139,18 @@ public class CheckoutReviewService {
     public ReviewDetail confirm(long bookingId, ReviewInput in) {
         StayService.Locked b = stays.lock(bookingId);
         StayService.requireStatus(b, "CHECKOUT_PENDING");
+        StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
         String[] photos = files.requirePhotos(in.photoIds());
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
-                in.damageAmount(), in.damageReason(), in.note()), leaveDate(bookingId), false).settlement(), "CHECKOUT_REVIEW");
+                in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), leaveDate(bookingId), false).settlement(),
+                "CHECKOUT_REVIEW");
         Instant due = sendStatement(b, items, photos, in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.markInspected(bookingId);
         audit.record("CHECKOUT_REVIEW_CONFIRM", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_PENDING"),
-                Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "refundAmount", statement.refundAmount()), null);
+                leave(statement, Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "roomRefundAmount", statement.roomRefundAmount())),
+                null);
         charges.announce(b, written, due);
         return detail(bookingId);
     }
@@ -150,9 +164,11 @@ public class CheckoutReviewService {
             return forced;
         }
         StayService.requireStatus(b, "CHECKED_IN", "OVERSTAY");
+        StayService.requireLeaveReason(b, stays.today(), in.leaveReason());
         List<InspectionService.Item> items = inspections.items(in.record());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
-        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note()), stays.today(), false)
+        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()),
+                        stays.today(), false)
                 .settlement();
     }
 
@@ -167,6 +183,7 @@ public class CheckoutReviewService {
         if (!b.status().equals("CHECKED_IN") && !overstay) {
             return stays.checkOut(bookingId, in);
         }
+        StayService.requireLeaveReason(b, stays.today(), in.leaveReason());
         String why = in.note() == null ? "" : in.note().trim();
         if (overstay) {
             // Slice 14 spec 5.2: the student is not there to agree, so staff leave a photo and a reason.
@@ -187,14 +204,14 @@ public class CheckoutReviewService {
         LocalDate today = stays.today();
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
-                in.damageAmount(), in.damageReason(), in.note()), today, false).settlement(), "CHECKOUT_REVIEW");
+                in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), today, false).settlement(), "CHECKOUT_REVIEW");
         inspections.insert(bookingId, "CHECK_OUT", items, record);
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
         Instant due = sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.closeOverstay(bookingId);
         tasks.openDoorCode(roomOf(b), bookingId);
         audit.record(overstay ? "STAFF_CHECKOUT_OVERSTAY" : "STAFF_CHECKOUT", AuditTarget.booking(bookingId),
-                Map.of("status", b.status()), Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount()),
+                Map.of("status", b.status()), leave(statement, Map.of("status", "CHECKOUT_REVIEW", "roomRefundAmount", statement.roomRefundAmount())),
                 overstay ? why : null);
         charges.announce(b, written, due);
         return statement;
@@ -217,7 +234,7 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_REVIEW");
         Row r = row(bookingId).orElseThrow();
         // milliseconds: a client may hold the time in a type without microseconds (JS Date)
-        if (seen != null && !seen.truncatedTo(ChronoUnit.MILLIS).equals(r.reviewedAt().truncatedTo(ChronoUnit.MILLIS))) {
+        if (seen != null && !seen.truncatedTo(ChronoUnit.MILLIS).equals(r.version().truncatedTo(ChronoUnit.MILLIS))) {
             throw new BusinessException(HttpStatus.CONFLICT, "STATEMENT_CHANGED",
                     "Bảng kê vừa thay đổi. Mở lại để xem số mới trước khi đồng ý");
         }
@@ -231,20 +248,20 @@ public class CheckoutReviewService {
         String changes = changes(sent, p.settlement());
         if (!changes.isEmpty()) {
             String why = "Bảng kê thay đổi so với bản đã gửi: " + changes + " (tính lại lúc quyết toán)";
-            p = new StayService.SettlementPlan(p.booking(), p.leaveDate(), p.settlement(), p.deposit(), p.offsets(),
-                    p.utilityTakes(), p.note().isEmpty() ? why : p.note() + ". " + why);
+            p = new StayService.SettlementPlan(p.booking(), p.leaveDate(), p.settlement(), p.offsets(),
+                    p.note().isEmpty() ? why : p.note() + ". " + why);
         }
         StayService.Settlement done = stays.apply(p, "CHECKED_OUT");
         charges.issue(b, done);
         jdbc.sql("UPDATE checkout_reviews SET final_statement = CAST(? AS jsonb) WHERE booking_id = ?")
                 .params(json.writeValueAsString(done), bookingId).update();
         notifications.notify(b.studentId(), "Đã quyết toán trả phòng",
-                "Hoàn cọc " + vnd(done.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(done.roomRefundAmount()) + " ₫."
+                "Hoàn tiền phòng " + vnd(done.roomRefundAmount()) + " ₫."
                         + (done.damageInvoiceAmount().signum() > 0
                         ? " Hóa đơn bồi thường " + vnd(done.damageInvoiceAmount()) + " ₫." : "")
                         + (done.overstayInvoice().signum() > 0
                         ? " Hóa đơn tiền ở quá hạn " + vnd(done.overstayInvoice()) + " ₫." : "")
-                        + (done.refundAmount().add(done.roomRefundAmount()).signum() > 0 && !hasRefundAccount(b.studentId())
+                        + (done.roomRefundAmount().signum() > 0 && !hasRefundAccount(b.studentId())
                         ? " Chưa có số tài khoản nhận tiền hoàn: hãy nhập trong mục Hoàn tiền để kế toán chuyển." : ""));
         audit.record("SETTLEMENT", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_REVIEW"), done, trigger);
         return done;
@@ -263,12 +280,12 @@ public class CheckoutReviewService {
         StayService.Settlement statement = withStatus(stays.plan(b, basis(r, charges.ownDamage(b.id())), leaveDate(b.id()), false)
                 .settlement(), "CHECKOUT_REVIEW");
         Instant due = clock.instant().plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
-        // reviewed_at marks the statement version the student accepts against (lát 23, lỗi 58)
-        jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb), reviewed_at = ? WHERE booking_id = ?")
+        // resent_at is the statement version the student accepts against; reviewed_at stays the clerk's (BA 14/12/2026)
+        jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb), resent_at = ? WHERE booking_id = ?")
                 .params(json.writeValueAsString(statement), Timestamp.from(clock.instant()), b.id()).update();
         jdbc.sql("UPDATE bookings SET review_due_at = ? WHERE id = ?").params(Timestamp.from(due), b.id()).update();
-        notifications.notify(b.studentId(), "Bảng kê trả phòng đã cập nhật", why + ". Dự kiến hoàn cọc "
-                + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(statement.roomRefundAmount())
+        notifications.notify(b.studentId(), "Bảng kê trả phòng đã cập nhật", why + ". Dự kiến hoàn tiền phòng "
+                + vnd(statement.roomRefundAmount())
                 + " ₫. Hãy xem và đồng ý trước " + WHEN.format(due) + "; quá hạn hệ thống tự quyết toán.");
     }
 
@@ -288,7 +305,7 @@ public class CheckoutReviewService {
                 r.disputedAt(), List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()),
                 jdbc.sql("SELECT item_code FROM damage_charges WHERE booking_id = ? AND status = 'WAIVED' ORDER BY id")
                         .param(bookingId).query(String.class).list(),
-                r.reviewedAt(), r.damageAmount() == null ? null : r.damageReason());
+                r.version(), r.damageAmount() == null ? null : r.damageReason());
     }
 
     // ---------------------------------------------------------------- helpers
@@ -304,15 +321,15 @@ public class CheckoutReviewService {
         Instant due = now.plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
         jdbc.sql("""
                         INSERT INTO checkout_reviews (booking_id, items, photo_paths, damage_amount, damage_reason, note,
-                            statement, reviewed_by, reviewed_at)
-                        VALUES (?, CAST(? AS jsonb), CAST(? AS text[]), ?, ?, ?, CAST(? AS jsonb), ?, ?)""")
+                            statement, reviewed_by, reviewed_at, leave_reason)
+                        VALUES (?, CAST(? AS jsonb), CAST(? AS text[]), ?, ?, ?, CAST(? AS jsonb), ?, ?, ?)""")
                 .params(b.id(), json.writeValueAsString(items), photos, damageAmount, blankToNull(damageReason),
-                        blankToNull(note), json.writeValueAsString(statement), CurrentUser.id(), Timestamp.from(now))
+                        blankToNull(note), json.writeValueAsString(statement), CurrentUser.id(), Timestamp.from(now), statement.leaveReason())
                 .update();
         jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_REVIEW', review_due_at = ? WHERE id = ?")
                 .params(Timestamp.from(due), b.id()).update();
         notifications.notify(b.studentId(), "Bảng kê trả phòng đã sẵn sàng",
-                "Dự kiến hoàn cọc " + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng "
+                "Dự kiến hoàn tiền phòng "
                         + vnd(statement.roomRefundAmount()) + " ₫. Hãy xem và đồng ý trước " + WHEN.format(due)
                         + "; quá hạn hệ thống tự quyết toán.");
         return due;
@@ -336,14 +353,15 @@ public class CheckoutReviewService {
     }
 
     private static StayService.CheckoutBasis basis(List<InspectionService.Item> items, BigDecimal own, BigDecimal damage, String reason,
-                                                   String note) {
-        return new StayService.CheckoutBasis(items, own, damage, reason, note, null);
+                                                   String note, LeaveReason leaveReason) {
+        return new StayService.CheckoutBasis(items, own, damage, reason, note, null, leaveReason);
     }
 
     /** A sent statement recomputed: its items and the clerk's and manager's amounts. */
     private StayService.CheckoutBasis basis(Row r, BigDecimal own) {
         return new StayService.CheckoutBasis(List.of(json.readValue(r.items(), InspectionService.Item[].class)), own,
-                r.damageAmount(), r.damageReason(), r.note(), r.overstayOverride());
+                r.damageAmount(), r.damageReason(), r.note(), r.overstayOverride(),
+                r.leaveReason() == null ? null : LeaveReason.valueOf(r.leaveReason()));
     }
 
     private LocalDate leaveDate(long bookingId) {
@@ -358,11 +376,12 @@ public class CheckoutReviewService {
         return jdbc.sql("""
                         SELECT r.items::text, r.photo_paths, r.damage_amount, r.damage_reason, r.note, r.statement::text,
                                r.final_statement::text, r.reviewed_at, b.review_due_at, r.legacy_damage, r.disputed_at,
-                               r.overstay_override
+                               r.overstay_override, r.leave_reason, r.resent_at
                         FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.booking_id = ?""")
                 .param(bookingId).query((rs, i) -> new Row(rs.getString(1), strings(rs.getArray(2)), rs.getBigDecimal(3),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8).toInstant(),
-                        instant(rs.getTimestamp(9)), rs.getBoolean(10), instant(rs.getTimestamp(11)), rs.getBigDecimal(12)))
+                        instant(rs.getTimestamp(9)), rs.getBoolean(10), instant(rs.getTimestamp(11)), rs.getBigDecimal(12),
+                        rs.getString(13), instant(rs.getTimestamp(14))))
                 .optional();
     }
 
@@ -407,7 +426,17 @@ public class CheckoutReviewService {
         return new StayService.Settlement(s.bookingId(), status, s.depositAmount(), s.defaultDamage(), s.damageAmount(),
                 s.unpaidUtilityAmount(), s.roomRefundAmount(), s.refundAmount(), s.damageInvoiceAmount(),
                 s.damageInvoiceId(), s.continuing(), s.changedItems(), s.overstayDays(), s.overstayAmount(),
-                s.overstayInvoiceAmount(), s.overstayInvoiceId());
+                s.overstayInvoiceAmount(), s.overstayInvoiceId(), s.leaveReason());
+    }
+
+    /** Lát 23: the audit of a sent statement names the leave reason and its percent. */
+    private Map<String, Object> leave(StayService.Settlement s, Map<String, Object> base) {
+        Map<String, Object> out = new LinkedHashMap<>(base);
+        if (s.leaveReason() != null) {
+            out.put("leaveReason", s.leaveReason());
+            out.put("leavePercent", settings.getInt(LeaveReason.valueOf(s.leaveReason()).percentKey()));
+        }
+        return out;
     }
 
     private static String blankToNull(String s) {
