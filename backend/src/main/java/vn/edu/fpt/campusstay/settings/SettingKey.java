@@ -24,6 +24,12 @@ public enum SettingKey {
             "Số ngày kể từ ngày bắt đầu kỳ mà sinh viên chưa nhận phòng thì bị coi là không đến, giường được trả lại."),
     CHECKIN_EARLY_DAYS(SettingType.INTEGER, "REGISTRATION", "3", 0, 14,
             "Số ngày trước ngày bắt đầu kỳ mà sinh viên đã được nhận phòng (check-in)."),
+    CREDIT_START(SettingType.INTEGER, "REGISTRATION", "100", 1, 1000,
+            "Điểm uy tín ban đầu của mọi sinh viên. Điểm hiện tại = điểm này trừ tổng điểm trừ của các vi phạm chưa hủy; "
+                    + "đổi giá trị thì điểm của mọi sinh viên đổi theo ngay."),
+    CREDIT_MIN_TO_REGISTER(SettingType.INTEGER, "REGISTRATION", "50", 0, 1000,
+            "Điểm uy tín tối thiểu để tạo đơn gia hạn hoặc đơn đăng ký mới. Điểm thấp hơn thì không đăng ký được; "
+                    + "đơn đã tạo trước đó không bị ảnh hưởng."),
     CHECKIN_REPORT_HOURS(SettingType.INTEGER, "SELF_SERVICE", "24", 1, 168,
             "Số giờ sinh viên có để nộp biên bản nhận phòng sau khi tự nhận phòng; quá hạn thì hệ thống tự chốt biên bản "
                     + "với mọi mục Tốt."),
