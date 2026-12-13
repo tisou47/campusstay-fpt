@@ -36,7 +36,7 @@ class DuplicateRaceIT extends InventoryTestBase {
     void sameRoomTypeCodeAtOnce() throws Exception {
         Callable<MvcResult> call = () -> postJson("/room-types", """
                 {"code":"R4","name":"Phòng 4","capacity":4,"hasAirConditioner":true,
-                 "elecQuotaKwhPerBedMonth":30,"waterQuotaM3PerBedMonth":3,"active":true}""").andReturn();
+                 "elecQuotaKwhPerRoomTerm":200,"waterQuotaM3PerRoomTerm":12,"active":true}""").andReturn();
         oneWins(race(List.of(call, call)), "DUPLICATE_CODE");
     }
 

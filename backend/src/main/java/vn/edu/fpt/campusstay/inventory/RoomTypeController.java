@@ -34,8 +34,8 @@ public class RoomTypeController {
             @NotNull @Min(1) @Max(20) Integer capacity,
             Boolean hasAirConditioner,
             String description,
-            @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 2) BigDecimal elecQuotaKwhPerBedMonth,
-            @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 2) BigDecimal waterQuotaM3PerBedMonth,
+            @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 2) BigDecimal elecQuotaKwhPerRoomTerm,
+            @NotNull @DecimalMin("0") @Digits(integer = 6, fraction = 2) BigDecimal waterQuotaM3PerRoomTerm,
             Boolean active) {}
 
     private final RoomTypeService service;

@@ -45,13 +45,13 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(25)))
+                .andExpect(jsonPath("$", hasSize(26)))
                 .andExpect(jsonPath("$[0].key").value("ELEC_PRICE_PER_KWH"))
-                .andExpect(jsonPath("$[0].value").value(3500))
+                .andExpect(jsonPath("$[0].value").value(2500))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))
                 .andExpect(jsonPath("$[0].group").value("FINANCE"))
                 .andExpect(jsonPath("$[0].description").isNotEmpty());
-        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualByComparingTo("3500");
+        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualByComparingTo("2500");
         assertThat(settings.getInt(SettingKey.HOLD_HOURS)).isEqualTo(24);
         assertThat(settings.getInt(SettingKey.UTILITY_DUE_DAYS)).isEqualTo(10);
         assertThat(settings.getDecimal(SettingKey.MATCH_WEIGHT_LIFESTYLE)).isEqualByComparingTo("60");
@@ -75,7 +75,7 @@ class SettingsIT extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("INVALID_SETTINGS"))
                 .andExpect(jsonPath("$.details.ELEC_PRICE_PER_KWH").exists())
                 .andExpect(jsonPath("$.details.HOLD_HOURS").exists());
-        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualByComparingTo("3500");
+        assertThat(settings.getMoney(SettingKey.ELEC_PRICE_PER_KWH)).isEqualByComparingTo("2500");
     }
 
     @Test
@@ -163,5 +163,19 @@ class SettingsIT extends IntegrationTest {
                 {"BANK_BIN":"970436","BANK_ACCOUNT_NO":"1234567890123","BANK_ACCOUNT_NAME":"KTX FPT TAN UYEN"}""")
                 .andExpect(status().isOk());
         assertThat(settings.getString(SettingKey.BANK_BIN)).isEqualTo("970436");
+    }
+
+    /** Lát 24 BR-DN-04, BR-DN-05: FPT prices by default; the split mode is NIGHTS or EQUAL. */
+    @Test
+    void lat24_defaultsAndSplitMode() throws Exception {
+        assertThat(settings.getMoney(SettingKey.WATER_PRICE_PER_M3)).isEqualByComparingTo("10000");
+        assertThat(settings.getString(SettingKey.UTILITY_SPLIT_MODE)).isEqualTo("NIGHTS");
+        putSettings("""
+                {"UTILITY_SPLIT_MODE":"EQUAL"}""").andExpect(status().isOk());
+        assertThat(settings.getString(SettingKey.UTILITY_SPLIT_MODE)).isEqualTo("EQUAL");
+        putSettings("""
+                {"UTILITY_SPLIT_MODE":"HALF"}""")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.details.UTILITY_SPLIT_MODE").value("Chỉ nhận NIGHTS hoặc EQUAL"));
     }
 }
