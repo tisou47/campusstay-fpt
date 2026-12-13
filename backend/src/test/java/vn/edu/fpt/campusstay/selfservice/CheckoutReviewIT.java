@@ -317,4 +317,62 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 "{\"bedSpaceId\":%d,\"reason\":\"Đổi phòng\"}".formatted(target)).andExpect(status().isOk());
         assertThat(count("SELECT count(*) FROM staff_tasks WHERE type = 'DOOR_CODE' AND room_id = ?", room)).isEqualTo(1);
     }
+
+    // ---- lát 23, lỗi 58 và 59
+
+    @Test
+    void accept_withCurrentReviewedAt_settles() throws Exception {
+        selfCheckOut();
+        confirm(review(Map.of(), List.of(), null));
+        String reviewedAt = read(call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null)
+                .andExpect(status().isOk()), "$.reviewedAt");
+        call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", "{\"reviewedAt\":\"" + reviewedAt + "\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"));
+    }
+
+    @Test
+    void accept_withOldReviewedAt_409() throws Exception {
+        selfCheckOut();
+        confirm(review(Map.of(), List.of(), null));
+        call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", "{\"reviewedAt\":\"2026-12-10T03:00:00Z\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STATEMENT_CHANGED"));
+        assertThat(bookingStatus(booking)).isEqualTo("CHECKOUT_REVIEW");
+    }
+
+    @Test
+    void accept_withoutBody_keepsOldBehaviour() throws Exception {
+        selfCheckOut();
+        confirm(review(Map.of(), List.of(), null));
+        call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isOk());
+        assertThat(bookingStatus(booking)).isEqualTo("CHECKED_OUT");
+    }
+
+    @Test
+    void studentStatement_showsDamageReason() throws Exception {
+        selfCheckOut();
+        confirm(review(Map.of("CEILING_LIGHT", "DAMAGED"), List.of(staffPhoto()),
+                "\"damageAmount\":100000,\"damageReason\":\"Vỡ kính do va đập\""));
+        call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.damageReason").value("Vỡ kính do va đập"));
+    }
+
+    @Test
+    void studentStatement_noOverride_nullReason() throws Exception {
+        selfCheckOut();
+        confirm(review(Map.of("CEILING_LIGHT", "DAMAGED"), List.of(staffPhoto()), null));
+        call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.damageReason").doesNotExist());
+    }
+
+    /** Review lát 23: client đọc reviewedAt vào kiểu chỉ giữ mili giây (JS Date) vẫn đồng ý được. */
+    @Test
+    void accept_withMillisecondReviewedAt_settles() throws Exception {
+        clock.set(DEC_11);
+        call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_OUT", 2))).andExpect(status().isOk());
+        clock.set(DEC_11.plusNanos(123_456_000));
+        confirm(review(Map.of(), List.of(), null));
+        call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", "{\"reviewedAt\":\"2026-12-11T03:00:00.123Z\"}")
+                .andExpect(status().isOk());
+    }
 }

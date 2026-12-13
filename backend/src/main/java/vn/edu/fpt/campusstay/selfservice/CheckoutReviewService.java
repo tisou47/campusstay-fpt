@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -63,7 +64,7 @@ public class CheckoutReviewService {
     public record StudentSettlement(String bookingStatus, StayService.Settlement statement, Instant dueAt,
                                     StayService.Settlement finalSettlement, Instant disputedAt,
                                     List<InspectionService.Item> items, List<String> photoIds,
-                                    List<String> waivedItems) {}
+                                    List<String> waivedItems, Instant reviewedAt, String damageReason) {}
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
                        String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage,
@@ -206,9 +207,20 @@ public class CheckoutReviewService {
      */
     @Transactional
     public StayService.Settlement finalizeSettlement(long bookingId, String trigger) {
+        return finalizeSettlement(bookingId, trigger, null);
+    }
+
+    /** {@code seen}: the reviewed_at of the statement the student accepted; null skips the check (app 1.2.1, lỗi 58). */
+    @Transactional
+    public StayService.Settlement finalizeSettlement(long bookingId, String trigger, Instant seen) {
         StayService.Locked b = stays.lock(bookingId);
         StayService.requireStatus(b, "CHECKOUT_REVIEW");
         Row r = row(bookingId).orElseThrow();
+        // milliseconds: a client may hold the time in a type without microseconds (JS Date)
+        if (seen != null && !seen.truncatedTo(ChronoUnit.MILLIS).equals(r.reviewedAt().truncatedTo(ChronoUnit.MILLIS))) {
+            throw new BusinessException(HttpStatus.CONFLICT, "STATEMENT_CHANGED",
+                    "Bảng kê vừa thay đổi. Mở lại để xem số mới trước khi đồng ý");
+        }
         if (r.disputedAt() != null && !trigger.equals("DISPUTE_DECIDED")) {
             throw new BusinessException(HttpStatus.CONFLICT, "DISPUTE_OPEN",
                     "Bảng kê đang được khiếu nại, chờ quản lý quyết định");
@@ -251,8 +263,9 @@ public class CheckoutReviewService {
         StayService.Settlement statement = withStatus(stays.plan(b, basis(r, charges.ownDamage(b.id())), leaveDate(b.id()), false)
                 .settlement(), "CHECKOUT_REVIEW");
         Instant due = clock.instant().plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
-        jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb) WHERE booking_id = ?")
-                .params(json.writeValueAsString(statement), b.id()).update();
+        // reviewed_at marks the statement version the student accepts against (lát 23, lỗi 58)
+        jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb), reviewed_at = ? WHERE booking_id = ?")
+                .params(json.writeValueAsString(statement), Timestamp.from(clock.instant()), b.id()).update();
         jdbc.sql("UPDATE bookings SET review_due_at = ? WHERE id = ?").params(Timestamp.from(due), b.id()).update();
         notifications.notify(b.studentId(), "Bảng kê trả phòng đã cập nhật", why + ". Dự kiến hoàn cọc "
                 + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(statement.roomRefundAmount())
@@ -274,7 +287,8 @@ public class CheckoutReviewService {
                 r.dueAt(), r.finalStatement() == null ? null : json.readValue(r.finalStatement(), StayService.Settlement.class),
                 r.disputedAt(), List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()),
                 jdbc.sql("SELECT item_code FROM damage_charges WHERE booking_id = ? AND status = 'WAIVED' ORDER BY id")
-                        .param(bookingId).query(String.class).list());
+                        .param(bookingId).query(String.class).list(),
+                r.reviewedAt(), r.damageAmount() == null ? null : r.damageReason());
     }
 
     // ---------------------------------------------------------------- helpers

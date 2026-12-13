@@ -52,4 +52,18 @@ class DamageSplitTest {
                 .containsExactly(0, 3_000_000);
         assertThat(l(DamageSplit.scale(BigDecimal.valueOf(3_000_000), m(0, 0), new long[] {1, 2}))).containsExactly(0, 0);
     }
+
+    // ---- lát 23, lỗi 70: trọng số theo đồng
+
+    @Test
+    void scale_sharesUnderOneThousand_keepTotal() {
+        long[] out = l(DamageSplit.scale(BigDecimal.valueOf(600), m(300, 300), new long[] {1, 2}));
+        assertThat(out[0] + out[1]).isEqualTo(600);
+    }
+
+    @Test
+    void scale_proportional() {
+        assertThat(l(DamageSplit.scale(BigDecimal.valueOf(150_000), m(200_000, 100_000), new long[] {1, 2})))
+                .containsExactly(100_000, 50_000);
+    }
 }

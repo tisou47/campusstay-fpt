@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -134,5 +135,31 @@ class DamageSplitEditIT extends DamageTestBase {
         call(manager, "PUT", path(), split(8_000_000, 0, 0, " ")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         assertThat(shares("AIR_CON")).containsExactly(ba + ":2667000", bb + ":2667000", bc + ":2666000");
+    }
+
+    /** Lát 23, lỗi 58: sinh viên đồng ý theo bảng kê đã xem; quản lý sửa cách chia sau đó thì 409. */
+    @Test
+    void accept_afterResend_withOldReviewedAt_409() throws Exception {
+        setUpCharge();
+        String seen = read(call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null)
+                .andExpect(status().isOk()), "$.reviewedAt");
+        call(manager, "PUT", path(), split(8_000_000, 0, 0, "A làm hỏng một mình")).andExpect(status().isOk());
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", "{\"reviewedAt\":\"" + seen + "\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STATEMENT_CHANGED"));
+        assertThat(bookingStatus(ba)).isEqualTo("CHECKOUT_REVIEW");
+        String fresh = read(call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null), "$.reviewedAt");
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", "{\"reviewedAt\":\"" + fresh + "\"}")
+                .andExpect(status().isOk());
+    }
+
+    /** Lát 23, lỗi 70: một người xuất hiện hai lần thì 422, phần chia không đổi. */
+    @Test
+    void editSplit_sameBookingTwice_422() throws Exception {
+        setUpCharge();
+        List<String> before = shares("AIR_CON");
+        call(manager, "PUT", path(), "{\"shares\":[{\"bookingId\":%d,\"amount\":100000},{\"bookingId\":%d,\"amount\":50000}],\"reason\":\"Trùng\"}"
+                .formatted(ba, ba)).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_SHARE"));
+        assertThat(shares("AIR_CON")).isEqualTo(before);
     }
 }

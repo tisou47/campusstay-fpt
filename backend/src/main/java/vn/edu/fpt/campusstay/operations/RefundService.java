@@ -11,6 +11,7 @@ import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.CsvCells;
+import vn.edu.fpt.campusstay.payment.PaymentService;
 import vn.edu.fpt.campusstay.refund.AccountMask;
 import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
@@ -116,6 +117,7 @@ public class RefundService {
     /** The accountant sent the money outside the system. No money moves here. */
     @Transactional
     public RefundView markRefunded(long id, LocalDate refundedOn, String reference, String note) {
+        PaymentService.requireNotFuture(refundedOn, clock);
         boolean open = jdbc.sql("SELECT refunded_at IS NULL FROM refunds WHERE id = ? FOR UPDATE").param(id)
                 .query(Boolean.class).optional().orElseThrow(BusinessException::notFound);
         if (!open) {

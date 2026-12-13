@@ -19,9 +19,9 @@ final class DamageSplit {
         return split(total, weights, bookingIds);
     }
 
-    /** {@code newTotal} split in proportion to the old shares (plan ruling 8); all zero when every old share is. */
+    /** {@code newTotal} split in proportion to the old shares, weighed in đồng (plan ruling 8, lát 23 lỗi 70); all zero when every old share is. */
     static BigDecimal[] scale(BigDecimal newTotal, BigDecimal[] oldShares, long[] bookingIds) {
-        long[] weights = Arrays.stream(oldShares).mapToLong(s -> s.longValueExact() / 1000).toArray();
+        long[] weights = Arrays.stream(oldShares).mapToLong(BigDecimal::longValueExact).toArray();
         return split(newTotal, weights, bookingIds);
     }
 

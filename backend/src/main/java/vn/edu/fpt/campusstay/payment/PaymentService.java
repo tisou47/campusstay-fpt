@@ -22,6 +22,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -127,14 +128,24 @@ public class PaymentService {
     @Transactional
     public InvoiceService.TransactionView markRefunded(long transactionId, LocalDate refundedOn, String reference,
                                                        String note) {
-        BigDecimal owed = jdbc.sql("""
-                        SELECT refund_due - refunded_amount FROM payment_transactions WHERE id = ? FOR UPDATE""")
-                .param(transactionId).query(BigDecimal.class).optional().orElseThrow(BusinessException::notFound);
+        requireNotFuture(refundedOn, clock);
+        Map<String, Object> row = jdbc.sql("""
+                        SELECT refund_due - refunded_amount AS owed, refunded_amount > 0 AS again, refund_note
+                        FROM payment_transactions WHERE id = ? FOR UPDATE""")
+                .param(transactionId).query().listOfRows().stream().findFirst()
+                .orElseThrow(BusinessException::notFound);
+        BigDecimal owed = (BigDecimal) row.get("owed");
         if (owed.signum() <= 0) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOTHING_TO_REFUND",
                     "Giao dịch này không có khoản nào cần hoàn");
         }
-        String text = "Mã tham chiếu: " + reference.trim() + (note == null || note.isBlank() ? "" : ". " + note.trim());
+        String extra = note == null || note.isBlank() ? "" : ". " + note.trim();
+        // lỗi 63: lần hoàn sau nối vào ghi chú, giữ mã tham chiếu các lần trước
+        String text = (Boolean) row.get("again")
+                ? (row.get("refund_note") == null ? "" : row.get("refund_note") + ". ")
+                  + "Ngày " + refundedOn.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ", " + vnd(owed)
+                  + " ₫, mã tham chiếu: " + reference.trim() + extra
+                : "Mã tham chiếu: " + reference.trim() + extra;
         jdbc.sql("UPDATE payment_transactions SET refunded_amount = refund_due, refunded_at = ?, refund_note = ?, refunded_by = ? WHERE id = ?")
                 .params(Timestamp.from(refundedOn.atStartOfDay(ClockConfig.ZONE).toInstant()), text, CurrentUser.id(),
                         transactionId)
@@ -145,6 +156,14 @@ public class PaymentService {
                 .param(transactionId).query(Long.class).optional()
                 .ifPresent(student -> notifications.refunded(student, owed, refundedOn));
         return transaction(transactionId);
+    }
+
+    /** Lỗi 25: ngày hoàn so với hôm nay theo đồng hồ nghiệp vụ. */
+    public static void requireNotFuture(LocalDate refundedOn, Clock clock) {
+        if (refundedOn.isAfter(LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE))) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "REFUND_DATE_IN_FUTURE",
+                    "Ngày hoàn không được sau hôm nay");
+        }
     }
 
     /** Newest first. {@code refundPending}: part of refund_due not yet refunded. */

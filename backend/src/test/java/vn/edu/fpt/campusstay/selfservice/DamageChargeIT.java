@@ -181,4 +181,23 @@ class DamageChargeIT extends DamageTestBase {
         assertThat(jdbc.sql("SELECT booking_id FROM invoices WHERE student_id = ? AND kind = 'DAMAGE'").param(c)
                 .query(Long.class).single()).isEqualTo(bc);
     }
+
+    /** Lát 23, lỗi 69: phần đã miễn của người rời không trỏ tới hóa đơn bồi thường của khoản khác. */
+    @Test
+    void issue_waivedLeaverShare_hasNoInvoice() throws Exception {
+        checkInRecord(bc);
+        selfCheckOut(a, ba, Map.of("AIR_CON", "DAMAGED", "DESK", "DAMAGED"));
+        confirm(ba, Map.of("AIR_CON", "DAMAGED", "DESK", "DAMAGED"));
+        long air = jdbc.sql("SELECT id FROM damage_charges WHERE item_code = 'AIR_CON'").query(Long.class).single();
+        long desk = jdbc.sql("SELECT id FROM damage_charges WHERE item_code = 'DESK'").query(Long.class).single();
+        call(token(a), "POST", "/me/bookings/" + ba + "/settlement/dispute",
+                "{\"reason\":\"Điều hòa đã yếu từ khi tôi vào ở\"}").andExpect(status().isCreated());
+        call(manager, "POST", "/admin/bookings/" + ba + "/dispute/decision", """
+                {"charges":[{"chargeId":%d,"action":"WAIVE","reason":"Đã xem ảnh hai biên bản"},
+                            {"chargeId":%d,"action":"KEEP","reason":"Đã xem ảnh hai biên bản"}]}""".formatted(air, desk))
+                .andExpect(status().isOk());
+        String sql = "SELECT invoice_id FROM damage_charge_shares WHERE charge_id = ? AND booking_id = ?";
+        assertThat(jdbc.sql(sql).params(desk, ba).query(Long.class).optional()).isPresent();
+        assertThat(jdbc.sql(sql).params(air, ba).query().singleRow().get("invoice_id")).isNull();
+    }
 }

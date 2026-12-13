@@ -72,6 +72,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         // Leaving early also refunds room fee: "sent" only once every refund of the check-out is.
         List<Long> refunds = jdbc.sql("SELECT id FROM refunds WHERE booking_id = ? ORDER BY id").param(ba).query(Long.class).list();
         assertThat(refunds).hasSize(2);
+        clock.set(Instant.parse("2026-12-12T03:00:00Z")); // ngày hoàn không được sau hôm nay (lát 23, lỗi 25)
         call(accountant, "POST", "/admin/refunds/" + refunds.get(0) + "/refund", "{\"refundedOn\":\"2026-12-11\",\"reference\":\"UNC-8\"}")
                 .andExpect(status().isOk());
         assertThat(at(progress(), "REFUNDED")).isNull();

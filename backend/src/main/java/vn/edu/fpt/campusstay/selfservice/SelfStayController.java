@@ -16,6 +16,7 @@ import vn.edu.fpt.campusstay.operations.InspectionService;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.student.SurveyService;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -75,9 +76,12 @@ public class SelfStayController {
         return self.settlement(students.currentStudentId(), id);
     }
 
+    /** Lát 23, lỗi 58: {@code reviewedAt} là lần duyệt bảng kê sinh viên đã xem; app 1.2.1 không gửi body. */
+    record AcceptInput(Instant reviewedAt) {}
+
     @PostMapping("/settlement/accept")
-    StayService.Settlement accept(@PathVariable long id) {
-        return self.accept(students.currentStudentId(), id);
+    StayService.Settlement accept(@PathVariable long id, @RequestBody(required = false) AcceptInput in) {
+        return self.accept(students.currentStudentId(), id, in == null ? null : in.reviewedAt());
     }
 
     /** Slice 14 spec 4.1: the leaver, or a roommate charged a share (through their own booking), disputes. */
