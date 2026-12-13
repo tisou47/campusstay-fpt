@@ -92,6 +92,7 @@ public class OtpService {
         if (recent > 0 || lastHour >= maxPerHour) {
             log.warn("OTP request rate-limited for user {} ({} in the last {}, {} in the last hour)",
                     userId.get(), recent, resendInterval, lastHour);
+            encoder.encode("000000"); // same cost as mailing a code, so a refused request is not faster (lỗi 16)
             return;
         }
         String code = String.format("%06d", random.nextInt(1_000_000));

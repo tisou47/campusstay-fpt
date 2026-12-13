@@ -65,6 +65,15 @@ class OtpTimingIT extends IntegrationTest {
         verify(encoder, times(1)).encode(any());
     }
 
+    // A second request inside the resend interval is refused: it must not answer faster than an unknown MSSV.
+    @Test
+    void knownStudent_rateLimited_hashesOnce() {
+        otp.request(CODE);
+        clearInvocations(encoder);
+        otp.request(CODE);
+        verify(encoder, times(1)).encode(any());
+    }
+
     // Entering a code: an unknown MSSV must cost the same BCrypt check as a wrong code for a real one.
     @Test
     void verify_unknownStudent_checksOnce() {

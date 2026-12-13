@@ -33,8 +33,10 @@ public class BootstrapAdmin implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        // Student logins (seeded or imported) do not count: someone must still be able to manage the system.
-        if (users.existsByStudentIdIsNull() || !StringUtils.hasText(email) || !StringUtils.hasText(password)) {
+        // Student logins and passwordless staff (demo seed, lát 22) do not count: someone must still be able to log in and manage.
+        if (!StringUtils.hasText(email) || !StringUtils.hasText(password)
+                || users.existsByStudentIdIsNullAndPasswordHashIsNotNull()
+                || users.findByEmail(UserAccount.normalizeEmail(email)).isPresent()) {
             return;
         }
         users.save(new UserAccount(email, encoder.encode(password),

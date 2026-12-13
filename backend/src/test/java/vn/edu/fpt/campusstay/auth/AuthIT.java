@@ -174,6 +174,17 @@ class AuthIT extends IntegrationTest {
         jdbc.sql("DELETE FROM students WHERE id = ?").param(studentId).update();
     }
 
+    // The demo seed adds staff rows without a password (lát 22): nobody could log in to manage them.
+    @Test
+    void bootstrapAdmin_createdWhenOnlyPasswordlessStaffExist() throws Exception {
+        users.deleteAll();
+        users.save(new UserAccount("quay@campusstay.test", null, Set.of(Role.DORM_STAFF)));
+
+        bootstrapAdmin.run(null);
+
+        login("boss@fpt.edu.vn", "Boss@12345").andExpect(status().isOk());
+    }
+
     @Test
     void bootstrapAdmin_skippedWhenUsersExist() throws Exception {
         bootstrapAdmin.run(null);

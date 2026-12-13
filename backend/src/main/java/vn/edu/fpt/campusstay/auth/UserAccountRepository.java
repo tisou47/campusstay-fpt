@@ -24,6 +24,6 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     List<UserAccount> findByStudentIdIsNullOrderByEmail();
 
-    /** Any staff account (one not tied to a student). */
-    boolean existsByStudentIdIsNull();
+    /** Any staff account (one not tied to a student) that someone can log in to with a password. */
+    boolean existsByStudentIdIsNullAndPasswordHashIsNotNull();
 }
