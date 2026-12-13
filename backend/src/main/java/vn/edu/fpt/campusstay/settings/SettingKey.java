@@ -7,9 +7,6 @@ import java.math.BigDecimal;
  * The admin screen edits values only. Defaults are placeholders until the dorm gives real figures.
  */
 public enum SettingKey {
-    DEPOSIT_AMOUNT(SettingType.MONEY, "FINANCE", "500000", 0, 50_000_000,
-            "Tiền cọc thu một lần khi sinh viên vào ở lần đầu (VNĐ). Đổi giá trị chỉ áp dụng cho hóa đơn sinh sau đó; "
-                    + "hóa đơn đã sinh giữ mức cọc cũ."),
     ELEC_PRICE_PER_KWH(SettingType.MONEY, "FINANCE", "3500", 0, 100_000,
             "Đơn giá điện cho phần vượt định mức (VNĐ/kWh). Đổi giá trị áp dụng cho lần xem trước và phát hành sau đó; "
                     + "kỳ chốt điện nước đã phát hành giữ đơn giá cũ."),

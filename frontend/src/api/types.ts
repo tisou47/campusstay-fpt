@@ -830,7 +830,6 @@ export interface Revenue {
   term: TermRef | null
   total: number
   byKind: Record<RevenueKind, number>
-  deposits: { held: number; settled: number; refunded: number }
   months: { month: string; amount: number }[]
   pendingRefund: number
 }

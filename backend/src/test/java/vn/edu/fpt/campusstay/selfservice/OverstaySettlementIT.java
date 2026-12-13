@@ -85,9 +85,9 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         return count("SELECT count(*) FROM invoices WHERE kind = ?", kind);
     }
 
-    /** Variant (b): damage 450,000 by hand; 50,000 of the deposit pays part of the 117,000 overstay; 67,000 invoiced. */
+    /** Variant (b): damage 450,000 by hand and the 117,000 overstay, each invoiced in full (no deposit since lát 23). */
     @Test
-    void depositPaysDamageThenOverstay() throws Exception {
+    void damageAndOverstayInvoicedInFull() throws Exception {
         leaveOn(JAN_5);
         String detail = review(",\"damageAmount\":450000,\"damageReason\":\"Tường bẩn, phải sơn lại toàn bộ\"");
         assertThat(((Number) JsonPath.read(detail, "$.review.statement.overstayDays")).longValue()).isEqualTo(3);
@@ -95,26 +95,25 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         String done = accept();
         assertThat(((Number) JsonPath.read(done, "$.damageAmount")).longValue()).isEqualTo(450_000);
         assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isEqualTo(117_000);
-        assertThat(((Number) JsonPath.read(done, "$.overstayInvoiceAmount")).longValue()).isEqualTo(67_000);
-        assertThat(((Number) JsonPath.read(done, "$.damageInvoiceAmount")).longValue()).isZero();
+        assertThat(((Number) JsonPath.read(done, "$.overstayInvoiceAmount")).longValue()).isEqualTo(117_000);
+        assertThat(((Number) JsonPath.read(done, "$.damageInvoiceAmount")).longValue()).isEqualTo(450_000);
         assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isZero();
         assertThat(((Number) JsonPath.read(done, "$.roomRefundAmount")).longValue()).isZero();
         long invoice = ((Number) JsonPath.read(done, "$.overstayInvoiceId")).longValue();
         assertThat(jdbc.sql("SELECT kind || ':' || amount FROM invoices WHERE id = ?").param(invoice).query(String.class).single())
-                .isEqualTo("OVERSTAY:67000");
+                .isEqualTo("OVERSTAY:117000");
         call(manager, "GET", "/dashboard/debts?kind=OVERSTAY", null).andExpect(status().isOk());
     }
 
     @Test
-    void depositCoversOverstay() throws Exception {
+    void overstayInvoicedInFull() throws Exception {
         leaveOn(JAN_3);
         review("");
         String done = accept();
         assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isEqualTo(39_000);
-        assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isEqualTo(461_000);
-        assertThat(invoices("OVERSTAY")).isZero();
-        assertThat(jdbc.sql("SELECT reason FROM refunds WHERE kind = 'DEPOSIT'").query(String.class).single())
-                .isEqualTo("Hoàn cọc sau khi trừ tiền ở quá hạn");
+        assertThat(((Number) JsonPath.read(done, "$.overstayInvoiceAmount")).longValue()).isEqualTo(39_000);
+        assertThat(invoices("OVERSTAY")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM refunds")).isZero();
     }
 
     @Test
@@ -157,7 +156,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
                 "{\"charges\":[],\"overstay\":{\"action\":\"REDUCE\",\"amount\":39000,\"reason\":\"Có báo trước, tính một ngày\"}}")
                 .andExpect(status().isOk()));
         assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isEqualTo(39_000);
-        assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isEqualTo(461_000);
+        assertThat(((Number) JsonPath.read(done, "$.overstayInvoiceAmount")).longValue()).isEqualTo(39_000);
         assertThat(jdbc.sql("SELECT reason FROM audit_log WHERE action = 'DISPUTE_DECISION'").query(String.class).single())
                 .isEqualTo("Có báo trước, tính một ngày");
     }
@@ -171,7 +170,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         String done = body(call(manager, "POST", "/admin/bookings/" + ba + "/dispute/decision",
                 "{\"charges\":[],\"overstay\":{\"action\":\"WAIVE\",\"reason\":\"Lỗi hệ thống nhắc muộn\"}}").andExpect(status().isOk()));
         assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isZero();
-        assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isEqualTo(500_000);
+        assertThat(invoices("OVERSTAY")).isZero();
     }
 
     /** A statement sent before 14b (no overstay fields) settles without an overstay the student never saw (V15). */
@@ -187,7 +186,7 @@ class OverstaySettlementIT extends SelfServiceTestBase {
         call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null).andExpect(status().isOk());
         String done = accept();
         assertThat(((Number) JsonPath.read(done, "$.overstayAmount")).longValue()).isZero();
-        assertThat(((Number) JsonPath.read(done, "$.refundAmount")).longValue()).isEqualTo(500_000);
+        assertThat(invoices("OVERSTAY")).isZero();
     }
 
     @Test

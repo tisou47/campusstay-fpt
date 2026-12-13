@@ -30,7 +30,7 @@ class WebhookIT extends PaymentTestBase {
         resetDeposit();
         r4 = roomType("R4", 4);
         room(buildingA, r4, "101", Gender.MALE);
-        price(spring, r4, 2_500_000);
+        price(spring, r4, 3_000_000); // no deposit since lát 23: the room alone is TOTAL
         accountant = bearer(Role.ACCOUNTANT);
     }
 
@@ -224,7 +224,7 @@ class WebhookIT extends PaymentTestBase {
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].status").value("PARTIALLY_PAID"));
         call(bearer(Role.DORM_STAFF), "GET", "/admin/invoices/" + invoiceId(app), null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.lines.length()").value(2))
+                .andExpect(jsonPath("$.lines.length()").value(1))
                 .andExpect(jsonPath("$.transactions[0].result").value("UNDERPAID"))
                 .andExpect(jsonPath("$.simulateEnabled").value(false));
         call(binh, "GET", "/me/invoices/" + invoiceId(app), null).andExpect(status().isNotFound());

@@ -83,11 +83,7 @@ public class InvoiceService {
 
     // ---------------------------------------------------------------- called by registration, in its transaction
 
-    /**
-     * Room fee at today's term price, plus the deposit at today's DEPOSIT_AMOUNT unless the student already has one
-     * HELD or another still-open REGISTRATION invoice charges it. The caller holds the student's row lock, so two
-     * applications of one student never both decide to charge it.
-     */
+    /** Room fee at today's term price; no deposit since lát 23 (BR-TT-03). */
     public long createForApplication(long applicationId, long studentId, long termId, long roomTypeId, Instant dueAt,
                                      Instant now) {
         Map<String, Object> fee = jdbc.sql("""
@@ -96,30 +92,19 @@ public class InvoiceService {
                         JOIN academic_terms t ON t.id = p.term_id
                         WHERE p.term_id = ? AND p.room_type_id = ?""")
                 .params(termId, roomTypeId).query().singleRow();
-        boolean chargeDeposit = jdbc.sql("""
-                        SELECT NOT EXISTS (SELECT 1 FROM deposits WHERE student_id = :student AND status = 'HELD')
-                           AND NOT EXISTS (SELECT 1 FROM invoices i JOIN invoice_lines l ON l.invoice_id = i.id
-                                           WHERE i.student_id = :student AND i.kind = 'REGISTRATION'
-                                             AND i.status IN ('UNPAID', 'PARTIALLY_PAID') AND i.due_at > :now
-                                             AND l.line_type = 'DEPOSIT')""")
-                .param("student", studentId).param("now", Timestamp.from(now)).query(Boolean.class).single();
         BigDecimal price = (BigDecimal) fee.get("price");
-        BigDecimal deposit = chargeDeposit ? settings.getMoney(SettingKey.DEPOSIT_AMOUNT) : BigDecimal.ZERO;
         long id = jdbc.sql("""
                         INSERT INTO invoices (student_id, term_id, application_id, kind, amount, status, due_at, created_at)
                         VALUES (?, ?, ?, 'REGISTRATION', ?, 'UNPAID', ?, ?) RETURNING id""")
-                .params(studentId, termId, applicationId, price.add(deposit), Timestamp.from(dueAt), Timestamp.from(now))
+                .params(studentId, termId, applicationId, price, Timestamp.from(dueAt), Timestamp.from(now))
                 .query(Long.class).single();
         addLine(id, "ROOM_FEE", "Tiền phòng " + fee.get("room_type_name") + " kỳ " + fee.get("term_name"), price);
-        if (chargeDeposit) {
-            addLine(id, "DEPOSIT", "Tiền cọc (thu một lần, giữ qua các kỳ)", deposit);
-        }
         return id;
     }
 
     /**
      * The application was cancelled, or its lapsed hold replaced by a new application: its invoice too, paid or not.
-     * Returns true when money already paid must go back; all of it does, the deposit taken from it included.
+     * Returns true when money already paid must go back; all of it does.
      */
     public boolean cancelForApplication(long applicationId) {
         return jdbc.sql("""
@@ -129,8 +114,6 @@ public class InvoiceService {
                     boolean paid = rs.getBigDecimal("paid_amount").signum() > 0;
                     if (paid) {
                         refundAll(rs.getLong("id"));
-                        jdbc.sql("UPDATE deposits SET status = 'SETTLED', settled_at = ? WHERE invoice_id = ? AND status = 'HELD'")
-                                .params(Timestamp.from(clock.instant()), rs.getLong("id")).update();
                     }
                     return paid;
                 }).optional().orElse(false);

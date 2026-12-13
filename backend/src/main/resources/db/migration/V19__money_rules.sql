@@ -8,3 +8,5 @@ ALTER TABLE checkout_settlements
 
 -- Nghĩa đã đổi (một tỷ lệ cho mọi lý do), nên bỏ giá trị đang đặt; ba khóa mới nhận mặc định lúc khởi động.
 DELETE FROM system_settings WHERE key = 'REFUND_PERCENT_LEAVE';
+-- BR-TT-03: KTX bỏ thu cọc.
+DELETE FROM system_settings WHERE key = 'DEPOSIT_AMOUNT';

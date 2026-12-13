@@ -149,7 +149,7 @@ public class CheckoutReviewService {
         Instant due = sendStatement(b, items, photos, in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.markInspected(bookingId);
         audit.record("CHECKOUT_REVIEW_CONFIRM", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_PENDING"),
-                leave(statement, Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "refundAmount", statement.refundAmount())),
+                leave(statement, Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "roomRefundAmount", statement.roomRefundAmount())),
                 null);
         charges.announce(b, written, due);
         return detail(bookingId);
@@ -211,7 +211,7 @@ public class CheckoutReviewService {
         tasks.closeOverstay(bookingId);
         tasks.openDoorCode(roomOf(b), bookingId);
         audit.record(overstay ? "STAFF_CHECKOUT_OVERSTAY" : "STAFF_CHECKOUT", AuditTarget.booking(bookingId),
-                Map.of("status", b.status()), leave(statement, Map.of("status", "CHECKOUT_REVIEW", "refundAmount", statement.refundAmount())),
+                Map.of("status", b.status()), leave(statement, Map.of("status", "CHECKOUT_REVIEW", "roomRefundAmount", statement.roomRefundAmount())),
                 overstay ? why : null);
         charges.announce(b, written, due);
         return statement;
@@ -248,20 +248,20 @@ public class CheckoutReviewService {
         String changes = changes(sent, p.settlement());
         if (!changes.isEmpty()) {
             String why = "Bảng kê thay đổi so với bản đã gửi: " + changes + " (tính lại lúc quyết toán)";
-            p = new StayService.SettlementPlan(p.booking(), p.leaveDate(), p.settlement(), p.deposit(), p.offsets(),
-                    p.utilityTakes(), p.note().isEmpty() ? why : p.note() + ". " + why);
+            p = new StayService.SettlementPlan(p.booking(), p.leaveDate(), p.settlement(), p.offsets(),
+                    p.note().isEmpty() ? why : p.note() + ". " + why);
         }
         StayService.Settlement done = stays.apply(p, "CHECKED_OUT");
         charges.issue(b, done);
         jdbc.sql("UPDATE checkout_reviews SET final_statement = CAST(? AS jsonb) WHERE booking_id = ?")
                 .params(json.writeValueAsString(done), bookingId).update();
         notifications.notify(b.studentId(), "Đã quyết toán trả phòng",
-                "Hoàn cọc " + vnd(done.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(done.roomRefundAmount()) + " ₫."
+                "Hoàn tiền phòng " + vnd(done.roomRefundAmount()) + " ₫."
                         + (done.damageInvoiceAmount().signum() > 0
                         ? " Hóa đơn bồi thường " + vnd(done.damageInvoiceAmount()) + " ₫." : "")
                         + (done.overstayInvoice().signum() > 0
                         ? " Hóa đơn tiền ở quá hạn " + vnd(done.overstayInvoice()) + " ₫." : "")
-                        + (done.refundAmount().add(done.roomRefundAmount()).signum() > 0 && !hasRefundAccount(b.studentId())
+                        + (done.roomRefundAmount().signum() > 0 && !hasRefundAccount(b.studentId())
                         ? " Chưa có số tài khoản nhận tiền hoàn: hãy nhập trong mục Hoàn tiền để kế toán chuyển." : ""));
         audit.record("SETTLEMENT", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_REVIEW"), done, trigger);
         return done;
@@ -284,8 +284,8 @@ public class CheckoutReviewService {
         jdbc.sql("UPDATE checkout_reviews SET statement = CAST(? AS jsonb), resent_at = ? WHERE booking_id = ?")
                 .params(json.writeValueAsString(statement), Timestamp.from(clock.instant()), b.id()).update();
         jdbc.sql("UPDATE bookings SET review_due_at = ? WHERE id = ?").params(Timestamp.from(due), b.id()).update();
-        notifications.notify(b.studentId(), "Bảng kê trả phòng đã cập nhật", why + ". Dự kiến hoàn cọc "
-                + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng " + vnd(statement.roomRefundAmount())
+        notifications.notify(b.studentId(), "Bảng kê trả phòng đã cập nhật", why + ". Dự kiến hoàn tiền phòng "
+                + vnd(statement.roomRefundAmount())
                 + " ₫. Hãy xem và đồng ý trước " + WHEN.format(due) + "; quá hạn hệ thống tự quyết toán.");
     }
 
@@ -329,7 +329,7 @@ public class CheckoutReviewService {
         jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_REVIEW', review_due_at = ? WHERE id = ?")
                 .params(Timestamp.from(due), b.id()).update();
         notifications.notify(b.studentId(), "Bảng kê trả phòng đã sẵn sàng",
-                "Dự kiến hoàn cọc " + vnd(statement.refundAmount()) + " ₫, hoàn tiền phòng "
+                "Dự kiến hoàn tiền phòng "
                         + vnd(statement.roomRefundAmount()) + " ₫. Hãy xem và đồng ý trước " + WHEN.format(due)
                         + "; quá hạn hệ thống tự quyết toán.");
         return due;

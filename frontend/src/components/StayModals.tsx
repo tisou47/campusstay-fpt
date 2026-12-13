@@ -142,7 +142,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
     >
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)}</Typography.Paragraph>}
       {unused ? (
-        <Alert type="warning" showIcon title="Sinh viên chưa nhận phòng: booking sẽ bị hủy, tiền phòng hoàn theo tỷ lệ cấu hình tính từ ngày bắt đầu kỳ, tiền cọc hoàn đủ." />
+        <Alert type="warning" showIcon title="Sinh viên chưa nhận phòng: booking sẽ bị hủy, tiền phòng hoàn theo tỷ lệ cấu hình tính từ ngày bắt đầu kỳ." />
       ) : (
         <>
           {overstay && <Alert type="warning" showIcon style={{ marginBottom: 12 }} title="Sinh viên đang ở quá hạn: cần ít nhất một ảnh và lý do trả phòng hộ (tối thiểu 20 ký tự) ở ô ghi chú." />}
@@ -172,18 +172,23 @@ export function SettlementTable({ s, statement }: { s: Settlement; statement?: b
   return (
     <Descriptions style={{ marginTop: 16 }} title={statement ? 'Bảng kê dự kiến' : 'Quyết toán'} column={1} size="small" bordered>
       {!statement && <Descriptions.Item label="Trạng thái sau khi xác nhận">{BOOKING_STATUS[s.bookingStatus].label}</Descriptions.Item>}
-      <Descriptions.Item label="Tiền cọc đang giữ">{formatVnd(s.depositAmount)}</Descriptions.Item>
+      {/* Deposit rows only for settlements from before lát 23 (BR-TT-03); new ones are always 0. */}
+      {Number(s.depositAmount) > 0 && <Descriptions.Item label="Tiền cọc đang giữ">{formatVnd(s.depositAmount)}</Descriptions.Item>}
       <Descriptions.Item label="Hư hỏng (hệ thống tính)">{formatVnd(s.defaultDamage)}</Descriptions.Item>
       <Descriptions.Item label="Hư hỏng tính cho sinh viên">{formatVnd(s.damageAmount)}</Descriptions.Item>
       {Number(s.overstayAmount ?? 0) > 0 && (
         <Descriptions.Item label={`Tiền ở quá hạn (${s.overstayDays} ngày)`}>{formatVnd(s.overstayAmount!)}</Descriptions.Item>
       )}
-      <Descriptions.Item label="Nợ điện nước / chênh lệch giá chưa trả">{formatVnd(s.unpaidUtilityAmount)}</Descriptions.Item>
+      {Number(s.unpaidUtilityAmount) > 0 && (
+        <Descriptions.Item label="Nợ điện nước / chênh lệch giá trừ vào cọc">{formatVnd(s.unpaidUtilityAmount)}</Descriptions.Item>
+      )}
       {s.leaveReason && <Descriptions.Item label="Lý do rời trước hạn">{LEAVE_REASON[s.leaveReason]}</Descriptions.Item>}
       <Descriptions.Item label="Hoàn tiền phòng">{formatVnd(s.roomRefundAmount)}</Descriptions.Item>
-      <Descriptions.Item label={s.continuing ? 'Cọc' : 'Hoàn cọc'}>
-        {s.continuing ? 'Giữ lại (sinh viên còn ở kỳ sau)' : formatVnd(s.refundAmount)}
-      </Descriptions.Item>
+      {Number(s.depositAmount) > 0 && (
+        <Descriptions.Item label={s.continuing ? 'Cọc' : 'Hoàn cọc'}>
+          {s.continuing ? 'Giữ lại (sinh viên còn ở kỳ sau)' : formatVnd(s.refundAmount)}
+        </Descriptions.Item>
+      )}
       <Descriptions.Item label="Hóa đơn bồi thường">
         {Number(s.damageInvoiceAmount) > 0 ? <Typography.Text type="danger">{formatVnd(s.damageInvoiceAmount)} (hạn 14 ngày)</Typography.Text> : 'Không'}
       </Descriptions.Item>

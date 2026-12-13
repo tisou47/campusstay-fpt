@@ -28,7 +28,7 @@ class DamageChargeIT extends DamageTestBase {
                 .andExpect(jsonPath("$.review.statement.defaultDamage").value(2667000))
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(2667000))
                 .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
-                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(2167000));
+                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(2667000));
         assertThat(jdbc.sql("SELECT scope || ' ' || total_amount || ' ' || status || ' ' || booking_id FROM damage_charges")
                 .query(String.class).list()).containsExactly("SHARED 8000000 PENDING " + ba);
         assertThat(shares("AIR_CON")).containsExactly(ba + ":2667000", bb + ":2667000", bc + ":2666000");
@@ -46,7 +46,7 @@ class DamageChargeIT extends DamageTestBase {
                     .andExpect(jsonPath("$.defaultDamage").value(2667000))
                     .andExpect(jsonPath("$.damageAmount").value(2667000))
                     .andExpect(jsonPath("$.refundAmount").value(0))
-                    .andExpect(jsonPath("$.damageInvoiceAmount").value(2167000));
+                    .andExpect(jsonPath("$.damageInvoiceAmount").value(2667000));
             if (path.endsWith("/preview")) {
                 assertThat(count("SELECT count(*) FROM damage_charges")).isZero();
             }
@@ -148,11 +148,11 @@ class DamageChargeIT extends DamageTestBase {
     void settlementIssuesRoommateInvoices() throws Exception {
         aLeavesWithBrokenAirCon();
         call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.damageInvoiceAmount").value(2167000));
+                .andExpect(jsonPath("$.damageInvoiceAmount").value(2667000));
         assertThat(damageInvoices(b)).singleElement().asString().startsWith("2667000 ").contains("Điều hòa")
                 .contains("DOM_A-101").contains("11/12/2026");
         assertThat(damageInvoices(c)).singleElement().asString().startsWith("2666000 ");
-        assertThat(damageInvoices(a)).singleElement().asString().startsWith("2167000 ");
+        assertThat(damageInvoices(a)).singleElement().asString().startsWith("2667000 ");
         assertThat(jdbc.sql("SELECT status FROM damage_charges").query(String.class).single()).isEqualTo("ISSUED");
         assertThat(count("SELECT count(*) FROM damage_charge_shares WHERE invoice_id IS NULL")).isZero();
         assertThat(count("SELECT count(*) FROM notifications WHERE student_id = ? AND title = 'Hóa đơn bồi thường đồ dùng chung'", b))

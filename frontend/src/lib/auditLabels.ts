@@ -18,7 +18,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   DISPUTE: 'Khiếu nại',
   DISPUTE_DECISION: 'Quyết định khiếu nại',
   OVERSTAY_MARK: 'Đánh dấu quá hạn trả phòng',
-  SETTLEMENT: 'Quyết toán cọc',
+  SETTLEMENT: 'Quyết toán trả phòng',
   REFUND_MARKED: 'Đánh dấu đã hoàn tiền',
   TRANSACTION_REFUND_MARKED: 'Đánh dấu đã hoàn tiền chuyển thừa',
   TRANSACTION_MATCH: 'Ghép tay giao dịch',

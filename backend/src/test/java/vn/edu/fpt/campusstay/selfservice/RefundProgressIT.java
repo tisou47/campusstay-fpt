@@ -59,7 +59,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         p = progress();
         assertThat(at(p, "REVIEWED")).isEqualTo(REVIEW.toString());
         assertThat(at(p, "WAITING")).isEqualTo(REVIEW.toString());
-        assertThat(((Number) JsonPath.read(p, "$.statement.refundAmount")).longValue()).isEqualTo(500_000);
+        assertThat(((Number) JsonPath.read(p, "$.statement.roomRefundAmount")).longValue()).isPositive();
 
         call(token(a), "PUT", "/me/refund-account",
                 "{\"bankBin\":\"970436\",\"accountNo\":\"0123456789\",\"holderName\":\"NGUYEN VAN A\"}").andExpect(status().isOk());
@@ -70,14 +70,10 @@ class RefundProgressIT extends SelfServiceTestBase {
         assertThat(at(p, "REFUNDED")).isNull();
         assertThat((Boolean) JsonPath.read(p, "$.missingAccount")).isFalse();
 
-        // Leaving early also refunds room fee: "sent" only once every refund of the check-out is.
         List<Long> refunds = jdbc.sql("SELECT id FROM refunds WHERE booking_id = ? ORDER BY id").param(ba).query(Long.class).list();
-        assertThat(refunds).hasSize(2);
+        assertThat(refunds).hasSize(1); // room fee only, no deposit since lát 23
         clock.set(Instant.parse("2026-12-12T03:00:00Z")); // ngày hoàn không được sau hôm nay (lát 23, lỗi 25)
-        call(accountant, "POST", "/admin/refunds/" + refunds.get(0) + "/refund", "{\"refundedOn\":\"2026-12-11\",\"reference\":\"UNC-8\"}")
-                .andExpect(status().isOk());
-        assertThat(at(progress(), "REFUNDED")).isNull();
-        call(accountant, "POST", "/admin/refunds/" + refunds.get(1) + "/refund", "{\"refundedOn\":\"2026-12-12\",\"reference\":\"UNC-9\"}")
+        call(accountant, "POST", "/admin/refunds/" + refunds.get(0) + "/refund", "{\"refundedOn\":\"2026-12-12\",\"reference\":\"UNC-9\"}")
                 .andExpect(status().isOk());
         assertThat(at(progress(), "REFUNDED")).isEqualTo("2026-12-11T17:00:00Z");
     }
@@ -101,6 +97,7 @@ class RefundProgressIT extends SelfServiceTestBase {
     /** Spec 8.3 A: settle anyway, and tell the student to add the account. */
     @Test
     void settlementWithoutAccountReminds() throws Exception {
+        setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // a room-fee refund to send (no deposit since lát 23)
         clock.set(LEAVE);
         call(token(a), "POST", "/me/bookings/" + ba + "/check-out",
                 studentRecord(Map.of(), Map.of(), photos(a, ba, "CHECK_OUT", 2))).andExpect(status().isOk());

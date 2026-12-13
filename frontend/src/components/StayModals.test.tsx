@@ -7,7 +7,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../api/client'
 import type { Booking } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { CheckOutModal } from './StayModals'
+import { CheckOutModal, SettlementTable } from './StayModals'
+import type { Settlement } from '../api/types'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../api/client', async (original) => ({ ...(await original<object>()), api: vi.fn() }))
@@ -79,4 +80,12 @@ test('quản lý thấy lựa chọn "Nhà trường"', async () => {
     document.querySelector('.leave-reason')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
   })
   await vi.waitFor(() => expect(document.body.textContent).toContain('Lý do khách quan từ nhà trường'))
+})
+
+test('bảng kê mới không còn dòng cọc; bảng kê cũ vẫn hiện', async () => {
+  const fresh = { ...SETTLEMENT, depositAmount: 0, refundAmount: 0 } as unknown as Settlement
+  await act(async () => root.render(<SettlementTable s={fresh} statement />))
+  expect(document.body.textContent).not.toContain('cọc')
+  await act(async () => root.render(<SettlementTable s={SETTLEMENT as unknown as Settlement} statement />))
+  expect(document.body.textContent).toContain('Hoàn cọc')
 })

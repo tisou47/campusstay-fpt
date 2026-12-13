@@ -41,7 +41,7 @@ class DamageSplitEditIT extends DamageTestBase {
                 .andExpect(jsonPath("$.shares[1].amount").value(0));
         call(staff, "GET", "/admin/bookings/" + ba + "/checkout-review", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(8000000))
-                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(7500000));
+                .andExpect(jsonPath("$.review.statement.damageInvoiceAmount").value(8000000));
         assertThat(jdbc.sql("SELECT review_due_at FROM bookings WHERE id = ?").param(ba).query(Timestamp.class).single()
                 .toInstant()).isEqualTo(EDIT.plus(Duration.ofHours(72)));
         assertThat(count("SELECT count(*) FROM notifications WHERE student_id = ? AND title = 'Cách chia bồi thường đã thay đổi'", b))

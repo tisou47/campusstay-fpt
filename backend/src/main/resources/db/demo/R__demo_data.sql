@@ -164,15 +164,7 @@ CROSS JOIN academic_terms t
 WHERE t.code = 'FALL_2026'
   AND NOT EXISTS (SELECT 1 FROM bookings x WHERE x.term_id = t.id);
 
--- Lát 4 — GIẢ LẬP: sinh viên đang ở Fall2026 đã đóng cọc từ trước khi có hệ thống (không có hóa đơn),
--- nên gia hạn kỳ sau chỉ trả tiền phòng.
-INSERT INTO deposits (student_id, amount, status, created_at)
-SELECT DISTINCT b.student_id, 500000, 'HELD', TIMESTAMPTZ '2026-08-20 09:00:00+07'
-FROM bookings b JOIN academic_terms t ON t.id = b.term_id
-WHERE t.code = 'FALL_2026' AND NOT EXISTS (SELECT 1 FROM deposits d WHERE d.student_id = b.student_id)
-ON CONFLICT DO NOTHING;
-
--- Lát 6 — GIẢ LẬP: sv061..sv100 đã đăng ký mới Spring2027 và đã thanh toán đủ (hóa đơn PAID, cọc HELD), đang chờ
+-- Lát 6 — GIẢ LẬP: sv061..sv100 đã đăng ký mới Spring2027 và đã thanh toán đủ (hóa đơn PAID, chỉ tiền phòng — lát 23 bỏ cọc), đang chờ
 -- xếp phòng. Nhóm: GRP7MX (7 nam, R8_FAN — cố ý quá lớn để demo ngoại lệ), GRP3MX (3 nam, R4_AC),
 -- GRP4FX (4 nữ, R6_AC), GRP2FX (2 nữ, R4_AC). Còn lại là sinh viên lẻ ở cả ba loại phòng.
 -- Để nhóm 7 người không vừa phòng nào, khóa (bảo trì) giường B7, B8 của các phòng R8_FAN nam.
@@ -209,7 +201,7 @@ WHERE t.code = 'SPRING_2027'
   AND NOT EXISTS (SELECT 1 FROM room_applications a WHERE a.student_id = p.student_id AND a.term_id = t.id);
 
 INSERT INTO invoices (student_id, term_id, application_id, kind, amount, paid_amount, status, due_at, paid_at, created_at)
-SELECT a.student_id, a.term_id, a.id, 'REGISTRATION', pr.price + 500000, pr.price + 500000, 'PAID', a.hold_expires_at,
+SELECT a.student_id, a.term_id, a.id, 'REGISTRATION', pr.price, pr.price, 'PAID', a.hold_expires_at,
        a.paid_at, a.created_at
 FROM room_applications a JOIN demo_plan p ON p.student_id = a.student_id
 JOIN term_room_prices pr ON pr.term_id = a.term_id AND pr.room_type_id = a.room_type_id
@@ -217,18 +209,11 @@ JOIN academic_terms t ON t.id = a.term_id AND t.code = 'SPRING_2027'
 ON CONFLICT (application_id) WHERE kind = 'REGISTRATION' DO NOTHING;
 
 INSERT INTO invoice_lines (invoice_id, line_type, description, amount)
-SELECT i.id, l.line_type, l.description, CASE l.line_type WHEN 'DEPOSIT' THEN 500000 ELSE i.amount - 500000 END
+SELECT i.id, l.line_type, l.description, i.amount
 FROM invoices i JOIN demo_plan p ON p.student_id = i.student_id
 JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
-CROSS JOIN (VALUES ('ROOM_FEE', 'Tiền phòng kỳ Spring2027'), ('DEPOSIT', 'Tiền cọc')) AS l(line_type, description)
+CROSS JOIN (VALUES ('ROOM_FEE', 'Tiền phòng kỳ Spring2027')) AS l(line_type, description)
 WHERE i.kind = 'REGISTRATION' AND NOT EXISTS (SELECT 1 FROM invoice_lines x WHERE x.invoice_id = i.id);
-
-INSERT INTO deposits (student_id, invoice_id, amount, status, created_at)
-SELECT i.student_id, i.id, 500000, 'HELD', i.paid_at
-FROM invoices i JOIN demo_plan p ON p.student_id = i.student_id
-JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
-WHERE i.kind = 'REGISTRATION'
-ON CONFLICT DO NOTHING;
 
 -- Lát 7 — GIẢ LẬP: biên bản nhận phòng cho 30 booking đang ở Fall2026 (không ảnh). Sinh viên có số chia hết cho 5
 -- nhận phòng khi bàn học đã hỏng sẵn, để demo "hư hỏng có từ trước không tính cho sinh viên".
@@ -264,7 +249,7 @@ WHERE t.code = 'SPRING_2027'
   AND NOT EXISTS (SELECT 1 FROM room_applications a WHERE a.student_id = d.student_id AND a.term_id = t.id);
 
 INSERT INTO invoices (student_id, term_id, application_id, kind, amount, paid_amount, status, due_at, paid_at, created_at)
-SELECT a.student_id, a.term_id, a.id, 'REGISTRATION', pr.price + 500000, pr.price + 500000, 'PAID', a.hold_expires_at,
+SELECT a.student_id, a.term_id, a.id, 'REGISTRATION', pr.price, pr.price, 'PAID', a.hold_expires_at,
        a.paid_at, a.created_at
 FROM room_applications a JOIN demo_assigned d ON d.student_id = a.student_id
 JOIN term_room_prices pr ON pr.term_id = a.term_id AND pr.room_type_id = a.room_type_id
@@ -272,18 +257,11 @@ JOIN academic_terms t ON t.id = a.term_id AND t.code = 'SPRING_2027'
 ON CONFLICT (application_id) WHERE kind = 'REGISTRATION' DO NOTHING;
 
 INSERT INTO invoice_lines (invoice_id, line_type, description, amount)
-SELECT i.id, l.line_type, l.description, CASE l.line_type WHEN 'DEPOSIT' THEN 500000 ELSE i.amount - 500000 END
+SELECT i.id, l.line_type, l.description, i.amount
 FROM invoices i JOIN demo_assigned d ON d.student_id = i.student_id
 JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
-CROSS JOIN (VALUES ('ROOM_FEE', 'Tiền phòng kỳ Spring2027'), ('DEPOSIT', 'Tiền cọc')) AS l(line_type, description)
+CROSS JOIN (VALUES ('ROOM_FEE', 'Tiền phòng kỳ Spring2027')) AS l(line_type, description)
 WHERE i.kind = 'REGISTRATION' AND NOT EXISTS (SELECT 1 FROM invoice_lines x WHERE x.invoice_id = i.id);
-
-INSERT INTO deposits (student_id, invoice_id, amount, status, created_at)
-SELECT i.student_id, i.id, 500000, 'HELD', i.paid_at
-FROM invoices i JOIN demo_assigned d ON d.student_id = i.student_id
-JOIN academic_terms t ON t.id = i.term_id AND t.code = 'SPRING_2027'
-WHERE i.kind = 'REGISTRATION'
-ON CONFLICT DO NOTHING;
 
 INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status)
 SELECT a.id, d.student_id, d.bed_id, a.term_id, 'ASSIGNED'

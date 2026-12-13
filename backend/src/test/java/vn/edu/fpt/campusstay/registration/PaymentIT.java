@@ -7,7 +7,6 @@ import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
 
 import java.sql.Timestamp;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -22,8 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Spec 9 tests 4–9, 11 and 12 (second case): money arriving on an invoice, through the webhook's own service. */
 class PaymentIT extends PaymentTestBase {
 
-    static final long ROOM_PRICE = 2_500_000;
-    static final long TOTAL = ROOM_PRICE + DEPOSIT;
+    static final long ROOM_PRICE = 3_000_000;
+    static final long TOTAL = ROOM_PRICE; // no deposit since lát 23
 
     @Autowired InvoiceService invoices;
 
@@ -53,7 +52,7 @@ class PaymentIT extends PaymentTestBase {
     }
 
     @Test
-    void fullPayment_newApplication_waitsForAllocation_andHoldsTheDeposit() throws Exception {
+    void fullPayment_newApplication_waitsForAllocation_noDepositHeld() throws Exception {
         long app = newApplication("SE180001");
         long tx = pay(code(app), TOTAL);
 
@@ -63,9 +62,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(tx(tx)).containsEntry("result", "MATCHED").containsEntry("invoice_id", invoiceId(app));
         assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("0");
         long studentId = jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(app).query(Long.class).single();
-        assertThat(heldDeposits(studentId)).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT invoice_id FROM deposits WHERE student_id = ?").param(studentId).query(Long.class).single())
-                .isEqualTo(invoiceId(app));
+        assertThat(heldDeposits(studentId)).isZero();
     }
 
     @Test
@@ -162,7 +159,7 @@ class PaymentIT extends PaymentTestBase {
 
         assertThat(appStatus(app)).isEqualTo("LATE_PAYMENT_HOLD");
         assertThat(tx(tx)).containsEntry("result", "LATE");
-        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("2500000");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("3000000");
     }
 
     @Test
@@ -246,32 +243,6 @@ class PaymentIT extends PaymentTestBase {
         // The same code twice is still one code.
         long dup = pay("CS00000842 CS00000842", 1_000);
         assertThat(tx(dup)).containsEntry("invoice_id", invoiceId(app)).containsEntry("result", "OVERPAID");
-    }
-
-    @Test
-    void twoInvoicesBothChargingTheDeposit_paidAtOnce_holdOnlyOne() throws Exception {
-        long summer = term("SUMMER", 2027, "OPEN", LocalDate.parse("2027-05-10"), LocalDate.parse("2027-08-20"),
-                NOW.minus(DAY.multipliedBy(10)), NOW.minus(DAY.multipliedBy(5)),
-                NOW.minus(DAY.multipliedBy(5)), NOW.plus(DAY.multipliedBy(5)));
-        price(summer, r4, ROOM_PRICE);
-        long anId = student("SE180001", Gender.MALE);
-        String an = token(anId);
-        long first = id(applyNew(an, r4));
-        long second = id(call(an, "POST", "/me/applications", """
-                {"type":"NEW","roomTypeId":%d,"termId":%d}""".formatted(r4, summer)));
-        // Both invoices charge the deposit (e.g. made before this rule, or by hand).
-        long secondInvoice = invoiceId(second);
-        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'DEPOSIT', 'Tiền cọc', ?)")
-                .params(secondInvoice, DEPOSIT).update();
-        jdbc.sql("UPDATE invoices SET amount = amount + ? WHERE id = ?").params(DEPOSIT, secondInvoice).update();
-
-        List<Long> txs = race(List.of(() -> pay(code(first), TOTAL), () -> pay(code(second), TOTAL)));
-
-        assertThat(heldDeposits(anId)).isEqualTo(1);
-        assertThat(txs.stream().map(t -> money(tx(t).get("refund_due")).longValue()).sorted().toList())
-                .containsExactly(0L, DEPOSIT);
-        assertThat(appStatus(first)).isEqualTo("PAID_WAITING_ALLOCATION");
-        assertThat(appStatus(second)).isEqualTo("PAID_WAITING_ALLOCATION");
     }
 
     /** Starts every call at the same moment, each on its own thread and transaction. */

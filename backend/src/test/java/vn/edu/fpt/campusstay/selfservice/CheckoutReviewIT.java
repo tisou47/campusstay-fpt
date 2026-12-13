@@ -78,13 +78,13 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         String photo = staffPhoto();
         String body = review(Map.of("CEILING_LIGHT", "DAMAGED"), List.of(photo), null);
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review/preview", body).andExpect(status().isOk())
-                .andExpect(jsonPath("$.damageAmount").value(300000)).andExpect(jsonPath("$.refundAmount").value(200000));
+                .andExpect(jsonPath("$.damageAmount").value(300000)).andExpect(jsonPath("$.refundAmount").value(0));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKOUT_PENDING");
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review", body).andExpect(status().isOk())
                 .andExpect(jsonPath("$.booking.status").value("CHECKOUT_REVIEW"))
-                .andExpect(jsonPath("$.review.statement.depositAmount").value(500000))
+                .andExpect(jsonPath("$.review.statement.depositAmount").value(0))
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(300000))
-                .andExpect(jsonPath("$.review.statement.refundAmount").value(200000))
+                .andExpect(jsonPath("$.review.statement.refundAmount").value(0))
                 .andExpect(jsonPath("$.review.photoIds[0]").value(photo));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKOUT_REVIEW");
         assertThat(jdbc.sql("SELECT review_due_at FROM bookings WHERE id = ?").param(booking).query(Timestamp.class).single()
@@ -97,7 +97,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'CHECKOUT_REVIEW_CONFIRM'")).isEqualTo(1);
         call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKOUT_REVIEW"))
-                .andExpect(jsonPath("$.statement.refundAmount").value(200000))
+                .andExpect(jsonPath("$.statement.refundAmount").value(0))
                 .andExpect(jsonPath("$.finalSettlement").doesNotExist());
         // the ROOM_CHECK closes once the door code is changed too
         assertThat(jdbc.sql("SELECT status FROM staff_tasks WHERE type = 'ROOM_CHECK' AND booking_id = ?").param(booking)
@@ -173,9 +173,9 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         call(token(other), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isNotFound());
         call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"))
-                .andExpect(jsonPath("$.refundAmount").value(500000));
+                .andExpect(jsonPath("$.refundAmount").value(0));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKED_OUT");
-        assertThat(depositStatus()).isEqualTo("SETTLED");
+        assertThat(depositStatus()).isEqualTo("HELD"); // lát 23: settling never touches the deposit
         call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));
         assertThat(jdbc.sql("SELECT reason FROM audit_log WHERE action = 'SETTLEMENT'").query(String.class).single())
@@ -185,7 +185,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 .isEqualTo(1);
         call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"))
-                .andExpect(jsonPath("$.finalSettlement.refundAmount").value(500000));
+                .andExpect(jsonPath("$.finalSettlement.refundAmount").value(0));
     }
 
     @Test
@@ -202,7 +202,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 () -> call(student, "POST", "/me/bookings/" + booking + "/settlement/accept", null).andReturn()));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKED_OUT");
         assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM refunds WHERE kind = 'DEPOSIT'")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM invoices WHERE kind = 'DAMAGE'")).isZero();
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'SETTLEMENT'")).isEqualTo(1);
     }
 
@@ -227,7 +227,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         call(staff, "POST", "/admin/bookings/" + booking + "/check-out",
                 "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKOUT_REVIEW"))
-                .andExpect(jsonPath("$.refundAmount").value(500000));
+                .andExpect(jsonPath("$.refundAmount").value(0));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKOUT_REVIEW");
         assertThat(jdbc.sql("SELECT submitted_by_role FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_OUT'")
                 .param(booking).query(String.class).single()).isEqualTo("STAFF");
@@ -244,7 +244,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         call(staff, "POST", "/admin/bookings/" + assigned + "/check-out", "{\"leaveReason\":\"VOLUNTARY\",\"items\":[],\"photoIds\":[]}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bookingStatus").value("CANCELLED"));
         assertThat(bookingStatus(assigned)).isEqualTo("CANCELLED");
-        assertThat(count("SELECT count(*) FROM refunds WHERE student_id = ?", dropped)).isPositive();
+        assertThat(count("SELECT count(*) FROM checkout_settlements WHERE booking_id = ?", assigned)).isEqualTo(1); // VOLUNTARY 0%, no deposit (lát 23)
     }
 
     /** A self check-in whose record is still due: the staff check-out closes it first, so damage counts (review fix). */
@@ -263,7 +263,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                     .andExpect(jsonPath("$.damageAmount").value(600000))
                     .andExpect(jsonPath("$.changedItems[0]").value("DESK"))
                     .andExpect(jsonPath("$.changedItems.length()").value(1))
-                    .andExpect(jsonPath("$.damageInvoiceAmount").value(100000))
+                    .andExpect(jsonPath("$.damageInvoiceAmount").value(600000)) // in full, no deposit (lát 23)
                     .andExpect(jsonPath("$.refundAmount").value(0));
             int written = path.endsWith("/preview") ? 0 : 1;
             assertThat(count("SELECT count(*) FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'", pending))

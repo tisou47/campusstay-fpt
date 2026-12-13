@@ -98,7 +98,7 @@ class JobsIT extends OperationsTestBase {
     }
 
     @Test
-    void noShow_reminderThreeDaysBefore_thenMarked_bedBack_depositRefunded() {
+    void noShow_reminderThreeDaysBefore_thenMarked_bedBack_nothingRefundedAtZeroPercent() {
         long booking = allocatedBooking(student, bed(room, "B1"));
         heldDeposit(student);
 
@@ -120,15 +120,13 @@ class JobsIT extends OperationsTestBase {
         assertThat(quota.remaining(spring, r4, Gender.MALE)).isEqualTo(before + 1);
         assertThat(jdbc.sql("SELECT status FROM room_applications WHERE student_id = ?").param(student).query(String.class).single())
                 .isEqualTo("ALLOCATED");
-        assertThat(refunds(student)).extracting(r -> r.get("kind")).containsExactly("DEPOSIT"); // REFUND_PERCENT_NO_SHOW 0
-        assertThat(money(refunds(student).getFirst().get("amount"))).isEqualByComparingTo("500000");
-        assertThat(jdbc.sql("SELECT status FROM deposits WHERE student_id = ?").param(student).query(String.class).single())
-                .isEqualTo("SETTLED");
+        assertThat(refunds(student)).isEmpty(); // REFUND_PERCENT_NO_SHOW 0, no deposit since lát 23
+        assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
 
         // the same day again changes nothing
         jdbc.sql("DELETE FROM job_runs").update();
         tickAt("2027-01-19");
-        assertThat(refunds(student)).hasSize(1);
+        assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
         verify(mailSender, times(1)).send(any(SimpleMailMessage.class));
     }
 

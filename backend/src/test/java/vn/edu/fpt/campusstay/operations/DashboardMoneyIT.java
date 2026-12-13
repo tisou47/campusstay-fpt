@@ -94,45 +94,30 @@ class DashboardMoneyIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.pendingRefund").value(0));
     }
 
-    /** Bug 55 (BA 5.3 A): utility paid from the deposit is revenue, once, and no longer "cọc đã quyết toán". */
+    /**
+     * Lát 23 (BR-TT-03): a deposit is no longer set apart. The cash it came in with is room fee, its refund comes off
+     * room fee, and what it paid inside (gateway DEPOSIT, before lát 23) is not counted a second time.
+     */
     @Test
-    void depositPaidUtility_isRevenue_notSettledDeposit() throws Exception {
-        long s = stay("SE180006");
-        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at) VALUES (?, 500000, 'HELD', ?)")
-                .params(s, ts(NOW.minus(Duration.ofDays(30)))).update();
-        long inv = invoice(s, fall, "UTILITY", 120_000, 0, "UNPAID", NOW);
-        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'UTILITY', 'Điện nước', 120000)")
-                .param(inv).update();
-        checkOutAndSettle(bookingOf(s), "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}".formatted(allOk()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.unpaidUtilityAmount").value(120000));
-
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.byKind.UTILITY").value(120_000))
-                .andExpect(jsonPath("$.deposits.held").value(0))
-                .andExpect(jsonPath("$.deposits.settled").value(380_000));
-    }
-
-    @Test
-    void revenue_depositApart() throws Exception {
+    void revenue_oldDeposit_countedOnceAsRoomFee() throws Exception {
         long s = stay("SE180002");
-        long inv = invoice(s, fall, "REGISTRATION", 3_000_000, 3_000_000, "PAID", NOW);
-        tx(inv, 3_000_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
-        jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at) VALUES (?, ?, 500000, 'HELD', ?)")
-                .params(s, inv, ts(NOW.minus(Duration.ofDays(3)))).update();
-        long other = student("SE180003", Gender.MALE);
-        jdbc.sql("INSERT INTO deposits (student_id, amount, status, created_at, settled_at) VALUES (?, 500000, 'SETTLED', ?, ?)")
-                .params(other, ts(NOW), ts(NOW)).update();
-        refund(s, bookingOf(s), "DEPOSIT", 300_000, NOW);
+        long reg = invoice(s, fall, "REGISTRATION", 3_500_000, 3_500_000, "PAID", NOW);
+        tx(reg, 3_500_000, NOW.minus(Duration.ofDays(30)), "MATCHED");
+        long util = invoice(s, fall, "UTILITY", 120_000, 120_000, "PAID", NOW);
+        jdbc.sql("""
+                        INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, invoice_id, result, created_at)
+                        VALUES ('DEPOSIT', 'CO1-1', 120000, 'Trừ vào cọc khi trả phòng', ?, ?, 'MATCHED', ?)""")
+                .params(ts(NOW), util, ts(NOW)).update();
+        refund(s, bookingOf(s), "DEPOSIT", 380_000, null);
 
         call(manager, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2_500_000))
-                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_500_000))
-                .andExpect(jsonPath("$.deposits.held").value(500_000))
-                .andExpect(jsonPath("$.deposits.settled").value(500_000))
-                .andExpect(jsonPath("$.deposits.refunded").value(300_000));
+                .andExpect(jsonPath("$.total").value(3_120_000))
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(3_120_000))
+                .andExpect(jsonPath("$.byKind.UTILITY").value(0))
+                .andExpect(jsonPath("$.deposits").doesNotExist());
     }
 
-    /** Paid 3,500,000 (deposit included), cancelled, everything sent back: no revenue, deposit counted as refunded. */
+    /** Paid 3,500,000 (deposit included), cancelled, everything sent back: no revenue. */
     @Test
     void revenue_cancelledPaidRegistration_refundedInFull_zero() throws Exception {
         long s = student("SE180009", Gender.MALE);
@@ -140,14 +125,10 @@ class DashboardMoneyIT extends OperationsTestBase {
         tx(inv, 3_500_000, NOW.minus(Duration.ofDays(3)), "MATCHED");
         jdbc.sql("UPDATE payment_transactions SET refund_due = amount, refunded_amount = amount, refunded_at = ? WHERE invoice_id = ?")
                 .params(ts(NOW.minus(Duration.ofDays(1))), inv).update();
-        jdbc.sql("INSERT INTO deposits (student_id, invoice_id, amount, status, created_at, settled_at) VALUES (?, ?, 500000, 'SETTLED', ?, ?)")
-                .params(s, inv, ts(NOW.minus(Duration.ofDays(3))), ts(NOW.minus(Duration.ofDays(2)))).update();
 
         call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0))
-                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0))
-                .andExpect(jsonPath("$.deposits.settled").value(0))
-                .andExpect(jsonPath("$.deposits.refunded").value(500_000));
+                .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0));
     }
 
     @Test

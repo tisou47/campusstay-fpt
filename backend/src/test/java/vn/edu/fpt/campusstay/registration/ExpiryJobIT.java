@@ -113,7 +113,7 @@ class ExpiryJobIT extends PaymentTestBase {
         tick();
         assertThat(invoiceOf(a)).containsEntry("status", "CANCELLED");
 
-        long tx = pay(code(a), 2_500_000);
+        long tx = pay(code(a), 2_000_000);
 
         assertThat(appStatus(a)).isEqualTo("PAID_WAITING_ALLOCATION");
         assertThat(invoiceOf(a)).containsEntry("status", "PAID");
