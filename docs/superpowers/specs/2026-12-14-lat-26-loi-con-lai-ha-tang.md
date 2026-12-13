@@ -1,6 +1,6 @@
 # Lát 26: các lỗi nghiệp vụ còn lại, hạ tầng, mốc cuối kỳ
 
-**Trạng thái:** chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026, chọn A ở mục 7.
 
 **Nguồn:** [đặc tả giai đoạn 1](2026-12-13-phien-ban-3-giai-doan-1-design.md) mục 4.4 và mục 5; [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) 27 dòng gán lát 26; [quy tắc](../../nghiep-vu/quy-tac.md) BR-KY-02, BR-KY-03, BR-HOAN-09.
 
@@ -80,5 +80,5 @@ Phát hiện khi triển khai lát 25 (14/12/2026). Script bị ngắt sau khi �
 
 **Dữ liệu mẫu theo mốc cuối kỳ tới đâu?**
 
-- **A (đề xuất):** đổi Fall2026 kết thúc 30/12. Giữ đợt gia hạn demo 01/11 – 05/11 để buổi demo vẫn trình diễn được gia hạn, đăng ký, xếp phòng liền nhau. Hướng dẫn mở kỳ ghi mốc thật (gia hạn đóng ngày 20 tháng cuối kỳ). Hạn hủy đơn không thêm vào code (đặc tả giai đoạn 1 §4.4: "Không đổi code"); hướng dẫn ghi rằng sau 20/12 nhân viên không nhận yêu cầu hủy đơn đã thanh toán. Kịch bản demo có một dòng giải thích rằng đợt gia hạn được rút ngắn cho buổi trình diễn. Số trong demo chỉ đổi phần tiền quá hạn: sinh viên C quá hạn từ 01/01 thay vì 02/01, tức 18 ngày thay vì 17.
+- **A (BA chọn 14/12/2026):** đổi Fall2026 kết thúc 30/12. Giữ đợt gia hạn demo 01/11 – 05/11 để buổi demo vẫn trình diễn được gia hạn, đăng ký, xếp phòng liền nhau. Hướng dẫn mở kỳ ghi mốc thật (gia hạn đóng ngày 20 tháng cuối kỳ). Hạn hủy đơn không thêm vào code (đặc tả giai đoạn 1 §4.4: "Không đổi code"); hướng dẫn ghi rằng sau 20/12 nhân viên không nhận yêu cầu hủy đơn đã thanh toán. Kịch bản demo có một dòng giải thích rằng đợt gia hạn được rút ngắn cho buổi trình diễn. Số trong demo chỉ đổi phần tiền quá hạn: sinh viên C quá hạn từ 01/01 thay vì 02/01, tức 18 ngày thay vì 17.
 - **B:** làm đủ: gia hạn Spring2027 đóng 20/12, đăng ký mới mở sau đó. Dữ liệu mẫu khớp cẩm nang hoàn toàn, nhưng phải dời các bước 2 tới 8 của demo sang cuối tháng 12 và tính lại phần lớn số liệu.
