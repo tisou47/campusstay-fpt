@@ -220,15 +220,14 @@ public class DashboardService {
             AND (i.kind <> 'REGISTRATION' OR EXISTS (SELECT 1 FROM room_applications a WHERE a.id = i.application_id
                                                      AND a.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')))""";
 
-    private record CashEvent(String kind, Long termId, // null: refund with no booking (V20)
-                              java.time.Instant at, BigDecimal amount) {}
+    private record CashEvent(String kind, long termId, java.time.Instant at, BigDecimal amount) {}
 
     /**
      * Matched cash by the day it arrived, less whatever of it was decided to go back (refund_due, sent or not: BA 5.4 A,
-     * slice 11), less room-fee / room-difference / deposit refunds from the day they were decided. Lát 23 (BR-TT-03): the
-     * deposit is no longer set apart; the cash it came in with counts as room fee and its refund comes off it, so the
-     * internal "trừ vào cọc" payments (gateway DEPOSIT) are left out or they would count twice. {@code pendingRefund}:
-     * the whole "Cần hoàn" queue, money held for students until the accountant sends it.
+     * slice 11), less the deposit taken through a registration invoice (held for the student, not revenue), less
+     * room-fee / room-difference refunds from the day they were decided. A deposit refund (old or V20) is not taken off:
+     * the deposit never counted (BA 14/12/2026). {@code pendingRefund}: the whole "Cần hoàn" queue, money held for
+     * students until the accountant sends it.
      */
     @Transactional(readOnly = true)
     public Revenue revenue(Long termId, int months) {
@@ -244,10 +243,14 @@ public class DashboardService {
                             SELECT CASE i.kind WHEN 'REGISTRATION' THEN 'ROOM_FEE' ELSE i.kind END AS kind, i.term_id,
                                    t.received_at AS at, t.amount - t.refund_due AS amount
                             FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
-                            WHERE t.gateway <> 'DEPOSIT'
                             UNION ALL
-                            SELECT CASE f.kind WHEN 'DEPOSIT' THEN 'ROOM_FEE' ELSE f.kind END, b.term_id, f.created_at, -f.amount
-                            FROM refunds f LEFT JOIN bookings b ON b.id = f.booking_id) e
+                            SELECT 'ROOM_FEE', i.term_id, d.created_at, -d.amount
+                            FROM deposits d JOIN invoices i ON i.id = d.invoice_id
+                            WHERE i.status <> 'CANCELLED' -- a cancelled invoice's deposit goes back inside refund_due
+                            UNION ALL
+                            SELECT f.kind, b.term_id, f.created_at, -f.amount
+                            FROM refunds f JOIN bookings b ON b.id = f.booking_id
+                            WHERE f.kind IN ('ROOM_FEE', 'ROOM_DIFF')) e
                         WHERE term_id = :term OR at >= :from""")
                 .param("term", term.map(TermRef::id).orElse(-1L))
                 .param("from", Timestamp.from(first.atDay(1).atStartOfDay(ClockConfig.ZONE).toInstant()))
@@ -259,7 +262,7 @@ public class DashboardService {
             byMonth.put(m, BigDecimal.ZERO);
         }
         for (CashEvent e : events) {
-            if (term.isPresent() && e.termId() != null && e.termId() == term.get().id()) {
+            if (term.isPresent() && e.termId() == term.get().id()) {
                 byKind.merge(e.kind(), e.amount(), BigDecimal::add);
             }
             byMonth.computeIfPresent(YearMonth.from(e.at().atZone(ClockConfig.ZONE)), (m, v) -> v.add(e.amount()));

@@ -9,20 +9,20 @@
 
 ## 1. Số đếm
 
-Đủ 91 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
+Đủ 92 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1) và mục 82 tìm thấy khi review lát 23 (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
 
 **Theo kết luận**
 
 | Kết luận | Số mục |
 |---|---|
-| **Lỗi thật** | 46 |
+| **Lỗi thật** | 47 |
 | **Đúng quy tắc** | 1 |
 | **Hết lý do** | 5 |
 | **Đã hết** | 1 |
 | **Giao diện** | 17 |
 | **Chấp nhận** | 21 |
 | **Cần BA** | 0 |
-| **Tổng** | **91** |
+| **Tổng** | **92** |
 
 **Theo lát**
 
@@ -32,11 +32,11 @@
 | Lát 23 | 11 |
 | Lát 24 | 5 |
 | Lát 25 | 0 |
-| Lát 26 | 26 |
+| Lát 26 | 27 |
 | GĐ2 | 20 |
 | GĐ3 | 7 |
 | — | 16 |
-| **Tổng** | **91** |
+| **Tổng** | **92** |
 
 Lát 25 (điểm uy tín) là tính năng mới, không có mục tồn đọng nào. Số mục ở GĐ2 nhiều hơn số "Giao diện" vì có ba mục "Chấp nhận" phải đi thử trên điện thoại khi thiết kế lại app (C2, C3, C4).
 
@@ -61,7 +61,7 @@ Không còn câu hỏi mở.
 | Lát 23 | 58, 59, 60, 25, 63, 69, 70, 73, 50, 53, 54 | Cùng bỏ cọc (BR-TT-03), hoàn theo lý do (BR-HOAN-03 tới 07), nhắc nợ (BR-BT-06). 50 và 54 hết lý do khi bỏ cọc: giữ trường API bằng 0, bỏ thẻ "Cọc" |
 | Lát 24 | 45, 44, 46, 48, 49 | Cùng điện nước theo kỳ (BR-DN-02 tới 07). 46, 48, 49 hết lý do khi viết lại phát hành; 49 thành test của luồng mới |
 | Lát 25 | — | Chỉ điểm uy tín (BR-UT-01 tới 05) |
-| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
+| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11, 82 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
 | GĐ2 | 56, 62, 3, 6, 13, 15, 19, 20, 64, 41, 71, 72, 51, 31, 74, 77, C2, C3, C4, C5 | 64 cần thêm một trường vào API khi làm màn mới |
 | GĐ3 | T2, T5, 9, 32, H12, C1, C6 | 32 trùng T2 |
 
@@ -164,6 +164,7 @@ Không còn câu hỏi mở.
 | 71 | Đổi mã cửa xong thì mất nút "Bồi thường" ở việc đó | Giao diện | Code | Việc đóng khi đổi mã là đúng BR-NP-06; màn phải cho mở bồi thường từ chỗ khác | GĐ2 |
 | 72 | Nhân viên quầy thấy việc khiếu nại nhưng chỉ xem được | Giao diện | Code | Quyền đúng BR-BT-04: chỉ quản lý quyết. Màn phải ghi "chờ quản lý" | GĐ2 |
 | 73 | Đơn trả phòng từ trước lát 13 không có bảng kê mà vẫn mời nhập số tài khoản | Lỗi thật | Code | BR-HOAN-09. `SelfStayService.refundProgress` báo thiếu tài khoản mà không xét còn khoản hoàn nào. Sau khi bỏ cọc, nhiều lượt trả phòng không còn khoản hoàn nên lỗi gặp nhiều hơn. Chỉ báo khi có khoản chưa chuyển | Đã sửa ở lát 23 |
+| 82 | Ngân hàng trả lại tiền một khoản hoàn đã xuất file thì không bỏ được dấu "đã xuất" | Lỗi thật | Code | Tính năng thiếu, BR-HOAN-09. Tìm thấy khi review lát 23 PR 2. Lát 23 khóa số tài khoản khi khoản hoàn đã nằm trong file chuyển tiền (`refunds.exported_at`) mà chưa ghi "Đã hoàn". Chuyển hỏng vì sai số tài khoản thì khoản vẫn khóa, sinh viên không sửa được. Cần thao tác cho kế toán bỏ dấu đã xuất (BA 14/12/2026) | 26 |
 
 ### 7.5 Điện nước, Tổng quan, tác vụ
 
