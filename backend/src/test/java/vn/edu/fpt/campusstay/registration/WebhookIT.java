@@ -179,7 +179,7 @@ class WebhookIT extends PaymentTestBase {
                 .andExpect(jsonPath("$.items[0].refundDue").value(150_000));
 
         String refund = """
-                {"refundedOn":"2026-12-10","reference":"FT999","note":"Chuyển lại qua MB"}""";
+                {"refundedOn":"2026-12-08","reference":"FT999","note":"Chuyển lại qua MB"}""";
         call(bearer(Role.DORM_STAFF), "POST", "/admin/payments/transactions/" + tx + "/refund", refund)
                 .andExpect(status().isForbidden());
         call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk())
@@ -197,7 +197,7 @@ class WebhookIT extends PaymentTestBase {
         webhook(KEY, sepay(32, "in", TOTAL + 100_000, code(app))).andExpect(status().isOk());
         long tx = jdbc.sql("SELECT id FROM payment_transactions").query(Long.class).single();
         String refund = """
-                {"refundedOn":"2026-12-10","reference":"FT1"}""";
+                {"refundedOn":"2026-12-08","reference":"FT1"}""";
         call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk());
 
         call(manager, "POST", "/admin/applications/" + app + "/cancel", "{\"reason\":\"Thôi học\"}").andExpect(status().isOk());
@@ -209,7 +209,7 @@ class WebhookIT extends PaymentTestBase {
                 .andExpect(jsonPath("$[0].amount").value(TOTAL));
         call(accountant, "GET", "/admin/payments/transactions?refundPending=true", null).andExpect(jsonPath("$.total").value(1));
         call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", """
-                {"refundedOn":"2026-12-11","reference":"FT2"}""").andExpect(status().isOk())
+                {"refundedOn":"2026-12-09","reference":"FT2"}""").andExpect(status().isOk())
                 .andExpect(jsonPath("$.refundedAmount").value(TOTAL + 100_000));
         call(accountant, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(0)));
     }
