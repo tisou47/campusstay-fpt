@@ -88,4 +88,24 @@ public class UserAccount {
     public Instant getTempPasswordExpiresAt() { return tempPasswordExpiresAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+
+    /** Issued by an admin: works until {@code expiresAt}, and only to choose a new password. Ends every session. */
+    public void setTemporaryPassword(String hash, Instant expiresAt) {
+        this.passwordHash = hash;
+        this.passwordChangeRequired = true;
+        this.tempPasswordExpiresAt = expiresAt;
+        this.tokenVersion++;
+    }
+
+    /** Chosen by the user. Ends every session; the caller issues a fresh token. */
+    public void changePassword(String hash) {
+        this.passwordHash = hash;
+        this.passwordChangeRequired = false;
+        this.tempPasswordExpiresAt = null;
+        this.tokenVersion++;
+    }
+
+    public void setRoles(Set<Role> roles) {
+        this.roles = roles.stream().map(Role::name).sorted().toArray(String[]::new);
+    }
 }

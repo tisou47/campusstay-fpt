@@ -119,7 +119,7 @@ public class OtpService {
         }
         jdbc.sql("UPDATE otp_codes SET used_at = ? WHERE id = ?").params(Timestamp.from(now), latest.id()).update();
         JwtService.IssuedToken token = app ? jwtService.issueForApp(user) : jwtService.issue(user);
-        return new AuthService.LoginResult(token.token(), token.expiresAt(), AuthService.UserView.of(user));
+        return AuthService.LoginResult.of(token, user);
     }
 
     private int count(long userId, Instant since) {
