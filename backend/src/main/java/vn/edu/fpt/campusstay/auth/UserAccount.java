@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Locale;
@@ -34,6 +35,17 @@ public class UserAccount {
     private String[] roles;
 
     private boolean enabled = true;
+
+    private String fullName;
+
+    /** Goes up whenever every token issued so far must stop working (lock, role change, password change, logout-all). */
+    private int tokenVersion;
+
+    private boolean passwordChangeRequired;
+
+    private Instant tempPasswordExpiresAt;
+
+    private Instant lastLoginAt;
 
     protected UserAccount() {}
 
@@ -67,4 +79,13 @@ public class UserAccount {
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public void setEmail(String email) { this.email = normalizeEmail(email); }
     public Long getStudentId() { return studentId; }
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+    public int getTokenVersion() { return tokenVersion; }
+    public void bumpTokenVersion() { this.tokenVersion++; }
+    public boolean isPasswordChangeRequired() { return passwordChangeRequired; }
+    public Instant getTempPasswordExpiresAt() { return tempPasswordExpiresAt; }
+    public Instant getLastLoginAt() { return lastLoginAt; }
+    public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 }

@@ -9,7 +9,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     /** {@code email} must already be normalized with {@link UserAccount#normalizeEmail}. */
     Optional<UserAccount> findByEmail(String email);
 
-    boolean existsByIdAndEnabledTrue(Long id);
+    boolean existsByIdAndEnabledTrueAndTokenVersion(Long id, int tokenVersion);
 
     Optional<UserAccount> findByStudentId(Long studentId);
 

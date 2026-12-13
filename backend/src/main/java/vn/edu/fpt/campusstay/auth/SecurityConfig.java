@@ -98,12 +98,16 @@ public class SecurityConfig {
         return converter;
     }
 
-    /** A token outlives a lock-out, so every request re-checks the account (one primary-key lookup). */
+    /**
+     * A token outlives a lock-out or a role change, so every request re-checks the account and the token version
+     * (one primary-key lookup). A token without {@code ver} predates lát 22 and is refused (spec 4.2).
+     */
     private static Converter<Jwt, AbstractAuthenticationToken> enabledUsersOnly(
             UserAccountRepository users, JwtAuthenticationConverter delegate) {
         return jwt -> {
-            if (!users.existsByIdAndEnabledTrue(Long.valueOf(jwt.getSubject()))) {
-                throw new DisabledException("Account disabled");
+            if (!(jwt.getClaim("ver") instanceof Number ver)
+                    || !users.existsByIdAndEnabledTrueAndTokenVersion(Long.valueOf(jwt.getSubject()), ver.intValue())) {
+                throw new DisabledException("Account disabled or token revoked");
             }
             return delegate.convert(jwt);
         };

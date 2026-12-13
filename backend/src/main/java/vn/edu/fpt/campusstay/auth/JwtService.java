@@ -44,6 +44,7 @@ public class JwtService {
                 .issuedAt(validFor.isNegative() ? expiresAt.minusSeconds(1) : now)
                 .expiresAt(expiresAt)
                 .claim("roles", user.getRoles().stream().map(Role::name).toList())
+                .claim("ver", user.getTokenVersion())
                 .build();
         String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
