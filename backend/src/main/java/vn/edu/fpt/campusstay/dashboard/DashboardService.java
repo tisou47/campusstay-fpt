@@ -337,7 +337,7 @@ public class DashboardService {
         return byStudent.values().stream().map(list -> {
             OpenInvoice any = list.getFirst();
             Integer days = list.stream().filter(OpenInvoice::overdue).map(OpenInvoice::dueAt).min(java.util.Comparator.naturalOrder())
-                    .map(d -> (int) java.time.Duration.between(d, now).toDays()).orElse(null);
+                    .map(d -> vn.edu.fpt.campusstay.common.OverdueDays.between(d, now)).orElse(null);
             return new Debtor(any.studentId(), any.studentCode(), any.fullName(), list.size(),
                     list.stream().map(OpenInvoice::owed).reduce(BigDecimal.ZERO, BigDecimal::add), days, any.staying());
         }).sorted(java.util.Comparator.comparing(Debtor::amount).reversed().thenComparing(Debtor::studentCode)).toList();

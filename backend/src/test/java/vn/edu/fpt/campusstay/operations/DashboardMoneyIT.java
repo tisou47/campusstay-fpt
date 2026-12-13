@@ -263,4 +263,13 @@ class DashboardMoneyIT extends OperationsTestBase {
         assertThat(lines[1]).isEqualTo("SE180021,Nguyễn Văn Ánh,1,500000,2,Đang ở");
         assertThat(lines[2]).isEqualTo("SE180022,\"'=HYPERLINK(\"\"http://x\"\",\"\"bấm\"\")\",1,100000,,Đã rời");
     }
+
+    /** Lát 23, lỗi 53: quá hạn chưa đủ 24 giờ vẫn là 1 ngày. */
+    @Test
+    void debtor_overdueLessThan24h_showsOneDay() throws Exception {
+        long s = student("SE180013", Gender.MALE);
+        invoice(s, fall, "UTILITY", 300_000, 0, "UNPAID", NOW.minus(Duration.ofHours(2)));
+        call(accountant, "GET", "/dashboard/debts", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.debtors.items[0].oldestOverdueDays").value(1));
+    }
 }
