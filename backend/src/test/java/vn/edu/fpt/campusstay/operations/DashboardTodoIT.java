@@ -49,22 +49,64 @@ class DashboardTodoIT extends OperationsTestBase {
         assertThat(count(body, "UPCOMING_NO_SHOW")).isEqualTo(listSize("/admin/upcoming-no-shows")).isEqualTo(2);
         assertThat(count(body, "FORCED_CHECKOUT")).isEqualTo(listSize("/admin/forced-checkouts")).isEqualTo(1);
         assertThat(count(body, "CHECK_IN_TODAY")).isZero();
-        assertThat(count(body, "UTILITY_UNISSUED")).isEqualTo(1);
         assertThat(count(body, "WAITING_ALLOCATION")).isZero(); // renewal window still open
         assertThat(count(body, "OVERDUE_INVOICES")).isEqualTo(1);
         assertThat(JsonPath.<List<String>>read(body, "$[?(@.key == 'UPCOMING_NO_SHOW')].link")).containsExactly("/front-desk?tab=no-show");
 
         // Two days later: Spring's check-in window (3 days before the start) is open, the renewal window closed,
-        // the second invoice is overdue, November's period issued.
+        // the second invoice is overdue.
         clock.set(Instant.parse("2027-01-02T03:00:00Z"));
-        jdbc.sql("INSERT INTO utility_periods (month, status, created_at) VALUES (DATE '2026-12-01', 'ISSUED', now())").update();
         body = todo();
         assertThat(count(body, "CHECK_IN_TODAY")).isEqualTo(2);
         assertThat(JsonPath.<List<String>>read(body, "$[?(@.key == 'CHECK_IN_TODAY')].link"))
                 .containsExactly("/terms/" + spring + "?tab=occupancy");
-        assertThat(count(body, "UTILITY_UNISSUED")).isZero();
         assertThat(count(body, "WAITING_ALLOCATION")).isEqualTo(1);
         assertThat(count(body, "OVERDUE_INVOICES")).isEqualTo(2);
+    }
+
+    // ---------------------------------------------------------------- lát 24: utility by term (plan ruling 6)
+
+    String utilityLabel(String body) {
+        return JsonPath.<List<String>>read(body, "$[?(@.key == 'UTILITY_UNISSUED')].label").getFirst();
+    }
+
+    void fallLived() {
+        booking(student("SE180001", Gender.MALE), bed(room(r4, "101", Gender.MALE), "B1"), fall, "CHECKED_IN");
+    }
+
+    @Test
+    void utility_lastMonthNotEnded_zero() throws Exception {
+        fallLived();
+        String body = todo();
+        assertThat(count(body, "UTILITY_UNISSUED")).isZero();
+        assertThat(utilityLabel(body)).isEqualTo("Điện nước kỳ học chưa phát hành");
+    }
+
+    @Test
+    void utility_termEnded_one() throws Exception {
+        fallLived();
+        clock.set(Instant.parse("2027-01-01T03:00:00Z"));
+        String body = todo();
+        assertThat(count(body, "UTILITY_UNISSUED")).isEqualTo(1);
+        assertThat(utilityLabel(body)).isEqualTo("Điện nước kỳ FALL2026 chưa phát hành");
+        assertThat(JsonPath.<List<String>>read(body, "$[?(@.key == 'UTILITY_UNISSUED')].link")).containsExactly("/utility-periods");
+    }
+
+    @Test
+    void utility_runIssued_zero() throws Exception {
+        fallLived();
+        jdbc.sql("INSERT INTO utility_runs (term_id, status, created_at) VALUES (?, 'ISSUED', now())").param(fall).update();
+        clock.set(Instant.parse("2027-01-01T03:00:00Z"));
+        assertThat(count(todo(), "UTILITY_UNISSUED")).isZero();
+    }
+
+    @Test
+    void utility_emptyTerm_notListed() throws Exception {
+        fallLived();
+        booking(student("SE180002", Gender.MALE), bed(room(r4, "102", Gender.MALE), "B1"), spring, "ASSIGNED");
+        jdbc.sql("INSERT INTO utility_runs (term_id, status, created_at) VALUES (?, 'ISSUED', now())").param(fall).update();
+        clock.set(Instant.parse("2027-05-01T03:00:00Z"));
+        assertThat(count(todo(), "UTILITY_UNISSUED")).isZero();
     }
 
     /** Slice 13 spec 7: one overdue task, one still in time; the card opens the task list filtered to overdue. */

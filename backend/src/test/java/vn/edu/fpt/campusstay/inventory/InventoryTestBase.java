@@ -72,7 +72,7 @@ abstract class InventoryTestBase extends IntegrationTest {
     long createRoomType(String code, int capacity) throws Exception {
         return id(postJson("/room-types", """
                 {"code":"%s","name":"Phòng %d","capacity":%d,"hasAirConditioner":true,
-                 "elecQuotaKwhPerBedMonth":30,"waterQuotaM3PerBedMonth":3,"active":true}"""
+                 "elecQuotaKwhPerRoomTerm":200,"waterQuotaM3PerRoomTerm":12,"active":true}"""
                 .formatted(code, capacity, capacity)).andExpect(status().isCreated()));
     }
 

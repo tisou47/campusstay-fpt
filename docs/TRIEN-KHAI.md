@@ -238,6 +238,14 @@ Lát 23 thêm V19 (lý do rời, cột `resent_at` của bảng kê, `students.d
 - Bảng kê trả phòng gửi trước khi cập nhật chưa có lý do rời: khi quyết toán được tính theo lý do "tự xin rời" (`REFUND_PERCENT_VOLUNTARY`). Muốn tính theo lý do khác thì nhân viên gửi lại bảng kê và chọn lý do.
 - Tác vụ ngày mới `DEBT_REMINDER` bắt đầu từ ngày deploy (không chạy bù): sinh viên đã rời còn hóa đơn quá hạn nhận nhắc nợ ngay lần chạy đầu, rồi 30 ngày một lần.
 
+Lát 24 thêm V21 (đợt tính điện nước theo kỳ). **Sao lưu trước khi cập nhật**: V21 đổi định mức, đơn giá và bảng kết quả điện nước, không có lệnh lùi.
+
+- Định mức thành **theo phòng mỗi kỳ**: mọi loại phòng nhận 200 số điện và 12 khối nước. Kiểm lại ở **Loại phòng**.
+- Đơn giá đổi sang 2.500 ₫ một số điện và 10.000 ₫ một khối nước **chỉ khi đang là mặc định cũ** (3.500 và 15.000); đã chỉnh tay thì giữ. Kiểm ở **Cấu hình**. Có thêm khóa `UTILITY_SPLIT_MODE` (mặc định `NIGHTS`: chia theo đêm ở; `EQUAL`: chia đều).
+- Tháng đang "Đã xem trước" về "Đang nhập", kết quả xem trước bị xóa; chỉ số giữ nguyên.
+- Hóa đơn điện nước theo tháng đã phát hành giữ nguyên, và **không bị trừ** khỏi đợt tính của kỳ. Máy nào đã phát hành điện nước theo tháng của kỳ đang chạy (ví dụ VPS từng chạy thử demo) thì nên đặt lại demo; **hỏi BA trước khi đặt lại**.
+- Sau khi cập nhật: khi tháng cuối của kỳ kết thúc, Việc hôm nay nhắc "Điện nước kỳ … chưa phát hành"; kế toán mở đợt tính ở **Chốt điện nước → Điện nước theo kỳ**.
+
 ## 3. Sao lưu và phục hồi
 
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.

@@ -179,6 +179,8 @@ export function SettlementTable({ s, statement }: { s: Settlement; statement?: b
       {Number(s.overstayAmount ?? 0) > 0 && (
         <Descriptions.Item label={`Tiền ở quá hạn (${s.overstayDays} ngày)`}>{formatVnd(s.overstayAmount!)}</Descriptions.Item>
       )}
+      {!(Number(s.unpaidUtilityAmount) > 0) && <Descriptions.Item label="Điện nước">Điện nước tính sau khi kết thúc kỳ</Descriptions.Item>}
+      {/* Utility debt taken from the deposit: settlements from before lát 23 only. */}
       {Number(s.unpaidUtilityAmount) > 0 && (
         <Descriptions.Item label="Nợ điện nước / chênh lệch giá trừ vào cọc">{formatVnd(s.unpaidUtilityAmount)}</Descriptions.Item>
       )}

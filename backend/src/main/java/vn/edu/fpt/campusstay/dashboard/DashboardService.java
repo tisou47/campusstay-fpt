@@ -60,9 +60,12 @@ public class DashboardService {
     private final SettingsService settings;
     private final StaffTaskService tasks;
     private final AuditCheckService auditChecks;
+    private final vn.edu.fpt.campusstay.utility.UtilityRunService utilityRuns;
 
     public DashboardService(JdbcClient jdbc, Clock clock, QuotaService quota, StayService stays, SettingsService settings,
-                            StaffTaskService tasks, AuditCheckService auditChecks) {
+                            StaffTaskService tasks, AuditCheckService auditChecks,
+                            vn.edu.fpt.campusstay.utility.UtilityRunService utilityRuns) {
+        this.utilityRuns = utilityRuns;
         this.auditChecks = auditChecks;
         this.tasks = tasks;
         this.jdbc = jdbc;
@@ -160,9 +163,7 @@ public class DashboardService {
         // Bookings that can be checked in today (plan ruling 7): their window opened and the no-show day is not past.
         List<StayService.UpcomingNoShow> arriving = upcoming.stream()
                 .filter(u -> !today.isBefore(u.booking().startDate().minusDays(early)) && !today.isAfter(u.deadline())).toList();
-        LocalDate lastMonth = YearMonth.from(today).minusMonths(1).atDay(1);
-        boolean utilityPending = !jdbc.sql("SELECT EXISTS (SELECT 1 FROM utility_periods WHERE month = ? AND status = 'ISSUED')")
-                .param(lastMonth).query(Boolean.class).single();
+        List<String> unissued = utilityRuns.unissuedTerms(today);
         record Waiting(long termId, long n) {}
         List<Waiting> waiting = jdbc.sql("""
                         SELECT a.term_id, count(*) AS n FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
@@ -176,7 +177,6 @@ public class DashboardService {
                         SELECT count(*) FROM bookings nb WHERE nb.status = 'ASSIGNED'
                           AND EXISTS (SELECT 1 FROM bookings ob WHERE ob.bed_space_id = nb.bed_space_id AND ob.status = 'OVERSTAY')""")
                 .query(Long.class).single();
-        String month = String.format("%02d/%d", lastMonth.getMonthValue(), lastMonth.getYear());
         List<TodoItem> items = new ArrayList<>();
         // Slice 15 spec 6.3: only for the roles that can open the audit log.
         if ((CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN))
@@ -188,7 +188,8 @@ public class DashboardService {
                 new TodoItem("FORCED_CHECKOUT", "Cần check-out bắt buộc", stays.forcedCheckouts().size(), "/front-desk?tab=forced"),
                 new TodoItem("CHECK_IN_TODAY", "Chờ nhận phòng hôm nay", arriving.size(), arriving.isEmpty() ? "/front-desk"
                         : "/terms/" + arriving.getFirst().booking().termId() + "?tab=occupancy"),
-                new TodoItem("UTILITY_UNISSUED", "Kỳ chốt điện nước tháng " + month + " chưa phát hành", utilityPending ? 1 : 0,
+                new TodoItem("UTILITY_UNISSUED", "Điện nước kỳ " + (unissued.isEmpty() ? "học" : String.join(", ", unissued))
+                        + " chưa phát hành", unissued.size(),
                         "/utility-periods"),
                 new TodoItem("WAITING_ALLOCATION", "Đơn đã trả tiền chờ xếp phòng (đợt gia hạn đã đóng)",
                         waiting.stream().mapToLong(Waiting::n).sum(),

@@ -300,8 +300,26 @@ SELECT b.id, 'CHECK_IN',
 FROM bookings b JOIN demo_move m ON m.old_id = b.previous_booking_id
 ON CONFLICT (booking_id, kind) DO NOTHING;
 
+-- Lát 24 — GIẢ LẬP: tháng 9 và 10 đã nhập chỉ số; tháng 11 nhập ở bước 9, tháng 12 ở bước 6b. Chỉ số tháng 9 cố định
+-- theo tòa + số phòng (như file CSV), chỉ số cuối tháng 9 bằng chỉ số đầu tháng 10.
+INSERT INTO utility_periods (month, status, created_at)
+VALUES (DATE '2026-09-01', 'OPEN', TIMESTAMPTZ '2026-10-01 08:00+07')
+ON CONFLICT (month) DO NOTHING;
+
+INSERT INTO meter_readings (period_id, room_id, elec_prev, elec_curr, water_prev, water_curr, note, entered_at)
+SELECT up.id, r.id, v.elec_prev, v.elec_curr, v.water_prev, v.water_curr, 'Giả lập', TIMESTAMPTZ '2026-10-01 09:00+07'
+FROM (VALUES ('DOM_A', '101', 941, 1037, 97.3, 105), ('DOM_A', '102', 858, 1074, 92.7, 110),
+             ('DOM_A', '103', 957, 1111, 99.6, 115), ('DOM_A', '104', 1097, 1148, 114.9, 120),
+             ('DOM_B', '101', 1080, 1296, 122.7, 140), ('DOM_B', '102', 1205, 1333, 134.8, 145),
+             ('DOM_B', '103', 1216, 1370, 134.6, 150), ('DOM_B', '104', 1364, 1407, 150.7, 155))
+     AS v (building_code, room_number, elec_prev, elec_curr, water_prev, water_curr)
+JOIN buildings bu ON bu.code = v.building_code
+JOIN rooms r ON r.building_id = bu.id AND r.room_number = v.room_number
+JOIN utility_periods up ON up.month = DATE '2026-09-01' AND up.status = 'OPEN'
+ON CONFLICT (period_id, room_id) DO NOTHING;
+
 -- Lát 8 — GIẢ LẬP: kỳ chốt điện nước tháng 10/2026 đã nhập chỉ số cho mọi phòng có người ở; khoảng 1/3 số phòng
--- dùng vượt định mức (135%), còn lại dùng 80%. Tháng 11/2026 để trống cho demo nhập tay và nhập CSV.
+-- dùng vượt định mức (135%), còn lại dùng 80%.
 INSERT INTO utility_periods (month, status, created_at)
 VALUES (DATE '2026-10-01', 'OPEN', TIMESTAMPTZ '2026-11-01 08:00+07')
 ON CONFLICT (month) DO NOTHING;

@@ -7,28 +7,32 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
- * The utility split of spec slice 8 §4 (design §9.2), without a database. A night d of the month counts for a stay when
+ * The utility split of lát 24 spec §4.2–4.3, without a database. A night d counts for a stay when
  * check_in ≤ d &lt; check_out, so a transfer day belongs to the new room only. Money is whole đồng.
  */
 public final class UtilitySplit {
 
     private UtilitySplit() {}
 
+    /** {@code UTILITY_SPLIT_MODE}: by nights stayed, or one equal part per student with a night. */
+    public enum Mode { NIGHTS, EQUAL }
+
     record Stay(long bookingId, long studentId, long nights) {}
 
-    /** One room's month: usage (curr − prev), per-bed quotas of its room type, D days, flat prices, its stays. */
-    record Room(BigDecimal elecUsed, BigDecimal waterUsed, BigDecimal elecQuotaPerBed, BigDecimal waterQuotaPerBed,
-                int days, BigDecimal elecPrice, BigDecimal waterPrice, List<Stay> stays) {}
+    /** One room's term: usage, the room's quota for the whole term, flat prices, its stays. */
+    record Room(BigDecimal elecUsed, BigDecimal waterUsed, BigDecimal elecQuota, BigDecimal waterQuota,
+                BigDecimal elecPrice, BigDecimal waterPrice, List<Stay> stays) {}
 
     record Share(long bookingId, long studentId, long nights, long amount) {}
 
-    /** Quotas and excesses rounded to 2 decimals for display; the amounts are computed from the exact values. */
-    record Result(long totalNights, BigDecimal elecQuota, BigDecimal waterQuota, BigDecimal elecExcess,
-                  BigDecimal waterExcess, long elecAmount, long waterAmount, long total, List<Share> shares) {}
+    record Result(long totalNights, BigDecimal elecExcess, BigDecimal waterExcess, long elecAmount, long waterAmount,
+                  long total, List<Share> shares) {}
 
     /** Nights of a stay inside the month; a null check-in counts nothing, a null check-out runs to the month's end. */
     static long nights(LocalDate checkIn, LocalDate checkOut, YearMonth month) {
@@ -40,30 +44,33 @@ public final class UtilitySplit {
         return Math.max(0, ChronoUnit.DAYS.between(from, to));
     }
 
-    static Result split(Room room) {
-        long sumNights = room.stays().stream().mapToLong(Stay::nights).sum();
-        BigDecimal d = BigDecimal.valueOf(room.days());
-        BigDecimal n = BigDecimal.valueOf(sumNights);
-        // E × price = (used × D − quota × Σd) × price / D: one rounding, at the end.
-        BigDecimal elecOver = room.elecUsed().multiply(d).subtract(room.elecQuotaPerBed().multiply(n)).max(BigDecimal.ZERO);
-        BigDecimal waterOver = room.waterUsed().multiply(d).subtract(room.waterQuotaPerBed().multiply(n)).max(BigDecimal.ZERO);
-        long elecAmount = elecOver.multiply(room.elecPrice()).divide(d, 0, RoundingMode.HALF_UP).longValueExact();
-        long waterAmount = waterOver.multiply(room.waterPrice()).divide(d, 0, RoundingMode.HALF_UP).longValueExact();
+    /** Electricity and water apart (BR-DN-03): neither's spare quota covers the other. */
+    static Result split(Room room, Mode mode) {
+        BigDecimal elecExcess = room.elecUsed().subtract(room.elecQuota()).max(BigDecimal.ZERO);
+        BigDecimal waterExcess = room.waterUsed().subtract(room.waterQuota()).max(BigDecimal.ZERO);
+        long elecAmount = elecExcess.multiply(room.elecPrice()).setScale(0, RoundingMode.HALF_UP).longValueExact();
+        long waterAmount = waterExcess.multiply(room.waterPrice()).setScale(0, RoundingMode.HALF_UP).longValueExact();
         long total = elecAmount + waterAmount;
+        long sumNights = room.stays().stream().mapToLong(Stay::nights).sum();
         List<Share> shares = new ArrayList<>();
         if (sumNights > 0) {
-            long[] weights = room.stays().stream().mapToLong(Stay::nights).toArray();
-            long[] ids = room.stays().stream().mapToLong(Stay::bookingId).toArray();
+            // EQUAL: one part per student, on their smallest booking, with all their nights in the room.
+            List<Stay> parts = room.stays();
+            if (mode == Mode.EQUAL) {
+                Map<Long, Stay> byStudent = new LinkedHashMap<>();
+                room.stays().stream().sorted(Comparator.comparingLong(Stay::bookingId)).forEach(s -> byStudent.merge(
+                        s.studentId(), s, (a, b) -> new Stay(a.bookingId(), a.studentId(), a.nights() + b.nights())));
+                parts = new ArrayList<>(byStudent.values());
+            }
+            long[] weights = parts.stream().mapToLong(s -> mode == Mode.EQUAL ? 1 : s.nights()).toArray();
+            long[] ids = parts.stream().mapToLong(Stay::bookingId).toArray();
             long[] amounts = largestRemainder(total, weights, ids);
             for (int i = 0; i < amounts.length; i++) {
-                Stay s = room.stays().get(i);
+                Stay s = parts.get(i);
                 shares.add(new Share(s.bookingId(), s.studentId(), s.nights(), amounts[i]));
             }
         }
-        return new Result(sumNights, room.elecQuotaPerBed().multiply(n).divide(d, 2, RoundingMode.HALF_UP),
-                room.waterQuotaPerBed().multiply(n).divide(d, 2, RoundingMode.HALF_UP),
-                elecOver.divide(d, 2, RoundingMode.HALF_UP), waterOver.divide(d, 2, RoundingMode.HALF_UP),
-                elecAmount, waterAmount, total, shares);
+        return new Result(sumNights, elecExcess, waterExcess, elecAmount, waterAmount, total, shares);
     }
 
     /**

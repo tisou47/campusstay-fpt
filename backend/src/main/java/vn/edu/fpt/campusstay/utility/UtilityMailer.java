@@ -11,11 +11,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** "Hóa đơn điện nước tháng MM/YYYY" (spec slice 8 §5). A failure is only logged. */
+/** "Hóa đơn điện nước kỳ …" (lát 24 spec §5). A failure is only logged. */
 @Component
 class UtilityMailer {
 
-    record Notice(String to, String fullName, String month, String invoiceCode, BigDecimal amount, LocalDate due) {}
+    record Notice(String to, String fullName, String termName, String invoiceCode, BigDecimal amount, LocalDate due) {}
 
     private final BackgroundMail mail;
     private final String from;
@@ -29,18 +29,18 @@ class UtilityMailer {
         SimpleMailMessage m = new SimpleMailMessage();
         m.setFrom(from);
         m.setTo(n.to());
-        m.setSubject("Hóa đơn điện nước tháng " + n.month());
+        m.setSubject("Hóa đơn điện nước kỳ " + n.termName());
         m.setText("""
                 Chào %s,
 
-                Ký túc xá đã phát hành hóa đơn điện nước tháng %s của bạn.
+                Ký túc xá đã phát hành hóa đơn điện nước kỳ %s của bạn.
                 Mã hóa đơn: %s
                 Số tiền: %s đ
                 Hạn thanh toán: %s
 
                 Xem cách tính chi tiết và mã QR chuyển khoản tại mục "Hóa đơn" trên cổng sinh viên.
                 Khi chuyển khoản, ghi đúng nội dung %s để hệ thống tự ghi nhận."""
-                .formatted(n.fullName(), n.month(), n.invoiceCode(),
+                .formatted(n.fullName(), n.termName(), n.invoiceCode(),
                         NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(n.amount()),
                         n.due().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), n.invoiceCode()));
         mail.send(m);

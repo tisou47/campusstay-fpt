@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 abstract class UtilityTestBase extends OperationsTestBase {
 
     static final String PERIODS = "/admin/utility-periods";
+    static final String RUNS = "/admin/utility-runs";
 
     long period(String month, String status) {
         return jdbc.sql("INSERT INTO utility_periods (month, status, created_at) VALUES (?, ?, now()) RETURNING id")
@@ -25,9 +26,32 @@ abstract class UtilityTestBase extends OperationsTestBase {
                 .params(periodId, roomId, elecPrev, elecCurr, waterPrev, waterCurr).update();
     }
 
-    void quota(long roomTypeId, double elecPerBed, double waterPerBed) {
-        jdbc.sql("UPDATE room_types SET elec_quota_kwh_per_bed_month = ?, water_quota_m3_per_bed_month = ? WHERE id = ?")
-                .params(elecPerBed, waterPerBed, roomTypeId).update();
+    void termQuota(long roomTypeId, double elec, double water) {
+        jdbc.sql("UPDATE room_types SET elec_quota_kwh_per_room_term = ?, water_quota_m3_per_room_term = ? WHERE id = ?")
+                .params(elec, water, roomTypeId).update();
+    }
+
+    /** The month's period (opened OPEN when missing). */
+    long periodOf(String month) {
+        return jdbc.sql("SELECT id FROM utility_periods WHERE month = ?").param(LocalDate.parse(month + "-01")).query(Long.class)
+                .optional().orElseGet(() -> period(month, "OPEN"));
+    }
+
+    /** Consecutive monthly readings from {@code fromMonth}: each month starts where the previous one ended. */
+    void readings(long roomId, String fromMonth, double elecStart, double[] elecUsed, double waterStart, double[] waterUsed) {
+        java.time.YearMonth m = java.time.YearMonth.parse(fromMonth);
+        double e = elecStart;
+        double w = waterStart;
+        for (int i = 0; i < elecUsed.length; i++, m = m.plusMonths(1)) {
+            reading(periodOf(m.toString()), roomId, e, e + elecUsed[i], w, w + waterUsed[i]);
+            e += elecUsed[i];
+            w += waterUsed[i];
+        }
+    }
+
+    long run(long termId) {
+        return jdbc.sql("INSERT INTO utility_runs (term_id, status, created_at) VALUES (?, 'OPEN', now()) RETURNING id")
+                .param(termId).query(Long.class).single();
     }
 
     /** A booking CHECKED_IN on {@code in} (and CHECKED_OUT on {@code out} when given), straight in SQL. */
@@ -54,11 +78,15 @@ abstract class UtilityTestBase extends OperationsTestBase {
                 .header("Authorization", token));
     }
 
-    ResultActions preview(String token, long periodId) throws Exception {
-        return call(token, "POST", PERIODS + "/" + periodId + "/preview", null);
+    ResultActions openRun(String token, long termId) throws Exception {
+        return call(token, "POST", RUNS, "{\"termId\":" + termId + "}");
     }
 
-    ResultActions issue(String token, long periodId) throws Exception {
-        return call(token, "POST", PERIODS + "/" + periodId + "/issue", null);
+    ResultActions preview(String token, long runId) throws Exception {
+        return call(token, "POST", RUNS + "/" + runId + "/preview", null);
+    }
+
+    ResultActions issue(String token, long runId) throws Exception {
+        return call(token, "POST", RUNS + "/" + runId + "/issue", null);
     }
 }

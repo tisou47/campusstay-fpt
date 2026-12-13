@@ -1,60 +1,124 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, DatePicker, Modal, Popconfirm, Row, Space, Statistic, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, DatePicker, Modal, Popconfirm, Row, Select, Space, Statistic, Table, Tabs, Tag, Typography } from 'antd'
 import type { Dayjs } from 'dayjs'
 import { useState } from 'react'
-import { api } from '../api/client'
-import { json, UTILITY_PERIOD_STATUS, type UtilityPeriod, type UtilityRoomResult, type UtilityShare } from '../api/types'
+import { api, ApiErrorResponse } from '../api/client'
+import {
+  json, UTILITY_RUN_STATUS, type Term, type UtilityPeriod, type UtilityRoomResult, type UtilityRun, type UtilityShare,
+} from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { formatVnd } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
 import { monthLabel } from '../lib/readings'
 
-/** Accountant: open a month, preview the split per room and student, then issue the UTILITY invoices (spec slice 8 §4–5). */
+type Missing = { buildingCode: string; roomNumber: string; month: string }
+
+/**
+ * Lát 24: months are opened for readings; once a term's last month has ended the accountant opens the term's run,
+ * previews the split per room and student, then issues the UTILITY invoices.
+ */
 export function UtilityPeriodsPage() {
+  return (
+    <Tabs
+      items={[
+        { key: 'months', label: 'Tháng nhập chỉ số', children: <MonthsTab /> },
+        { key: 'runs', label: 'Điện nước theo kỳ', children: <RunsTab /> },
+      ]}
+    />
+  )
+}
+
+function MonthsTab() {
+  const qc = useQueryClient()
+  const onError = useApiError()
+  const canOpen = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const [month, setMonth] = useState<Dayjs | null>(null)
+  const periods = useQuery({ queryKey: ['utility-periods'], queryFn: () => api<UtilityPeriod[]>('/admin/utility-periods') })
+  const open = useMutation({
+    mutationFn: (m: Dayjs) => api<UtilityPeriod>('/admin/utility-periods', json('POST', { month: m.format('YYYY-MM-01') })),
+    onSuccess: () => {
+      setMonth(null)
+      qc.invalidateQueries({ queryKey: ['utility-periods'] })
+    },
+    onError,
+  })
+  return (
+    <Card
+      title="Tháng nhập chỉ số"
+      extra={canOpen && (
+        <Space>
+          <DatePicker picker="month" format="MM/YYYY" placeholder="Chọn tháng" value={month} onChange={setMonth} />
+          <Button type="primary" disabled={!month} loading={open.isPending} onClick={() => month && open.mutate(month)}>Mở tháng</Button>
+        </Space>
+      )}
+    >
+      <Table
+        rowKey="id"
+        size="small"
+        loading={periods.isLoading}
+        dataSource={periods.data}
+        pagination={false}
+        columns={[
+          { title: 'Tháng', dataIndex: 'month', render: monthLabel },
+          { title: 'Kỳ', dataIndex: 'termName', render: (t: string | null) => t ?? '—' },
+          { title: 'Trạng thái', dataIndex: 'locked', render: (l: boolean) => (l ? <Tag color="green">Đã khóa</Tag> : <Tag color="blue">Đang nhập</Tag>) },
+        ]}
+      />
+    </Card>
+  )
+}
+
+function RunsTab() {
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
   const canOpen = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
   const canIssue = useHasRole('ACCOUNTANT')
   const [selected, setSelected] = useState<number>()
-  const [month, setMonth] = useState<Dayjs | null>(null)
+  const [termId, setTermId] = useState<number>()
   const [room, setRoom] = useState<UtilityRoomResult | null>(null)
+  const [missing, setMissing] = useState<Missing[]>([])
 
-  const periods = useQuery({ queryKey: ['utility-periods'], queryFn: () => api<UtilityPeriod[]>('/admin/utility-periods') })
-  const period = periods.data?.find((p) => p.id === selected) ?? periods.data?.[0]
+  const terms = useQuery({ queryKey: ['terms'], queryFn: () => api<Term[]>('/admin/terms'), enabled: canOpen })
+  const runs = useQuery({ queryKey: ['utility-runs'], queryFn: () => api<UtilityRun[]>('/admin/utility-runs') })
+  const run = runs.data?.find((r) => r.id === selected) ?? runs.data?.[0]
   const rooms = useQuery({
-    queryKey: ['utility-rooms', period?.id, period?.status, period?.previewedAt],
-    enabled: period != null && period.status !== 'OPEN',
-    queryFn: () => api<UtilityRoomResult[]>(`/admin/utility-periods/${period!.id}/rooms`),
+    queryKey: ['utility-run-rooms', run?.id, run?.status, run?.previewedAt],
+    enabled: run != null && run.status !== 'OPEN',
+    queryFn: () => api<UtilityRoomResult[]>(`/admin/utility-runs/${run!.id}/rooms`),
   })
   const shares = useQuery({
-    queryKey: ['utility-shares', period?.id, room?.roomId, period?.previewedAt, period?.status],
+    queryKey: ['utility-run-shares', run?.id, room?.roomId, run?.previewedAt, run?.status],
     enabled: room != null,
-    queryFn: () => api<UtilityShare[]>(`/admin/utility-periods/${period!.id}/shares?roomId=${room!.roomId}`),
+    queryFn: () => api<UtilityShare[]>(`/admin/utility-runs/${run!.id}/shares?roomId=${room!.roomId}`),
   })
   const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['utility-runs'] })
     qc.invalidateQueries({ queryKey: ['utility-periods'] })
-    qc.invalidateQueries({ queryKey: ['utility-readings'] })
   }
 
   const open = useMutation({
-    mutationFn: (m: Dayjs) => api<UtilityPeriod>('/admin/utility-periods', json('POST', { month: m.format('YYYY-MM-01') })),
-    onSuccess: (p) => {
-      setMonth(null)
-      setSelected(p.id)
+    mutationFn: (id: number) => api<UtilityRun>('/admin/utility-runs', json('POST', { termId: id })),
+    onSuccess: (r) => {
+      setTermId(undefined)
+      setSelected(r.id)
       refresh()
     },
     onError,
   })
   const preview = useMutation({
-    mutationFn: (id: number) => api<UtilityPeriod>(`/admin/utility-periods/${id}/preview`, { method: 'POST' }),
+    mutationFn: (id: number) => api<UtilityRun>(`/admin/utility-runs/${id}/preview`, { method: 'POST' }),
+    onMutate: () => setMissing([]),
     onSuccess: refresh,
-    onError,
+    onError: (err) => {
+      if (err instanceof ApiErrorResponse && err.code === 'MISSING_READINGS') setMissing((err.details?.rooms as Missing[]) ?? [])
+      else onError(err)
+    },
   })
   const issue = useMutation({
-    mutationFn: (id: number) => api<UtilityPeriod>(`/admin/utility-periods/${id}/issue`, { method: 'POST' }),
-    onSuccess: (p) => {
-      message.success(`Đã phát hành ${p.invoiceCount} hóa đơn và gửi email cho sinh viên`)
+    mutationFn: (id: number) => api<UtilityRun>(`/admin/utility-runs/${id}/issue`, { method: 'POST' }),
+    onSuccess: (r) => {
+      message.success(`Đã phát hành ${r.invoiceCount} hóa đơn và gửi email cho sinh viên`)
       refresh()
     },
     onError,
@@ -63,25 +127,29 @@ export function UtilityPeriodsPage() {
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Card
-        title="Chốt điện nước"
+        title="Điện nước theo kỳ"
         extra={canOpen && (
           <Space>
-            <DatePicker picker="month" format="MM/YYYY" placeholder="Chọn tháng" value={month} onChange={setMonth} />
-            <Button type="primary" disabled={!month} loading={open.isPending} onClick={() => month && open.mutate(month)}>Mở kỳ chốt</Button>
+            <Select style={{ width: 180 }} placeholder="Chọn kỳ" value={termId} onChange={setTermId}
+              options={terms.data?.map((t) => ({ value: t.id, label: t.name }))} />
+            <Button type="primary" disabled={termId == null} loading={open.isPending} onClick={() => termId != null && open.mutate(termId)}>
+              Mở đợt tính
+            </Button>
           </Space>
         )}
       >
         <Table
           rowKey="id"
           size="small"
-          loading={periods.isLoading}
-          dataSource={periods.data}
+          loading={runs.isLoading}
+          dataSource={runs.data}
           pagination={false}
-          rowSelection={{ type: 'radio', selectedRowKeys: period ? [period.id] : [], onChange: (keys) => setSelected(Number(keys[0])) }}
-          onRow={(p) => ({ onClick: () => setSelected(p.id) })}
+          rowSelection={{ type: 'radio', selectedRowKeys: run ? [run.id] : [], onChange: (keys) => setSelected(Number(keys[0])) }}
+          onRow={(r) => ({ onClick: () => setSelected(r.id) })}
           columns={[
-            { title: 'Tháng', dataIndex: 'month', render: monthLabel },
-            { title: 'Trạng thái', dataIndex: 'status', render: (s: UtilityPeriod['status']) => <Tag color={UTILITY_PERIOD_STATUS[s].color}>{UTILITY_PERIOD_STATUS[s].label}</Tag> },
+            { title: 'Kỳ', dataIndex: 'termName' },
+            { title: 'Các tháng', dataIndex: 'months', render: (m: string[]) => m.map(monthLabel).join(', ') },
+            { title: 'Trạng thái', dataIndex: 'status', render: (s: UtilityRun['status']) => <Tag color={UTILITY_RUN_STATUS[s].color}>{UTILITY_RUN_STATUS[s].label}</Tag> },
             { title: 'Tổng tiền', dataIndex: 'totalAmount', align: 'right', render: formatVnd },
             { title: 'Phòng vượt định mức', dataIndex: 'roomsOver', align: 'right' },
             { title: 'Hóa đơn', dataIndex: 'invoiceCount', align: 'right' },
@@ -89,42 +157,53 @@ export function UtilityPeriodsPage() {
         />
       </Card>
 
-      {period && (
+      {run && (
         <Card
-          title={`Tháng ${monthLabel(period.month)}`}
-          extra={canIssue && period.status !== 'ISSUED' && (
+          title={`Điện nước kỳ ${run.termName}`}
+          extra={canIssue && run.status !== 'ISSUED' && (
             <Space>
-              <Button loading={preview.isPending} onClick={() => preview.mutate(period.id)}>
-                {period.status === 'PREVIEWED' ? 'Xem trước lại' : 'Xem trước'}
+              <Button loading={preview.isPending} onClick={() => preview.mutate(run.id)}>
+                {run.status === 'PREVIEWED' ? 'Xem trước lại' : 'Xem trước'}
               </Button>
               <Popconfirm
-                title="Phát hành hóa đơn điện nước?"
-                description="Sau khi phát hành không sửa được chỉ số tháng này; sinh viên nhận email."
-                disabled={period.status !== 'PREVIEWED'}
-                onConfirm={() => issue.mutate(period.id)}
+                title={`Phát hành ${run.invoiceCount} hóa đơn điện nước kỳ ${run.termName}?`}
+                description="Sau khi phát hành không sửa được chỉ số các tháng của kỳ; sinh viên nhận email."
+                disabled={run.status !== 'PREVIEWED'}
+                onConfirm={() => issue.mutate(run.id)}
               >
-                <Button type="primary" disabled={period.status !== 'PREVIEWED'} loading={issue.isPending}>Phát hành</Button>
+                <Button type="primary" disabled={run.status !== 'PREVIEWED'} loading={issue.isPending}>Phát hành</Button>
               </Popconfirm>
             </Space>
           )}
         >
           <Space orientation="vertical" style={{ width: '100%' }}>
-            {period.status === 'OPEN' && (
-              <Alert type="info" showIcon title="Nhập đủ chỉ số các phòng có người ở ở trang Chỉ số điện nước, rồi bấm Xem trước." />
+            {missing.length > 0 && (
+              <Alert type="error" showIcon title="Chưa nhập đủ chỉ số, chưa xem trước được:"
+                description={<ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {missing.map((m) => <li key={`${m.buildingCode}-${m.roomNumber}-${m.month}`}>{`${m.buildingCode}-${m.roomNumber} tháng ${monthLabel(m.month)}`}</li>)}
+                </ul>} />
             )}
-            {period.emptyRoomsWithUsage.length > 0 && (
+            {run.status === 'OPEN' && missing.length === 0 && (
+              <Alert type="info" showIcon title="Nhập đủ chỉ số các tháng của kỳ ở trang Chỉ số điện nước, rồi bấm Xem trước." />
+            )}
+            {run.emptyRoomsWithUsage.length > 0 && (
               <Alert type="warning" showIcon
-                title={`Phòng trống mà công tơ vẫn chạy (không tính tiền cho ai): ${period.emptyRoomsWithUsage.map((r) => `${r.buildingCode}-${r.roomNumber}`).join(', ')}`} />
+                title={`Phòng trống mà công tơ vẫn chạy (không tính tiền cho ai): ${run.emptyRoomsWithUsage.map((r) => `${r.buildingCode}-${r.roomNumber}`).join(', ')}`} />
             )}
-            {period.status !== 'OPEN' && (
+            {run.status !== 'OPEN' && (
               <Row gutter={16}>
-                <Col xs={12} md={6}><Statistic title="Tổng tiền điện nước" value={formatVnd(period.totalAmount)} /></Col>
-                <Col xs={12} md={6}><Statistic title="Phòng vượt định mức" value={period.roomsOver} /></Col>
-                <Col xs={12} md={6}><Statistic title="Đơn giá điện" value={formatVnd(period.elecPrice ?? rooms.data?.[0]?.elecPrice ?? 0)} /></Col>
-                <Col xs={12} md={6}><Statistic title="Đơn giá nước" value={formatVnd(period.waterPrice ?? rooms.data?.[0]?.waterPrice ?? 0)} /></Col>
+                <Col xs={12} md={6}><Statistic title="Tổng tiền điện nước" value={formatVnd(run.totalAmount)} /></Col>
+                <Col xs={12} md={6}><Statistic title="Phòng vượt định mức" value={run.roomsOver} /></Col>
+                <Col xs={12} md={6}><Statistic title="Đơn giá điện" value={formatVnd(run.elecPrice ?? rooms.data?.[0]?.elecPrice ?? 0)} /></Col>
+                <Col xs={12} md={6}><Statistic title="Đơn giá nước" value={formatVnd(run.waterPrice ?? rooms.data?.[0]?.waterPrice ?? 0)} /></Col>
               </Row>
             )}
-            {period.status !== 'OPEN' && (
+            {run.splitMode && (
+              <Typography.Text type="secondary">
+                Cách chia: {run.splitMode === 'EQUAL' ? 'chia đều cho mỗi sinh viên' : 'theo số đêm ở'}
+              </Typography.Text>
+            )}
+            {run.status !== 'OPEN' && (
               <Table
                 rowKey="roomId"
                 size="small"

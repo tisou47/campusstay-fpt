@@ -1,6 +1,7 @@
 export const SETTING_LABELS: Record<string, string> = {
   ELEC_PRICE_PER_KWH: 'Đơn giá điện (mỗi kWh)',
   WATER_PRICE_PER_M3: 'Đơn giá nước (mỗi m³)',
+  UTILITY_SPLIT_MODE: 'Cách chia tiền điện nước (NIGHTS: theo số đêm ở, EQUAL: chia đều)',
   HOLD_HOURS: 'Thời gian giữ chỗ (giờ)',
   NO_SHOW_DAYS: 'Hạn nhận phòng (ngày)',
   MATCH_WEIGHT_LIFESTYLE: 'Trọng số thói quen sinh hoạt (%)',

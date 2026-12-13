@@ -16,11 +16,11 @@ import java.util.stream.Collectors;
 public class RoomTypeService {
 
     public record RoomTypeView(long id, String code, String name, int capacity, boolean hasAirConditioner,
-                               String description, BigDecimal elecQuotaKwhPerBedMonth,
-                               BigDecimal waterQuotaM3PerBedMonth, boolean active, long roomCount) {
+                               String description, BigDecimal elecQuotaKwhPerRoomTerm,
+                               BigDecimal waterQuotaM3PerRoomTerm, boolean active, long roomCount) {
         static RoomTypeView of(RoomType t, long roomCount) {
             return new RoomTypeView(t.getId(), t.getCode(), t.getName(), t.getCapacity(), t.isHasAirConditioner(),
-                    t.getDescription(), t.getElecQuotaKwhPerBedMonth(), t.getWaterQuotaM3PerBedMonth(), t.isActive(),
+                    t.getDescription(), t.getElecQuotaKwhPerRoomTerm(), t.getWaterQuotaM3PerRoomTerm(), t.isActive(),
                     roomCount);
         }
     }

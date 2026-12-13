@@ -10,7 +10,7 @@ class CatalogIT extends InventoryTestBase {
     private static String roomTypeJson(int capacity, String name) {
         return """
                 {"code":"R4","name":"%s","capacity":%d,"hasAirConditioner":true,"description":"Có điều hòa",
-                 "elecQuotaKwhPerBedMonth":40.5,"waterQuotaM3PerBedMonth":4,"active":true}""".formatted(name, capacity);
+                 "elecQuotaKwhPerRoomTerm":250.5,"waterQuotaM3PerRoomTerm":15,"active":true}""".formatted(name, capacity);
     }
 
     @Test
@@ -22,7 +22,7 @@ class CatalogIT extends InventoryTestBase {
                 .andExpect(jsonPath("$.code").value("CAPACITY_LOCKED"));
         putJson("/room-types/" + type, roomTypeJson(4, "Phòng 4 người")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Phòng 4 người"))
-                .andExpect(jsonPath("$.elecQuotaKwhPerBedMonth").value(40.5))
+                .andExpect(jsonPath("$.elecQuotaKwhPerRoomTerm").value(250.5)).andExpect(jsonPath("$.waterQuotaM3PerRoomTerm").value(15))
                 .andExpect(jsonPath("$.roomCount").value(1));
     }
 

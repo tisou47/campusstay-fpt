@@ -7,12 +7,15 @@ import java.math.BigDecimal;
  * The admin screen edits values only. Defaults are placeholders until the dorm gives real figures.
  */
 public enum SettingKey {
-    ELEC_PRICE_PER_KWH(SettingType.MONEY, "FINANCE", "3500", 0, 100_000,
+    ELEC_PRICE_PER_KWH(SettingType.MONEY, "FINANCE", "2500", 0, 100_000,
             "Đơn giá điện cho phần vượt định mức (VNĐ/kWh). Đổi giá trị áp dụng cho lần xem trước và phát hành sau đó; "
-                    + "kỳ chốt điện nước đã phát hành giữ đơn giá cũ."),
-    WATER_PRICE_PER_M3(SettingType.MONEY, "FINANCE", "15000", 0, 1_000_000,
+                    + "đợt tính điện nước của kỳ đã phát hành giữ đơn giá cũ."),
+    WATER_PRICE_PER_M3(SettingType.MONEY, "FINANCE", "10000", 0, 1_000_000,
             "Đơn giá nước cho phần vượt định mức (VNĐ/m³). Đổi giá trị áp dụng cho lần xem trước và phát hành sau đó; "
-                    + "kỳ chốt điện nước đã phát hành giữ đơn giá cũ."),
+                    + "đợt tính điện nước của kỳ đã phát hành giữ đơn giá cũ."),
+    UTILITY_SPLIT_MODE("FINANCE", "NIGHTS", "^(NIGHTS|EQUAL)$", "Chỉ nhận NIGHTS hoặc EQUAL",
+            "Cách chia tiền điện nước vượt định mức cho người ở trong phòng: NIGHTS = theo số đêm ở trong kỳ; "
+                    + "EQUAL = chia đều cho mọi người có ít nhất một đêm ở. Áp dụng cho lần xem trước sau đó."),
     UTILITY_DUE_DAYS(SettingType.INTEGER, "FINANCE", "10", 1, 60,
             "Số ngày sinh viên có để trả hóa đơn điện nước, tính từ lúc kế toán phát hành."),
     HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,

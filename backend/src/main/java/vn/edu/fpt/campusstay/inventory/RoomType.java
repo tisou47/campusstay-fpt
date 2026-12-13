@@ -22,10 +22,10 @@ public class RoomType extends AuditedEntity {
     private int capacity;
     private boolean hasAirConditioner;
     private String description;
-    @Column(name = "elec_quota_kwh_per_bed_month")
-    private BigDecimal elecQuotaKwhPerBedMonth;
-    @Column(name = "water_quota_m3_per_bed_month")
-    private BigDecimal waterQuotaM3PerBedMonth;
+    @Column(name = "elec_quota_kwh_per_room_term")
+    private BigDecimal elecQuotaKwhPerRoomTerm;
+    @Column(name = "water_quota_m3_per_room_term")
+    private BigDecimal waterQuotaM3PerRoomTerm;
     private boolean active = true;
 
     protected RoomType() {}
@@ -41,8 +41,8 @@ public class RoomType extends AuditedEntity {
         name = r.name();
         hasAirConditioner = Boolean.TRUE.equals(r.hasAirConditioner());
         description = r.description();
-        elecQuotaKwhPerBedMonth = r.elecQuotaKwhPerBedMonth();
-        waterQuotaM3PerBedMonth = r.waterQuotaM3PerBedMonth();
+        elecQuotaKwhPerRoomTerm = r.elecQuotaKwhPerRoomTerm();
+        waterQuotaM3PerRoomTerm = r.waterQuotaM3PerRoomTerm();
         active = r.active() == null || r.active();
     }
 
@@ -54,7 +54,7 @@ public class RoomType extends AuditedEntity {
     public int getCapacity() { return capacity; }
     public boolean isHasAirConditioner() { return hasAirConditioner; }
     public String getDescription() { return description; }
-    public BigDecimal getElecQuotaKwhPerBedMonth() { return elecQuotaKwhPerBedMonth; }
-    public BigDecimal getWaterQuotaM3PerBedMonth() { return waterQuotaM3PerBedMonth; }
+    public BigDecimal getElecQuotaKwhPerRoomTerm() { return elecQuotaKwhPerRoomTerm; }
+    public BigDecimal getWaterQuotaM3PerRoomTerm() { return waterQuotaM3PerRoomTerm; }
     public boolean isActive() { return active; }
 }

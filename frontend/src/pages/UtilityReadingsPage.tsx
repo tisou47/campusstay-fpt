@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Checkbox, Input, InputNumber, Modal, Progress, Select, Space, Table, Tag, Typography, Upload } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import { json, UTILITY_PERIOD_STATUS, type Building, type ReadingCsvReport, type ReadingRow, type UtilityPeriod } from '../api/types'
+import { json, type Building, type ReadingCsvReport, type ReadingRow, type UtilityPeriod } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { draftOf, mergeDrafts, monthLabel, readingProblem, type ReadingDraft } from '../lib/readings'
 import { useApiError } from '../lib/useApiError'
@@ -25,7 +25,7 @@ export function UtilityReadingsPage() {
 
   const periods = useQuery({ queryKey: ['utility-periods'], queryFn: () => api<UtilityPeriod[]>('/admin/utility-periods') })
   const buildings = useQuery({ queryKey: ['buildings'], queryFn: () => api<Building[]>('/admin/buildings') })
-  const periodId = pickedPeriod ?? (periods.data?.find((p) => p.status !== 'ISSUED') ?? periods.data?.[0])?.id
+  const periodId = pickedPeriod ?? (periods.data?.find((p) => !p.locked) ?? periods.data?.[0])?.id
   const buildingId = pickedBuilding ?? buildings.data?.[0]?.id
   const key = ['utility-readings', periodId, buildingId]
   const rows = useQuery({
@@ -38,7 +38,7 @@ export function UtilityReadingsPage() {
   }, [rows.data])
 
   const period = periods.data?.find((p) => p.id === periodId)
-  const editable = canWrite && period != null && period.status !== 'ISSUED'
+  const editable = canWrite && period != null && !period.locked
   const required = rows.data?.filter((r) => r.required) ?? []
   const entered = required.filter((r) => r.elecCurr != null).length
 
@@ -100,7 +100,7 @@ export function UtilityReadingsPage() {
             placeholder="Chọn tháng"
             value={periodId}
             onChange={(v) => { setDrafts({}); setPeriodId(v) }}
-            options={periods.data?.map((p) => ({ value: p.id, label: `Tháng ${monthLabel(p.month)} — ${UTILITY_PERIOD_STATUS[p.status].label}` }))}
+            options={periods.data?.map((p) => ({ value: p.id, label: [`Tháng ${monthLabel(p.month)}`, p.termName, p.locked ? 'Đã khóa' : 'Đang nhập'].filter(Boolean).join(' — ') }))}
           />
           <Select style={{ width: 160 }} placeholder="Chọn tòa" value={buildingId} onChange={(v) => { setDrafts({}); setBuildingId(v) }}
             options={buildings.data?.map((b) => ({ value: b.id, label: b.name }))} />
@@ -112,7 +112,7 @@ export function UtilityReadingsPage() {
         </Space>
       }
     >
-      {periods.data?.length === 0 && <Alert type="info" showIcon title="Chưa có kỳ chốt nào. Kế toán mở kỳ chốt ở trang Chốt điện nước." />}
+      {periods.data?.length === 0 && <Alert type="info" showIcon title="Chưa có tháng nào mở để nhập chỉ số. Kế toán mở tháng ở trang Chốt điện nước." />}
       {period && (
         <Space orientation="vertical" style={{ width: '100%' }}>
           <Space wrap>
