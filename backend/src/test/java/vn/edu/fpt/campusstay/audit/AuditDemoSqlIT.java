@@ -3,7 +3,7 @@ package vn.edu.fpt.campusstay.audit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
-import vn.edu.fpt.campusstay.common.Gender;
+import org.springframework.mock.web.MockMultipartFile;
 import vn.edu.fpt.campusstay.operations.OperationsTestBase;
 
 import javax.sql.DataSource;
@@ -14,6 +14,7 @@ import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Slice 15 BA 8.3 A: the two SQL files of the defense demo, run here exactly as they are fed to psql. */
@@ -29,15 +30,12 @@ class AuditDemoSqlIT extends OperationsTestBase {
         }
     }
 
-    long refund(String studentCode, String room) throws Exception {
-        long s = student(studentCode, Gender.MALE);
-        long b = booking(s, bed(room(r4, room, Gender.MALE), "B1"), fall, "CHECKED_OUT");
-        long id = jdbc.sql("""
-                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
-                        VALUES (?, ?, 'DEPOSIT', 500000, 'Hoàn cọc', now()) RETURNING id""")
-                .params(s, b).query(Long.class).single();
-        call(accountant, "POST", "/admin/refunds/" + id + "/refund",
-                "{\"refundedOn\":\"2026-12-09\",\"reference\":\"FT123\"}").andExpect(status().isOk());
+    static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D};
+
+    /** A staff photo upload: its "Tải ảnh lên" row has no reason, as in the demo (lát 23: no refund row to tamper). */
+    long photo() throws Exception {
+        mvc.perform(multipart("/api/v1/admin/files").file(new MockMultipartFile("file", "a.png", "image/png", PNG))
+                .header("Authorization", staff)).andExpect(status().is2xxSuccessful());
         return jdbc.sql("SELECT max(id) FROM audit_log").query(Long.class).single();
     }
 
@@ -48,8 +46,8 @@ class AuditDemoSqlIT extends OperationsTestBase {
     @Test
     void tamperThenRestore() throws Exception {
         call(manager, "PUT", "/admin/settings", "{\"HOLD_HOURS\":12}").andExpect(status().isOk());
-        long row = refund("SE180001", "101");
-        refund("SE180002", "102");
+        long row = photo();
+        photo();
         String before = log();
         assertThat(checks.run(null).passed()).isTrue();
 

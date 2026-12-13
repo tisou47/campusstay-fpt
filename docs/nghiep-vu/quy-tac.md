@@ -24,6 +24,7 @@
   - `Đổi ở lát N`: code hiện tại làm khác. Dòng ghi cả **Hiện tại** và **Sau lát N**.
   - `Thêm ở lát N`: chưa có trong code.
   - `Bỏ ở lát N`: quy tắc sẽ bị xóa.
+  - `Đã bỏ (lát N)`: quy tắc đã xóa khỏi code ở lát N, giữ dòng để tra.
 - Bảng xếp loại chỉ được kết luận "Đúng quy tắc" với quy tắc `Đang chạy`.
 
 ## Nguồn
@@ -70,8 +71,8 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-TT-01 | Đơn đăng ký sinh ra một hóa đơn tiền phòng trọn kỳ, theo giá của kỳ tại lúc đăng ký. | FPT: Cẩm nang (thu trọn gói theo kỳ) | — | `InvoiceService.createForApplication` | Đang chạy |
-| BR-TT-02 | **Bỏ ở lát 23.** Hóa đơn đăng ký đầu tiên có thêm dòng cọc `DEPOSIT_AMOUNT`, thu một lần, giữ qua các kỳ, quyết toán khi rời KTX. | CampusStay: đặc tả lát 4, lát 7 §7 | `DEPOSIT_AMOUNT` | `InvoiceService.createForApplication`, `PaymentService.holdDeposit`, `StayService.settleDeposit` | Bỏ ở lát 23 |
-| BR-TT-03 | Không thu tiền cọc. **Hiện tại:** có thu (BR-TT-02). **Sau lát 23:** hóa đơn đăng ký chỉ có tiền phòng. Cọc đã thu chuyển thành khoản Cần hoàn nguyên số. Các trường cọc trong API vẫn trả về, luôn bằng 0. | FPT: Cẩm nang (không thu cọc riêng) · BA 13/12/2026: spec gđ1 §4.1 | — | `InvoiceService`, migration lát 23 | Đổi ở lát 23 |
+| BR-TT-02 | **Đã bỏ (lát 23).** Hóa đơn đăng ký đầu tiên có thêm dòng cọc `DEPOSIT_AMOUNT`, thu một lần, giữ qua các kỳ, quyết toán khi rời KTX. | CampusStay: đặc tả lát 4, lát 7 §7 | — (đã xóa) | — | Đã bỏ (lát 23) |
+| BR-TT-03 | Không thu tiền cọc. Hóa đơn đăng ký chỉ có tiền phòng. Cọc đã thu chuyển thành khoản Cần hoàn nguyên số (V20). Các trường cọc trong API vẫn trả về, luôn bằng 0 với quyết toán mới. | FPT: Cẩm nang (không thu cọc riêng) · BA 13/12/2026: spec gđ1 §4.1 | — | `InvoiceService.createForApplication`, `V20__retire_deposits.sql` | Đang chạy |
 | BR-TT-04 | Sinh viên trả bằng chuyển khoản VietQR vào tài khoản của KTX. Nội dung chuyển khoản chứa mã hóa đơn. | CampusStay: đặc tả lát 4 | `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` | `payment/PaymentService`, `SepayAdapter` | Đang chạy |
 | BR-TT-05 | Ngân hàng báo qua webhook SePay có khóa bí mật. Một giao dịch chỉ được ghi một lần. Không khớp được hóa đơn thì kế toán ghép tay. | CampusStay: đặc tả lát 4 | — | `payment/WebhookController`, `PaymentService.match` | Đang chạy |
 | BR-TT-06 | Trả thiếu: hóa đơn "trả một phần", chờ phần còn lại. Trả thừa: phần thừa vào Cần hoàn. Trả cho hóa đơn đã đủ hoặc đã hủy: hoàn toàn bộ. | CampusStay: đặc tả lát 4 §5 | — | `PaymentService.apply` | Đang chạy |
@@ -107,35 +108,35 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-NP-09 | Tiền ở quá hạn mỗi ngày = giá phòng kỳ ÷ số ngày của kỳ × `OVERSTAY_RATE`, làm tròn xuống tới nghìn. | CampusStay: đặc tả lát 14 §5.3 | `OVERSTAY_RATE` | `MoneyPolicy.overstay` | Đang chạy |
 | BR-NP-10 | Gia hạn đúng giường thì không phải trả phòng: từ ngày bắt đầu kỳ mới, đơn cũ tự trả và đơn mới tự nhận, không biên bản, không quyết toán. | CampusStay: đặc tả lát 7 §5 | — | `operations/RolloverJob` | Đang chạy |
 | BR-NP-11 | Sinh viên chuyển sang bảo lưu hoặc thôi học mà còn giữ giường thì phải rời; nhân viên thấy họ trong danh sách buộc trả phòng. | FPT: Cẩm nang | — | `StayService.forcedLeave`, `forcedCheckouts` | Đang chạy |
-| BR-NP-12 | Khi trả phòng, nợ của sinh viên thành **hóa đơn**, tiền trường nợ vào **Cần hoàn**; hai chiều không bù trừ. **Hiện tại:** cọc trả trước hư hỏng, rồi ở quá hạn, rồi nợ điện nước và chênh lệch giá; phần thiếu mới thành hóa đơn, phần dư hoàn lại. **Sau lát 23:** không còn cọc, mọi khoản nợ thành hóa đơn. Điện nước không tính lúc trả phòng từ lát 24 (BR-DN-06). | BA 13/12/2026: spec gđ1 §4.1 | — | `StayService.plan`, `apply`, `payUtility` | Đổi ở lát 23 |
+| BR-NP-12 | Khi trả phòng, nợ của sinh viên thành **hóa đơn**, tiền trường nợ vào **Cần hoàn**; hai chiều không bù trừ. Hóa đơn điện nước, chênh lệch giá đang mở giữ nguyên. Điện nước không tính lúc trả phòng từ lát 24 (BR-DN-06). | BA 13/12/2026: spec gđ1 §4.1 | — | `StayService.plan`, `apply` | Đang chạy |
 
 ## Bồi thường, chia tiền đồ dùng chung, khiếu nại (`BT`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-BT-01 | Tài sản tốt lúc nhận mà hỏng hoặc mất lúc trả thì bồi thường theo giá đền trong danh mục tài sản. | FPT: Cẩm nang (hư hỏng lập biên bản bồi thường) | — | `StayService.plan`, `InspectionItemService` | Đang chạy |
-| BR-BT-02 | Nhân viên sửa tiền bồi thường khác mức hệ thống tính thì bắt buộc ghi lý do, và sinh viên thấy lý do trên bảng kê. **Hiện tại:** bắt buộc ghi, nhưng sinh viên chỉ thấy trong ghi chú sau khi quyết toán (lỗi 59). **Sau lát 23:** lý do có trên bảng kê. | CampusStay: đặc tả lát 7 §8.2 · biên bản phiên bản 2 lỗi 59 | — | `StayService.plan` (`DAMAGE_REASON_REQUIRED`), `CheckoutReviewService.forStudent` | Đổi ở lát 23 |
+| BR-BT-02 | Nhân viên sửa tiền bồi thường khác mức hệ thống tính thì bắt buộc ghi lý do, và sinh viên thấy lý do trên bảng kê. | CampusStay: đặc tả lát 7 §8.2 · biên bản phiên bản 2 lỗi 59 | — | `StayService.plan` (`DAMAGE_REASON_REQUIRED`), `CheckoutReviewService.forStudent` (`damageReason`) | Đang chạy |
 | BR-BT-03 | Đồ dùng chung của phòng hỏng thì chia cho những người cùng ở, theo phần dư lớn nhất tới nghìn đồng. Người cùng phòng được báo phần của mình và hạn khiếu nại. | CampusStay: đặc tả lát 14 §3 | — | `selfservice/DamageChargeService`, `DamageSplit` | Đang chạy |
 | BR-BT-04 | Sinh viên khiếu nại bảng kê hoặc phần chia của mình. Quản lý quyết từng khoản: giữ, giảm, miễn; lý do ít nhất 20 ký tự; quyết định là cuối cùng. | CampusStay: đặc tả lát 14 §4 | — | `selfservice/DisputeService` | Đang chạy |
 | BR-BT-05 | Khiếu nại có so ảnh biên bản nhận và trả, kèm mã băm và giờ chụp của từng ảnh. | CampusStay: đặc tả lát 14 §4.2 | — | `DisputeService` | Đang chạy |
-| BR-BT-06 | Sinh viên đã rời KTX mà còn nợ: mỗi tháng gửi một thông báo đẩy và một email nhắc, tới khi trả xong hoặc kế toán xóa nợ có ghi lý do. | BA 13/12/2026: spec gđ1 §4.1 | — | Chưa có. Lát 23 | Thêm ở lát 23 |
+| BR-BT-06 | Sinh viên đã rời KTX (không còn đơn giữ giường) mà còn hóa đơn quá hạn: gửi một thông báo đẩy và một email nhắc, rồi 30 ngày một lần, tới khi trả xong hoặc kế toán xóa nợ có ghi lý do (ít nhất 20 ký tự). Xóa nợ: chưa trả thì hủy hóa đơn; trả một phần thì hóa đơn giảm bằng số đã trả, không hoàn. | BA 13/12/2026: spec gđ1 §4.1 | — | `DebtReminderJob`, `InvoiceService.writeOff` | Đang chạy |
 
 ## Hoàn tiền, số tài khoản nhận hoàn (`HOAN`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-HOAN-01 | Tiền phòng hoàn khi rời trước hạn tính theo số ngày còn lại của kỳ: giá × ngày còn lại ÷ tổng ngày × tỷ lệ, làm tròn xuống tới nghìn. | CampusStay: đặc tả lát 7 §7 | — | `MoneyPolicy.prorata`, `remaining` | Đang chạy |
-| BR-HOAN-02 | **Bỏ ở lát 23.** Một tỷ lệ `REFUND_PERCENT_LEAVE` (mặc định 50%) cho mọi lý do rời giữa kỳ, kể cả buộc rời vì bảo lưu, thôi học. | CampusStay: đặc tả lát 7 §7 | `REFUND_PERCENT_LEAVE` | `StayService.plan`, `forcedLeave` | Bỏ ở lát 23 |
-| BR-HOAN-03 | Sinh viên tự xin rời, kể cả bảo lưu hoặc thôi học: hoàn 0%. **Hiện tại:** 50% (BR-HOAN-02). **Sau lát 23:** 0%, là cấu hình. Luồng tự động khi chuyển sang bảo lưu, thôi học dùng dòng này. | FPT: Cẩm nang (hủy giữa kỳ không hoàn phí) · BA 13/12/2026: spec gđ1 §4.3 | `REFUND_PERCENT_LEAVE` (thay ở lát 23) | `StayService.plan`, `forcedLeave` | Đổi ở lát 23 |
-| BR-HOAN-04 | Bị kỷ luật, chấm dứt dịch vụ KTX: hoàn 0%. **Hiện tại:** không có lý do này, dùng 50%. **Sau lát 23:** 0%, là cấu hình. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.3 | — (thêm ở lát 23) | `StayService.plan` | Đổi ở lát 23 |
-| BR-HOAN-05 | Lý do khách quan từ phía nhà trường (đóng phòng, sửa chữa…): hoàn 100% số ngày chưa ở. **Hiện tại:** không có lý do này, dùng 50%. **Sau lát 23:** 100%, là cấu hình. | FPT: QĐ tài chính 2022–2023 · BA 13/12/2026: spec gđ1 §4.3 | — (thêm ở lát 23) | `StayService.plan` | Đổi ở lát 23 |
+| BR-HOAN-02 | **Đã bỏ (lát 23).** Một tỷ lệ `REFUND_PERCENT_LEAVE` (mặc định 50%) cho mọi lý do rời giữa kỳ, kể cả buộc rời vì bảo lưu, thôi học. | CampusStay: đặc tả lát 7 §7 | — (đã xóa) | — | Đã bỏ (lát 23) |
+| BR-HOAN-03 | Sinh viên tự xin rời, kể cả bảo lưu hoặc thôi học: hoàn 0% (cấu hình). Luồng tự động khi chuyển sang bảo lưu, thôi học dùng dòng này. | FPT: Cẩm nang (hủy giữa kỳ không hoàn phí) · BA 13/12/2026: spec gđ1 §4.3 | `REFUND_PERCENT_VOLUNTARY` | `StayService.plan`, `forcedLeave`, `LeaveReason` | Đang chạy |
+| BR-HOAN-04 | Bị kỷ luật, chấm dứt dịch vụ KTX: hoàn 0% (cấu hình). | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.3 | `REFUND_PERCENT_DISCIPLINE` | `StayService.plan`, `LeaveReason` | Đang chạy |
+| BR-HOAN-05 | Lý do khách quan từ phía nhà trường (đóng phòng, sửa chữa…): hoàn 100% số ngày chưa ở (cấu hình). | FPT: QĐ tài chính 2022–2023 · BA 13/12/2026: spec gđ1 §4.3 | `REFUND_PERCENT_SCHOOL` | `StayService.plan`, `LeaveReason` | Đang chạy |
 | BR-HOAN-06 | Không đến nhận phòng: hoàn 0% tiền phòng. | BA 13/12/2026: spec gđ1 §4.3 · CampusStay: đặc tả lát 7 §6 | `REFUND_PERCENT_NO_SHOW` | `StayService.noShow`, `leaveUnused` | Đang chạy |
-| BR-HOAN-07 | Nhân viên chọn lý do rời khi cho rời; lý do ghi vào nhật ký kiểm toán. **Hiện tại:** không chọn lý do. **Sau lát 23:** bắt buộc chọn một trong các lý do BR-HOAN-03 tới 05. | BA 13/12/2026: spec gđ1 §4.3 | — | `StayService`, `AuditService` | Đổi ở lát 23 |
-| BR-HOAN-08 | **Bỏ ở lát 23.** Cọc được hoàn khi rời KTX sau khi trừ hư hỏng, ở quá hạn và nợ điện nước; hủy đơn hoặc không đến nhận phòng thì cọc hoàn đủ nếu không còn đơn nào khác cần. | CampusStay: đặc tả lát 7, lát 9 §6, lát 14 | `DEPOSIT_AMOUNT` | `StayService.apply`, `leaveUnused`, `depositReason` | Bỏ ở lát 23 |
-| BR-HOAN-09 | Sinh viên tự nhập số tài khoản nhận hoàn. Nhật ký chỉ giữ số đã che. Số tài khoản khóa không sửa được khi kế toán đang chuyển tiền hoàn. **Hiện tại:** chỉ khóa khi một lượt trả phòng có khoản đã chuyển và khoản còn chờ; bỏ cọc thì hiếm khi xảy ra (lỗi 60). **Sau lát 23:** khóa khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". | CampusStay: đặc tả lát 14 §6.1 | — | `refund/RefundAccountService`, `AccountMask`, `RefundService.queueCsv` | Đổi ở lát 23 |
+| BR-HOAN-07 | Nhân viên bắt buộc chọn lý do rời (BR-HOAN-03 tới 05) khi cho rời; lý do ghi vào bảng kê, quyết toán và nhật ký kiểm toán. | BA 13/12/2026: spec gđ1 §4.3 | — | `StayService`, `LeaveReason`, `AuditService` | Đang chạy |
+| BR-HOAN-08 | **Đã bỏ (lát 23).** Cọc được hoàn khi rời KTX sau khi trừ hư hỏng, ở quá hạn và nợ điện nước; hủy đơn hoặc không đến nhận phòng thì cọc hoàn đủ nếu không còn đơn nào khác cần. | CampusStay: đặc tả lát 7, lát 9 §6, lát 14 | — (đã xóa) | — | Đã bỏ (lát 23) |
+| BR-HOAN-09 | Sinh viên tự nhập số tài khoản nhận hoàn. Nhật ký chỉ giữ số đã che. Số tài khoản khóa khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". Màn tiến độ hoàn chỉ hỏi số tài khoản khi còn khoản cần chuyển. | CampusStay: đặc tả lát 14 §6.1 · biên bản phiên bản 2 lỗi 60, 73 | — | `refund/RefundAccountService`, `AccountMask`, `RefundService.queueCsv`, `SelfStayService.refundProgress` | Đang chạy |
 | BR-HOAN-10 | Sinh viên theo dõi được tiến độ từng khoản hoàn: tạo lúc nào, đã chuyển lúc nào, mã tham chiếu. | CampusStay: đặc tả lát 14 §6.2 | — | `SelfStayService`, `RefundService.forStudent` | Đang chạy |
 | BR-HOAN-11 | Hoàn tiền là ghi nhận việc đã chuyển ngoài hệ thống. Mỗi khoản chỉ ghi "Đã hoàn" một lần, với ngày và mã tham chiếu. | CampusStay: đặc tả lát 4, lát 7 | — | `RefundService.markRefunded`, `AdminPaymentController` | Đang chạy |
-| BR-HOAN-12 | Ngày hoàn không được sau ngày hôm nay. **Hiện tại:** nhận cả ngày tương lai (lỗi 25). **Sau lát 23:** từ chối. | CampusStay: biên bản phiên bản 2 lỗi 25, senior đề xuất | — | `RefundService.markRefunded`, `PaymentService.markRefunded` | Thêm ở lát 23 |
+| BR-HOAN-12 | Ngày hoàn không được sau ngày hôm nay. | CampusStay: biên bản phiên bản 2 lỗi 25, senior đề xuất | — | `RefundService.markRefunded`, `PaymentService.markRefunded` | Đang chạy |
 
 ## Điện nước (`DN`)
 
