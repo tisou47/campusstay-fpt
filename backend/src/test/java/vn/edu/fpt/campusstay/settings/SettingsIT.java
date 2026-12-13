@@ -45,7 +45,7 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(26)))
+                .andExpect(jsonPath("$", hasSize(28)))
                 .andExpect(jsonPath("$[0].key").value("ELEC_PRICE_PER_KWH"))
                 .andExpect(jsonPath("$[0].value").value(2500))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))
@@ -177,5 +177,24 @@ class SettingsIT extends IntegrationTest {
                 {"UTILITY_SPLIT_MODE":"HALF"}""")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.details.UTILITY_SPLIT_MODE").value("Chỉ nhận NIGHTS hoặc EQUAL"));
+    }
+
+    /** Lát 25 BR-UT-01, BR-UT-05: BA defaults 100 and 50, group REGISTRATION. */
+    @Test
+    void lat25_creditDefaultsAndRanges() throws Exception {
+        assertThat(settings.getInt(SettingKey.CREDIT_START)).isEqualTo(100);
+        assertThat(settings.getInt(SettingKey.CREDIT_MIN_TO_REGISTER)).isEqualTo(50);
+        assertThat(SettingKey.CREDIT_START.group()).isEqualTo("REGISTRATION");
+        assertThat(SettingKey.CREDIT_MIN_TO_REGISTER.group()).isEqualTo("REGISTRATION");
+        putSettings("""
+                {"CREDIT_START":0,"CREDIT_MIN_TO_REGISTER":1001}""")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.details.CREDIT_START").exists())
+                .andExpect(jsonPath("$.details.CREDIT_MIN_TO_REGISTER").exists());
+        putSettings("""
+                {"CREDIT_START":1001}""").andExpect(status().isUnprocessableContent());
+        putSettings("""
+                {"CREDIT_START":1000,"CREDIT_MIN_TO_REGISTER":0}""").andExpect(status().isOk());
+        assertThat(settings.getInt(SettingKey.CREDIT_MIN_TO_REGISTER)).isZero();
     }
 }

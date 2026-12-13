@@ -3,6 +3,7 @@ import { Alert, Button, Card, Space, Typography } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { Student, SurveyView } from '../../api/types'
+import { CreditCard } from '../../components/CreditCard'
 import { fmtDateTime } from './format'
 
 export function StudentHomePage() {
@@ -19,6 +20,7 @@ export function StudentHomePage() {
         </Typography.Title>
         <Typography.Text type="secondary">MSSV {profile.data?.studentCode}</Typography.Text>
       </Card>
+      <CreditCard path="/me/credit" />
       <Card title="Khảo sát thói quen sinh hoạt" loading={survey.isLoading}>
         {s && !s.updatedAt && (
           <Alert type="warning" showIcon title="Bạn chưa làm khảo sát. Kết quả dùng để ghép bạn cùng phòng hợp với bạn." />

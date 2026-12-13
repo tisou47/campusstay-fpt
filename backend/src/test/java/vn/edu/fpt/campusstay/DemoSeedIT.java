@@ -145,6 +145,25 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$.renewal.eligible").value(true));
     }
 
+    /** Lát 25 §7: sv012 (IA170012) has two violations, score 45 below 50; sv002 (IA190002) starts at 100. */
+    @Test
+    void demoCredit_sv012Below_others100() throws Exception {
+        String manager = bearer(Role.DORM_MANAGER);
+        long sv012 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA170012'").query(Long.class).single();
+        long sv002 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA190002'").query(Long.class).single();
+        mvc.perform(get("/api/v1/admin/students/" + sv012 + "/credit").header("Authorization", manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(45))
+                .andExpect(jsonPath("$.violations.length()").value(2))
+                .andExpect(jsonPath("$.violations[0].cancelled").value(false))
+                .andExpect(jsonPath("$.violations[1].cancelled").value(false));
+        mvc.perform(get("/api/v1/admin/students/" + sv002 + "/credit").header("Authorization", manager))
+                .andExpect(jsonPath("$.score").value(100))
+                .andExpect(jsonPath("$.violations").isEmpty());
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM credit_violations").query(Long.class).single())
+                .isEqualTo(2);
+    }
+
     @Test
     void demoUtility_septemberAndOctoberEntered_runNotYet() throws Exception {
         String accountant = bearer(Role.ACCOUNTANT);

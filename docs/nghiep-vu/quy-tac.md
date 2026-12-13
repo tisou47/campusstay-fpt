@@ -155,11 +155,11 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
-| BR-UT-01 | Mỗi sinh viên có một điểm uy tín, bắt đầu bằng `CREDIT_START`. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.5 | `CREDIT_START` (thêm ở lát 25) | Chưa có | Thêm ở lát 25 |
-| BR-UT-02 | Quản lý KTX ghi vi phạm: ngày, nội dung, số điểm trừ. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.5 | — | Chưa có | Thêm ở lát 25 |
-| BR-UT-03 | Hủy một vi phạm thì bắt buộc ghi lý do. Mọi lần ghi và hủy đi qua nhật ký kiểm toán. | BA 13/12/2026: spec gđ1 §4.5 | — | Chưa có | Thêm ở lát 25 |
-| BR-UT-04 | Sinh viên xem điểm và danh sách vi phạm của mình trên web và app. | BA 13/12/2026: spec gđ1 §4.5 | — | Chưa có (chỉ thêm API) | Thêm ở lát 25 |
-| BR-UT-05 | Tạo đơn gia hạn hoặc đơn mới mà điểm dưới `CREDIT_MIN_TO_REGISTER` thì bị từ chối, báo rõ lý do. Đơn đã tạo trước đó không bị hủy. | FPT: Cẩm nang (điểm uy tín là tiêu chí xét ở kỳ sau) · BA 13/12/2026: spec gđ1 §4.5 | `CREDIT_MIN_TO_REGISTER` (thêm ở lát 25) | `RegistrationService.create` | Thêm ở lát 25 |
+| BR-UT-01 | Mỗi sinh viên có một điểm uy tín: `CREDIT_START` trừ tổng điểm trừ của các vi phạm chưa hủy. Điểm tính mỗi lần cần, không lưu; được phép âm. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.5 · BA 14/12/2026: spec lát 25 | `CREDIT_START` (mặc định 100, BA 14/12/2026) | `credit/CreditService.score` | Đang chạy |
+| BR-UT-02 | Quản lý KTX ghi vi phạm: ngày (không sau hôm nay), nội dung (10–500 ký tự), số điểm trừ (1–100). Nhân viên KTX và kế toán chỉ xem. Sinh viên nhận thông báo trong app. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.5 · BA 14/12/2026: spec lát 25 | — | `CreditService.record` | Đang chạy |
+| BR-UT-03 | Hủy một vi phạm thì bắt buộc ghi lý do; vi phạm đã hủy vẫn hiện, không sửa được. Mọi lần ghi và hủy đi qua nhật ký kiểm toán (`CREDIT_VIOLATION_RECORD`, `CREDIT_VIOLATION_CANCEL`). | BA 13/12/2026: spec gđ1 §4.5 | — | `CreditService.cancel` | Đang chạy |
+| BR-UT-04 | Sinh viên xem điểm và danh sách vi phạm của mình trên web; API `/api/v1/me/credit` sẵn cho app ở giai đoạn 2. | BA 13/12/2026: spec gđ1 §4.5 | — | `CreditController`, web trang chủ sinh viên | Đang chạy |
+| BR-UT-05 | Tạo đơn gia hạn hoặc đơn mới mà điểm dưới `CREDIT_MIN_TO_REGISTER` thì bị từ chối (`CREDIT_TOO_LOW`), báo rõ lý do ngay trên màn đăng ký. Đúng bằng mức tối thiểu thì vẫn đăng ký được. Đơn đã tạo trước đó không bị hủy. | FPT: Cẩm nang (điểm uy tín là tiêu chí xét ở kỳ sau) · BA 13/12/2026: spec gđ1 §4.5 | `CREDIT_MIN_TO_REGISTER` (mặc định 50, BA 14/12/2026) | `RegistrationService.create` | Đang chạy |
 
 ## Tài khoản, quyền, đăng nhập (`TK`)
 

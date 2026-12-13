@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { ACADEMIC_STATUS, GENDER_LABEL, type Student, type SurveyQuestion } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { CreditCard } from '../components/CreditCard'
 import { fmtDateTime } from './student/format'
 import { StudentFormModal } from './StudentsPage'
 
@@ -13,6 +14,7 @@ export function StudentDetailPage() {
   const navigate = useNavigate()
   const canEdit = useHasRole('SUPER_ADMIN', 'DORM_MANAGER')
   const isManager = useHasRole('DORM_MANAGER')
+  const seesCredit = useHasRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')
   const [editing, setEditing] = useState<Student | null>(null)
   const { data: s, isLoading } = useQuery({ queryKey: ['student', id], queryFn: () => api<Student>(`/admin/students/${id}`) })
   const questions = useQuery({
@@ -66,6 +68,7 @@ export function StudentDetailPage() {
           )}
         </Card>
       )}
+      {seesCredit && <CreditCard path={`/admin/students/${id}/credit`} studentId={id} />}
       <StudentFormModal student={editing} onClose={() => setEditing(null)} />
     </Space>
   )
