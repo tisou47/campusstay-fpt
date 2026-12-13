@@ -322,9 +322,14 @@ group_infra() {
   for n in $(seq 1 12); do codes="$codes $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
     --data-binary '{"email":"lt-429@campusstay.test","password":"sai"}' "$API/auth/login")"; done
   [[ "$codes" == *429* ]] && pass DN-429 "12 lần đăng nhập liền nhau có 429" || fail DN-429 "không có 429:$codes"
-  expect DN-IP-GIA "đổi IP trong header vẫn 429" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
-    -H "X-Forwarded-For: 203.0.113.$RANDOM" -H "CF-Connecting-IP: 203.0.113.$((RANDOM % 250))" -H "X-Real-IP: 203.0.113.9" \
+  expect DN-IP-GIA "đổi X-Forwarded-For, X-Real-IP vẫn 429" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+    -H "X-Forwarded-For: 203.0.113.$((RANDOM % 250))" -H "X-Real-IP: 203.0.113.9" \
     --data-binary '{"email":"lt-429@campusstay.test","password":"sai"}' "$API/auth/login")" 429
+  # Cloudflare tự chặn yêu cầu có sẵn CF-Connecting-IP (403, mã lỗi 1000) trước khi tới nginx: cũng là không né được.
+  local cf; cf=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+    -H "CF-Connecting-IP: 203.0.113.$((RANDOM % 250))" \
+    --data-binary '{"email":"lt-429@campusstay.test","password":"sai"}' "$API/auth/login")
+  [ "$cf" = 429 ] || [ "$cf" = 403 ] && pass DN-IP-GIA-CF "giả CF-Connecting-IP: $cf" || fail DN-IP-GIA-CF "giả CF-Connecting-IP: được $cf, mong đợi 429 hoặc 403"
 }
 
 # ================================ Nhật ký ================================
