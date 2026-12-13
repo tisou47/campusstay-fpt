@@ -20,6 +20,8 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -82,7 +84,7 @@ public class ReadingService {
         this.loader = loader;
     }
 
-    /** Every ACTIVE room of the building, by floor and number. */
+    /** Every ACTIVE room of the building, plus inactive ones with a reading or nights, by floor and number. */
     @Transactional(readOnly = true)
     public List<ReadingRow> list(long periodId, long buildingId) {
         return rows(periods.find(periodId), buildingId, null);
@@ -95,12 +97,13 @@ public class ReadingService {
                         SELECT r.id, r.building_id, bu.code AS building_code, r.room_number
                         FROM rooms r JOIN buildings bu ON bu.id = r.building_id WHERE r.id = ?""")
                 .param(roomId).query(RoomHead.class).optional().orElseThrow(BusinessException::notFound);
-        if (usedLater(p).contains(roomId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "READING_USED_LATER",
-                    "Tháng sau đã nhập chỉ số phòng này (chỉ số đầu lấy từ tháng này), không sửa được nữa");
-        }
         History h = history(p, room.buildingId(), roomId).getOrDefault(roomId, History.NONE);
-        write(p.id(), roomId, resolve(input, h));
+        Resolved r = resolve(input, h);
+        Next next = next(p, roomId, r);
+        if (next != null) {
+            next.check();
+        }
+        write(p.id(), roomId, r, next);
         return rows(p, room.buildingId(), roomId).getFirst();
     }
 
@@ -139,11 +142,10 @@ public class ReadingService {
         jdbc.sql("SELECT upper(bu.code) AS b, upper(r.room_number) AS r, r.id FROM rooms r JOIN buildings bu ON bu.id = r.building_id")
                 .query((rs, i) -> roomIds.put(rs.getString("b") + "|" + rs.getString("r"), rs.getLong("id"))).list();
         Map<Long, History> histories = history(p, null, null);
-        Set<Long> usedLater = usedLater(p);
 
         List<ImportReport.Issue> errors = new ArrayList<>();
         List<ImportReport.Issue> warnings = new ArrayList<>();
-        Map<Long, Resolved> valid = new java.util.LinkedHashMap<>();
+        Map<Long, Checked> valid = new java.util.LinkedHashMap<>();
         Set<Long> seen = new HashSet<>();
         int total = 0;
         for (int i = 1; i < table.size(); i++) {
@@ -165,9 +167,6 @@ public class ReadingService {
                 errors.add(new ImportReport.Issue(row, "room_number", building + "-" + number, "Không có phòng " + building + "-" + number));
             } else if (!seen.add(roomId)) {
                 errors.add(new ImportReport.Issue(row, "room_number", building + "-" + number, "Phòng bị lặp trong file"));
-            } else if (usedLater.contains(roomId)) {
-                errors.add(new ImportReport.Issue(row, "room_number", building + "-" + number,
-                        "Tháng sau đã nhập chỉ số phòng này, không sửa được nữa"));
             }
             BigDecimal elecCurr = number(errors, row, "elec_curr", cell.apply("elec_curr"), true);
             BigDecimal waterCurr = number(errors, row, "water_curr", cell.apply("water_curr"), true);
@@ -184,7 +183,11 @@ public class ReadingService {
             try {
                 Resolved r = resolve(new ReadingInput(elecPrev, elecCurr, waterPrev, waterCurr, replaced,
                         cell.apply("note")), histories.getOrDefault(roomId, History.NONE));
-                valid.put(roomId, r);
+                Next next = next(p, roomId, r);
+                if (next != null) {
+                    next.check();
+                }
+                valid.put(roomId, new Checked(r, next));
                 r.warnings().forEach(w -> warnings.add(new ImportReport.Issue(row, "", building + "-" + number, w)));
             } catch (BusinessException e) {
                 errors.add(new ImportReport.Issue(row, "", building + "-" + number, e.getMessage()));
@@ -193,19 +196,68 @@ public class ReadingService {
         if (!errors.isEmpty()) {
             return new CsvReport(total, 0, errors, warnings);
         }
-        valid.forEach((roomId, r) -> write(p.id(), roomId, r));
+        valid.forEach((roomId, c) -> write(p.id(), roomId, c.reading(), c.next()));
         return new CsvReport(total, valid.size(), errors, warnings);
     }
 
     // ---------------------------------------------------------------- rules
 
+    /** The month, share-locked: preview and issue lock it FOR UPDATE. Locked months (plan ruling 4) refuse. */
     private UtilityPeriodService.Period writable(long periodId) {
         UtilityPeriodService.Period p = periods.lock(periodId, false);
-        if (p.status().equals("ISSUED")) {
-            throw new BusinessException(HttpStatus.CONFLICT, "PERIOD_ISSUED", "Kỳ chốt đã phát hành, không sửa chỉ số được");
-        }
+        periods.lockedBy(p).ifPresent(why -> {
+            throw new BusinessException(HttpStatus.CONFLICT, "PERIOD_ISSUED", why);
+        });
         return p;
     }
+
+    /**
+     * The room's next reading, whose prev was copied from this month's curr (lát 24 spec §3, lỗi 45); null when there
+     * is none, it marks a meter replacement, or it already starts at the new curr.
+     */
+    private Next next(UtilityPeriodService.Period p, long roomId, Resolved r) {
+        record Row(long id, long periodId, LocalDate month, BigDecimal elecPrev, BigDecimal elecCurr, BigDecimal waterPrev,
+                   BigDecimal waterCurr, boolean meterReplaced) {}
+        Row n = jdbc.sql("""
+                        SELECT m.id, up.id AS period_id, up.month, m.elec_prev, m.elec_curr, m.water_prev, m.water_curr,
+                               m.meter_replaced
+                        FROM meter_readings m JOIN utility_periods up ON up.id = m.period_id
+                        WHERE m.room_id = ? AND up.month > ? ORDER BY up.month LIMIT 1""")
+                .params(roomId, p.month()).query(Row.class).optional().orElse(null);
+        if (n == null || n.meterReplaced()
+                || (n.elecPrev().compareTo(r.elecCurr()) == 0 && n.waterPrev().compareTo(r.waterCurr()) == 0)) {
+            return null;
+        }
+        return new Next(n.id(), YearMonth.from(n.month()), r.elecCurr(), n.elecCurr(), r.waterCurr(), n.waterCurr(),
+                periods.lockedBy(periods.lock(n.periodId(), false)).orElse(null));
+    }
+
+    /** The next reading with its prev moved to {@code elecPrev}/{@code waterPrev}; {@code lockedBy}: why it can't move. */
+    private record Next(long id, YearMonth month, BigDecimal elecPrev, BigDecimal elecCurr, BigDecimal waterPrev,
+                        BigDecimal waterCurr, String lockedBy) {
+
+        void check() {
+            if (lockedBy != null) {
+                throw new BusinessException(HttpStatus.CONFLICT, "PERIOD_ISSUED", lockedBy);
+            }
+            String m = month.format(UtilityPeriodService.MONTH);
+            if (elecCurr.compareTo(elecPrev) < 0) {
+                throw decreased(m, elecCurr, "kWh");
+            }
+            if (waterCurr.compareTo(waterPrev) < 0) {
+                throw decreased(m, waterCurr, "m³");
+            }
+        }
+
+        private static BusinessException decreased(String month, BigDecimal curr, String unit) {
+            return new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "READING_DECREASED",
+                    "Chỉ số cuối mới lớn hơn chỉ số cuối tháng " + month + " (" + curr.stripTrailingZeros().toPlainString()
+                            + " " + unit + ")");
+        }
+    }
+
+    private record Checked(Resolved reading, Next next) {}
+
 
     private static Resolved resolve(ReadingInput in, History h) {
         String note = in.note() == null || in.note().isBlank() ? null : in.note().trim();
@@ -274,7 +326,11 @@ public class ReadingService {
 
     // ---------------------------------------------------------------- data
 
-    private void write(long periodId, long roomId, Resolved r) {
+    private void write(long periodId, long roomId, Resolved r, Next next) {
+        if (next != null) {
+            jdbc.sql("UPDATE meter_readings SET elec_prev = ?, water_prev = ? WHERE id = ?")
+                    .params(next.elecPrev(), next.waterPrev(), next.id()).update();
+        }
         jdbc.sql("""
                         INSERT INTO meter_readings (period_id, room_id, elec_prev, elec_curr, water_prev, water_curr,
                                                     meter_replaced, note, entered_by, entered_at)
@@ -286,13 +342,6 @@ public class ReadingService {
                 .params(periodId, roomId, r.elecPrev(), r.elecCurr(), r.waterPrev(), r.waterCurr(), r.replaced(),
                         r.note(), CurrentUser.id(), Timestamp.from(clock.instant()))
                 .update();
-    }
-
-    /** Rooms that already have a reading in a later period: theirs fixed that period's prev, so this one is frozen. */
-    private Set<Long> usedLater(UtilityPeriodService.Period p) {
-        return new HashSet<>(jdbc.sql("""
-                        SELECT DISTINCT m.room_id FROM meter_readings m JOIN utility_periods up ON up.id = m.period_id
-                        WHERE up.month > ?""").param(p.month()).query(Long.class).list());
     }
 
     /** Last reading and mean usage of up to 3 readings before the period, per room (optionally one building/room). */
@@ -315,6 +364,13 @@ public class ReadingService {
         return out;
     }
 
+    /** An inactive room with nights still needs its reading (lỗi 44); -1 keeps IN () valid. */
+    private static List<Long> withNights(Map<Long, Long> nights) {
+        List<Long> ids = new ArrayList<>(nights.keySet());
+        ids.add(-1L);
+        return ids;
+    }
+
     private List<ReadingRow> rows(UtilityPeriodService.Period p, long buildingId, Long roomId) {
         Map<Long, Long> nights = loader.nightsByRoom(p.yearMonth());
         Map<Long, History> histories = history(p, buildingId, roomId);
@@ -324,9 +380,10 @@ public class ReadingService {
                         FROM rooms r JOIN buildings bu ON bu.id = r.building_id
                         LEFT JOIN meter_readings m ON m.room_id = r.id AND m.period_id = :period
                         WHERE r.building_id = :building AND (CAST(:room AS bigint) IS NULL OR r.id = :room)
-                          AND (r.status = 'ACTIVE' OR m.id IS NOT NULL)
+                          AND (r.status = 'ACTIVE' OR m.id IS NOT NULL OR r.id IN (:withNights))
                         ORDER BY r.floor, r.room_number""")
                 .param("period", p.id()).param("building", buildingId).param("room", roomId)
+                .param("withNights", withNights(nights))
                 .query((rs, i) -> {
                     long id = rs.getLong("id");
                     History h = histories.getOrDefault(id, History.NONE);

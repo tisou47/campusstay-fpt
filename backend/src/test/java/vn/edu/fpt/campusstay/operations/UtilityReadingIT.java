@@ -132,22 +132,158 @@ class UtilityReadingIT extends UtilityTestBase {
         assertThat(count("SELECT count(*) FROM meter_readings")).isZero();
     }
 
+    // ---------------------------------------------------------------- lát 24: old months, locks, inactive rooms
+
+    long elecPrevOf(long periodId) {
+        return count("SELECT elec_prev::bigint FROM meter_readings WHERE period_id = ? AND room_id = ?", periodId, room101);
+    }
+
     @Test
-    void editMonthAfterNextMonthHasReadings_409_andCsvRowError() throws Exception {
-        // Review I-1: next month's prev was copied from this month's curr; changing it would bill or drop usage twice.
+    void editOldMonth_rewritesNextMonthPrev() throws Exception {
         long oct = period("2026-10", "OPEN");
-        reading(oct, room101, 0, 100, 0, 10);
+        reading(oct, room101, 1000, 1100, 100, 110);
         long nov = period("2026-11", "OPEN");
-        reading(nov, room101, 100, 150, 10, 15);
-        save(staff, oct, room101, "{\"elecPrev\":0,\"elecCurr\":120,\"waterPrev\":0,\"waterCurr\":10}")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("READING_USED_LATER"));
+        reading(nov, room101, 1100, 1180, 110, 118);
+        save(staff, oct, room101, "{\"elecPrev\":1000,\"elecCurr\":1120,\"waterPrev\":100,\"waterCurr\":112}").andExpect(status().isOk());
+        assertThat(elecPrevOf(nov)).isEqualTo(1120);
+        assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", nov)).isEqualTo(1180);
+        assertThat(count("SELECT water_prev::bigint FROM meter_readings WHERE period_id = ?", nov)).isEqualTo(112);
+    }
+
+    @Test
+    void editOldMonth_nextCurrBelow_422() throws Exception {
+        long oct = period("2026-10", "OPEN");
+        reading(oct, room101, 1000, 1100, 100, 110);
+        long nov = period("2026-11", "OPEN");
+        reading(nov, room101, 1100, 1180, 110, 118);
+        save(staff, oct, room101, "{\"elecPrev\":1000,\"elecCurr\":1200,\"waterPrev\":100,\"waterCurr\":112}").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("READING_DECREASED"))
+                .andExpect(jsonPath("$.message").value("Chỉ số cuối mới lớn hơn chỉ số cuối tháng 11/2026 (1180 kWh)"));
+        assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", oct)).isEqualTo(1100);
+        assertThat(elecPrevOf(nov)).isEqualTo(1100);
+    }
+
+    @Test
+    void editOldMonth_nextMeterReplaced_prevKept() throws Exception {
+        long oct = period("2026-10", "OPEN");
+        reading(oct, room101, 1000, 1100, 100, 110);
+        long nov = period("2026-11", "OPEN");
+        reading(nov, room101, 0, 80, 110, 118);
+        jdbc.sql("UPDATE meter_readings SET meter_replaced = TRUE, note = 'Thay công tơ' WHERE period_id = ?").param(nov).update();
+        save(staff, oct, room101, "{\"elecPrev\":1000,\"elecCurr\":1120,\"waterPrev\":100,\"waterCurr\":112}").andExpect(status().isOk());
+        assertThat(elecPrevOf(nov)).isZero();
+    }
+
+    @Test
+    void csvOldMonth_rewritesNextPrev() throws Exception {
+        long oct = period("2026-10", "OPEN");
+        reading(oct, room101, 1000, 1100, 100, 110);
+        long nov = period("2026-11", "OPEN");
+        reading(nov, room101, 1100, 1180, 110, 118);
         csv(staff, oct, """
                 building_code,room_number,elec_curr,water_curr,elec_prev,water_prev
-                DOM_A,101,120,10,0,0
-                DOM_A,102,15,2,0,0
-                """).andExpect(status().isOk())
-                .andExpect(jsonPath("$.saved").value(0)).andExpect(jsonPath("$.errors[*].row").value(contains(2)));
-        assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", oct)).isEqualTo(100);
+                DOM_A,101,1120,112,1000,100
+                """).andExpect(status().isOk()).andExpect(jsonPath("$.saved").value(1));
+        assertThat(elecPrevOf(nov)).isEqualTo(1120);
+        csv(staff, oct, """
+                building_code,room_number,elec_curr,water_curr,elec_prev,water_prev
+                DOM_A,101,1200,112,1000,100
+                """).andExpect(status().isOk()).andExpect(jsonPath("$.saved").value(0))
+                .andExpect(jsonPath("$.errors[0].row").value(2));
+        assertThat(elecPrevOf(nov)).isEqualTo(1120);
+    }
+
+    @Test
+    void runPreviewed_editAllowed() throws Exception {
+        jdbc.sql("UPDATE utility_runs SET status = 'PREVIEWED' WHERE id = ?").param(run(fall)).update();
+        long nov = period("2026-11", "OPEN");
+        save(staff, nov, room101, "{\"elecPrev\":10,\"elecCurr\":50,\"waterPrev\":1,\"waterCurr\":5}").andExpect(status().isOk());
+    }
+
+    @Test
+    void runIssued_monthLocked_409_screenAndCsv() throws Exception {
+        jdbc.sql("UPDATE utility_runs SET status = 'ISSUED' WHERE id = ?").param(run(fall)).update();
+        long sep = period("2026-09", "OPEN");
+        save(staff, sep, room101, "{\"elecPrev\":10,\"elecCurr\":50,\"waterPrev\":1,\"waterCurr\":5}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_ISSUED"))
+                .andExpect(jsonPath("$.message").value("Điện nước kỳ FALL2026 đã phát hành, không sửa chỉ số tháng 09/2026 được"));
+        csv(staff, sep, """
+                building_code,room_number,elec_curr,water_curr,elec_prev,water_prev
+                DOM_A,101,50,5,10,1
+                """).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_ISSUED"));
+        assertThat(count("SELECT count(*) FROM meter_readings")).isZero();
+    }
+
+    @Test
+    void editMonthBeforeIssuedMonth_nextLocked_409() throws Exception {
+        long oct = period("2026-10", "OPEN");
+        reading(oct, room101, 1000, 1100, 100, 110);
+        long nov = period("2026-11", "ISSUED");
+        reading(nov, room101, 1100, 1180, 110, 118);
+        save(staff, oct, room101, "{\"elecPrev\":1000,\"elecCurr\":1120,\"waterPrev\":100,\"waterCurr\":112}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERIOD_ISSUED"));
+        save(staff, oct, room101, "{\"elecPrev\":1000,\"elecCurr\":1100,\"waterPrev\":100,\"waterCurr\":110,\"note\":\"ghi chú\"}").andExpect(status().isOk());
+    }
+
+    @Test
+    void legacyIssuedMonth_locked_409() throws Exception {
+        long nov = period("2026-11", "ISSUED");
+        save(staff, nov, room101, "{\"elecPrev\":10,\"elecCurr\":50,\"waterPrev\":1,\"waterCurr\":5}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_ISSUED"))
+                .andExpect(jsonPath("$.message").value("Tháng 11/2026 đã phát hành, không sửa chỉ số được"));
+    }
+
+    @Test
+    void inactiveRoomWithNights_listed() throws Exception {
+        stay(student("SE180002", Gender.MALE), bed(room102, "B1"), fall, "2026-09-07", null);
+        jdbc.sql("UPDATE rooms SET status = 'INACTIVE' WHERE id = ?").param(room102).update();
+        long nov = period("2026-11", "OPEN");
+        call(staff, "GET", PERIODS + "/" + nov + "/readings?buildingId=" + buildingA, null)
+                .andExpect(jsonPath("$[*].roomNumber").value(contains("101", "102")))
+                .andExpect(jsonPath("$[1].required").value(true));
+    }
+
+    @Test
+    void inactiveRoomWithNights_requiredByPreview() throws Exception {
+        stay(student("SE180002", Gender.MALE), bed(room102, "B1"), fall, "2026-09-07", null);
+        jdbc.sql("UPDATE rooms SET status = 'INACTIVE' WHERE id = ?").param(room102).update();
+        clock.set(java.time.Instant.parse("2027-01-02T03:00:00Z"));
+        preview(accountant, run(fall)).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("MISSING_READINGS"))
+                .andExpect(jsonPath("$.details.rooms[*].roomNumber").value(org.hamcrest.Matchers.hasItem("102")));
+    }
+
+    @Test
+    void concurrentSaves_sameRoom_noLossNo500() throws Exception {
+        long nov = period("2026-11", "OPEN");
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+            for (int curr : new int[]{1100, 1110}) {
+                results.add(pool.submit(() -> {
+                    go.await();
+                    return save(staff, nov, room101, "{\"elecPrev\":1000,\"elecCurr\":%d,\"waterPrev\":1,\"waterCurr\":5}"
+                            .formatted(curr)).andReturn().getResponse().getStatus();
+                }));
+            }
+            go.countDown();
+            for (var r : results) {
+                assertThat(r.get()).isEqualTo(200);
+            }
+        } finally {
+            pool.shutdown();
+        }
+        assertThat(count("SELECT count(*) FROM meter_readings WHERE period_id = ?", nov)).isEqualTo(1);
+        assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", nov)).isIn(1100L, 1110L);
+    }
+
+    @Test
+    void periodList_showsTermAndLock() throws Exception {
+        period("2026-11", "OPEN");
+        call(accountant, "GET", PERIODS, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].termName").value("FALL2026"))
+                .andExpect(jsonPath("$[0].locked").value(false));
     }
 
     @Test
@@ -186,13 +322,6 @@ class UtilityReadingIT extends UtilityTestBase {
                 building_code,room_number,elec_curr,water_curr
                 DOM_A,101,1300,130
                 """).andExpect(jsonPath("$.saved").value(1));
-    }
-
-    @Test
-    void readingsOnIssuedPeriod_409() throws Exception {
-        long nov = period("2026-11", "ISSUED");
-        save(staff, nov, room101, "{\"elecPrev\":10,\"elecCurr\":50,\"waterPrev\":1,\"waterCurr\":5}")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_ISSUED"));
     }
 
     @Test
