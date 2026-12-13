@@ -363,4 +363,16 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         call(token(a), "GET", "/me/bookings/" + booking + "/settlement", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.damageReason").doesNotExist());
     }
+
+    /** Review lát 23: client đọc reviewedAt vào kiểu chỉ giữ mili giây (JS Date) vẫn đồng ý được. */
+    @Test
+    void accept_withMillisecondReviewedAt_settles() throws Exception {
+        clock.set(DEC_11);
+        call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
+                studentRecord(Map.of(), Map.of(), photos(a, booking, "CHECK_OUT", 2))).andExpect(status().isOk());
+        clock.set(DEC_11.plusNanos(123_456_000));
+        confirm(review(Map.of(), List.of(), null));
+        call(token(a), "POST", "/me/bookings/" + booking + "/settlement/accept", "{\"reviewedAt\":\"2026-12-11T03:00:00.123Z\"}")
+                .andExpect(status().isOk());
+    }
 }

@@ -216,7 +216,8 @@ public class CheckoutReviewService {
         StayService.Locked b = stays.lock(bookingId);
         StayService.requireStatus(b, "CHECKOUT_REVIEW");
         Row r = row(bookingId).orElseThrow();
-        if (seen != null && !seen.truncatedTo(ChronoUnit.MICROS).equals(r.reviewedAt())) {
+        // milliseconds: a client may hold the time in a type without microseconds (JS Date)
+        if (seen != null && !seen.truncatedTo(ChronoUnit.MILLIS).equals(r.reviewedAt().truncatedTo(ChronoUnit.MILLIS))) {
             throw new BusinessException(HttpStatus.CONFLICT, "STATEMENT_CHANGED",
                     "Bảng kê vừa thay đổi. Mở lại để xem số mới trước khi đồng ý");
         }
