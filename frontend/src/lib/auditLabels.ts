@@ -30,6 +30,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   INSPECTION_ITEM_DELETE: 'Xóa mục tài sản',
   PASSWORD_CHANGE: 'Đổi mật khẩu',
   LOGOUT_ALL: 'Đăng xuất mọi máy',
+  ACCOUNT_CREATE: 'Tạo tài khoản',
+  ACCOUNT_UPDATE: 'Sửa tài khoản',
+  ACCOUNT_LOCK: 'Khóa tài khoản',
+  ACCOUNT_UNLOCK: 'Mở khóa tài khoản',
+  ACCOUNT_RESET_PASSWORD: 'Đặt lại mật khẩu',
 }
 
 export const AUDIT_TARGET_LABELS: Record<string, string> = {

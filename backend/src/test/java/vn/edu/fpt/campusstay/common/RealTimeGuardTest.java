@@ -28,6 +28,7 @@ class RealTimeGuardTest {
             "JwtService.java", "token expiry stays real so time travel never logs anyone out",
             "OtpService.java", "OTP expiry and request limits stay real so a code just mailed still works",
             "AuthService.java", "temporary-password expiry and last login stay real, like the token",
+            "AccountService.java", "temporary-password expiry is real time, like the token",
             "GroupCodeGuard.java", "group-code guessing limit: a rate limit, real time like OTP",
             "ClockConfig.java", "the real-time base that BusinessClock adds its offset to");
 
