@@ -78,9 +78,9 @@ public class UtilityService {
         List<Object[]> shares = new ArrayList<>();
         for (Map.Entry<Long, UtilitySplit.Room> e : in.rooms().entrySet()) {
             UtilitySplit.Room room = e.getValue();
-            UtilitySplit.Result r = UtilitySplit.split(room);
-            results.add(new Object[]{p.id(), e.getKey(), room.days(), r.totalNights(), room.elecUsed(), room.waterUsed(),
-                    r.elecQuota(), r.waterQuota(), r.elecExcess(), r.waterExcess(), room.elecPrice(), room.waterPrice(),
+            UtilitySplit.Result r = UtilitySplit.split(room, UtilitySplit.Mode.NIGHTS);
+            results.add(new Object[]{p.id(), e.getKey(), p.yearMonth().lengthOfMonth(), r.totalNights(), room.elecUsed(), room.waterUsed(),
+                    room.elecQuota(), room.waterQuota(), r.elecExcess(), r.waterExcess(), room.elecPrice(), room.waterPrice(),
                     r.elecAmount(), r.waterAmount(), r.total()});
             for (UtilitySplit.Share s : r.shares()) {
                 shares.add(new Object[]{p.id(), e.getKey(), s.bookingId(), s.studentId(), s.nights(), s.amount()});

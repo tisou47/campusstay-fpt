@@ -104,9 +104,12 @@ class UtilityLoader {
             canon.append("R|").append(r.roomId()).append('|').append(plain(r.elecPrev())).append('|').append(plain(r.elecCurr()))
                     .append('|').append(plain(r.waterPrev())).append('|').append(plain(r.waterCurr())).append('|')
                     .append(plain(r.elecQuota())).append('|').append(plain(r.waterQuota())).append('\n');
+            List<UtilitySplit.Stay> st = staysByRoom.getOrDefault(r.roomId(), List.of());
+            BigDecimal n = BigDecimal.valueOf(st.stream().mapToLong(UtilitySplit.Stay::nights).sum());
             rooms.put(r.roomId(), new UtilitySplit.Room(r.elecCurr().subtract(r.elecPrev()), r.waterCurr().subtract(r.waterPrev()),
-                    r.elecQuota(), r.waterQuota(), days, elecPrice, waterPrice,
-                    staysByRoom.getOrDefault(r.roomId(), List.of())));
+                    r.elecQuota().multiply(n).divide(BigDecimal.valueOf(days), 2, java.math.RoundingMode.HALF_UP),
+                    r.waterQuota().multiply(n).divide(BigDecimal.valueOf(days), 2, java.math.RoundingMode.HALF_UP),
+                    elecPrice, waterPrice, st));
         }
         List<Long> lacking = staysByRoom.keySet().stream().filter(id -> !readings.containsKey(id)).toList();
         List<UtilityPeriodService.RoomRef> missing = lacking.isEmpty() ? List.of() : jdbc.sql("""
