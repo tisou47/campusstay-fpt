@@ -15,13 +15,13 @@
 
 | Kết luận | Số mục |
 |---|---|
-| **Lỗi thật** | 44 |
+| **Lỗi thật** | 45 |
 | **Đúng quy tắc** | 1 |
 | **Hết lý do** | 5 |
 | **Đã hết** | 1 |
 | **Giao diện** | 17 |
 | **Chấp nhận** | 21 |
-| **Cần BA** | 1 |
+| **Cần BA** | 0 |
 | **Tổng** | **90** |
 
 **Theo lát**
@@ -42,12 +42,9 @@ Lát 25 (điểm uy tín) là tính năng mới, không có mục tồn đọng 
 
 ## 2. Câu hỏi cho BA
 
-Một câu chặn lát 26:
+Không còn câu hỏi mở.
 
-**Q1 (mục 65). Đơn trả tiền sau hạn giữ chỗ mà đã hết suất thì sao?** Hiện tại đơn thành `LATE_PAYMENT_HOLD`, toàn bộ tiền vào Cần hoàn. Nhưng đơn vẫn tính là "đang hoạt động", nên sinh viên không đăng ký lại được trong kỳ đó, kể cả khi có suất trống trở lại. Quản lý cũng không hủy được đơn này.
-- **A (senior khuyên).** Đơn đã hoàn toàn bộ thì không còn tính là đang hoạt động. Sinh viên đăng ký lại được nếu còn đợt và còn suất. Tiền cũ vẫn hoàn như bây giờ.
-- B. Giữ như hiện tại, chỉ cho quản lý hủy đơn này để sinh viên đăng ký lại.
-- C. Giữ nguyên, sinh viên chờ kỳ sau.
+**Đã chốt (BA, 13/12/2026), mục 65:** đơn trả tiền sau hạn giữ chỗ mà hết suất, đã hoàn toàn bộ tiền, thì thôi tính là đơn đang hoạt động. Sinh viên đăng ký lại được nếu còn đợt và còn suất (BR-DK-02).
 
 **Senior đã tự quyết, BA kiểm** (đổi được mà không ảnh hưởng kế hoạch):
 1. "Lỗi thật" dùng cả cho sai hành vi ở backend, hạ tầng, script dù không vi phạm quy tắc nào (ghi "Không BR"), vì thiết kế gđ1 §2 mục tiêu 5 đòi sửa hết các lỗi này.
@@ -64,7 +61,7 @@ Một câu chặn lát 26:
 | Lát 23 | 58, 59, 60, 25, 63, 69, 70, 73, 50, 53, 54 | Cùng bỏ cọc (BR-TT-03), hoàn theo lý do (BR-HOAN-03 tới 07), nhắc nợ (BR-BT-06). 50 và 54 hết lý do khi bỏ cọc: giữ trường API bằng 0, bỏ thẻ "Cọc" |
 | Lát 24 | 45, 44, 46, 48, 49 | Cùng điện nước theo kỳ (BR-DN-02 tới 07). 46, 48, 49 hết lý do khi viết lại phát hành; 49 thành test của luồng mới |
 | Lát 25 | — | Chỉ điểm uy tín (BR-UT-01 tới 05) |
-| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 chờ Q1. 36 làm cùng dữ liệu mẫu |
+| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
 | GĐ2 | 56, 62, 3, 6, 13, 15, 19, 20, 64, 41, 71, 72, 51, 31, 74, 77, C2, C3, C4, C5 | 64 cần thêm một trường vào API khi làm màn mới |
 | GĐ3 | T2, T5, 9, 32, H12, C1, C6 | 32 trùng T2 |
 
@@ -144,7 +141,7 @@ Một câu chặn lát 26:
 | 23 | Thanh toán đúng giây hết hạn có thể báo hết hạn; SePay gửi lại thì đi luồng trả trễ | Đúng quy tắc | Code | BR-TT-07: `RegistrationService.markPaid` coi đúng giây hết hạn là đã hết; luồng trả trễ khôi phục đơn nếu còn suất, không mất tiền | — |
 | 24 | Giao dịch SePay không đọc được ngày thì dùng giờ nghiệp vụ hiện tại | Chấp nhận | Code | Cố ý: không mất tiền, chỉ lệch ngày ghi nhận | — |
 | 64 | Giao dịch đã hoàn một phần: "Cần hoàn" chưa nói rõ phần còn lại | Giao diện | Code | `RefundService.queue` trả đúng số còn phải hoàn. Màn mới nên ghi "còn lại"; khi đó thêm trường số đã hoàn vào API | GĐ2 |
-| 65 | Hủy đơn trả trễ đã bị hủy hóa đơn: báo "không có gì để hoàn" | Cần BA | Code | Thông báo trên không còn: `cancelByManager` từ chối đơn `LATE_PAYMENT_HOLD`. Nhưng đơn này đã hoàn toàn bộ mà vẫn tính là đơn đang hoạt động (chỉ mục duy nhất, BR-DK-02), nên sinh viên không đăng ký lại được kỳ đó. Xem câu hỏi BA | 26 |
+| 65 | Hủy đơn trả trễ đã bị hủy hóa đơn: báo "không có gì để hoàn" | Lỗi thật | Code | Thông báo trên không còn: `cancelByManager` từ chối đơn `LATE_PAYMENT_HOLD`. Lỗi còn lại: đơn đã hoàn toàn bộ mà vẫn tính là đang hoạt động, nên sinh viên không đăng ký lại được kỳ đó. Sửa: đơn đã hoàn toàn bộ thôi tính là đang hoạt động (BR-DK-02, BA chốt 13/12/2026) | 26 |
 | 33 | Hai bản xem trước xếp phòng cùng mở được nếu bấm đồng thời | Chấp nhận | Code | `AllocationService.commit` so mã băm dữ liệu dưới khóa: bản chốt sau luôn thành "hết hiệu lực", không xếp trùng | — |
 | 34 | Tỷ lệ lấp đầy tính giường giữ cho đơn gia hạn chưa trả là trống | Chấp nhận | Code | Lấp đầy chỉ tính giường đã có đơn ở (`DashboardService.occupancy`). Đơn chưa trả có thể hết hạn. Bảng suất (BR-DK-04) đã trừ các đơn này | — |
 | 35 | Đơn thuộc loại phòng đã ngừng dùng bị bỏ qua lặng lẽ | Lỗi thật | Code | Vi phạm BR-XP-01. `AllocationLoader` chỉ lấy loại phòng đang dùng, nên đơn đã trả tiền không được xếp và không vào danh sách ngoại lệ. Đưa các đơn này vào ngoại lệ, kèm lý do | 26 |

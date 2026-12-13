@@ -57,7 +57,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-DK-01 | Chỉ sinh viên đang học (theo hệ thống đào tạo) được đăng ký hoặc gia hạn. | FPT: Cẩm nang | — | `RegistrationService.eligible` | Đang chạy |
-| BR-DK-02 | Mỗi sinh viên có tối đa một đơn đang hoạt động trong một kỳ. | CampusStay: đặc tả lát 3 | — | `RegistrationService.create`, chỉ mục duy nhất ở `V4__registration.sql` | Đang chạy |
+| BR-DK-02 | Mỗi sinh viên có tối đa một đơn đang hoạt động trong một kỳ. Sau lát 26: đơn trả trễ đã hoàn toàn bộ tiền không còn tính là đang hoạt động. | CampusStay: đặc tả lát 3; BA 13/12/2026: mục 65 | — | `RegistrationService.create`, chỉ mục duy nhất ở `V4__registration.sql` | Đổi ở lát 26 |
 | BR-DK-03 | Gia hạn chỉ dành cho người có phòng ở kỳ liền trước, và giữ đúng giường cũ. Giường cũ không còn dùng được (bảo trì, đổi giới tính, loại phòng không mở…) thì báo rõ lý do; người đó được đăng ký mới cùng loại phòng ngay trong đợt gia hạn. | FPT: Cẩm nang (gia hạn trước kỳ mới) · CampusStay: đặc tả lát 3 | — | `RegistrationService.createRenewal`, `renewalInfo` | Đang chạy |
 | BR-DK-04 | Suất theo từng loại phòng và giới tính = giường đang dùng − giường đã có người − đơn đang giữ chỗ − đơn đã trả chờ xếp. Không bán vượt suất. | CampusStay: đặc tả lát 3 | — | `registration/QuotaService` | Đang chạy |
 | BR-DK-05 | Đăng ký xong thì đơn giữ chỗ trong `HOLD_HOURS` giờ chờ thanh toán. Quá hạn thì đơn hết hạn và trả suất. | CampusStay: đặc tả lát 3, lát 5 §5.1 | `HOLD_HOURS` | `RegistrationService.expireLapsed`, `jobs/ExpireHoldsJob` | Đang chạy |
