@@ -20,7 +20,7 @@
   - `CampusStay`: mở rộng của đồ án, FPT không quy định. Ghi đặc tả lát.
 - **Cấu hình**: mã trong `SettingKey` (màn Cấu hình). Mọi con số có cấu hình đều là giả lập cho tới khi KTX đưa số thật.
 - **Trạng thái**:
-  - `Đang chạy`: code hiện tại làm đúng như vậy.
+  - `Đang chạy`: quy tắc đang áp dụng và code đã có. Chỗ code còn làm sai ghi là "Lỗi thật" ở [bảng xếp loại](xep-loai-ton-dong.md), kèm mã quy tắc.
   - `Đổi ở lát N`: code hiện tại làm khác. Dòng ghi cả **Hiện tại** và **Sau lát N**.
   - `Thêm ở lát N`: chưa có trong code.
   - `Bỏ ở lát N`: quy tắc sẽ bị xóa.
@@ -46,7 +46,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-KY-01 | Năm học có ba kỳ Spring, Summer, Fall. Mỗi kỳ có ngày bắt đầu, ngày kết thúc và giá từng loại phòng. Đặt phòng tính trọn kỳ. | FPT: Cẩm nang | — | `inventory/TermService`, `TermPriceService` | Đang chạy |
-| BR-KY-02 | Ngày kết thúc kỳ là ngày 30 tháng cuối kỳ: Spring 30/4, Summer 30/8, Fall 30/12. **Hiện tại:** ngày do nhân viên nhập, dữ liệu mẫu chưa theo mốc này. **Sau lát 26:** dữ liệu mẫu và hướng dẫn mở kỳ theo mốc này. Code không đổi. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.4 | — | `resources/db/demo/R__demo_data.sql`, hướng dẫn mở kỳ | Đổi ở lát 26 |
+| BR-KY-02 | Ngày kết thúc kỳ là ngày 30 tháng cuối kỳ: Spring 30/4, Summer 30/8, Fall 30/12. **Hiện tại:** ngày do nhân viên nhập, dữ liệu mẫu chưa theo mốc này. **Sau lát 26:** dữ liệu mẫu và hướng dẫn mở kỳ theo mốc này. Code không đổi. | FPT: Cẩm nang · BA 13/12/2026: spec gđ1 §4.4 | — | `backend/src/main/resources/db/demo/R__demo_data.sql`, hướng dẫn mở kỳ | Đổi ở lát 26 |
 | BR-KY-03 | Đợt gia hạn và hạn hủy đơn kỳ sau đóng ngày 20 tháng cuối kỳ. **Hiện tại:** mốc do nhân viên nhập. **Sau lát 26:** dữ liệu mẫu và hướng dẫn theo ngày 20. | BA 13/12/2026: spec gđ1 §4.4 | — | `AcademicTerm.renewalCloseAt` | Đổi ở lát 26 |
 | BR-KY-04 | Mỗi kỳ có bốn mốc: mở và đóng gia hạn, mở và đóng đăng ký mới. Đợt gia hạn đi trước đợt đăng ký mới. Kỳ chỉ mở đăng ký khi đủ bốn mốc. | CampusStay: đặc tả lát 1, lát 3 | — | `TermService`, `RegistrationService.phase` | Đang chạy |
 | BR-KY-05 | Trạng thái kỳ chỉ đi tiến: Nháp → Mở → Đang diễn ra (từ ngày bắt đầu) → Đã đóng (sau ngày kết thúc). Mở kỳ là việc của quản lý; hai bước sau do tác vụ hằng ngày. | CampusStay: đặc tả lát 1, lát 5 §5.2 | — | `jobs/TermStatusJob` | Đang chạy |
@@ -57,7 +57,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-DK-01 | Chỉ sinh viên đang học (theo hệ thống đào tạo) được đăng ký hoặc gia hạn. | FPT: Cẩm nang | — | `RegistrationService.eligible` | Đang chạy |
-| BR-DK-02 | Mỗi sinh viên có tối đa một đơn đang hoạt động trong một kỳ. | CampusStay: đặc tả lát 3 | — | `RegistrationService.create` | Đang chạy |
+| BR-DK-02 | Mỗi sinh viên có tối đa một đơn đang hoạt động trong một kỳ. | CampusStay: đặc tả lát 3 | — | `RegistrationService.create`, chỉ mục duy nhất ở `V4__registration.sql` | Đang chạy |
 | BR-DK-03 | Gia hạn chỉ dành cho người có phòng ở kỳ liền trước, và giữ đúng giường cũ. Giường cũ không còn dùng được (bảo trì, đổi giới tính, loại phòng không mở…) thì báo rõ lý do; người đó được đăng ký mới cùng loại phòng ngay trong đợt gia hạn. | FPT: Cẩm nang (gia hạn trước kỳ mới) · CampusStay: đặc tả lát 3 | — | `RegistrationService.createRenewal`, `renewalInfo` | Đang chạy |
 | BR-DK-04 | Suất theo từng loại phòng và giới tính = giường đang dùng − giường đã có người − đơn đang giữ chỗ − đơn đã trả chờ xếp. Không bán vượt suất. | CampusStay: đặc tả lát 3 | — | `registration/QuotaService` | Đang chạy |
 | BR-DK-05 | Đăng ký xong thì đơn giữ chỗ trong `HOLD_HOURS` giờ chờ thanh toán. Quá hạn thì đơn hết hạn và trả suất. | CampusStay: đặc tả lát 3, lát 5 §5.1 | `HOLD_HOURS` | `RegistrationService.expireLapsed`, `jobs/ExpireHoldsJob` | Đang chạy |
@@ -107,14 +107,14 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-NP-09 | Tiền ở quá hạn mỗi ngày = giá phòng kỳ ÷ số ngày của kỳ × `OVERSTAY_RATE`, làm tròn xuống tới nghìn. | CampusStay: đặc tả lát 14 §5.3 | `OVERSTAY_RATE` | `MoneyPolicy.overstay` | Đang chạy |
 | BR-NP-10 | Gia hạn đúng giường thì không phải trả phòng: từ ngày bắt đầu kỳ mới, đơn cũ tự trả và đơn mới tự nhận, không biên bản, không quyết toán. | CampusStay: đặc tả lát 7 §5 | — | `operations/RolloverJob` | Đang chạy |
 | BR-NP-11 | Sinh viên chuyển sang bảo lưu hoặc thôi học mà còn giữ giường thì phải rời; nhân viên thấy họ trong danh sách buộc trả phòng. | FPT: Cẩm nang | — | `StayService.forcedLeave`, `forcedCheckouts` | Đang chạy |
-| BR-NP-12 | Khi trả phòng, nợ của sinh viên thành **hóa đơn**, tiền trường nợ vào **Cần hoàn**; hai chiều không bù trừ. **Hiện tại:** cọc trả trước hư hỏng, rồi ở quá hạn, rồi nợ điện nước và chênh lệch giá; phần thiếu mới thành hóa đơn, phần dư hoàn lại. **Sau lát 23:** không còn cọc, mọi khoản nợ thành hóa đơn. | BA 13/12/2026: spec gđ1 §4.1 | — | `StayService.plan`, `apply`, `payUtility` | Đổi ở lát 23 |
+| BR-NP-12 | Khi trả phòng, nợ của sinh viên thành **hóa đơn**, tiền trường nợ vào **Cần hoàn**; hai chiều không bù trừ. **Hiện tại:** cọc trả trước hư hỏng, rồi ở quá hạn, rồi nợ điện nước và chênh lệch giá; phần thiếu mới thành hóa đơn, phần dư hoàn lại. **Sau lát 23:** không còn cọc, mọi khoản nợ thành hóa đơn. Điện nước không tính lúc trả phòng từ lát 24 (BR-DN-06). | BA 13/12/2026: spec gđ1 §4.1 | — | `StayService.plan`, `apply`, `payUtility` | Đổi ở lát 23 |
 
 ## Bồi thường, chia tiền đồ dùng chung, khiếu nại (`BT`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
 | BR-BT-01 | Tài sản tốt lúc nhận mà hỏng hoặc mất lúc trả thì bồi thường theo giá đền trong danh mục tài sản. | FPT: Cẩm nang (hư hỏng lập biên bản bồi thường) | — | `StayService.plan`, `InspectionItemService` | Đang chạy |
-| BR-BT-02 | Nhân viên sửa tiền bồi thường khác mức hệ thống tính thì bắt buộc ghi lý do. | CampusStay: đặc tả lát 7 §8.2 | — | `StayService.plan` (`DAMAGE_REASON_REQUIRED`) | Đang chạy |
+| BR-BT-02 | Nhân viên sửa tiền bồi thường khác mức hệ thống tính thì bắt buộc ghi lý do, và sinh viên thấy lý do trên bảng kê. **Hiện tại:** bắt buộc ghi, nhưng sinh viên chỉ thấy trong ghi chú sau khi quyết toán (lỗi 59). **Sau lát 23:** lý do có trên bảng kê. | CampusStay: đặc tả lát 7 §8.2 · biên bản phiên bản 2 lỗi 59 | — | `StayService.plan` (`DAMAGE_REASON_REQUIRED`), `CheckoutReviewService.forStudent` | Đổi ở lát 23 |
 | BR-BT-03 | Đồ dùng chung của phòng hỏng thì chia cho những người cùng ở, theo phần dư lớn nhất tới nghìn đồng. Người cùng phòng được báo phần của mình và hạn khiếu nại. | CampusStay: đặc tả lát 14 §3 | — | `selfservice/DamageChargeService`, `DamageSplit` | Đang chạy |
 | BR-BT-04 | Sinh viên khiếu nại bảng kê hoặc phần chia của mình. Quản lý quyết từng khoản: giữ, giảm, miễn; lý do ít nhất 20 ký tự; quyết định là cuối cùng. | CampusStay: đặc tả lát 14 §4 | — | `selfservice/DisputeService` | Đang chạy |
 | BR-BT-05 | Khiếu nại có so ảnh biên bản nhận và trả, kèm mã băm và giờ chụp của từng ảnh. | CampusStay: đặc tả lát 14 §4.2 | — | `DisputeService` | Đang chạy |
@@ -132,10 +132,10 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-HOAN-06 | Không đến nhận phòng: hoàn 0% tiền phòng. | BA 13/12/2026: spec gđ1 §4.3 · CampusStay: đặc tả lát 7 §6 | `REFUND_PERCENT_NO_SHOW` | `StayService.noShow`, `leaveUnused` | Đang chạy |
 | BR-HOAN-07 | Nhân viên chọn lý do rời khi cho rời; lý do ghi vào nhật ký kiểm toán. **Hiện tại:** không chọn lý do. **Sau lát 23:** bắt buộc chọn một trong các lý do BR-HOAN-03 tới 05. | BA 13/12/2026: spec gđ1 §4.3 | — | `StayService`, `AuditService` | Đổi ở lát 23 |
 | BR-HOAN-08 | **Bỏ ở lát 23.** Cọc được hoàn khi rời KTX sau khi trừ hư hỏng, ở quá hạn và nợ điện nước; hủy đơn hoặc không đến nhận phòng thì cọc hoàn đủ nếu không còn đơn nào khác cần. | CampusStay: đặc tả lát 7, lát 9 §6, lát 14 | `DEPOSIT_AMOUNT` | `StayService.apply`, `leaveUnused`, `depositReason` | Bỏ ở lát 23 |
-| BR-HOAN-09 | Sinh viên tự nhập số tài khoản nhận hoàn. Nhật ký chỉ giữ số đã che. Số tài khoản khóa không sửa được khi kế toán đang chuyển dở một lượt hoàn. | CampusStay: đặc tả lát 14 §6.1 | — | `refund/RefundAccountService`, `AccountMask` | Đang chạy |
+| BR-HOAN-09 | Sinh viên tự nhập số tài khoản nhận hoàn. Nhật ký chỉ giữ số đã che. Số tài khoản khóa không sửa được khi kế toán đang chuyển tiền hoàn. **Hiện tại:** chỉ khóa khi một lượt trả phòng có khoản đã chuyển và khoản còn chờ; bỏ cọc thì hiếm khi xảy ra (lỗi 60). **Sau lát 23:** khóa khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". | CampusStay: đặc tả lát 14 §6.1 | — | `refund/RefundAccountService`, `AccountMask`, `RefundService.queueCsv` | Đổi ở lát 23 |
 | BR-HOAN-10 | Sinh viên theo dõi được tiến độ từng khoản hoàn: tạo lúc nào, đã chuyển lúc nào, mã tham chiếu. | CampusStay: đặc tả lát 14 §6.2 | — | `SelfStayService`, `RefundService.forStudent` | Đang chạy |
 | BR-HOAN-11 | Hoàn tiền là ghi nhận việc đã chuyển ngoài hệ thống. Mỗi khoản chỉ ghi "Đã hoàn" một lần, với ngày và mã tham chiếu. | CampusStay: đặc tả lát 4, lát 7 | — | `RefundService.markRefunded`, `AdminPaymentController` | Đang chạy |
-| BR-HOAN-12 | Ngày hoàn không được sau ngày hôm nay. **Hiện tại:** nhận cả ngày tương lai (lỗi 25). **Sau lát 23:** từ chối. | CampusStay: biên bản phiên bản 2 lỗi 25, senior đề xuất | — | `RefundService.markRefunded`, `AdminPaymentController` | Đổi ở lát 23 |
+| BR-HOAN-12 | Ngày hoàn không được sau ngày hôm nay. **Hiện tại:** nhận cả ngày tương lai (lỗi 25). **Sau lát 23:** từ chối. | CampusStay: biên bản phiên bản 2 lỗi 25, senior đề xuất | — | `RefundService.markRefunded`, `PaymentService.markRefunded` | Thêm ở lát 23 |
 
 ## Điện nước (`DN`)
 

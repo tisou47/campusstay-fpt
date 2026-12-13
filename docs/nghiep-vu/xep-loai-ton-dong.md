@@ -9,7 +9,7 @@
 
 ## 1. Số đếm
 
-Đủ 90 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6).
+Đủ 90 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
 
 **Theo kết luận**
 
@@ -98,8 +98,8 @@ Một câu chặn lát 26:
 |---|---|---|---|---|---|
 | T1 | Không có màn hay API tạo tài khoản nhân viên, đổi mật khẩu | Lỗi thật | Code | Vi phạm BR-TK-04: chỉ có `BootstrapAdmin`. Làm màn Tài khoản cho quản trị và đổi mật khẩu cho từng người | 22 |
 | T2 | Giờ demo trôi theo giờ thật, kể cả khi phục hồi bản sao lưu | Lỗi thật | Code | Không BR. `demo_clock` chỉ lưu độ lệch. Viết `demo-mark.sh` lưu giờ demo cùng mốc, phục hồi thì tính lại độ lệch | GĐ3 |
-| T3 | Lỗi treo khi nhiều người mở phòng cùng lúc | Đã hết | Code | Sửa ở PR #30; VPS chạy `e44712b` có bản sửa. Kiểm đông người cùng lúc với T5 | — |
-| T4 | Chưa kiểm thử bảo mật trên site thật | Lỗi thật | Code | Thiếu bằng chứng theo thiết kế gđ1 §2 mục tiêu 4. Chạy danh sách ở đặc tả lát 19 mục 4, lỗi tìm được sửa trong lát | 22 |
+| T3 | Lỗi treo khi nhiều người mở phòng cùng lúc | Đã hết | Code | Sửa ở commit `67f3e9a` (PR #30): `MyRoomService.myRoom` chạy trong một transaction. VPS chạy `e44712b` có bản sửa. Kiểm đông người cùng lúc với T5 | — |
+| T4 | Chưa kiểm thử bảo mật trên site thật | Lỗi thật | PR | Việc chưa làm trên VPS, không có gì trong code để kiểm. Thiếu bằng chứng theo thiết kế gđ1 §2 mục tiêu 4. Chạy danh sách ở đặc tả lát 19 mục 4, lỗi tìm được sửa trong lát | 22 |
 | T5 | Chưa đo tải ngày nhận phòng trên VPS | Chấp nhận | Code | BA dời đo tải sang giai đoạn 3. `loadtest/run-checkin.sh` đã có | GĐ3 |
 
 ### 7.1 Nên sửa trước
@@ -107,8 +107,8 @@ Một câu chặn lát 26:
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
 | 58 | Sinh viên bấm "Đồng ý" có thể chốt theo số mới mà họ chưa thấy | Lỗi thật | Code | Vi phạm BR-NP-07. `SelfStayService.accept` không mang phiên bản bảng kê; quyết toán chỉ ghi chú thay đổi. Thêm trường phiên bản tùy chọn: có thì lệch là 409; app 1.2.1 không gửi thì giữ cách cũ | 23 |
-| 59 | Nhân viên sửa tay tiền bồi thường, sinh viên không thấy lý do | Lỗi thật | Code | Vi phạm BR-BT-02. `CheckoutReviewService.forStudent` không trả `damage_reason`; lý do chỉ vào ghi chú sau quyết toán. Thêm trường lý do vào bảng kê | 23 |
-| 60 | Số tài khoản nhận hoàn chỉ khóa trong phạm vi một đơn | Lỗi thật | Code | Vi phạm BR-HOAN-09. `RefundAccountService.put` chỉ khóa khi cùng `booking_id` có khoản đã chuyển và khoản còn chờ. Sau khi bỏ cọc mỗi đơn chỉ còn một khoản, nên điều kiện không bao giờ đúng. Khóa theo sinh viên khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn" | 23 |
+| 59 | Nhân viên sửa tay tiền bồi thường, sinh viên không thấy lý do | Lỗi thật | Code | Vi phạm BR-BT-02 (phần sinh viên thấy lý do). `CheckoutReviewService.forStudent` không trả `damage_reason`; lý do chỉ vào ghi chú sau quyết toán. Thêm trường lý do vào bảng kê | 23 |
+| 60 | Số tài khoản nhận hoàn chỉ khóa trong phạm vi một đơn | Lỗi thật | Code | Vi phạm BR-HOAN-09. `RefundAccountService.put` chỉ khóa khi cùng `booking_id` có khoản đã chuyển và khoản còn chờ. Sau khi bỏ cọc mỗi đơn thường chỉ còn một khoản (hai khoản chỉ khi đổi xuống phòng rẻ hơn rồi trả phòng), nên điều kiện hiếm khi đúng. Khóa theo sinh viên khi có khoản đã nằm trong file chuyển tiền kế toán xuất mà chưa ghi "Đã hoàn". `RefundService.queueCsv` hiện không ghi lại lần xuất, nên cần thêm dấu "đã xuất" | 23 |
 | 61 | Không thu hồi được một phiên riêng; máy cũ vào lại được sau khi mở khóa | Lỗi thật | Code | Bảo mật, BR-TK-03. Phiên app sống 30 ngày (`app.jwt.app-ttl`). Thêm số phiên bản token theo tài khoản, tăng khi khóa hoặc khi người dùng đăng xuất mọi máy | 22 |
 | 56 | Tải số liệu lỗi thì Tổng quan và Công nợ hiện 0 ₫ | Giao diện | Code | API trả mã lỗi HTTP đúng; `DashboardPage`, `DebtsPage` dùng `?? 0` khi không có dữ liệu. Màn mới phải báo lỗi | GĐ2 |
 | 62 | Không tải được kết quả kiểm tra thì nhật ký ghi "Chưa kiểm tra lần nào" | Giao diện | Code | API trả 204 khi chưa kiểm, mã lỗi khi lỗi. `AuditLogPage.CheckBanner` coi lỗi như chưa kiểm | GĐ2 |
@@ -126,7 +126,7 @@ Một câu chặn lát 26:
 | 5 | Danh sách giá có phần tử `null` gây lỗi 500 | Lỗi thật | Code | `TermController.putPrices` nhận `List<@Valid PriceRequest>` thiếu `@NotNull` cho phần tử. Thêm để trả 400 | 26 |
 | 6 | Lỗi cấu hình hiện tên khóa gốc (`HOLD_HOURS`) | Giao diện | Code | `SettingsService.update` trả lỗi theo từng khóa, đúng. Màn phải đổi khóa thành nhãn | GĐ2 |
 | 7 | CI chưa chạy lint của web | Lỗi thật | Code | Không BR. `.github/workflows/ci.yml` chỉ chạy `npm test`, `npm run build`. Thêm `npm run lint` | 26 |
-| 8 | Số phòng sắp theo chữ: 101, 1001, 102 | Lỗi thật | Code | Không BR. `RoomRepository` đã sắp đúng, nhưng các truy vấn khác (`StayService` quầy, `UtilityPeriodService`, `UtilityLoader`, `InvoiceService`, `Allocator`) sắp `room_number` dạng chữ. Dùng chung thứ tự độ dài rồi số phòng | 26 |
+| 8 | Số phòng sắp theo chữ: 101, 1001, 102 | Lỗi thật | Code | Không BR. `RoomRepository` đã sắp đúng, nhưng mọi chỗ khác sắp `room_number` dạng chữ (`StayService`, `AllocationService`, `Allocator`, `ReadingService`, `UtilityService`, `UtilityPeriodService`, `UtilityLoader`, `InvoiceService`). Dùng chung thứ tự độ dài rồi số phòng | 26 |
 | 9 | Chưa đo thời gian nhập 5.000 sinh viên | Chấp nhận | PR | Việc đo, chưa phải lỗi. Đo trên VPS cùng đợt đo tải | GĐ3 |
 | 10 | Excel nhiều dòng trống đã định dạng bị báo vượt 5.000 dòng | Lỗi thật | Code | Vi phạm BR-TK-06. `StudentImportService` đếm `getPhysicalNumberOfRows`, tính cả dòng trống. Đếm sau khi bỏ dòng trống, như CSV | 26 |
 | 11 | CSV không phải UTF-8 hoặc dùng dấu chấm phẩy chỉ nhận thông báo chung | Lỗi thật | Code | Không BR. `StudentImportService.read` giải mã UTF-8 cứng; tiêu đề "Họ tên" lệch nên chỉ báo "Dòng 1 phải là tiêu đề". Không làm sai dữ liệu. Nhận ra hai trường hợp này và báo đúng nguyên nhân | 26 |
@@ -162,7 +162,7 @@ Một câu chặn lát 26:
 | 67 | Nhân viên thêm nhiều món hỏng chỉ cần một ảnh cho cả lần | Lỗi thật | Code | Yếu bằng chứng cho BR-BT-05. `CheckoutReviewService.reviewItems` chỉ đòi có ảnh nào đó. Đòi ảnh cho từng món, như biên bản sinh viên | 26 |
 | 68 | Nhận phòng trong 24 giờ cuối kỳ rồi tự chuyển kỳ: hạn nộp biên bản không đi theo | Chấp nhận | Code | Rất hiếm, cần nhận phòng sát cuối kỳ rồi gia hạn đúng giường. Nhân viên lập biên bản tay nếu gặp | — |
 | 69 | Phần chia đã miễn của người trả phòng vẫn trỏ tới hóa đơn bồi thường | Lỗi thật | Code | BR-BT-04. `DamageChargeService.issue` gán hóa đơn cho phần của người trả phòng mà không xét `WAIVED`. Số tiền không sai, liên kết sai. Bỏ qua phần đã miễn | 23 |
-| 70 | Sửa cách chia: gửi trùng một người không báo lỗi; phần dưới 1.000 ₫ tính là 0 | Lỗi thật | Code | Sai tiền, BR-BT-03. `DisputeService.editSplit` để dòng sau ghi đè dòng trước; `DamageSplit.scale` lấy trọng số là phần chia 1.000, nên các phần đều dưới 1.000 ₫ làm cả khoản về 0. Báo lỗi khi trùng, tính trọng số theo đồng | 23 |
+| 70 | Sửa cách chia: gửi trùng một người không báo lỗi; phần dưới 1.000 ₫ tính là 0 | Lỗi thật | Code | Sai tiền, BR-BT-03. `DisputeService.editSplit` để dòng sau ghi đè dòng trước. Khi quản lý quyết định giảm, `DamageSplit.scale` lấy trọng số là phần chia 1.000, nên các phần đều dưới 1.000 ₫ làm cả khoản giảm về 0. Báo lỗi khi trùng, tính trọng số theo đồng | 23 |
 | 71 | Đổi mã cửa xong thì mất nút "Bồi thường" ở việc đó | Giao diện | Code | Việc đóng khi đổi mã là đúng BR-NP-06; màn phải cho mở bồi thường từ chỗ khác | GĐ2 |
 | 72 | Nhân viên quầy thấy việc khiếu nại nhưng chỉ xem được | Giao diện | Code | Quyền đúng BR-BT-04: chỉ quản lý quyết. Màn phải ghi "chờ quản lý" | GĐ2 |
 | 73 | Đơn trả phòng từ trước lát 13 không có bảng kê mà vẫn mời nhập số tài khoản | Lỗi thật | Code | BR-HOAN-09. `SelfStayService.refundProgress` báo thiếu tài khoản mà không xét còn khoản hoàn nào. Sau khi bỏ cọc, nhiều lượt trả phòng không còn khoản hoàn nên lỗi gặp nhiều hơn. Chỉ báo khi có khoản chưa chuyển | 23 |
