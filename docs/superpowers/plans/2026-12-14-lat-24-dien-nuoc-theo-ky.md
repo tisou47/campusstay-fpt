@@ -172,7 +172,8 @@ class UtilityMigrationIT extends IntegrationTest {   // migrate schema "utility_
 - [ ] **Step 1: Viết test hỏng**
 
 ```java
-/** Đặc tả lát 24 §4–5. Đồng hồ 02/01/2027. Giá 2.500/10.000, định mức R4 200/12 (đặt trong @BeforeEach). */
+/** Đặc tả lát 24 §4–5. Đồng hồ 02/01/2027. Giá 2.500/10.000, định mức R4 200/12 (đặt trong @BeforeEach).
+ *  Tên kỳ trong IT là "FALL2026" (OperationsTestBase.term), tòa DOM_A. */
 class UtilityRunIT extends UtilityTestBase {
     // Phòng 101 (R4): A, B, D nhận 07/09, chưa trả; C nhận 07/09, trả 01/11. Chỉ số điện 1000→1060→1130→1195→1260,
     // nước 100→104→108→111.5→115 (tháng 9..12): dùng 260 kWh, 15 m³.
@@ -221,10 +222,10 @@ Số tay `overstayIntoJanuary`: đêm d tính khi 01/01 ≤ d < 19/01 → 18 đ�
 
 ```java
 @Test void issue_oneInvoicePerStudent()    // 4 hóa đơn UTILITY, utility_run_id = run, term = fall, hạn = đồng hồ + 10 ngày;
-                                           // hóa đơn của C: amount 24566, 1 dòng "Điện nước kỳ Fall2026 — phòng DOM_A-101 (55/403 đêm)"
+                                           // hóa đơn của C: amount 24566, 1 dòng "Điện nước kỳ FALL2026 — phòng DOM_A-101 (55/403 đêm)"
 @Test void issue_leaverGetsInvoice()       // C đã CHECKED_OUT 01/11 vẫn có hóa đơn (BR-DN-06)
 @Test void issue_transferStudent_twoLines() // dữ liệu transferMidTerm: S một hóa đơn, 2 dòng (101, 102)
-@Test void issue_sendsMailAndInApp()       // Mailpit/mock: tiêu đề "Hóa đơn điện nước kỳ Fall2026"; notification cùng tiêu đề
+@Test void issue_sendsMailAndInApp()       // Mailpit/mock: tiêu đề "Hóa đơn điện nước kỳ FALL2026"; notification cùng tiêu đề
 @Test void issueTwice_409()                // ALREADY_ISSUED
 @Test void issueWithoutPreview_422()       // PREVIEW_REQUIRED
 @Test void editReadingAfterPreview_409()   // PUT chỉ số tháng 11 phòng 101 sau xem trước → issue 409 STALE_PREVIEW
@@ -275,7 +276,7 @@ Số tay `overstayIntoJanuary`: đêm d tính khi 01/01 ≤ d < 19/01 → 18 đ�
 @Test void inactiveRoomWithNights_requiredByPreview() // thiếu chỉ số phòng 102 → preview đợt 422 MISSING_READINGS có 102
 @Test void concurrentSaves_sameRoom_noLossNo500()   // lỗi 49: 2 luồng PUT cùng phòng cùng tháng (curr 1100 và 1110) cùng lúc
                                                     // → cả hai 200, còn 1 dòng, curr ∈ {1100, 1110}
-@Test void periodList_showsTermAndLock()            // GET /admin/utility-periods: tháng 11 termName "Fall 2026", locked false
+@Test void periodList_showsTermAndLock()            // GET /admin/utility-periods: tháng 11 termName "FALL2026", locked false
 // Giữ các test còn lại; xóa editMonthAfterNextMonthHasReadings_409_andCsvRowError, readingsOnIssuedPeriod_409 (thay bằng hai test khóa ở trên)
 ```
 
@@ -296,7 +297,7 @@ Số tay `overstayIntoJanuary`: đêm d tính khi 01/01 ≤ d < 19/01 → 18 đ�
 
 ```java
 @Test void utility_lastMonthNotEnded_zero()   // đồng hồ 09/12/2026, Fall có người ở → count 0
-@Test void utility_termEnded_one()            // đồng hồ 01/01/2027 → count 1, label "Điện nước kỳ Fall 2026 chưa phát hành"
+@Test void utility_termEnded_one()            // đồng hồ 01/01/2027 → count 1, label "Điện nước kỳ FALL2026 chưa phát hành"
 @Test void utility_runIssued_zero()           // chèn utility_runs Fall ISSUED → 0
 @Test void utility_emptyTerm_notListed()      // Spring không ai nhận phòng, đồng hồ 01/05/2027, Fall đã phát hành → 0
 // Xóa hai assertion theo tháng cũ (dòng 52, 60–65).
