@@ -1,6 +1,6 @@
 # Lát 25: điểm uy tín
 
-**Trạng thái:** chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026, chọn mặc định 100 và 50.
 
 **Nguồn:** [đặc tả giai đoạn 1](2026-12-13-phien-ban-3-giai-doan-1-design.md) mục 4.5 (BA chọn A) và mục 6 (app 1.2.1 không đổi); [quy tắc](../../nghiep-vu/quy-tac.md) BR-UT-01 tới 05. Không có dòng tồn đọng nào gán lát 25.
 
@@ -54,7 +54,7 @@
 
 ### 4.4 Cấu hình mới (nhóm Đăng ký, màn Cấu hình)
 
-| Khóa | Mặc định đề xuất | Khoảng |
+| Khóa | Mặc định (BA chốt) | Khoảng |
 |---|---|---|
 | `CREDIT_START` | 100 | 1–1000 |
 | `CREDIT_MIN_TO_REGISTER` | 50 | 0–1000 |
