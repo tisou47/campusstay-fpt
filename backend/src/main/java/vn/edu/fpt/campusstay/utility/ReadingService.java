@@ -111,6 +111,8 @@ public class ReadingService {
     @Transactional
     public CsvReport importCsv(long periodId, MultipartFile file) {
         UtilityPeriodService.Period p = writable(periodId);
+        // Later months share-locked in month order up front, as preview and issue lock them: rows come in file order.
+        jdbc.sql("SELECT id FROM utility_periods WHERE month > ? ORDER BY month FOR SHARE").param(p.month()).query(Long.class).list();
         if (file == null || file.isEmpty()) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "EMPTY_FILE", "File trống");
         }

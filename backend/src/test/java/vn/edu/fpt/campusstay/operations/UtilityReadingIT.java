@@ -278,6 +278,43 @@ class UtilityReadingIT extends UtilityTestBase {
         assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", nov)).isIn(1100L, 1110L);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    javax.sql.DataSource dataSource;
+
+    @Test
+    void csvWithGap_locksNextMonthsInOrder_noDeadlockWithIssue() throws Exception {
+        // Final review: room 101's next reading is December (no November), room 102's is November. The import must
+        // lock November before December, as an issue does, or the two deadlock.
+        long oct = period("2026-10", "OPEN");
+        long nov = period("2026-11", "OPEN");
+        long dec = period("2026-12", "OPEN");
+        reading(oct, room101, 1000, 1100, 100, 110);
+        reading(dec, room101, 1100, 1300, 110, 130);
+        reading(oct, room102, 2000, 2100, 200, 210);
+        reading(nov, room102, 2100, 2200, 210, 220);
+        try (java.sql.Connection issue = dataSource.getConnection()) {
+            issue.setAutoCommit(false);
+            issue.createStatement().execute("SET LOCAL lock_timeout = '10s'");
+            issue.createStatement().execute("SELECT id FROM utility_periods WHERE id = " + nov + " FOR UPDATE");
+            java.util.concurrent.CompletableFuture<Integer> csvStatus = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return csv(staff, oct, """
+                            building_code,room_number,elec_curr,water_curr,elec_prev,water_prev
+                            DOM_A,101,1120,112,1000,100
+                            DOM_A,102,2120,212,2000,200
+                            """).andReturn().getResponse().getStatus();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            Thread.sleep(1000); // the import is now waiting on November
+            issue.createStatement().execute("SELECT id FROM utility_periods WHERE id = " + dec + " FOR UPDATE");
+            issue.commit();
+            assertThat(csvStatus.get(20, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+        }
+        assertThat(count("SELECT elec_prev::bigint FROM meter_readings WHERE period_id = ? AND room_id = ?", dec, room101)).isEqualTo(1120);
+    }
+
     @Test
     void periodList_showsTermAndLock() throws Exception {
         period("2026-11", "OPEN");

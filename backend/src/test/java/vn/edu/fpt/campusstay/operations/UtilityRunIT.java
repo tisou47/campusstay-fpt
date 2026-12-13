@@ -121,6 +121,9 @@ class UtilityRunIT extends UtilityTestBase {
         preview(accountant, run).andExpect(status().isOk()).andExpect(jsonPath("$.splitMode").value("EQUAL"));
         call(accountant, "GET", RUNS + "/" + run + "/shares?roomId=" + room101, null)
                 .andExpect(jsonPath("$[*].amount").value(contains(45000, 45000, 45000, 45000)));
+        issue(accountant, run).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT description FROM invoice_lines WHERE invoice_id = ?").param(invoiceOf(c)).query(String.class)
+                .list()).containsExactly("Điện nước kỳ FALL2026 — phòng DOM_A-101 (chia đều 4 người)");
     }
 
     @Test

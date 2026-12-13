@@ -122,10 +122,13 @@ public class UtilityService {
                     "Chỉ số, đơn ở, đơn giá, định mức hoặc cách chia đã thay đổi kể từ lúc xem trước, hãy xem trước lại");
         }
         record Part(long studentId, String email, String fullName, String room, long nights, long roomNights,
-                    BigDecimal amount) {}
+                    long roomPeople, BigDecimal amount) {}
         List<Part> parts = jdbc.sql("""
                         SELECT sh.student_id, s.email, s.full_name, bu.code || '-' || r.room_number AS room,
-                               sum(sh.nights) AS nights, rr.total_nights AS room_nights, sum(sh.amount) AS amount
+                               sum(sh.nights) AS nights, rr.total_nights AS room_nights,
+                               (SELECT count(DISTINCT x.student_id) FROM utility_shares x
+                                WHERE x.run_id = rr.run_id AND x.room_id = rr.room_id) AS room_people,
+                               sum(sh.amount) AS amount
                         FROM utility_shares sh JOIN students s ON s.id = sh.student_id
                         JOIN utility_room_results rr ON rr.run_id = sh.run_id AND rr.room_id = sh.room_id
                         JOIN rooms r ON r.id = sh.room_id JOIN buildings bu ON bu.id = r.building_id
@@ -137,12 +140,15 @@ public class UtilityService {
         Instant due = now.plus(Duration.ofDays(settings.getInt(SettingKey.UTILITY_DUE_DAYS)));
         LocalDate dueOn = LocalDate.ofInstant(due, ClockConfig.ZONE);
         List<UtilityMailer.Notice> notices = new ArrayList<>();
+        boolean equal = jdbc.sql("SELECT split_mode FROM utility_runs WHERE id = ?").param(run.id()).query(String.class)
+                .single().equals(UtilitySplit.Mode.EQUAL.name());
         Map<Long, List<Part>> byStudent = parts.stream()
                 .collect(Collectors.groupingBy(Part::studentId, LinkedHashMap::new, Collectors.toList()));
         for (List<Part> mine : byStudent.values()) {
             List<InvoiceService.Line> lines = mine.stream().filter(x -> x.amount().signum() > 0)
                     .map(x -> new InvoiceService.Line("UTILITY", "Điện nước kỳ " + run.termName() + " — phòng " + x.room()
-                            + " (" + x.nights() + "/" + x.roomNights() + " đêm)", x.amount()))
+                            + (equal ? " (chia đều " + x.roomPeople() + " người)" : " (" + x.nights() + "/" + x.roomNights() + " đêm)"),
+                            x.amount()))
                     .toList();
             if (lines.isEmpty()) {
                 continue;

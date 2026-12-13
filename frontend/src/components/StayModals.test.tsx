@@ -94,3 +94,10 @@ test('bảng kê ghi điện nước tính sau khi kết thúc kỳ', async () =
   await act(async () => root.render(<SettlementTable s={SETTLEMENT as unknown as Settlement} statement />))
   expect(document.body.textContent).toContain('Điện nước tính sau khi kết thúc kỳ')
 })
+
+test('bảng kê cũ trừ nợ điện nước vào cọc thì không ghi "tính sau khi kết thúc kỳ"', async () => {
+  const old = { ...SETTLEMENT, unpaidUtilityAmount: 120000 } as unknown as Settlement
+  await act(async () => root.render(<SettlementTable s={old} />))
+  expect(document.body.textContent).toContain('Nợ điện nước')
+  expect(document.body.textContent).not.toContain('Điện nước tính sau khi kết thúc kỳ')
+})
