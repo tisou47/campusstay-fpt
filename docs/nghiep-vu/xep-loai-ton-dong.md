@@ -7,7 +7,66 @@
 | Nguồn mục | [Biên bản phiên bản 2](../BAN-GIAO-V2.md) mục 4, 7, 8 |
 | Thước đo | [Danh mục quy tắc](quy-tac.md) |
 
-<!-- TÓM TẮT -->
+## 1. Số đếm
+
+Đủ 90 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6).
+
+**Theo kết luận**
+
+| Kết luận | Số mục |
+|---|---|
+| **Lỗi thật** | 44 |
+| **Đúng quy tắc** | 1 |
+| **Hết lý do** | 5 |
+| **Đã hết** | 1 |
+| **Giao diện** | 17 |
+| **Chấp nhận** | 21 |
+| **Cần BA** | 1 |
+| **Tổng** | **90** |
+
+**Theo lát**
+
+| Lát | Số mục |
+|---|---|
+| Lát 22 | 5 |
+| Lát 23 | 11 |
+| Lát 24 | 5 |
+| Lát 25 | 0 |
+| Lát 26 | 26 |
+| GĐ2 | 20 |
+| GĐ3 | 7 |
+| — | 16 |
+| **Tổng** | **90** |
+
+Lát 25 (điểm uy tín) là tính năng mới, không có mục tồn đọng nào. Số mục ở GĐ2 nhiều hơn số "Giao diện" vì có ba mục "Chấp nhận" phải đi thử trên điện thoại khi thiết kế lại app (C2, C3, C4).
+
+## 2. Câu hỏi cho BA
+
+Một câu chặn lát 26:
+
+**Q1 (mục 65). Đơn trả tiền sau hạn giữ chỗ mà đã hết suất thì sao?** Hiện tại đơn thành `LATE_PAYMENT_HOLD`, toàn bộ tiền vào Cần hoàn. Nhưng đơn vẫn tính là "đang hoạt động", nên sinh viên không đăng ký lại được trong kỳ đó, kể cả khi có suất trống trở lại. Quản lý cũng không hủy được đơn này.
+- **A (senior khuyên).** Đơn đã hoàn toàn bộ thì không còn tính là đang hoạt động. Sinh viên đăng ký lại được nếu còn đợt và còn suất. Tiền cũ vẫn hoàn như bây giờ.
+- B. Giữ như hiện tại, chỉ cho quản lý hủy đơn này để sinh viên đăng ký lại.
+- C. Giữ nguyên, sinh viên chờ kỳ sau.
+
+**Senior đã tự quyết, BA kiểm** (đổi được mà không ảnh hưởng kế hoạch):
+1. "Lỗi thật" dùng cả cho sai hành vi ở backend, hạ tầng, script dù không vi phạm quy tắc nào (ghi "Không BR"), vì thiết kế gđ1 §2 mục tiêu 5 đòi sửa hết các lỗi này.
+2. Việc chưa làm mà BA đã dời (đo tải, đi thử trên máy thật) xếp "Chấp nhận", cột Lát ghi nơi làm.
+3. Lỗi về bảng kê, bồi thường, công nợ (58, 59, 69, 70, 73, 53) vào lát 23, vì lát 23 viết lại quyết toán khi bỏ cọc. Sửa ở lát khác là sửa hai lần.
+4. Thêm quy tắc BR-HOAN-12 (ngày hoàn không sau hôm nay) để có thước đo cho lỗi 25.
+5. Lỗi 60 (khóa số tài khoản): sau khi bỏ cọc điều kiện khóa cũ không bao giờ đúng, nên đổi sang khóa khi khoản hoàn đã nằm trong file chuyển tiền kế toán xuất.
+
+## 3. Việc của từng lát
+
+| Lát | Mục | Ghi chú |
+|---|---|---|
+| Lát 22 | T1, T4, 61, 16, H6 | Tài khoản nhân viên, kiểm thử bảo mật, thu hồi phiên, OTP lệch giờ, giới hạn tần suất IPv6 |
+| Lát 23 | 58, 59, 60, 25, 63, 69, 70, 73, 50, 53, 54 | Cùng bỏ cọc (BR-TT-03), hoàn theo lý do (BR-HOAN-03 tới 07), nhắc nợ (BR-BT-06). 50 và 54 hết lý do khi bỏ cọc: giữ trường API bằng 0, bỏ thẻ "Cọc" |
+| Lát 24 | 45, 44, 46, 48, 49 | Cùng điện nước theo kỳ (BR-DN-02 tới 07). 46, 48, 49 hết lý do khi viết lại phát hành; 49 thành test của luồng mới |
+| Lát 25 | — | Chỉ điểm uy tín (BR-UT-01 tới 05) |
+| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 chờ Q1. 36 làm cùng dữ liệu mẫu |
+| GĐ2 | 56, 62, 3, 6, 13, 15, 19, 20, 64, 41, 71, 72, 51, 31, 74, 77, C2, C3, C4, C5 | 64 cần thêm một trường vào API khi làm màn mới |
+| GĐ3 | T2, T5, 9, 32, H12, C1, C6 | 32 trùng T2 |
 
 ## Cách đọc bảng
 
