@@ -36,7 +36,7 @@ export function RoomTypesPage() {
     setEditing(t)
     form.setFieldsValue({
       code: '', name: '', capacity: 4, hasAirConditioner: false, description: '',
-      elecQuotaKwhPerBedMonth: 0, waterQuotaM3PerBedMonth: 0, active: true, ...t,
+      elecQuotaKwhPerRoomTerm: 200, waterQuotaM3PerRoomTerm: 12, active: true, ...t,
     })
   }
 
@@ -54,8 +54,8 @@ export function RoomTypesPage() {
           { title: 'Tên (sinh viên thấy)', dataIndex: 'name' },
           { title: 'Sức chứa', dataIndex: 'capacity' },
           { title: 'Điều hòa', dataIndex: 'hasAirConditioner', render: (v: boolean) => (v ? 'Có' : 'Không') },
-          { title: 'Định mức điện (kWh/giường/tháng)', dataIndex: 'elecQuotaKwhPerBedMonth' },
-          { title: 'Định mức nước (m³/giường/tháng)', dataIndex: 'waterQuotaM3PerBedMonth' },
+          { title: 'Định mức điện (kWh/phòng/kỳ)', dataIndex: 'elecQuotaKwhPerRoomTerm' },
+          { title: 'Định mức nước (m³/phòng/kỳ)', dataIndex: 'waterQuotaM3PerRoomTerm' },
           { title: 'Số phòng', dataIndex: 'roomCount' },
           { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <Tag color="green">Hoạt động</Tag> : <Tag>Vô hiệu hóa</Tag>) },
           ...(canEdit
@@ -107,10 +107,10 @@ export function RoomTypesPage() {
             <Input.TextArea rows={2} />
           </Form.Item>
           <Space>
-            <Form.Item name="elecQuotaKwhPerBedMonth" label="Định mức điện (kWh/giường/tháng)" rules={[{ required: true }]}>
+            <Form.Item name="elecQuotaKwhPerRoomTerm" label="Định mức điện (kWh/phòng/kỳ)" rules={[{ required: true }]}>
               <InputNumber min={0} step={0.5} />
             </Form.Item>
-            <Form.Item name="waterQuotaM3PerBedMonth" label="Định mức nước (m³/giường/tháng)" rules={[{ required: true }]}>
+            <Form.Item name="waterQuotaM3PerRoomTerm" label="Định mức nước (m³/phòng/kỳ)" rules={[{ required: true }]}>
               <InputNumber min={0} step={0.5} />
             </Form.Item>
           </Space>

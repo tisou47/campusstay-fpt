@@ -89,3 +89,8 @@ test('bảng kê mới không còn dòng cọc; bảng kê cũ vẫn hiện', as
   await act(async () => root.render(<SettlementTable s={SETTLEMENT as unknown as Settlement} statement />))
   expect(document.body.textContent).toContain('Hoàn cọc')
 })
+
+test('bảng kê ghi điện nước tính sau khi kết thúc kỳ', async () => {
+  await act(async () => root.render(<SettlementTable s={SETTLEMENT as unknown as Settlement} statement />))
+  expect(document.body.textContent).toContain('Điện nước tính sau khi kết thúc kỳ')
+})

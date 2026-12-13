@@ -20,8 +20,8 @@ export interface RoomType {
   capacity: number
   hasAirConditioner: boolean
   description: string | null
-  elecQuotaKwhPerBedMonth: number
-  waterQuotaM3PerBedMonth: number
+  elecQuotaKwhPerRoomTerm: number
+  waterQuotaM3PerRoomTerm: number
   active: boolean
   roomCount: number
 }
@@ -691,10 +691,18 @@ export interface UtilityDetail {
   amount: number
 }
 
-export type UtilityPeriodStatus = 'OPEN' | 'PREVIEWED' | 'ISSUED'
+export type UtilityPeriodStatus = 'OPEN' | 'ISSUED'
 
+/** ISSUED: issued the old monthly way, before lát 24. */
 export const UTILITY_PERIOD_STATUS: Record<UtilityPeriodStatus, { label: string; color: string }> = {
   OPEN: { label: 'Đang nhập chỉ số', color: 'blue' },
+  ISSUED: { label: 'Đã phát hành theo tháng', color: 'green' },
+}
+
+export type UtilityRunStatus = 'OPEN' | 'PREVIEWED' | 'ISSUED'
+
+export const UTILITY_RUN_STATUS: Record<UtilityRunStatus, { label: string; color: string }> = {
+  OPEN: { label: 'Chưa xem trước', color: 'blue' },
   PREVIEWED: { label: 'Đã xem trước', color: 'gold' },
   ISSUED: { label: 'Đã phát hành', color: 'green' },
 }
@@ -709,6 +717,20 @@ export interface UtilityPeriod {
   id: number
   month: string
   status: UtilityPeriodStatus
+  /** The term the month belongs to (lát 24), null for none. */
+  termName: string | null
+  /** Readings can no longer change: the month or its term was issued. */
+  locked: boolean
+}
+
+/** A term's utility run (lát 24): its months, then the figures of the last preview. */
+export interface UtilityRun {
+  id: number
+  termId: number
+  termName: string
+  months: string[]
+  status: UtilityRunStatus
+  splitMode: 'NIGHTS' | 'EQUAL' | null
   elecPrice: number | null
   waterPrice: number | null
   previewedAt: string | null
