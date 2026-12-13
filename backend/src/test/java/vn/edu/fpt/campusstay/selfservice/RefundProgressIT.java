@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 /** Slice 14 spec 6.2: the steps of a refund, each with its time, the statement and the missing-account warning. */
 class RefundProgressIT extends SelfServiceTestBase {
@@ -106,6 +107,19 @@ class RefundProgressIT extends SelfServiceTestBase {
         call(token(a), "POST", "/me/bookings/" + ba + "/settlement/accept", null).andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT body FROM notifications WHERE title = 'Đã quyết toán trả phòng'").query(String.class).single())
                 .contains("Chưa có số tài khoản");
+    }
+
+    /** Lát 23 (V20): a deposit returned before the student had any booking has no booking; it is still theirs to see. */
+    @Test
+    void refundWithoutBooking_listedForTheStudent() throws Exception {
+        jdbc.sql("""
+                        INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
+                        VALUES (?, NULL, 'DEPOSIT', 500000, 'Hoàn cọc: KTX bỏ thu cọc', now())""").param(a).update();
+        call(token(a), "GET", "/me/refunds", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].kind").value("DEPOSIT"))
+                .andExpect(jsonPath("$[0].bookingId").doesNotExist());
+        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].kind").value("DEPOSIT"));
     }
 
     @Test

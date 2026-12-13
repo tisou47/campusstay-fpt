@@ -16,6 +16,14 @@ test('every audited action has a Vietnamese label', () => {
   expect(actions.length).toBeGreaterThanOrEqual(calls)
 })
 
+test('audit rows written by migrations have Vietnamese labels too', () => {
+  const sql = import.meta.glob<string>('../../../backend/src/main/resources/db/migration/*.sql', { query: '?raw', import: 'default', eager: true })
+  // VALUES (id, at, actor, roles, 'ACTION', 'TARGET', ...
+  const rows = Object.values(sql).flatMap((s) => [...s.matchAll(/VALUES \([^,]+, [^,]+, [^,]+, [^,]+, '([A-Z_]+)', '([A-Z_]+)'/g)])
+  expect(rows.map((m) => m[1])).toContain('DEPOSIT_RETIRE')
+  expect(rows.filter((m) => !AUDIT_ACTION_LABELS[m[1]] || !AUDIT_TARGET_LABELS[m[2]]).map((m) => m[1] + '/' + m[2])).toEqual([])
+})
+
 test('every target type and role has a Vietnamese label', () => {
   const targets = codes(source('AuditTarget.java'))
   expect(targets).toContain('PHOTO')

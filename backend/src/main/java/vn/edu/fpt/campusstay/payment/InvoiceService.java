@@ -104,7 +104,8 @@ public class InvoiceService {
 
     /**
      * The application was cancelled, or its lapsed hold replaced by a new application: its invoice too, paid or not.
-     * Returns true when money already paid must go back; all of it does.
+     * Returns true when money already paid must go back; all of it does, except a deposit line left on an invoice paid
+     * before lát 23: V20 already sent that deposit back as a DEPOSIT refund, so it is kept off the newest transfers.
      */
     public boolean cancelForApplication(long applicationId) {
         return jdbc.sql("""
@@ -113,7 +114,17 @@ public class InvoiceService {
                 .param(applicationId).query((rs, i) -> {
                     boolean paid = rs.getBigDecimal("paid_amount").signum() > 0;
                     if (paid) {
-                        refundAll(rs.getLong("id"));
+                        jdbc.sql("""
+                                        UPDATE payment_transactions t
+                                        SET refund_due = t.amount - least(t.amount, greatest(0, d.kept - d.newer))
+                                        FROM (SELECT x.id,
+                                                     coalesce(sum(x.amount) OVER (ORDER BY x.received_at DESC, x.id DESC
+                                                         ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS newer,
+                                                     (SELECT coalesce(sum(l.amount), 0) FROM invoice_lines l
+                                                      WHERE l.invoice_id = :inv AND l.line_type = 'DEPOSIT') AS kept
+                                              FROM payment_transactions x WHERE x.invoice_id = :inv) d
+                                        WHERE t.id = d.id""")
+                                .param("inv", rs.getLong("id")).update();
                     }
                     return paid;
                 }).optional().orElse(false);

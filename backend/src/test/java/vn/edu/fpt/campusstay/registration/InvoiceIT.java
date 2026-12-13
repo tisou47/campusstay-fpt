@@ -101,6 +101,27 @@ class InvoiceIT extends PaymentTestBase {
         assertThat(invoiceOf(other)).containsEntry("status", "CANCELLED");
     }
 
+
+    /**
+     * Lát 23 (V20): an invoice paid before lát 23 keeps its 500.000 deposit line, and V20 already sent that deposit back
+     * as a DEPOSIT refund. Cancelling the application afterwards gives back only the rest, never the deposit twice.
+     */
+    @Test
+    void cancellingAnOldPaidInvoice_depositPartNotRefundedTwice() throws Exception {
+        String an = token(student("SE180001", Gender.MALE));
+        long app = id(applyNew(an, r4));
+        long inv = invoiceId(app);
+        jdbc.sql("INSERT INTO invoice_lines (invoice_id, line_type, description, amount) VALUES (?, 'DEPOSIT', 'Tiền cọc', 500000)")
+                .param(inv).update();
+        jdbc.sql("UPDATE invoices SET amount = amount + 500000 WHERE id = ?").param(inv).update();
+        long tx = pay(code(app), 3_000_000);
+        assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
+
+        call(manager, "POST", "/admin/applications/" + app + "/cancel", """
+                {"reason":"Sinh viên xin hủy"}""").andExpect(status().isOk());
+        assertThat(invoiceOf(app)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("2500000");
+    }
     @Test
     void expiredHoldCleanedUpOnReapply_cancelsItsInvoice() throws Exception {
         String an = token(student("SE180001", Gender.MALE));

@@ -30,7 +30,8 @@ import java.util.Map;
 @Service
 public class RefundService {
 
-    public record RefundView(long id, long studentId, String studentCode, String fullName, long bookingId, String kind,
+    /** {@code bookingId}: null for a deposit V20 returned before the student had any booking (lát 23). */
+    public record RefundView(long id, long studentId, String studentCode, String fullName, Long bookingId, String kind,
                              BigDecimal amount, String reason, Instant createdAt, Instant refundedAt, String refundRef,
                              String refundNote) {}
 

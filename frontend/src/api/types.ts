@@ -662,7 +662,7 @@ export interface Refund {
   studentId: number
   studentCode: string
   fullName: string
-  bookingId: number
+  bookingId: number | null // null: cọc hoàn bởi V20 khi chưa có đơn ở (lát 23)
   kind: string
   amount: number
   reason: string
