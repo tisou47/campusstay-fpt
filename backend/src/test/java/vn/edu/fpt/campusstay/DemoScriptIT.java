@@ -117,6 +117,20 @@ class DemoScriptIT extends IntegrationTest {
         return new BigDecimal(JsonPath.read(json, path).toString());
     }
 
+    String importReadings(long periodId, String file) throws Exception {
+        byte[] csv = Files.readAllBytes(Path.of("../docs/demo/" + file));
+        return body(mvc.perform(multipart("/api/v1/admin/utility-periods/" + periodId + "/readings/import")
+                        .file(new MockMultipartFile("file", file, "text/csv", csv)).header("Authorization", staff))
+                .andExpect(status().isOk()));
+    }
+
+    BigDecimal utilityOf(String demoUser, long runId) {
+        return jdbc.sql("""
+                        SELECT i.amount FROM invoices i JOIN students s ON s.id = i.student_id
+                        WHERE s.email = ? AND i.kind = 'UTILITY' AND i.utility_run_id = ?""")
+                .params(demoUser + "@demo.campusstay.local", runId).query(BigDecimal.class).single();
+    }
+
     String rowStatus(String table, long id) {
         return jdbc.sql("SELECT status FROM " + table + " WHERE id = ?").param(id).query(String.class).single();
     }
@@ -173,25 +187,14 @@ class DemoScriptIT extends IntegrationTest {
         ok(manager, "POST", "/admin/allocation-batches/" + id(preview, "$.id") + "/commit", null);
         assertThat((String) JsonPath.read(ok(sv035, "GET", "/me/registration", null), "$.current.status")).isEqualTo("ALLOCATED");
 
-        // Step 9 (moved before 6, plan ruling 2) — past the end of November: readings by CSV, preview, issue.
+        // Step 9 (moved before 6, plan ruling 2) — past the end of November: November's readings by CSV (lát 24: the
+        // term is billed once, at step 6b).
         advanceDays(25);
         assertThat(today()).isEqualTo(LocalDate.of(2026, 12, 1));
         long period = id(ok(accountant, "POST", "/admin/utility-periods", "{\"month\":\"2026-11-01\"}"), "$.id");
-        byte[] csv = Files.readAllBytes(Path.of("../docs/demo/chi-so-dien-nuoc-thang-11-2026.csv"));
-        String report = body(mvc.perform(multipart("/api/v1/admin/utility-periods/" + period + "/readings/import")
-                        .file(new MockMultipartFile("file", "chi-so.csv", "text/csv", csv)).header("Authorization", staff))
-                .andExpect(status().isOk()));
+        String report = importReadings(period, "chi-so-dien-nuoc-thang-11-2026.csv");
         assertThat(JsonPath.<List<Object>>read(report, "$.errors")).isEmpty();
         assertThat(id(report, "$.saved")).isEqualTo(8);
-        String previewed = ok(accountant, "POST", "/admin/utility-periods/" + period + "/preview", null);
-        assertThat(id(previewed, "$.roomsOver")).isPositive();
-        ok(accountant, "POST", "/admin/utility-periods/" + period + "/issue", null);
-        assertThat(rowStatus("utility_periods", period)).isEqualTo("ISSUED");
-        BigDecimal sv004Utility = jdbc.sql("""
-                        SELECT i.amount FROM invoices i JOIN students s ON s.id = i.student_id
-                        WHERE s.student_code = 'MC170004' AND i.kind = 'UTILITY' AND i.utility_period_id = ?""")
-                .param(period).query(BigDecimal.class).single();
-        assertThat(sv004Utility).isPositive();
 
         // Step 6 — the term starts: Fall closed, Spring running, the renewer rolled over; sv035 checks in with a photo.
         advanceDays(34);
@@ -210,6 +213,26 @@ class DemoScriptIT extends IntegrationTest {
         ok(staff, "POST", "/admin/bookings/" + b035 + "/check-in",
                 "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(Map.of()), photo));
         assertThat(rowStatus("bookings", b035)).isEqualTo("CHECKED_IN");
+
+        // Step 6b (lát 24) — Fall's last month has ended: December's readings, then the term's run (plan, Task 8).
+        assertThat(JsonPath.<List<String>>read(ok(staff, "GET", "/dashboard/todo", null), "$[?(@.key == 'UTILITY_UNISSUED')].label"))
+                .containsExactly("Điện nước kỳ Fall2026 chưa phát hành");
+        long december = id(ok(accountant, "POST", "/admin/utility-periods", "{\"month\":\"2026-12-01\"}"), "$.id");
+        assertThat(id(importReadings(december, "chi-so-dien-nuoc-thang-12-2026.csv"), "$.saved")).isEqualTo(8);
+        long run = id(ok(accountant, "POST", "/admin/utility-runs", "{\"termId\":" + fall + "}"), "$.id");
+        String previewed = ok(accountant, "POST", "/admin/utility-runs/" + run + "/preview", null);
+        assertThat(money(previewed, "$.totalAmount")).isEqualByComparingTo("12382000");
+        assertThat(id(previewed, "$.roomsOver")).isEqualTo(8);
+        assertThat(id(previewed, "$.invoiceCount")).isEqualTo(30);
+        ok(accountant, "POST", "/admin/utility-runs/" + run + "/issue", null);
+        assertThat(utilityOf("sv004", run)).isEqualByComparingTo("691500");
+        assertThat(utilityOf("sv003", run)).isEqualByComparingTo("245150");
+        assertThat(jdbc.sql("""
+                        SELECT count(*) FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id JOIN students s ON s.id = i.student_id
+                        WHERE s.email = 'sv003@demo.campusstay.local' AND i.utility_run_id = ?""").param(run)
+                .query(Long.class).single()).isEqualTo(2);
+        assertThat(JsonPath.<List<Number>>read(ok(staff, "GET", "/dashboard/todo", null), "$[?(@.key == 'UTILITY_UNISSUED')].count"))
+                .containsExactly(0);
 
         // Step 7 — transfer to a pricier room type (R4_AC), with a check-in record at the new bed → ROOM_DIFF invoice.
         List<Map<String, Object>> targets = JsonPath.read(ok(manager, "GET", "/admin/bookings/" + b035 + "/transfer-targets", null),
@@ -247,7 +270,7 @@ class DemoScriptIT extends IntegrationTest {
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
         assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room
-        // 17 days (02/01–18/01) × 21.000 × 1,5 = 535.000, all of it an OVERSTAY invoice; the November utility bill stays
+        // 17 days (02/01–18/01) × 21.000 × 1,5 = 535.000, all of it an OVERSTAY invoice; Fall's utility bill (691.500) stays
         // open on its own.
         assertThat(money(settlement, "$.overstayDays")).isEqualByComparingTo("17");
         assertThat(money(settlement, "$.overstayAmount")).isEqualByComparingTo("535000");
@@ -264,8 +287,7 @@ class DemoScriptIT extends IntegrationTest {
         // Spring cash: the seeded fees + sv001's renewal (R4_AC 2.500.000) + sv035's room fee (2.000.000).
         assertThat(money(revenue, "$.total")).isEqualByComparingTo(springRevenue0.add(new BigDecimal(4_500_000)));
         assertThat(money(revenue, "$.byKind.ROOM_DIFF")).isZero(); // invoiced, not paid
-        // Slice 14: the November bill is still owed and the OVERSTAY
-        // invoice is open; neither is Fall revenue yet.
+        // Slice 14: Fall's utility bill is still owed and the OVERSTAY invoice is open; neither is Fall revenue yet.
         String fallRevenue = ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null);
         assertThat(money(fallRevenue, "$.byKind.UTILITY")).isZero();
         assertThat(money(fallRevenue, "$.byKind.OVERSTAY")).isZero();
@@ -273,8 +295,9 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(JsonPath.<List<Number>>read(debts, "$.debtors.items[?(@.studentCode == 'SE200035')].amount"))
                 .singleElement().satisfies(a -> assertThat(new BigDecimal(a.toString())).isEqualByComparingTo(diff));
         String todo = ok(staff, "GET", "/dashboard/todo", null);
-        assertThat(JsonPath.<List<Number>>read(todo, "$[?(@.key == 'UTILITY_UNISSUED')].count")).containsExactly(1);
+        assertThat(JsonPath.<List<Number>>read(todo, "$[?(@.key == 'UTILITY_UNISSUED')].count")).containsExactly(0);
+        // 30 utility invoices of Fall (due 14/01) + SE200035's room difference.
         assertThat(JsonPath.<List<Number>>read(todo, "$[?(@.key == 'OVERDUE_INVOICES')].count").getFirst().longValue())
-                .isPositive();
+                .isEqualTo(31);
     }
 }
