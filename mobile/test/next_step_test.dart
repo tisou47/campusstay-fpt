@@ -118,6 +118,18 @@ void main() {
     );
   });
 
+  test('không mời việc không làm được: điểm thấp, hoặc loại phòng cũ chưa mở', () {
+    String title(Map<String, dynamic> reg) =>
+        nextStep(Registration.fromJson(reg), [], MyRoom.fromJson(fixture('room_none')), []).title;
+    const nothing = 'Hiện không có việc cần làm';
+    expect(title(fixture('registration_open')..['creditScore'] = 45), nothing);
+    expect(title(fixture('registration_renewal')..['creditScore'] = 45), nothing);
+    expect(title(fixture('registration_open')..['roomTypes'] = []), nothing);
+    final lostBed = fixture('registration_renewal')..['renewal']['eligible'] = false;
+    lostBed['roomTypes'].removeAt(0);
+    expect(title(lostBed), nothing);
+  });
+
   test('5. đã có giường và không còn gì để đăng ký', () {
     final s = step('registration_closed', room: 'room_checked_in');
     expect((s.title, s.tab), ('Phòng của bạn: Tòa A, phòng 101, giường B2', AppTab.room));

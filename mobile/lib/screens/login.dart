@@ -100,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> with RestorationMixin {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 16,
                 children: [
-                  Text('CampusStay FPT', style: Theme.of(context).textTheme.headlineMedium),
+                  Text('CampusStay', style: Theme.of(context).textTheme.headlineMedium),
                   if (_error != null)
                     Notice(NoticeKind.error, _error!)
                   else if (notice != null && sentTo == null)
@@ -119,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> with RestorationMixin {
     TextFormField(
       key: const ValueKey('studentCode'),
       controller: _studentCode,
-      decoration: const InputDecoration(labelText: 'MSSV', hintText: 'SE180123', border: OutlineInputBorder()),
+      decoration: const InputDecoration(labelText: 'MSSV', hintText: 'SE180123'),
       textCapitalization: TextCapitalization.characters,
       autocorrect: false,
       maxLength: 30,
@@ -139,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> with RestorationMixin {
       key: const ValueKey('code'),
       controller: _code,
       autofocus: true,
-      decoration: InputDecoration(labelText: 'Mã 6 số cho $sentTo', border: const OutlineInputBorder()),
+      decoration: InputDecoration(labelText: 'Mã 6 số cho $sentTo'),
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
       validator: (v) => v!.length == 6 ? null : 'Mã gồm 6 chữ số',

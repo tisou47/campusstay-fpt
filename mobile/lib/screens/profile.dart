@@ -13,7 +13,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hồ sơ của tôi')),
+    appBar: AppBar(title: const ScreenTitle('Hồ sơ của tôi')),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) {

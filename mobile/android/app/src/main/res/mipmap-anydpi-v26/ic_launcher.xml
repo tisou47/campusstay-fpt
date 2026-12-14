@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Made from design/bieu-tuong.webp: the art fills the visible 72 of 108 dp, its edge colours fill the rest. -->
+<!-- Made from design/bieu-tuong.webp without its words (lát 30): the symbol fits the round mask, a gradient fills the rest. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@android:color/black"/>
     <foreground android:drawable="@mipmap/ic_launcher_foreground"/>

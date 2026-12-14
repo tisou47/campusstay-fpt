@@ -21,7 +21,7 @@ class CheckOutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Trả phòng ${stay.room}')),
+    appBar: AppBar(title: ScreenTitle('Trả phòng ${stay.room}')),
     body: SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(

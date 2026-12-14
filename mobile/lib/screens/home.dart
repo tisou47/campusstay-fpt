@@ -4,6 +4,7 @@ import '../format.dart';
 import '../models.dart';
 import '../next_step.dart';
 import '../student_store.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'refund_account.dart';
 import 'survey.dart';
@@ -16,18 +17,22 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final StudentStore(:profile, :registration, :invoices, :room, :stays, :survey) = store;
+    final StudentStore(:profile, :registration, :invoices, :room, :stays, :survey, :credit) = store;
     return StoreList(
       store,
       loaded: profile != null,
       children: () => [
         Section(title: 'Xin chào, ${profile!.fullName}', children: [Text('MSSV ${profile.studentCode}')]),
+        // The parts arrive one by one: missing without an error is still on its way.
         if (registration != null && invoices != null && room != null && stays != null)
           _NextStepCard(
             nextStep(registration, invoices, room, stays, accountNeeded: store.accountNeeded),
             onOpen: onOpen,
             onRefundAccount: () => openRefundAccount(context, store),
-          ),
+          )
+        else
+          store.error == null ? const SkeletonBox(height: 120) : LoadError(store, 'việc tiếp theo'),
+        if (credit != null) _CreditCard(credit),
         if (survey != null) _SurveyCard(store, survey),
       ],
     );
@@ -55,6 +60,59 @@ class _NextStepCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The same words as the web's CreditCard.
+class _CreditCard extends StatelessWidget {
+  const _CreditCard(this.credit);
+
+  final Credit credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final Credit(:score, :start, :minToRegister, :violations) = credit;
+    final low = score < minToRegister;
+    return Section(
+      title: 'Điểm uy tín',
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('$score / $start', style: figureStyle.copyWith(color: low ? AppColors.error : null)),
+            StatusTag(
+              low
+                  ? 'Điểm của bạn dưới mức tối thiểu $minToRegister nên chưa đăng ký được KTX'
+                  : 'Bạn đủ điểm đăng ký ở KTX (tối thiểu $minToRegister)',
+              low ? 'DROPPED' : 'ACTIVE',
+            ),
+          ],
+        ),
+        if (violations.isEmpty) const Text('Bạn chưa có vi phạm nào.'),
+        for (final v in violations) ...[const Divider(height: 8), _violation(v)],
+      ],
+    );
+  }
+
+  Widget _violation(Violation v) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: [
+      Text(v.content),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(formatDate(v.occurredOn), style: captionStyle),
+          Text('−${v.points} điểm', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          v.cancelled ? const StatusTag('Đã hủy', 'CANCELLED') : const StatusTag('Đang tính', 'PENDING_PAYMENT'),
+        ],
+      ),
+      if (v.cancelled) Text('Hủy lúc ${formatVn(v.cancelledAt!)}: ${v.cancelReason}', style: captionStyle),
+    ],
+  );
 }
 
 class _SurveyCard extends StatelessWidget {

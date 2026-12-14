@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:app/boot_clock.dart';
 import 'package:app/format.dart';
 import 'package:app/main.dart';
 import 'package:app/push.dart';
@@ -64,6 +65,7 @@ class FakeServer {
       '/me/inspection-items': fixture('catalog'),
       '/me/survey': fixture('survey_done'),
       '/me/profile': fixture('profile'),
+      '/me/credit': fixture('credit'),
       '/clock': fixture('clock'),
     };
   }
@@ -93,10 +95,17 @@ class FakeServer {
   });
 }
 
+/// How long the phone slept: the boot clock counts it, timers do not.
+Duration slept = Duration.zero;
+
 /// Countdowns follow the test's fake time.
 void useFakeStopwatch(WidgetTester tester) {
-  newStopwatch = tester.binding.clock.stopwatch;
-  addTearDown(() => newStopwatch = Stopwatch.new);
+  startTimer = () {
+    final watch = tester.binding.clock.stopwatch()..start();
+    return () => watch.elapsed + slept;
+  };
+  slept = Duration.zero;
+  addTearDown(() => startTimer = startBootTimer);
 }
 
 /// The whole app, already logged in, on a phone-sized screen.

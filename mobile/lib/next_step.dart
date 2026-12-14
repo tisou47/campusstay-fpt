@@ -48,12 +48,14 @@ NextStep nextStep(
   }
   // Before the current room: the renewal window lasts days, and missing it loses the bed.
   final renewing = registration.phase == 'RENEWAL';
-  if ((renewing ? registration.renewal != null : registration.phase == 'REGISTRATION') &&
-      registration.eligible &&
-      current == null) {
+  final renewal = registration.renewal;
+  final open = renewing
+      ? renewal != null && (renewal.eligible || registration.oldTypeOpen)
+      : registration.phase == 'REGISTRATION' && registration.roomTypes.isNotEmpty;
+  if (open && registration.eligible && !registration.lowCredit && current == null) {
     final closesAt = registration.phaseClosesAt;
     return (
-      title: renewing && registration.renewal!.eligible && closesAt != null
+      title: renewing && renewal!.eligible && closesAt != null
           ? 'Gia hạn giường trước ${formatVn(closesAt)}'
           : 'Đăng ký phòng',
       tab: AppTab.registration,

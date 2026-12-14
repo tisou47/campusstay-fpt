@@ -43,6 +43,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           : [
               _PhaseCard(store, reg),
               if (!reg.eligible) const Notice(NoticeKind.error, 'Chỉ sinh viên đang học mới được đăng ký ở ký túc xá.'),
+              if (reg.lowCredit && reg.current == null)
+                Notice(
+                  NoticeKind.error,
+                  'Điểm uy tín của bạn là ${reg.creditScore}, '
+                  'dưới mức tối thiểu ${reg.creditMinToRegister} để đăng ký ở KTX.',
+                ),
               if (!reg.surveyDone)
                 Notice(
                   NoticeKind.info,
@@ -59,6 +65,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   List<Widget> _newApplication(Registration reg) {
     final renewal = reg.renewal;
     final renewing = reg.phase == 'RENEWAL';
+    final mayApply = reg.eligible && !reg.lowCredit;
     // In the renewal window only a renewer whose old bed cannot be kept may hold a slot, of that same room type.
     final roomTypes = reg.phase == 'REGISTRATION'
         ? reg.roomTypes
@@ -72,11 +79,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             : Notice(
                 NoticeKind.warning,
                 'Không gia hạn được giường ${renewal.bedLabel}: ${renewal.reason}.',
-                description: 'Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn.',
-                action: TextButton(
-                  onPressed: () => setState(() => _showOtherType = true),
-                  child: const Text('Đăng ký loại phòng khác'),
-                ),
+                description: !mayApply
+                    ? null
+                    : reg.oldTypeOpen
+                    ? 'Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn.'
+                    : 'Loại phòng cũ chưa mở ở kỳ này. Đăng ký mới mở lúc ${formatVn(reg.term!.registrationOpenAt!)}.',
+                action: mayApply && reg.oldTypeOpen
+                    ? TextButton(
+                        onPressed: () => setState(() => _showOtherType = true),
+                        child: const Text('Đăng ký loại phòng khác'),
+                      )
+                    : null,
               ),
       if (renewing && renewal == null)
         Notice(
@@ -84,6 +97,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           'Đang trong đợt gia hạn, chỉ dành cho sinh viên đang ở kỳ trước. '
           'Đăng ký mới mở lúc ${formatVn(reg.term!.registrationOpenAt!)}.',
         ),
+      if (reg.phase == 'REGISTRATION' && reg.roomTypes.isEmpty)
+        const Notice(NoticeKind.info, 'Chưa có loại phòng nào mở đăng ký ở kỳ này.'),
       for (final type in roomTypes) _roomTypeCard(reg, type),
     ];
   }
@@ -94,7 +109,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       InfoRow('Loại phòng', renewal.roomTypeName),
       InfoRow('Giá cả kỳ', renewal.price == null ? '—' : formatVnd(renewal.price!)),
       FilledButton(
-        onPressed: reg.eligible && !store.busy
+        onPressed: reg.eligible && !reg.lowCredit && !store.busy
             ? () => runWrite(context, store.renew, 'Đã giữ giường cũ cho bạn')
             : null,
         child: const Text('Gia hạn'),
@@ -119,7 +134,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         ),
         if (type.description != null) Text(type.description!),
         FilledButton(
-          onPressed: left && reg.eligible && !store.busy ? () => _hold(type) : null,
+          onPressed: left && reg.eligible && !reg.lowCredit && !store.busy ? () => _hold(type) : null,
           child: const Text('Giữ chỗ'),
         ),
       ],
@@ -144,7 +159,7 @@ class _PhaseCard extends StatelessWidget {
     final nextOpensAt = reg.nextOpensAt;
     return Section(
       title: 'Đăng ký phòng kỳ ${reg.term!.name}',
-      trailing: label == null ? null : StatusTag(label, ''),
+      trailing: label == null ? null : StatusTag(label, 'INFO'),
       children: [
         if (label != null && closesAt != null)
           Countdown(
@@ -238,7 +253,7 @@ class _GroupCodeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
-    decoration: const InputDecoration(labelText: 'Mã nhóm', hintText: 'Mã 6 ký tự', border: OutlineInputBorder()),
+    decoration: const InputDecoration(labelText: 'Mã nhóm', hintText: 'Mã 6 ký tự'),
     textCapitalization: TextCapitalization.characters,
     autocorrect: false,
     inputFormatters: [
@@ -274,8 +289,12 @@ class _CurrentApplication extends StatelessWidget {
               store.serverClock!,
               target: app.holdExpiresAt,
               onExpire: store.refreshAll,
-              builder: (now) =>
-                  Text('còn ${formatCountdown(app.holdExpiresAt.difference(now))} (${formatVn(app.holdExpiresAt)})'),
+              builder: (now) {
+                final left = app.holdExpiresAt.difference(now);
+                return Text(
+                  '${left > Duration.zero ? 'còn ${formatCountdown(left)}' : 'đã hết hạn'} (${formatVn(app.holdExpiresAt)})',
+                );
+              },
             ),
           ),
         ?_payment(),
@@ -300,7 +319,11 @@ class _CurrentApplication extends StatelessWidget {
     switch (app.status) {
       case 'PENDING_PAYMENT':
         final invoice = store.invoices?.where((i) => i.applicationId == app.id).firstOrNull;
-        if (invoice == null) return null;
+        if (invoice == null) {
+          return store.invoices == null && store.error == null
+              ? const SkeletonBox(height: 120)
+              : LoadError(store, 'hóa đơn để thanh toán');
+        }
         return Section(
           title: 'Hóa đơn ${invoice.code}',
           trailing: StatusTag(invoiceStatusLabel(invoice.status, invoice.paidAmount), invoice.status),
@@ -349,7 +372,7 @@ class _GroupCard extends StatelessWidget {
           runSpacing: 4,
           children: [
             Text('${m.fullName} (${m.studentCode})'),
-            if (m.leader) const StatusTag('Trưởng nhóm', ''),
+            if (m.leader) const StatusTag('Trưởng nhóm', 'RESERVED'),
             StatusTag(
               m.status == 'PENDING_PAYMENT' ? 'Chưa thanh toán' : labelOf(applicationStatus, m.status),
               m.status,

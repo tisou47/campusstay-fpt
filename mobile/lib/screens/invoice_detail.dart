@@ -45,7 +45,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hóa đơn')),
+    appBar: AppBar(title: const ScreenTitle('Hóa đơn')),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) {
@@ -263,7 +263,7 @@ class _QrCodeState extends State<_QrCode> {
     future: _image,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
+        return const SkeletonBox(height: 260);
       }
       final image = snapshot.data;
       if (image == null) {

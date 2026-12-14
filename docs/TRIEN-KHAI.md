@@ -461,6 +461,12 @@ App không tự cập nhật và không gỡ được từ xa: có bản mới t
 2. **Nhập mã cửa cho mọi phòng đang dùng** trước khi báo sinh viên: web → **Phòng** → dòng của phòng → **Mã cửa**. Phòng chưa có mã thì sinh viên nhận phòng xong không xem được mã, phải hỏi ban quản lý.
 3. Cài đè lên bản cũ, không gỡ: vẫn giữ đăng nhập. Bản 1.0.0 vẫn chạy được với backend mới, chỉ thiếu phần tự phục vụ.
 
+**Riêng bản 1.3.0+5** (giao diện mới, điểm uy tín, bỏ tiền cọc):
+
+1. Thử xong [danh sách thử trên máy thật](demo/thu-app-1.3.0.md) rồi mới đưa file cài lên.
+2. Deploy backend phiên bản 3 trước. Backend cũ chưa có `/api/v1/me/credit`, app sẽ báo "Không tải được điểm uy tín."
+3. Giữ lại file 1.2.1 ở `~/apk-cu` trên VPS. Android không cho cài đè bản cũ hơn: muốn quay lại 1.2.1 thì phải gỡ app trước.
+
 ### 8.3 Cài trên điện thoại
 
 - In mã QR của địa chỉ `https://campusstay.bid/app/campusstay.apk` (Chrome trên máy tính có sẵn mục "Tạo mã QR"; quét thử trước khi in).

@@ -34,6 +34,37 @@ class Student {
   final String academicStatus;
 }
 
+/// The credit score and what took points off, newest first.
+class Credit {
+  Credit.fromJson(Json j)
+    : score = j['score'],
+      start = j['start'],
+      minToRegister = j['minToRegister'],
+      violations = _list(j['violations'], Violation.fromJson);
+
+  final int score;
+  final int start;
+  final int minToRegister;
+  final List<Violation> violations;
+}
+
+class Violation {
+  Violation.fromJson(Json j)
+    : occurredOn = j['occurredOn'],
+      content = j['content'],
+      points = j['points'],
+      cancelled = j['cancelled'],
+      cancelledAt = _time(j['cancelledAt']),
+      cancelReason = j['cancelReason'];
+
+  final String occurredOn;
+  final String content;
+  final int points;
+  final bool cancelled;
+  final DateTime? cancelledAt;
+  final String? cancelReason;
+}
+
 class Survey {
   Survey.fromJson(Json j)
     : questions = _list(j['questions'], Question.fromJson),
@@ -64,6 +95,8 @@ class Registration {
       phaseClosesAt = _time(j['phaseClosesAt']),
       nextOpensAt = _time(j['nextOpensAt']),
       eligible = j['eligible'],
+      creditScore = j['creditScore'],
+      creditMinToRegister = j['creditMinToRegister'],
       renewal = j['renewal'] == null ? null : Renewal.fromJson(j['renewal']),
       roomTypes = _list(j['roomTypes'], RoomType.fromJson),
       current = j['current'] == null ? null : Application.fromJson(j['current']),
@@ -75,10 +108,19 @@ class Registration {
   final DateTime? phaseClosesAt;
   final DateTime? nextOpensAt;
   final bool eligible;
+
+  /// Null from a server older than the credit score.
+  final int? creditScore;
+  final int? creditMinToRegister;
   final Renewal? renewal;
   final List<RoomType> roomTypes;
   final Application? current;
   final bool surveyDone;
+
+  bool get lowCredit => creditScore != null && creditScore! < (creditMinToRegister ?? 0);
+
+  /// Whether a renewer who lost the old bed may still take a new one now: only of that same room type (BR-DK-03).
+  bool get oldTypeOpen => roomTypes.any((t) => t.id == renewal?.roomTypeId);
 }
 
 class Term {

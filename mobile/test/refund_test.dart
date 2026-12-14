@@ -58,6 +58,7 @@ void main() {
       await openProfile(tester);
       await tapText(tester, _enter);
       expect(enabled(tester, 'Lưu'), isFalse);
+      expect(find.textContaining('cọc'), findsNothing);
       await tapText(tester, 'Chọn ngân hàng');
       await type(tester, 'Tìm ngân hàng', 'viet');
       await tapText(tester, 'VietinBank');

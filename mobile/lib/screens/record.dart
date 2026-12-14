@@ -121,7 +121,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final error = _error;
     final making = _draft != null;
     return Scaffold(
-      appBar: AppBar(title: Text(making ? labelOf(recordKind, widget.make!) : 'Biên bản')),
+      appBar: AppBar(title: ScreenTitle(making ? labelOf(recordKind, widget.make!) : 'Biên bản')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -134,11 +134,12 @@ class _RecordScreenState extends State<RecordScreen> {
             else if (error != null)
               Notice(
                 NoticeKind.error,
-                error.message,
+                'Không tải được biên bản.',
+                description: error.message,
                 action: TextButton(onPressed: _load, child: const Text('Thử lại')),
               )
             else if (records == null)
-              const Center(child: CircularProgressIndicator())
+              const Skeleton()
             else if (making)
               ..._form(_draft!, _catalog!)
             else if (records.isEmpty)
@@ -360,7 +361,7 @@ class _ThumbnailState extends State<_Thumbnail> {
           ),
           child: Image.memory(photo.data!, fit: BoxFit.cover, cacheWidth: 288, semanticLabel: 'Ảnh biên bản'),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const SkeletonBox(),
       },
     ),
   );

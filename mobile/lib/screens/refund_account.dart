@@ -34,7 +34,7 @@ class RefundAccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Số tài khoản nhận hoàn')),
+    appBar: AppBar(title: const ScreenTitle('Số tài khoản nhận hoàn')),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) => StoreList(
@@ -87,7 +87,7 @@ class _AccountFormState extends State<_AccountForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        const Text('Kế toán chuyển tiền cọc và tiền phòng được hoàn vào tài khoản này. Hãy kiểm tra kỹ trước khi lưu.'),
+        const Text('Kế toán chuyển tiền hoàn vào tài khoản này. Hãy kiểm tra kỹ trước khi lưu.'),
         OutlinedButton.icon(
           onPressed: _pickBank,
           icon: const Icon(Icons.account_balance_outlined),
@@ -97,7 +97,6 @@ class _AccountFormState extends State<_AccountForm> {
           initialValue: _number,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
             labelText: 'Số tài khoản',
             errorText: _number.isEmpty || _numberOk ? null : 'Số tài khoản gồm 6 đến 20 chữ số',
           ),
@@ -107,7 +106,6 @@ class _AccountFormState extends State<_AccountForm> {
           initialValue: _holder,
           textCapitalization: TextCapitalization.characters,
           decoration: InputDecoration(
-            border: const OutlineInputBorder(),
             labelText: 'Tên chủ tài khoản',
             errorText: _holder.length <= 100 ? null : 'Tên dài nhất 100 ký tự',
           ),
@@ -132,18 +130,14 @@ class _BankPickerState extends State<_BankPicker> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ngân hàng')),
+    appBar: AppBar(title: const ScreenTitle('Ngân hàng')),
     body: Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
           child: TextField(
             autofocus: true,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Tìm ngân hàng',
-            ),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Tìm ngân hàng'),
             onChanged: (text) => setState(() => _found = findBanks(text)),
           ),
         ),

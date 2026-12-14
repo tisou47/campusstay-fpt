@@ -44,7 +44,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Khảo sát')),
+    appBar: AppBar(title: const ScreenTitle('Khảo sát')),
     body: SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(

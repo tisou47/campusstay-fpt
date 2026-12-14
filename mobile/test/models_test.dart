@@ -22,6 +22,8 @@ void main() {
           Survey.fromJson(json);
         case 'profile':
           Student.fromJson(json);
+        case 'credit':
+          Credit.fromJson(json);
         case 'stays':
           (json as List).map((i) => MyStay.fromJson(i)).toList();
         case 'catalog':

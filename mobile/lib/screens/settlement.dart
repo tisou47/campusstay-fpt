@@ -98,7 +98,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Trả phòng ${widget.stay.room}')),
+    appBar: AppBar(title: ScreenTitle('Trả phòng ${widget.stay.room}')),
     body: ListenableBuilder(
       listenable: _store,
       builder: (context, _) {
@@ -111,7 +111,8 @@ class _SettlementScreenState extends State<SettlementScreen> {
             if (_error != null)
               Notice(
                 NoticeKind.error,
-                _error!.message,
+                'Không tải được bảng kê.',
+                description: _error!.message,
                 action: TextButton(onPressed: _load, child: const Text('Thử lại')),
               ),
             if (settlement != null) ...[
@@ -225,6 +226,7 @@ class _Progress extends StatelessWidget {
   }
 }
 
+/// A statement from before the deposit was dropped (BR-TT-03) keeps its lines, or they would not add up.
 class _Statement extends StatelessWidget {
   const _Statement(this.settlement);
 
@@ -233,7 +235,8 @@ class _Statement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final StudentSettlement(:settled, :current) = settlement;
-    final days = current.overstayDays > 0 ? ' (${current.overstayDays} ngày)' : '';
+    if (current.deposit == 0) return _withoutDeposit(settled, current);
+    final days = _days(current);
     // Someone staying next term keeps the deposit: what they owe is invoiced, not taken from it.
     final minus = current.continuing ? formatVnd : (num amount) => formatVnd(0 - amount);
     return Section(
@@ -257,6 +260,30 @@ class _Statement extends StatelessWidget {
       ],
     );
   }
+
+  static String _days(Settlement s) => s.overstayDays > 0 ? ' (${s.overstayDays} ngày)' : '';
+
+  /// The room money comes back in full; damage and overstay are invoiced.
+  static Widget _withoutDeposit(bool settled, Settlement current) => Section(
+    title: settled ? 'Bảng kê cuối' : 'Bảng kê trả phòng',
+    children: [
+      InfoRow('Hoàn tiền phòng', formatVnd(current.roomRefund)),
+      InfoRow.widget(
+        'Số thực nhận',
+        Text(formatVnd(current.received), style: const TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      const Divider(height: 8),
+      InfoRow('Tiền bồi thường', formatVnd(current.damage)),
+      InfoRow('Tiền ở quá hạn${_days(current)}', formatVnd(current.overstay)),
+      if (current.invoiced > 0)
+        Notice(
+          settled ? NoticeKind.info : NoticeKind.warning,
+          settled
+              ? '${formatVnd(current.invoiced)} đã thành hóa đơn, xem ở mục Hóa đơn'
+              : 'Bạn cần trả ${formatVnd(current.invoiced)}, sẽ thành hóa đơn riêng',
+        ),
+    ],
+  );
 }
 
 /// What the student pays for, as the staff confirmed it.
@@ -353,7 +380,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Khiếu nại')),
+    appBar: AppBar(title: const ScreenTitle('Khiếu nại')),
     body: ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
@@ -385,7 +412,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
               minLines: 4,
               maxLines: 10,
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 labelText: 'Vì sao bạn không đồng ý?',
                 helperText: '$length ký tự (ít nhất $_minReason, nhiều nhất ${formatNumber(_maxReason)})',
                 helperMaxLines: 2,

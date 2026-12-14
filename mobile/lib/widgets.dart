@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'api_client.dart';
 import 'format.dart';
 import 'student_store.dart';
+import 'theme.dart';
 
 enum NoticeKind {
-  info(Icons.info_outline, Color(0xFFE6F4FF), Color(0xFF0958D9)),
-  success(Icons.check_circle_outline, Color(0xFFF6FFED), Color(0xFF237804)),
-  warning(Icons.warning_amber, Color(0xFFFFFBE6), Color(0xFF874D00)),
-  error(Icons.error_outline, Color(0xFFFFF2F0), Color(0xFFA8071A));
+  info(Icons.info_outline, AppColors.infoBg, AppColors.info),
+  success(Icons.check_circle_outline, AppColors.successBg, AppColors.success),
+  warning(Icons.warning_amber, AppColors.warningBg, AppColors.warning),
+  error(Icons.error_outline, AppColors.errorBg, AppColors.error),
+  neutral(Icons.info_outline, AppColors.neutralBg, AppColors.neutral);
 
   const NoticeKind(this.icon, this.background, this.foreground);
 
@@ -51,7 +53,17 @@ class Notice extends StatelessWidget {
                     style: TextStyle(color: kind.foreground, fontWeight: FontWeight.w600),
                   ),
                   if (description != null) Text(description!),
-                  ?action,
+                  if (action != null)
+                    // Its text starts where the words above start.
+                    TextButtonTheme(
+                      data: TextButtonThemeData(
+                        style: Theme.of(context).textButtonTheme.style?.copyWith(
+                          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                          alignment: Alignment.centerLeft,
+                        ),
+                      ),
+                      child: action!,
+                    ),
                 ],
               ),
             ),
@@ -60,6 +72,23 @@ class Notice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Says in place of [what] that it could not be loaded, with a retry.
+class LoadError extends StatelessWidget {
+  const LoadError(this.store, this.what, {super.key});
+
+  final StudentStore store;
+
+  /// "điểm uy tín"
+  final String what;
+
+  @override
+  Widget build(BuildContext context) => Notice(
+    NoticeKind.error,
+    'Không tải được $what.',
+    action: TextButton(onPressed: store.refreshAll, child: const Text('Thử lại')),
+  );
 }
 
 /// The scrolling body of a screen: pull to refresh, what could not be loaded with a retry, then the content.
@@ -91,7 +120,8 @@ class StoreList extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Notice(
                       NoticeKind.error,
-                      error.message,
+                      'Không tải được ${store.failedParts}.',
+                      description: error.message,
                       action: TextButton(onPressed: store.refreshAll, child: const Text('Thử lại')),
                     ),
                   ),
@@ -104,7 +134,7 @@ class StoreList extends StatelessWidget {
                     children: children(),
                   )
                 else if (error == null)
-                  const Center(child: CircularProgressIndicator()),
+                  const Skeleton(),
               ],
             ),
           ),
@@ -112,6 +142,54 @@ class StoreList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The title of a screen opened over the tabs: shrinks to fit, so large text never cuts off the room number.
+class ScreenTitle extends StatelessWidget {
+  const ScreenTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text));
+}
+
+/// Grey cards in the place of the ones being loaded.
+class Skeleton extends StatelessWidget {
+  const Skeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Đang tải',
+    child: Column(
+      spacing: 12,
+      children: [
+        for (final lines in const [1, 3, 2])
+          Section(
+            children: [
+              for (final width in [0.5, for (var i = 0; i < lines; i++) i.isEven ? 1.0 : 0.75])
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: width,
+                  child: const SkeletonBox(height: 16),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
+}
+
+class SkeletonBox extends StatelessWidget {
+  const SkeletonBox({super.key, this.height});
+
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    decoration: BoxDecoration(color: AppColors.neutralBg, borderRadius: BorderRadius.circular(4)),
+  );
 }
 
 /// A card with a title; [trailing] goes under the title when there is no room beside it.
@@ -124,7 +202,6 @@ class Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -171,23 +248,28 @@ class InfoRow extends StatelessWidget {
   );
 }
 
+/// The same tones as the web; a code left out here is neutral.
 const _tones = {
+  'INFO': NoticeKind.info,
   'PENDING_PAYMENT': NoticeKind.warning,
   'PAID_WAITING_ALLOCATION': NoticeKind.info,
   'ALLOCATED': NoticeKind.success,
-  'LATE_PAYMENT_HOLD': NoticeKind.warning,
-  'CANCELLED': NoticeKind.error,
+  'LATE_PAYMENT_HOLD': NoticeKind.info,
   'UNPAID': NoticeKind.warning,
   'PARTIALLY_PAID': NoticeKind.warning,
   'PAID': NoticeKind.success,
   'MATCHED': NoticeKind.success,
   'UNDERPAID': NoticeKind.warning,
+  'OVERPAID': NoticeKind.info,
+  'LATE': NoticeKind.info,
   'UNMATCHED': NoticeKind.error,
+  'ASSIGNED': NoticeKind.info,
   'CHECKED_IN': NoticeKind.success,
   'OVERSTAY': NoticeKind.error,
   'CHECKOUT_PENDING': NoticeKind.warning,
   'CHECKOUT_REVIEW': NoticeKind.warning,
-  'NO_SHOW': NoticeKind.error,
+  'TRANSFERRED': NoticeKind.info,
+  'NO_SHOW': NoticeKind.warning,
   'ACTIVE': NoticeKind.success,
   'RESERVED': NoticeKind.warning,
   'DROPPED': NoticeKind.error,
@@ -202,11 +284,14 @@ class StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _tones[code] ?? NoticeKind.info;
+    final tone = _tones[code] ?? NoticeKind.neutral;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(4)),
-      child: Text(text, style: TextStyle(color: tone.foreground)),
+      child: Text(
+        text,
+        style: TextStyle(color: tone.foreground, fontWeight: FontWeight.w500),
+      ),
     );
   }
 }

@@ -95,4 +95,6 @@ Số tiền và số đếm trong bảng căn phải, dùng chữ số đều.
 
 ## 9. Cho app Flutter (lát 30)
 
-Dùng đúng các giá trị trên trong `ThemeData`: `colorScheme.primary` = `#B04709`, `onPrimary` = trắng; màu nhấn `#F37021` cho thanh tiến độ và điểm nhấn; `surface` trắng, nền `#FAFAFA`; `error` = `#B42318`; font Be Vietnam Pro đóng gói trong `assets/fonts`; bo góc thẻ 10, nút 8; vùng chạm tối thiểu 44×44.
+Dùng đúng các giá trị trên trong `ThemeData`: `colorScheme.primary` = `#B04709`, `onPrimary` = trắng; màu nhấn `#F37021` cho thanh tiến độ và điểm nhấn; `surface` trắng, nền `#FAFAFA`; `error` = `#B42318`; font Be Vietnam Pro đóng gói trong `assets/fonts`; bo góc thẻ 10, nút 8; vùng chạm tối thiểu 44×44. Các giá trị này nằm ở `mobile/lib/theme.dart`.
+
+App dùng đệm 16px và khoảng giữa thẻ 12px, như web ở khổ hẹp. Nhãn thanh dưới 12px. Biểu tượng app là hình tòa nhà của BA, không có chữ.
