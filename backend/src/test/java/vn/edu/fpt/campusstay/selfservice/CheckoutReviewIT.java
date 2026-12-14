@@ -42,6 +42,33 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         checkInRecord(booking);
     }
 
+    /** Lát 26 dòng 67: every item the clerk turns DAMAGED/MISSING against the student's record needs its own photo. */
+    @Test
+    void twoStaffAddedDamages_needPhotoEach() throws Exception {
+        selfCheckOut();
+        String p1 = staffPhoto();
+        String p2 = staffPhoto();
+        String items = items(Map.of("CEILING_LIGHT", "MISSING", "DESK", "DAMAGED"));
+        String url = "/admin/bookings/" + booking + "/checkout-review";
+        call(staff, "POST", url, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"itemPhotoIds\":{\"CEILING_LIGHT\":[\"%s\"]}}"
+                .formatted(items, p1))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PHOTO_REQUIRED"))
+                .andExpect(jsonPath("$.details.code").value("DESK"));
+        call(staff, "POST", url, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"itemPhotoIds\":{\"CEILING_LIGHT\":[\"%s\"],\"DESK\":[\"%s\"]}}"
+                .formatted(items, p1, p2)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.review.itemPhotos.DESK[0]").value(p2))
+                .andExpect(jsonPath("$.review.itemPhotos.CEILING_LIGHT[0]").value(p1));
+    }
+
+    @Test
+    void damageTheStudentAlreadyReported_needsNoStaffPhoto() throws Exception {
+        clock.set(DEC_11);
+        String own = photos(a, booking, "CHECK_OUT", 1).get(0);
+        call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
+                studentRecord(Map.of("DESK", "DAMAGED"), Map.of("DESK", own), photos(a, booking, "CHECK_OUT", 2))).andExpect(status().isOk());
+        confirm(review(Map.of("DESK", "DAMAGED"), List.of(), null));
+    }
+
     void selfCheckOut() throws Exception {
         clock.set(DEC_11);
         call(token(a), "POST", "/me/bookings/" + booking + "/check-out",
@@ -56,7 +83,11 @@ class CheckoutReviewIT extends SelfServiceTestBase {
 
     String review(Map<String, String> conditions, List<String> photoIds, String extra) {
         String photos = photoIds.stream().map(p -> "\"" + p + "\"").collect(java.util.stream.Collectors.joining(",", "[", "]"));
-        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":%s%s}".formatted(items(conditions), photos, extra == null ? "" : "," + extra);
+        // The photos are of the (one) damaged item: each damage the clerk adds needs its own photo (lát 26 dòng 67).
+        String damaged = conditions.keySet().stream().findFirst().orElse(null);
+        String itemPhotos = damaged == null || photoIds.isEmpty() ? "{}" : "{\"" + damaged + "\":" + photos + "}";
+        return "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"itemPhotoIds\":%s%s}"
+                .formatted(items(conditions), itemPhotos, extra == null ? "" : "," + extra);
     }
 
     void confirm(String body) throws Exception {

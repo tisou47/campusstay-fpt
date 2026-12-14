@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
@@ -148,6 +149,11 @@ public class FileStorage {
                     "Mỗi biên bản tối đa " + max + " ảnh");
         }
         String[] paths = list.stream().map(UUID::toString).toArray(String[]::new);
+        // Lát 26 dòng 42: a second record taking the same photos waits here, then sees them taken (previews only read).
+        if (!TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            jdbc.sql("SELECT id FROM uploaded_files WHERE id::text = ANY (CAST(? AS text[])) ORDER BY id FOR UPDATE").param(paths)
+                    .query().listOfRows();
+        }
         boolean ok = new HashSet<>(list).size() == list.size()
                 && jdbc.sql("SELECT count(*) FROM uploaded_files WHERE id::text = ANY (CAST(? AS text[]))").param(paths).query(Long.class).single() == list.size()
                 && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM inspection_records WHERE photo_paths && CAST(? AS text[]))").param(paths)

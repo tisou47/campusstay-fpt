@@ -61,9 +61,12 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
         String desk = read(mvc.perform(multipart(API + "/admin/files")
                 .file(new MockMultipartFile("file", "desk.jpg", "image/jpeg", jpeg(9))).header("Authorization", staff))
                 .andExpect(status().isCreated()), "$.id");
+        String keyPhoto = read(mvc.perform(multipart(API + "/admin/files")
+                .file(new MockMultipartFile("file", "key.jpg", "image/jpeg", jpeg(10))).header("Authorization", staff))
+                .andExpect(status().isCreated()), "$.id");
         call(staff, "POST", "/admin/bookings/" + booking + "/checkout-review",
-                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"damageAmount\":300000,\"damageReason\":\"Giảm do bàn cũ\"}"
-                        .formatted(items(Map.of("WARDROBE_KEY", "MISSING", "DESK", "DAMAGED")), desk))
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"itemPhotoIds\":{\"DESK\":[\"%s\"],\"WARDROBE_KEY\":[\"%s\"]},\"damageAmount\":300000,\"damageReason\":\"Giảm do bàn cũ\"}"
+                        .formatted(items(Map.of("WARDROBE_KEY", "MISSING", "DESK", "DAMAGED")), desk, keyPhoto))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.review.statement.defaultDamage").value(700000))
                 .andExpect(jsonPath("$.review.statement.damageAmount").value(300000))

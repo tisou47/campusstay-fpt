@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
@@ -51,14 +52,32 @@ import java.util.stream.Collectors;
 @Service
 public class CheckoutReviewService {
 
-    /** {@code items}: the full list after the clerk's edits; {@code photoIds}: staff photos (v1 upload) of added damage. */
+    /**
+     * {@code items}: the full list after the clerk's edits; {@code photoIds}: general staff photos (v1 upload);
+     * {@code itemPhotoIds}: item code → photos of that item, one at least for each damage the clerk added (lát 26 dòng 67).
+     */
     public record ReviewInput(@NotNull List<InspectionService.@Valid @NotNull ItemInput> items, List<UUID> photoIds,
                               @PositiveOrZero @Digits(integer = 12, fraction = 0) BigDecimal damageAmount,
                               @Size(max = 500) String damageReason, @Size(max = 1000) String note,
-                              LeaveReason leaveReason) {}
+                              LeaveReason leaveReason, Map<String, List<@NotNull UUID>> itemPhotoIds) {
+
+        List<UUID> photosOf(String code) {
+            return itemPhotoIds == null ? List.of() : itemPhotoIds.getOrDefault(code, List.of());
+        }
+
+        /** General and per-item photos together, for one validity check. */
+        List<UUID> allPhotos() {
+            List<UUID> all = new ArrayList<>(photoIds == null ? List.of() : photoIds);
+            if (itemPhotoIds != null) {
+                itemPhotoIds.values().forEach(all::addAll);
+            }
+            return all;
+        }
+    }
 
     public record ReviewView(List<InspectionService.Item> items, List<String> photoIds, BigDecimal damageAmount,
-                             String damageReason, StayService.Settlement statement, Instant dueAt, Instant reviewedAt) {}
+                             String damageReason, StayService.Settlement statement, Instant dueAt, Instant reviewedAt,
+                             Map<String, List<String>> itemPhotos) {}
 
     public record ReviewDetail(StayService.BookingView booking, InspectionService.RecordView checkIn,
                                InspectionService.RecordView checkOut, ReviewView review) {}
@@ -71,7 +90,8 @@ public class CheckoutReviewService {
 
     private record Row(String items, String[] photos, BigDecimal damageAmount, String damageReason, String note,
                        String statement, String finalStatement, Instant reviewedAt, Instant dueAt, boolean legacyDamage,
-                       Instant disputedAt, BigDecimal overstayOverride, String leaveReason, Instant resentAt) {
+                       Instant disputedAt, BigDecimal overstayOverride, String leaveReason, Instant resentAt,
+                       String itemPhotos) {
 
         /** The statement version the student accepts against (lát 23, BA 14/12/2026). */
         Instant version() {
@@ -127,7 +147,7 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
-        files.requirePhotos(in.photoIds());
+        files.requirePhotos(in.allPhotos());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
         return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()),
                         leaveDate(bookingId), false)
@@ -141,12 +161,13 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
-        String[] photos = files.requirePhotos(in.photoIds());
+        String[] photos = files.requirePhotos(in.allPhotos()); // every staff photo, so the student and app 1.2.1 see them
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
                 in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), leaveDate(bookingId), false).settlement(),
                 "CHECKOUT_REVIEW");
-        Instant due = sendStatement(b, items, photos, in.damageAmount(), in.damageReason(), in.note(), statement);
+        Instant due = sendStatement(b, items, photos, in.itemPhotoIds() == null ? Map.of() : in.itemPhotoIds(), in.damageAmount(),
+                in.damageReason(), in.note(), statement);
         tasks.markInspected(bookingId);
         audit.record("CHECKOUT_REVIEW_CONFIRM", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_PENDING"),
                 leave(statement, Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "roomRefundAmount", statement.roomRefundAmount())),
@@ -207,7 +228,7 @@ public class CheckoutReviewService {
                 in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), today, false).settlement(), "CHECKOUT_REVIEW");
         inspections.insert(bookingId, "CHECK_OUT", items, record);
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
-        Instant due = sendStatement(b, items, new String[0], in.damageAmount(), in.damageReason(), in.note(), statement);
+        Instant due = sendStatement(b, items, new String[0], Map.of(), in.damageAmount(), in.damageReason(), in.note(), statement);
         tasks.closeOverstay(bookingId);
         tasks.openDoorCode(roomOf(b), bookingId);
         audit.record(overstay ? "STAFF_CHECKOUT_OVERSTAY" : "STAFF_CHECKOUT", AuditTarget.booking(bookingId),
@@ -316,14 +337,15 @@ public class CheckoutReviewService {
     }
 
     private Instant sendStatement(StayService.Locked b, List<InspectionService.Item> items, String[] photos,
+                                  Map<String, List<UUID>> itemPhotos,
                                   BigDecimal damageAmount, String damageReason, String note, StayService.Settlement statement) {
         Instant now = clock.instant();
         Instant due = now.plus(Duration.ofHours(settings.getInt(SettingKey.DISPUTE_HOURS)));
         jdbc.sql("""
-                        INSERT INTO checkout_reviews (booking_id, items, photo_paths, damage_amount, damage_reason, note,
+                        INSERT INTO checkout_reviews (booking_id, items, photo_paths, item_photos, damage_amount, damage_reason, note,
                             statement, reviewed_by, reviewed_at, leave_reason)
-                        VALUES (?, CAST(? AS jsonb), CAST(? AS text[]), ?, ?, ?, CAST(? AS jsonb), ?, ?, ?)""")
-                .params(b.id(), json.writeValueAsString(items), photos, damageAmount, blankToNull(damageReason),
+                        VALUES (?, CAST(? AS jsonb), CAST(? AS text[]), CAST(? AS jsonb), ?, ?, ?, CAST(? AS jsonb), ?, ?, ?)""")
+                .params(b.id(), json.writeValueAsString(items), photos, json.writeValueAsString(itemPhotos), damageAmount, blankToNull(damageReason),
                         blankToNull(note), json.writeValueAsString(statement), CurrentUser.id(), Timestamp.from(now), statement.leaveReason())
                 .update();
         jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_REVIEW', review_due_at = ? WHERE id = ?")
@@ -335,16 +357,16 @@ public class CheckoutReviewService {
         return due;
     }
 
-    /** The clerk's full item list; an item they turned DAMAGED/MISSING against the student's record needs a photo. */
+    /** The clerk's full item list; an item they turned DAMAGED/MISSING against the student's record needs its own photo. */
     private List<InspectionService.Item> reviewItems(long bookingId, ReviewInput in) {
         List<InspectionService.Item> items = inspections.items(new InspectionService.RecordInput(in.items(), in.photoIds(), in.note()));
         Map<String, InspectionService.Condition> student = inspections.forBooking(bookingId).stream()
                 .filter(r -> r.kind().equals("CHECK_OUT")).reduce((x, y) -> y).map(r -> r.items().stream()
                         .collect(Collectors.toMap(InspectionService.Item::code, InspectionService.Item::condition)))
                 .orElse(Map.of());
-        boolean noPhotos = in.photoIds() == null || in.photoIds().isEmpty();
         for (InspectionService.Item i : items) {
-            if (i.condition() != InspectionService.Condition.OK && i.condition() != student.get(i.code()) && noPhotos) {
+            if (i.condition() != InspectionService.Condition.OK && i.condition() != student.get(i.code())
+                    && in.photosOf(i.code()).isEmpty()) {
                 throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "PHOTO_REQUIRED",
                         "Mục hỏng hoặc mất nhân viên thêm phải có ảnh", Map.of("code", i.code()));
             }
@@ -376,19 +398,19 @@ public class CheckoutReviewService {
         return jdbc.sql("""
                         SELECT r.items::text, r.photo_paths, r.damage_amount, r.damage_reason, r.note, r.statement::text,
                                r.final_statement::text, r.reviewed_at, b.review_due_at, r.legacy_damage, r.disputed_at,
-                               r.overstay_override, r.leave_reason, r.resent_at
+                               r.overstay_override, r.leave_reason, r.resent_at, r.item_photos::text
                         FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id WHERE r.booking_id = ?""")
                 .param(bookingId).query((rs, i) -> new Row(rs.getString(1), strings(rs.getArray(2)), rs.getBigDecimal(3),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8).toInstant(),
                         instant(rs.getTimestamp(9)), rs.getBoolean(10), instant(rs.getTimestamp(11)), rs.getBigDecimal(12),
-                        rs.getString(13), instant(rs.getTimestamp(14))))
+                        rs.getString(13), instant(rs.getTimestamp(14)), rs.getString(15)))
                 .optional();
     }
 
     private ReviewView view(Row r) {
         return new ReviewView(List.of(json.readValue(r.items(), InspectionService.Item[].class)), Arrays.asList(r.photos()),
                 r.damageAmount(), r.damageReason(), json.readValue(r.statement(), StayService.Settlement.class), r.dueAt(),
-                r.reviewedAt());
+                r.reviewedAt(), json.readValue(r.itemPhotos(), new TypeReference<Map<String, List<String>>>() {}));
     }
 
     private static Instant instant(Timestamp t) {

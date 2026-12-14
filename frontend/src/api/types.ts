@@ -943,6 +943,8 @@ export interface CheckoutReview {
   statement: Settlement
   dueAt: string
   reviewedAt: string
+  /** Lát 26 dòng 67: staff photos by item code. */
+  itemPhotos: Record<string, string[]>
 }
 
 export interface ReviewDetail {

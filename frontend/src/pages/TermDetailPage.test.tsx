@@ -35,10 +35,11 @@ test('xóa trắng ô giá rồi lưu thì gửi price null cho loại phòng đ
     return []
   })
   await act(async () => root.render(
-    <QueryClientProvider client={new QueryClient()}><App><PricesTab term={{ id: 5 } as Term} canEdit /></App></QueryClientProvider>))
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })}><App><PricesTab term={{ id: 5 } as Term} canEdit /></App></QueryClientProvider>))
   await vi.waitFor(() => expect(document.querySelectorAll('input.ant-input-number-input').length).toBe(2))
 
   const input = document.querySelectorAll<HTMLInputElement>('input.ant-input-number-input')[0]
+  await vi.waitFor(() => expect(input.value).toBe('1.500.000'))
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
   await act(async () => {
     input.focus()
@@ -46,6 +47,7 @@ test('xóa trắng ô giá rồi lưu thì gửi price null cho loại phòng đ
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.blur()
   })
+  await vi.waitFor(() => expect(input.value).toBe(''))
   const save = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.replace(/\s/g, '') === 'Lưugiá')!
   await act(async () => save.click())
 
