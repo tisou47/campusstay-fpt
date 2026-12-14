@@ -5,14 +5,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { toolPaths } from './tools.mjs'
 import { checkTeamList, parseReport, scanMarkers, toPandoc } from './lib/markdown.mjs'
 import { renderDocx } from './lib/docx.mjs'
+import { assembleR7, R7_FILE } from './lib/r7.mjs'
 
 export const REPORTS = [
-  { n: 1, file: 'r1-project-introduction.md', tpl: 'SEP490_Report1_Project_Introduction_v2.docx', roman: 'I' },
-  { n: 2, file: 'r2-project-management-plan.md', tpl: 'SEP490_Report2_Project_Management_Plan_v2.docx', roman: 'II' },
-  { n: 3, file: 'r3-software-requirement-specification.md', tpl: 'SEP490_Report3_Software_Requirement_Specification_v2.docx', roman: 'III' },
-  { n: 4, file: 'r4-software-design-document.md', tpl: 'SEP490_Report4_Software_Design_Document_v2.docx', roman: 'V' },
-  { n: 5, file: 'r5-test-documentation.md', tpl: 'SEP490_Report5_Test_Documentation_v2.docx', roman: 'VI' },
-  { n: 6, file: 'r6-software-user-guides.md', tpl: 'SEP490_Report6_Software_User_Guides_v2.docx', roman: 'VII' },
+  { n: 1, file: 'r1-project-introduction.md', tpl: 'SEP490_Report1_Project_Introduction_v2.docx', roman: 'I', r7Title: 'Project Introduction' },
+  { n: 2, file: 'r2-project-management-plan.md', tpl: 'SEP490_Report2_Project_Management_Plan_v2.docx', roman: 'II', r7Title: 'Project Management Plan' },
+  { n: 3, file: 'r3-software-requirement-specification.md', tpl: 'SEP490_Report3_Software_Requirement_Specification_v2.docx', roman: 'III', r7Title: 'Software Requirement Specification' },
+  { n: 4, file: 'r4-software-design-document.md', tpl: 'SEP490_Report4_Software_Design_Document_v2.docx', roman: 'V', r7Title: 'Software Design Description' },
+  { n: 5, file: 'r5-test-documentation.md', tpl: 'SEP490_Report5_Test_Documentation_v2.docx', roman: 'VI', r7Title: 'Software Testing Documentation' },
+  { n: 6, file: 'r6-software-user-guides.md', tpl: 'SEP490_Report6_Software_User_Guides_v2.docx', roman: 'VII', r7Title: 'Release Package & User Guides' },
 ]
 
 export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
@@ -21,10 +22,13 @@ export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
   const present = REPORTS.filter((r) => existsSync(join(hoSo, r.file)))
     .map((r) => ({ ...r, text: readFileSync(join(hoSo, r.file), 'utf8') }))
 
+  const r7Path = join(hoSo, R7_FILE)
+  const scanned = [...present, ...(existsSync(r7Path) ? [{ n: 7, file: R7_FILE, text: readFileSync(r7Path, 'utf8') }] : [])]
+
   const listText = readFileSync(join(hoSo, 'CAN-NHOM-DIEN.md'), 'utf8')
   const perReport = {}
   const errors = []
-  for (const r of present) {
+  for (const r of scanned) {
     const m = scanMarkers(r.text, r.file)
     perReport[`R${r.n}`] = { team: m.team.length, pending: m.pending.map((p) => p.slice) }
     errors.push(...checkTeamList(m.team, listText))
@@ -38,6 +42,16 @@ export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
     const outPath = join(out, r.tpl.replace('_v2', ''))
     renderDocx({ pandoc, templatePath: join(mau, r.tpl), cutAfterHeading1: 2, meta, changes,
       markdown: toPandoc(body, { fig: 0, tab: 0 }), outPath, resourcePath: hoSo })
+    outputs.push(outPath)
+    log(`Đã sinh ${outPath}`)
+  }
+
+  if (existsSync(r7Path)) {
+    const { markdown, warnings, meta } = assembleR7(hoSo, REPORTS)
+    for (const w of warnings) log('Cảnh báo: ' + w)
+    const outPath = join(out, 'SEP490_Report7_Final_Project_Report.docx')
+    renderDocx({ pandoc, templatePath: join(mau, 'SEP490_Report7_Final_Project_Report_v2.docx'), cutAfterHeading1: 0, meta,
+      changes: [], markdown, outPath, resourcePath: hoSo })
     outputs.push(outPath)
     log(`Đã sinh ${outPath}`)
   }

@@ -24,3 +24,7 @@ Table: Business terms.
 ### 4.1 Business Flows
 
 Flow text.
+
+![First figure.](fig.png)
+
+![Second figure.](fig.png)
