@@ -2,7 +2,7 @@ name: app
 description: "CampusStay: ứng dụng sinh viên của KTX Đại học FPT Tân Uyên."
 publish_to: 'none'
 # Mỗi bản phát hành phải tăng số sau dấu "+": Android không cài đè bản có số bằng hoặc nhỏ hơn.
-version: 1.2.1+4
+version: 1.3.0+5
 
 environment:
   sdk: ^3.14.2
