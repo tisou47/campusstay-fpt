@@ -18,7 +18,7 @@ env_val() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
 compose() { docker compose --env-file "$ENV_FILE" -f docker-compose.prod.yml "$@"; }
 
 # H3: chỉ chạy trên máy demo. Bản thật không bật profile demo.
-case ",$(env_val SPRING_PROFILES_ACTIVE)," in
+case ",$(env_val SPRING_PROFILES_ACTIVE | tr -d "\"' ")," in # bỏ nháy, khoảng trắng như compose và Spring
   *,demo,*) ;;
   *) echo "Từ chối: .env không bật profile demo, đây có thể là bản thật." >&2; exit 1 ;;
 esac

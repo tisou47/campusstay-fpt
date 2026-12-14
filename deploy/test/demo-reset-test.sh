@@ -42,4 +42,10 @@ ENV_FILE="$tmp/env-demo" "$script" --force > /dev/null 2>&1; code=$?
 check "up lỗi thì thoát khác 0" '[ "$code" != 0 ]'
 check "up lỗi thì trap gọi up -d lần nữa" '[ "$(grep -c "up -d" "$CMDS")" = 2 ]'
 
+# (d) profile viết có nháy và khoảng trắng (compose và Spring vẫn hiểu là demo): vẫn chạy.
+printf 'SPRING_PROFILES_ACTIVE="prod, demo"\n' > "$tmp/env-quoted"
+: > "$CMDS"
+ENV_FILE="$tmp/env-quoted" "$script" --force > /dev/null 2>&1
+check "profile có nháy, khoảng trắng vẫn nhận là demo" 'grep -q "up -d" "$CMDS"'
+
 [ "$fails" = 0 ] && echo "Tất cả đạt." || { echo "$fails mục hỏng."; exit 1; }

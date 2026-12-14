@@ -39,4 +39,17 @@ check "dùng STARTTLS" 'grep -q -- "--ssl-reqd" "$CURL_ARGS"'
 check "mật khẩu SMTP không nằm trên dòng lệnh" '! grep -q "u:p" "$CURL_ARGS"'
 check "nội dung có dòng lỗi" 'grep -q "pg_dump: kết nối thất bại" "$CURL_BODY"'
 
+# docker compose exec tự lỗi (backend không chạy) cũng thoát 1, không ra gì: không được coi là "tar: file changed".
+cat > "$tmp/bin/docker" <<'FAKE'
+#!/usr/bin/env bash
+case " $* " in *" tar "*) echo "service \"backend\" is not running" >&2; exit 1 ;; *" pg_dump "*) echo dump ;; esac
+exit 0
+FAKE
+printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/bin/rclone"; chmod +x "$tmp/bin/rclone"
+rm -f "$CURL_ARGS"
+ENV_FILE="$tmp/env" BACKUP_DIR="$tmp/backups" "$here/../backup.sh" > "$tmp/out2" 2>&1; code=$?
+check "exec lỗi mã 1 mà không có dữ liệu thì là lỗi" '[ "$code" != 0 ]'
+check "không giữ bản ảnh rỗng" '[ -z "$(ls "$tmp/backups"/*.uploads.tar.gz 2>/dev/null)" ]'
+check "có email báo lỗi" 'grep -q -- "--mail-rcpt" "$CURL_ARGS"'
+
 [ "$fails" = 0 ] && echo "Tất cả đạt." || { echo "$fails mục hỏng."; exit 1; }

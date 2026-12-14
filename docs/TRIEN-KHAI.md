@@ -318,7 +318,7 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 | `ADMIN_PASSWORD` | Chỉ dùng lúc tạo tài khoản đầu tiên; **chưa có cách đổi mật khẩu tài khoản đã có trên giao diện** ([biên bản phiên bản 2](BAN-GIAO-V2.md), mục T1) | Không |
 | Khóa R2 | Tạo token mới, cập nhật rclone (lệnh dưới bảng), xóa token cũ | Không |
 
-Hai lệnh trên nhận bí mật bằng `read -rs`: không hiện ra màn hình, không nằm trên dòng lệnh hay trong lịch sử lệnh.
+Hai lệnh trên nhận bí mật bằng `read -rs`: không hiện ra màn hình, không vào lịch sử lệnh. Trong vài giây lệnh chạy, bí mật vẫn có trong danh sách tiến trình của VPS (`ps`), nên chỉ chạy khi không có ai khác đăng nhập máy.
 
 ```bash
 # DB_PASSWORD

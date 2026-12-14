@@ -33,9 +33,9 @@ mail_failure() {
   fi
   [ "$(env_val MAIL_STARTTLS)" = true ] && auth+=(--ssl-reqd)
   subject="=?UTF-8?B?$(printf 'CampusStay: sao lưu lỗi %s' "$ts" | base64 | tr -d '\n')?="
-  { printf 'From: %s\r\nTo: %s\r\nSubject: %s\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' "$from" "$to" "$subject"
+  { printf 'Date: %s\r\nFrom: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' "$(date -R)" "$from" "$to" "$subject"
     tail -n 30 "$run_log"; } \
-    | curl --silent --show-error --url "smtp://$host:${port:-25}" "${auth[@]}" --mail-from "$from" --mail-rcpt "$to" --upload-file - \
+    | curl --silent --show-error --max-time 60 --url "smtp://$host:${port:-25}" "${auth[@]}" --mail-from "$from" --mail-rcpt "$to" --upload-file - \
     || echo "Không gửi được email báo lỗi sao lưu" >&2
   rm -f "$cfg"
 }
@@ -55,8 +55,9 @@ compose exec -T postgres pg_dump -Fc -U "$db_user" campusstay_fpt > "$BACKUP_DIR
 mv "$BACKUP_DIR/$ts.db.dump.part" "$BACKUP_DIR/$ts.db.dump"
 rc=0
 compose exec -T backend tar czf - -C /data/uploads . > "$BACKUP_DIR/$ts.uploads.tar.gz.part" || rc=$?
-# tar thoát 1 khi có file đổi trong lúc nén (ảnh mới tải lên): bản vẫn dùng được. Mã khác là lỗi thật.
-if [ "$rc" = 1 ]; then
+# tar thoát 1 khi có file đổi trong lúc nén (ảnh mới tải lên): bản vẫn dùng được. Nhưng docker compose exec tự lỗi
+# (backend không chạy) cũng thoát 1, nên chỉ chấp nhận khi file nén đọc được. Mã khác là lỗi thật.
+if [ "$rc" = 1 ] && [ -s "$BACKUP_DIR/$ts.uploads.tar.gz.part" ] && gzip -t "$BACKUP_DIR/$ts.uploads.tar.gz.part" 2>/dev/null; then
   echo "CẢNH BÁO: có ảnh thay đổi trong lúc nén, bản ảnh có thể thiếu ảnh mới nhất." >&2
 elif [ "$rc" != 0 ]; then
   exit "$rc"
