@@ -1,6 +1,6 @@
 # Phiên bản 3, giai đoạn 2: thiết kế lại giao diện web và app
 
-**Trạng thái:** Nháp, chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026.
 
 **Nguồn:** [đặc tả giai đoạn 1](2026-12-13-phien-ban-3-giai-doan-1-design.md) mục 6 (những gì để dành cho giai đoạn 2); [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) 20 dòng gán `GĐ2`; định hướng BA gửi ngày 14/12/2026 (soạn cùng Gemini, đã rà lại).
 
