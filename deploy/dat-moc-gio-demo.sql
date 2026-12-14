@@ -17,7 +17,7 @@ BEGIN
     END IF;
     -- Mốc sau giờ demo là tua tới mà không ghi lại; lần đặt mốc sau sẽ kéo lùi qua dữ liệu đã đổi.
     IF (SELECT now() + make_interval(secs => offset_seconds) + interval '1 minute' FROM demo_clock WHERE id = 1) < moc THEN
-        RAISE EXCEPTION 'Mốc % sau giờ demo hiện tại: lệnh chỉ lùi giờ. Muốn tới ngày sau thì bấm Tua; muốn về mốc sớm hơn đã tua thì dùng demo-reset.', moc;
+        RAISE EXCEPTION 'Mốc % sau giờ demo hiện tại: lệnh chỉ lùi giờ. Muốn tới ngày sau thì bấm Tua; muốn về mốc sớm hơn đã tua thì dùng demo-reset.', to_char(moc AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI');
     END IF;
     -- Cùng công thức với cuối R__demo_data.sql.
     UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM moc - now())) WHERE id = 1;
