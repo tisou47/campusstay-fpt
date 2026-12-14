@@ -84,3 +84,21 @@ test('chưa có kỳ và chưa có phòng thì các thẻ nói rõ vì sao trố
   expect(document.body.textContent).toContain('Chưa có tòa nhà hay loại phòng nào.')
   expect(document.body.textContent).not.toContain('Suất còn trống: —')
 })
+
+test('biểu đồ và thẻ tiền thu ghi rõ phạm vi của từng cái (dòng 51)', async () => {
+  moneyUp = true
+  await render()
+  await vi.waitFor(() => expect(document.body.textContent).toMatch(/2\.000\.000\s₫/))
+  expect(document.body.textContent).toContain('Dòng tiền 6 tháng gần nhất của cả KTX (mọi kỳ)')
+  expect(document.body.textContent).toContain('Chỉ tính kỳ đang chọn')
+})
+
+test('đang tải thì thẻ tiền thu không có tên kỳ cụt "Tiền thu kỳ "', async () => {
+  const base = vi.mocked(api).getMockImplementation()!
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) =>
+    path.startsWith('/dashboard/revenue') || path.startsWith('/dashboard/occupancy') ? new Promise(() => {}) : base(path, init))
+  await render()
+  const titles = Array.from(document.querySelectorAll('.ant-card .ant-typography')).map((t) => t.textContent)
+  expect(titles).toContain('Tiền thu')
+  expect(titles.some((t) => /^Tiền thu kỳ\s*$/.test(t ?? ''))).toBe(false)
+})

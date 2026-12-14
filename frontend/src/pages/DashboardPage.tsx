@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import { Badge, Button, Card, Col, List, Progress, Row, Select, Skeleton, Space, Table, Tag, Typography } from 'antd'
+import { Badge, Button, Card, Col, List, Progress, Row, Select, Skeleton, Space, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, download } from '../api/client'
@@ -16,6 +16,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusTag } from '../components/ui/StatusTag'
+import { DataTable } from '../components/ui/DataTable'
 import { HomePage } from './HomePage'
 
 const GENDER_LABEL = { MALE: 'Nam', FEMALE: 'Nữ' } as const
@@ -49,6 +50,8 @@ function Dashboard() {
   })
   const refunds = useQuery({ queryKey: ['payments', 'refund-queue'], queryFn: () => api<RefundQueueItem[]>('/admin/refund-queue'), enabled: money })
   const term = occupancy.data?.term
+  // While the figures load, the name still comes from the term the user picked (lát 27 left "Tiền thu kỳ " blank).
+  const revenueTerm = revenue.data?.term?.name ?? term?.name ?? terms.data?.find((t) => t.id === termId)?.name
 
   return (
     <Space orientation="vertical" size="large" style={{ width: '100%' }}>
@@ -74,9 +77,9 @@ function Dashboard() {
         {money && (
           <>
             <Col xs={24} md={6}>
-              <StatCard title={`Tiền thu kỳ ${revenue.data?.term?.name ?? term?.name ?? ''}`} query={revenue} errorText="Không tải được tiền thu."
+              <StatCard title={revenueTerm ? `Tiền thu kỳ ${revenueTerm}` : 'Tiền thu'} query={revenue} errorText="Không tải được tiền thu."
                 value={(d) => formatVnd(d.total)}
-                footer={() => <Typography.Text type="secondary">Tiền thực nhận, đã trừ khoản đã hoàn.</Typography.Text>} />
+                footer={() => <Typography.Text type="secondary">Chỉ tính kỳ đang chọn, đã trừ khoản đã hoàn.</Typography.Text>} />
             </Col>
             <Col xs={24} md={6}>
               <StatCard title="Công nợ" query={debts} errorText="Không tải được công nợ."
@@ -140,7 +143,7 @@ function Dashboard() {
       {money && (
         <Row gutter={[20, 20]}>
           <Col xs={24} lg={10}>
-            <Card title="Tiền thu 6 tháng gần nhất (mọi kỳ)">
+            <Card title="Dòng tiền 6 tháng gần nhất của cả KTX (mọi kỳ)">
               <QueryState query={revenue} errorText="Không tải được tiền thu." skeleton={<Skeleton active paragraph={{ rows: 6 }} />}>
                 {(d) => (
                   <>
@@ -167,16 +170,15 @@ function Dashboard() {
 
 function OccupancyTable({ rows, first }: { rows: OccupancyBucket[]; first: string }) {
   return (
-    // Wide screens: the table fits; narrow ones scroll inside this box, not the page (a scroll prop would stretch the bars).
-    <div style={{ overflowX: 'auto' }}><Table<OccupancyBucket> size="small" rowKey="key" pagination={false} dataSource={rows} style={{ marginBottom: 16, minWidth: 560 }}
+    <DataTable<OccupancyBucket> size="small" rowKey="key" pagination={false} dataSource={rows} style={{ marginBottom: 16 }}
       columns={[
         { title: first, render: (_, r) => (r.gender ? `${r.label} · ${GENDER_LABEL[r.gender]}` : r.label) },
         { title: 'Đang ở', dataIndex: 'checkedIn', align: 'right' },
         { title: 'Đã xếp', dataIndex: 'assigned', align: 'right' },
         { title: 'Trống', dataIndex: 'vacant', align: 'right' },
         { title: 'Giường', dataIndex: 'usableBeds', align: 'right' },
-        { title: 'Lấp đầy', width: 180, render: (_, r) => <Progress percent={r.rate} format={() => percent(r.rate)} size="small" /> },
-      ]} /></div>
+        { title: 'Lấp đầy', width: 150, render: (_, r) => <Progress percent={r.rate} format={() => percent(r.rate)} size="small" /> },
+      ]} />
   )
 }
 
@@ -235,7 +237,7 @@ function TopDebtors({ query, termId }: { query: UseQueryResult<DebtSummary>; ter
     }>
       <QueryState query={query} errorText="Không tải được danh sách nợ." skeleton={<Skeleton active paragraph={{ rows: 6 }} />}>
         {(d) => (
-          <Table<Debtor> size="small" scroll={{ x: 'max-content' }} rowKey="studentId" pagination={false} dataSource={d.debtors.items} columns={debtorColumns}
+          <DataTable<Debtor> size="small" rowKey="studentId" pagination={false} dataSource={d.debtors.items} columns={debtorColumns}
             locale={{ emptyText: 'Không sinh viên nào còn nợ ở kỳ này.' }} />
         )}
       </QueryState>

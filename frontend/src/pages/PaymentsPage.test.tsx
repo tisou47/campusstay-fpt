@@ -58,4 +58,24 @@ test('chỉ dòng đã xuất file có nút Ngân hàng trả lại; lý do ng�
   await act(async () => buttons('Ghi nhận')[0].click())
   await vi.waitFor(() => expect(document.querySelector('.ant-modal')!.textContent).toContain('Lý do cần ít nhất 10 ký tự'))
   expect(vi.mocked(api).mock.calls.some(([p]) => String(p).includes('/bounce'))).toBe(false)
+}, 15_000) // opens a modal and types: past 5 s when the whole suite runs in parallel
+
+test('hàng chờ hoàn ghi còn phải hoàn và số đã hoàn (dòng 64)', async () => {
+  const partly: RefundQueueItem = { ...line(2, false), source: 'TRANSACTION', amount: 50000, refundDue: 150000, refundedAmount: 100000 }
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/admin/refund-queue') return [line(1, false), partly]
+    if (path === '/clock') return { now: '2026-12-09T03:00:00Z', zone: 'Asia/Ho_Chi_Minh', demo: false, offsetSeconds: 0 }
+    return []
+  })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><PaymentsPage /></App></QueryClientProvider>))
+  await act(async () => (Array.from(document.querySelectorAll('.ant-tabs-tab')).find((t) => t.textContent === 'Cần hoàn') as HTMLElement).click())
+  await vi.waitFor(() => expect(buttons('Đã hoàn')).toHaveLength(2))
+  // The queue's own table: the one whose rows carry the queue's students.
+  const table = Array.from(document.querySelectorAll('.ant-table')).find((t) => t.textContent?.includes('SE180002'))!
+  expect(Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent)).toContain('Còn phải hoàn')
+  const rows = Array.from(table.querySelectorAll('tbody tr.ant-table-row'))
+  expect(rows[1].textContent).toMatch(/50\.000\s₫/)
+  expect(rows[1].textContent).toMatch(/Đã hoàn 100\.000\s₫ \/ 150\.000\s₫/)
+  expect(rows[0].textContent).not.toContain('Đã hoàn 0')
 })

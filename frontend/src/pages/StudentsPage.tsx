@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag } from 'antd'
+import { Button, Form, Input, Modal, Popconfirm, Select, Space } from 'antd'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { ACADEMIC_STATUS, GENDER_LABEL, json, type PageResult, type Student } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { useApiError } from '../lib/useApiError'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { StatusTag, type Tone } from '../components/ui/StatusTag'
 import { genderOptions } from './RoomFormModal'
 import { StudentImportModal } from './StudentImportModal'
+
+export const ACADEMIC_TONE: Record<Student['academicStatus'], Tone> = { ACTIVE: 'success', RESERVED: 'warning', DROPPED: 'error' }
 
 export const academicStatusOptions = Object.entries(ACADEMIC_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
@@ -39,43 +44,40 @@ export function StudentsPage() {
   })
 
   return (
-    <Card
-      title="Sinh viên"
-      extra={
-        canEdit && (
-          <Space>
-            <Button onClick={() => setEditing({})}>Thêm sinh viên</Button>
-            <Button type="primary" onClick={() => setImportOpen(true)}>Nhập từ file</Button>
-          </Space>
-        )
-      }
-    >
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search allowClear placeholder="MSSV, họ tên, email" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
-        <Input allowClear placeholder="Khóa (K18)" style={{ width: 120 }} onChange={(e) => set({ cohort: e.target.value.toUpperCase() })} />
-        <Input allowClear placeholder="Ngành (SE)" style={{ width: 120 }} onChange={(e) => set({ major: e.target.value.toUpperCase() })} />
-        <Select allowClear placeholder="Giới tính" style={{ width: 120 }} onChange={(v) => set({ gender: v })} options={genderOptions} />
-        <Select allowClear placeholder="Trạng thái" style={{ width: 140 }} onChange={(v) => set({ status: v })} options={academicStatusOptions} />
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Sinh viên" extra={canEdit && (
+        <Space>
+          <Button onClick={() => setEditing({})}>Thêm sinh viên</Button>
+          <Button type="primary" onClick={() => setImportOpen(true)}>Nhập từ file</Button>
+        </Space>
+      )} />
+      <Space wrap>
+        <Input.Search allowClear placeholder="MSSV, họ tên, email" aria-label="Tìm sinh viên" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
+        <Input allowClear placeholder="Khóa (K18)" aria-label="Khóa" style={{ width: 120 }} onChange={(e) => set({ cohort: e.target.value.toUpperCase() })} />
+        <Input allowClear placeholder="Ngành (SE)" aria-label="Ngành" style={{ width: 120 }} onChange={(e) => set({ major: e.target.value.toUpperCase() })} />
+        <Select allowClear placeholder="Giới tính" aria-label="Giới tính" style={{ width: 120 }} onChange={(v) => set({ gender: v })} options={genderOptions} />
+        <Select allowClear placeholder="Trạng thái" aria-label="Trạng thái" style={{ width: 140 }} onChange={(v) => set({ status: v })} options={academicStatusOptions} />
       </Space>
-      <Table
+      <DataTable<Student>
         rowKey="id"
         loading={isLoading}
         dataSource={data?.items}
         onRow={(s) => ({ onClick: () => navigate(`/students/${s.id}`), style: { cursor: 'pointer' } })}
         pagination={{ current: page + 1, pageSize: 50, total: data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
         columns={[
-          { title: 'MSSV', dataIndex: 'studentCode' },
-          { title: 'Họ tên', dataIndex: 'fullName' },
-          { title: 'Email', dataIndex: 'email' },
-          { title: 'Giới tính', dataIndex: 'gender', render: (g: Student['gender']) => GENDER_LABEL[g] },
-          { title: 'Khóa', dataIndex: 'cohort' },
-          { title: 'Ngành', dataIndex: 'major' },
-          { title: 'Trạng thái', dataIndex: 'academicStatus', render: (s: Student['academicStatus']) => <Tag color={ACADEMIC_STATUS[s].color}>{ACADEMIC_STATUS[s].label}</Tag> },
-          { title: 'Khảo sát', dataIndex: 'surveyDone', render: (d: boolean) => (d ? <Tag color="green">Đã làm</Tag> : <Tag>Chưa</Tag>) },
+          // The code is a real link, so a keyboard reaches the detail page too.
+          { title: 'MSSV', dataIndex: 'studentCode', width: 110, render: (c: string, s) => <Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()}>{c}</Link> },
+          { title: 'Họ tên', dataIndex: 'fullName', ellipsis: true },
+          { title: 'Email', dataIndex: 'email', ellipsis: true },
+          { title: 'Giới tính', dataIndex: 'gender', width: 96, render: (g: Student['gender']) => GENDER_LABEL[g] },
+          { title: 'Khóa · Ngành', key: 'cohort', width: 120, render: (_: unknown, s) => `${s.cohort} · ${s.major}` },
+          { title: 'Trạng thái', dataIndex: 'academicStatus', width: 116, render: (st: Student['academicStatus']) => <StatusTag tone={ACADEMIC_TONE[st]}>{ACADEMIC_STATUS[st].label}</StatusTag> },
+          { title: 'Khảo sát', dataIndex: 'surveyDone', width: 96, render: (d: boolean) => (d ? <StatusTag tone="success">Đã làm</StatusTag> : <StatusTag tone="neutral">Chưa</StatusTag>) },
           ...(canEdit
             ? [{
                 title: '',
                 key: 'edit',
+                width: 72,
                 render: (_: unknown, s: Student) => (
                   <Button size="small" onClick={(e) => { e.stopPropagation(); setEditing(s) }}>Sửa</Button>
                 ),
@@ -85,11 +87,11 @@ export function StudentsPage() {
       />
       <StudentFormModal student={editing} onClose={() => setEditing(null)} />
       <StudentImportModal open={importOpen} onClose={() => setImportOpen(false)} />
-    </Card>
+    </Space>
   )
 }
 
-export function StudentFormModal({ student, onClose }: { student: Partial<Student> | null; onClose: () => void }) {
+export function StudentFormModal({ student, onClose, onDeleted }: { student: Partial<Student> | null; onClose: () => void; onDeleted?: () => void }) {
   const qc = useQueryClient()
   const onError = useApiError()
   const [form] = Form.useForm()
@@ -110,6 +112,7 @@ export function StudentFormModal({ student, onClose }: { student: Partial<Studen
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['students'] })
       onClose()
+      onDeleted?.()
     },
     onError,
   })
