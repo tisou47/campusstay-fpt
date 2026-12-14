@@ -1,0 +1,13 @@
+{
+  "name": "campusstay-ho-so",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tools": "node tools.mjs",
+    "build": "node build.mjs",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
+  }
+}
