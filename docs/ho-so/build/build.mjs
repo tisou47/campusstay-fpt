@@ -6,6 +6,7 @@ import { toolPaths } from './tools.mjs'
 import { checkTeamList, parseReport, scanMarkers, toPandoc } from './lib/markdown.mjs'
 import { renderDocx } from './lib/docx.mjs'
 import { assembleR7, R7_FILE } from './lib/r7.mjs'
+import { renderDiagrams } from './lib/diagrams.mjs'
 
 export const REPORTS = [
   { n: 1, file: 'r1-project-introduction.md', tpl: 'SEP490_Report1_Project_Introduction_v2.docx', roman: 'I', r7Title: 'Project Introduction' },
@@ -19,6 +20,10 @@ export const REPORTS = [
 export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
   const { pandoc } = toolPaths()
   const log = quiet ? () => {} : console.log
+  if (diagrams && existsSync(diagrams)) {
+    const d = renderDiagrams(diagrams)
+    log(`Sơ đồ: render ${d.rendered.length}, giữ nguyên ${d.skipped.length}`)
+  }
   const present = REPORTS.filter((r) => existsSync(join(hoSo, r.file)))
     .map((r) => ({ ...r, text: readFileSync(join(hoSo, r.file), 'utf8') }))
 

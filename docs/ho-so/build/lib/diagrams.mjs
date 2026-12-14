@@ -1,0 +1,32 @@
+// Render sơ đồ PlantUML đã đổi. Băm nguồn lưu ở .render-hash.json để không render lại khi nguồn không đổi.
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { toolPaths } from '../tools.mjs'
+
+export function renderDiagrams(dir) {
+  const { plantumlJar, plantumlVersion } = toolPaths()
+  const hashFile = join(dir, '.render-hash.json')
+  const hashes = existsSync(hashFile) ? JSON.parse(readFileSync(hashFile, 'utf8')) : {}
+  const style = existsSync(join(dir, 'style.iuml')) ? readFileSync(join(dir, 'style.iuml'), 'utf8') : ''
+  const rendered = []
+  const skipped = []
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.puml')).sort()) {
+    const src = readFileSync(join(dir, f), 'utf8').replace(/\r\n/g, '\n')
+    const hash = createHash('sha256').update(plantumlVersion + '\n' + style + '\n' + src).digest('hex')
+    const png = join(dir, f.replace(/\.puml$/, '.png'))
+    if (hashes[f] === hash && existsSync(png)) { skipped.push(f); continue }
+    try {
+      execFileSync('java', ['-Djava.awt.headless=true', '-jar', plantumlJar, '-tpng', '-charset', 'UTF-8', '-failfast2', join(dir, f)],
+        { stdio: ['ignore', 'pipe', 'pipe'] })
+    } catch (e) {
+      throw new Error(`Sơ đồ ${f} lỗi: ${(e.stderr || e.stdout || '').toString().trim()}`)
+    }
+    hashes[f] = hash
+    rendered.push(f)
+  }
+  const sorted = Object.fromEntries(Object.keys(hashes).sort().map((k) => [k, hashes[k]]))
+  writeFileSync(hashFile, JSON.stringify(sorted, null, 2) + '\n')
+  return { rendered, skipped }
+}

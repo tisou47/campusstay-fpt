@@ -1,0 +1,20 @@
+' Font và màu chung cho mọi sơ đồ (không đổi nội dung sơ đồ).
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam ArrowColor #333333
+skinparam BorderColor #333333
+skinparam TitleFontSize 14
+skinparam TitleFontStyle bold
+skinparam ActorBorderColor #F37021
+skinparam UsecaseBorderColor #F37021
+skinparam UsecaseBackgroundColor #FFF4EC
+skinparam ActivityBorderColor #333333
+skinparam ActivityBackgroundColor #FFF4EC
+skinparam ActivityDiamondBackgroundColor white
+skinparam StateBorderColor #333333
+skinparam StateBackgroundColor #FFF4EC
+skinparam SwimlaneTitleFontStyle bold
+skinparam RectangleBorderColor #333333
+skinparam NoteBackgroundColor #FFFBE6
