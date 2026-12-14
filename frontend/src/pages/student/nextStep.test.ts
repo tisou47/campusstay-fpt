@@ -55,3 +55,8 @@ test('5. chưa làm khảo sát', () => {
 test('6. không có việc gì', () => {
   expect(nextStep(REG, [], true)).toBeNull()
 })
+
+test('4. điểm uy tín dưới mức thì không nhắc đăng ký hay gia hạn (nút đó đang khóa)', () => {
+  const reg = { ...REG, phase: 'RENEWAL', phaseClosesAt: '2026-11-05T10:00:00Z', renewal: { eligible: true }, creditScore: 45 } as Registration
+  expect(nextStep(reg, [], true)).toBeNull()
+})

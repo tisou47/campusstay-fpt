@@ -20,7 +20,7 @@ export function nextStep(reg: Registration, invoices: Invoice[], surveyDone: boo
   if (owed > 0) return { title: `Bạn còn ${owed} hóa đơn chưa trả`, to: '/student/invoices', action: 'Xem hóa đơn' }
   if (current?.status === 'PAID_WAITING_ALLOCATION') return { title: 'Đang chờ xếp phòng', to: '/student/room', action: 'Xem' }
   const open = reg.phase === 'RENEWAL' ? reg.renewal !== null : reg.phase === 'REGISTRATION'
-  if (open && reg.eligible && !current && reg.phaseClosesAt) {
+  if (open && reg.eligible && reg.creditScore >= reg.creditMinToRegister && !current && reg.phaseClosesAt) {
     const verb = reg.phase === 'RENEWAL' ? 'Gia hạn' : 'Đăng ký phòng'
     return { title: `${verb} trước ${fmtDateTime(reg.phaseClosesAt)}`, to: '/student/registration', action: verb }
   }

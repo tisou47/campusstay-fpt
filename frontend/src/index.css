@@ -210,3 +210,10 @@ body {
     justify-content: center;
   }
 }
+/* Lát 29: on a phone a long status tag wraps inside its card instead of running past the edge. */
+@media (max-width: 767px) {
+  .cs-student .ant-tag {
+    white-space: normal;
+    max-width: 100%;
+  }
+}
