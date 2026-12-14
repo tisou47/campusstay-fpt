@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Descriptions, Flex, Input, List, Modal, Popconfirm, Radio, Row, Space, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, Descriptions, Empty, Flex, Input, List, Modal, Popconfirm, Radio, Row, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
@@ -24,10 +24,14 @@ export function RegistrationPage() {
     refetchInterval: (q) => (q.state.data?.current?.status === 'PENDING_PAYMENT' ? 5000 : false),
   })
   return (
-    <QueryState query={query} errorText="Không tải được thông tin đăng ký." isEmpty={(r) => !r.term}
-      empty="Hiện chưa có kỳ nào mở đăng ký ký túc xá.">
-      {(reg) => <RegistrationBody reg={reg} fetchedAt={query.dataUpdatedAt} onSurvey={() => navigate('/student/survey')} />}
-    </QueryState>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      {/* With a term, PhaseCard's heading names it. */}
+      {!query.data?.term && <PageHeader title="Đăng ký phòng" />}
+      <QueryState query={query} errorText="Không tải được thông tin đăng ký." isEmpty={(r) => !r.term}
+        empty="Hiện chưa có kỳ nào mở đăng ký ký túc xá.">
+        {(reg) => <RegistrationBody reg={reg} fetchedAt={query.dataUpdatedAt} onSurvey={() => navigate('/student/survey')} />}
+      </QueryState>
+    </Space>
   )
 }
 
@@ -69,6 +73,9 @@ function RegistrationBody({ reg, fetchedAt: dataUpdatedAt, onSurvey }: { reg: Re
           )}
           {reg.phase === 'RENEWAL' && !renewal && (
             <Alert type="info" showIcon title={`Đang trong đợt gia hạn, chỉ dành cho sinh viên đang ở kỳ trước. Đăng ký mới mở lúc ${fmtDateTime(reg.term.registrationOpenAt!)}.`} />
+          )}
+          {reg.phase === 'REGISTRATION' && roomTypes.length === 0 && (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Kỳ này chưa mở loại phòng nào. Hãy quay lại sau hoặc hỏi ban quản lý." />
           )}
           {roomTypes.length > 0 && (
             <Row gutter={[12, 12]}>
@@ -181,7 +188,11 @@ function HoldModal({ roomType, termId, onClose }: { roomType: RoomTypeOption | n
       qc.invalidateQueries({ queryKey: ['me'] })
       close()
     },
-    onError,
+    onError: (e) => {
+      onError(e)
+      // Usually the last slot just went: show the count as it is now.
+      qc.invalidateQueries({ queryKey: KEY })
+    },
   })
   // Dòng 20: a choice made in one opening must not carry over to the next, however the box was closed.
   const close = () => {
@@ -213,6 +224,7 @@ function HoldModal({ roomType, termId, onClose }: { roomType: RoomTypeOption | n
         <Input
           style={{ marginTop: 12, maxWidth: 200 }}
           maxLength={6}
+          aria-label="Mã nhóm"
           placeholder="Mã 6 ký tự"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -287,14 +299,14 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
         canGroup && (
           <Flex wrap gap={8} style={{ marginTop: 8 }}>
             <Button onClick={() => group.mutate({ create: true })} loading={group.isPending}>Tạo nhóm</Button>
-            <Input style={{ width: 140, flex: 'none' }} maxLength={6} placeholder="Mã nhóm" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+            <Input style={{ width: 140, flex: 'none' }} maxLength={6} aria-label="Mã nhóm" placeholder="Mã nhóm" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
             <Button disabled={code.trim().length !== 6} onClick={() => group.mutate({ code })}>Vào nhóm</Button>
           </Flex>
         )
       )}
 
       {pending && (
-        <Popconfirm title="Hủy đơn và trả lại suất?" onConfirm={() => cancel.mutate()}>
+        <Popconfirm title="Hủy đơn và trả lại suất?" okText="Hủy đơn" cancelText="Giữ đơn" onConfirm={() => cancel.mutate()}>
           <Button danger style={{ marginTop: 16 }} loading={cancel.isPending}>Hủy đơn</Button>
         </Popconfirm>
       )}

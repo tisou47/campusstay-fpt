@@ -117,6 +117,7 @@ test('tải lỗi: báo không tải được và có Thử lại', async () => 
     </QueryClientProvider>))
   await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được thông tin đăng ký.'))
   expect(button('Thử lại')).toBeDefined()
+  expect(document.querySelector('h1')?.textContent).toBe('Đăng ký phòng')
 })
 
 test('chưa có kỳ mở: câu vì sao trống', async () => {
@@ -141,4 +142,41 @@ test('đang giữ chỗ mà hóa đơn tải lỗi: báo lỗi và có Thử l�
     </QueryClientProvider>))
   await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được hóa đơn.'))
   expect(button('Thử lại')).toBeDefined()
+})
+
+// Góp ý nhỏ của review lát 29.
+const OPEN = { ...REG, phase: 'REGISTRATION', renewal: null, creditScore: 80 } as Registration
+
+test('giữ chỗ thất bại: tải lại số suất', async () => {
+  let remaining = 1
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      remaining = 0
+      throw new Error('hết suất')
+    }
+    return path === '/me/registration' ? { ...OPEN, roomTypes: [{ ...ROOM_TYPE, remaining }] } : []
+  })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><MemoryRouter><RegistrationPage /></MemoryRouter></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Còn 1 suất'))
+  await act(async () => button('Giữ chỗ')!.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('.ant-modal-footer .ant-btn-primary')!.click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Hết suất'))
+})
+
+test('đợt đăng ký mở mà chưa có loại phòng: nói vì sao trống', async () => {
+  await render(OPEN)
+  expect(document.body.textContent).toContain('Kỳ này chưa mở loại phòng nào.')
+})
+
+test('ô mã nhóm có nhãn; hộp hỏi hủy đơn ghi rõ hai nút', async () => {
+  const current = {
+    id: 1, termId: 2, termName: 'Spring2027', type: 'NEW', roomTypeName: 'Phòng 4 người', price: 2500000, bedLabel: null,
+    status: 'PENDING_PAYMENT', holdExpiresAt: '2026-11-04T01:00:00Z', group: null,
+  } as unknown as Application
+  await render({ ...OPEN, current })
+  expect(document.querySelector('input[aria-label="Mã nhóm"]')).not.toBeNull()
+  await act(async () => button('Hủy đơn')!.click())
+  const labels = () => Array.from(document.querySelectorAll('.ant-popconfirm-buttons button')).map((b) => b.textContent)
+  await vi.waitFor(() => expect(labels()).toEqual(['Giữ đơn', 'Hủy đơn']))
 })
