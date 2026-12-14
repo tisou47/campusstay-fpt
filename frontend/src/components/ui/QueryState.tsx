@@ -15,10 +15,16 @@ interface Props<T> {
 
 /** DESIGN.md 7: loading, empty and error, and never a made-up 0 in place of an error (lát 27, dòng 56, 62). */
 export function QueryState<T>({ query, skeleton, isEmpty, empty, errorText, children }: Props<T>) {
-  if (query.isError) return <LoadError text={errorText} onRetry={() => query.refetch()} retrying={query.isFetching} />
-  if (query.data === undefined) return <>{skeleton ?? <Skeleton active title={false} paragraph={{ rows: 3 }} />}</>
-  if (isEmpty?.(query.data)) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={empty} />
-  return <>{children(query.data)}</>
+  const error = query.isError && <LoadError text={errorText} onRetry={() => query.refetch()} retrying={query.isFetching} />
+  if (query.data === undefined) {
+    if (error) return error
+    // A disabled query never loads; the caller decided there is nothing to show yet.
+    if (query.fetchStatus === 'idle') return null
+    return <>{skeleton ?? <Skeleton active title={false} paragraph={{ rows: 3 }} />}</>
+  }
+  // A failed background refetch keeps the last good figures under the error, not instead of them.
+  const body = isEmpty?.(query.data) ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={empty} /> : children(query.data)
+  return <>{error}{body}</>
 }
 
 export function LoadError({ text, onRetry, retrying }: { text?: string; onRetry: () => void; retrying?: boolean }) {

@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Input, Select, Space, Table, Typography } from 'antd'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, Button, DatePicker, Input, Select, Skeleton, Space, Table, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -29,6 +29,7 @@ export function AuditLogPage() {
   const log = useQuery({
     queryKey: ['audit-log', params.toString()],
     queryFn: () => api<PageResult<AuditEntry>>(`/admin/audit-log?${params}`),
+    placeholderData: keepPreviousData, // a new filter or page keeps the table, which shows its own spinner
   })
 
   return (
@@ -56,11 +57,13 @@ export function AuditLogPage() {
             onChange={(r) => set({ from: r?.[0]?.format('YYYY-MM-DD'), to: r?.[1]?.format('YYYY-MM-DD') })} />
         </Space>
       )}
-      {log.isError ? <LoadError text="Không tải được nhật ký." onRetry={() => log.refetch()} retrying={log.isFetching} /> : <Table
+      {log.isError ? <LoadError text="Không tải được nhật ký." onRetry={() => log.refetch()} retrying={log.isFetching} />
+        : log.data === undefined ? <Skeleton active title={false} paragraph={{ rows: 8 }} /> : <Table
         scroll={{ x: 'max-content' }}
         rowKey="id"
         size="small"
-        loading={log.isLoading}
+        loading={log.isFetching}
+        locale={{ emptyText: 'Không có dòng nhật ký nào khớp bộ lọc.' }}
         dataSource={log.data?.items}
         pagination={id ? false : { current: page + 1, pageSize: 50, total: log.data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
         expandable={{
@@ -117,7 +120,7 @@ function CheckBanner() {
     onError,
   })
   const button = <Button loading={run.isPending} onClick={() => run.mutate()}>Kiểm tra toàn vẹn</Button>
-  if (isLoading) return null
+  if (isLoading) return <Skeleton active title={false} paragraph={{ rows: 1 }} />
   // Lát 27, dòng 62: an error is not "never checked" (204).
   if (isError) {
     return (

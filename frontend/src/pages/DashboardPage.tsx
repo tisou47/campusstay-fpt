@@ -95,7 +95,8 @@ function Dashboard() {
       <Row gutter={[20, 20]}>
         <Col xs={24} lg={14}>
           <Card title="Lấp đầy theo tòa và loại phòng">
-            <QueryState query={occupancy} errorText="Không tải được số lấp đầy." skeleton={<Skeleton active paragraph={{ rows: 8 }} />}>
+            <QueryState query={occupancy} errorText="Không tải được số lấp đầy."
+              isEmpty={(d) => d.buildings.length === 0 && d.roomTypes.length === 0} empty="Chưa có tòa nhà hay loại phòng nào." skeleton={<Skeleton active paragraph={{ rows: 8 }} />}>
               {(d) => (
                 <>
                   <OccupancyTable rows={d.buildings} first="Tòa" />
@@ -113,7 +114,8 @@ function Dashboard() {
             </QueryState>
           </Card>
           <Card title="Đơn đăng ký của kỳ" style={{ marginTop: 20 }}>
-            <QueryState query={applications} errorText="Không tải được đơn đăng ký.">
+            <QueryState query={applications} errorText="Không tải được đơn đăng ký."
+              isEmpty={(d) => d.term === null} empty="Chưa có kỳ nào để xem đơn đăng ký.">
               {(d) => (
                 <>
                   <Space wrap>

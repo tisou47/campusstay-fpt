@@ -77,3 +77,10 @@ test('bấm Thử lại khi máy chủ đã trở lại thì hiện số', async
   expect(document.body.textContent).toMatch(/2\.000\.000\s₫/)
   expect(retryButtons()).toHaveLength(0)
 })
+
+test('chưa có kỳ và chưa có phòng thì các thẻ nói rõ vì sao trống', async () => {
+  await render()
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Chưa có kỳ nào để xem đơn đăng ký.'))
+  expect(document.body.textContent).toContain('Chưa có tòa nhà hay loại phòng nào.')
+  expect(document.body.textContent).not.toContain('Suất còn trống: —')
+})

@@ -88,7 +88,7 @@ Số tiền và số đếm trong bảng căn phải, dùng chữ số đều.
 
 ## 8. Bàn phím và truy cập
 
-- Viền khi chọn bằng bàn phím: 2px cam nhấn `#F37021`, cách 2px. Không tắt viền này.
+- Viền khi chọn bằng bàn phím: 2px cam chữ `#B04709` (5,6:1; cam nhấn `#F37021` chỉ 2,94:1, không đủ 3:1), cách 2px. Không tắt viền này. Ant Design vẽ viền này bằng `colorPrimaryBorder`, nên theme đặt token đó bằng `#B04709`.
 - Mọi nút có chữ hoặc `aria-label`. Thanh bên là `nav` có nhãn "Menu chính".
 - Hiệu ứng chuyển động tắt khi người dùng đặt `prefers-reduced-motion`.
 

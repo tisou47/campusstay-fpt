@@ -58,3 +58,16 @@ test('tải nhật ký lỗi thì báo lỗi, không hiện bảng trống', asy
   await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được nhật ký'))
   expect(document.querySelector('.ant-empty')).toBeNull()
 })
+
+test('nhật ký trống thì nói rõ vì sao, không dùng câu mặc định', async () => {
+  await render()
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Không có dòng nhật ký nào khớp bộ lọc.'))
+})
+
+test('đang tải lần đầu thì hiện khung xám, không hiện bảng trống', async () => {
+  log = () => new Promise(() => {})
+  check = () => new Promise(() => {})
+  await render()
+  expect(document.querySelectorAll('.ant-skeleton').length).toBeGreaterThanOrEqual(2) // dải kiểm tra + bảng
+  expect(document.querySelector('.ant-table')).toBeNull()
+})

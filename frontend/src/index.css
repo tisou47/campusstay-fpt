@@ -73,7 +73,8 @@ body {
   }
 }
 /* antd's preset green and orange tags are 3.3:1; DESIGN.md 2 status text colours bring them to AA on every screen.
-   antd reads the text colour from these palette variables, so set them on the tag itself. */
+   antd reads the text colour from these palette variables, so set them on the tag itself.
+   Depends on antd's CSS-variable mode and the 'ant' prefix; the contrast sweep in Task 7 is what catches a regression. */
 .ant-tag.ant-tag-green {
   --ant-green-7: #1e7a3c;
 }
@@ -83,16 +84,21 @@ body {
 .ant-tag.ant-tag-gold {
   --ant-gold-7: #9a5b00;
 }
+/* "Không đến" (NO_SHOW): volcano is 4.37:1. */
+.ant-tag.ant-tag-volcano {
+  --ant-volcano-7: #b5340b;
+}
 :focus-visible {
-  outline: 2px solid #f37021;
+  outline: 2px solid #b04709;
   outline-offset: 2px;
 }
-/* Phone: the folded menu's button sits bottom-left instead of over the demo clock bar. */
-.cs-side.ant-layout-sider-collapsed .ant-layout-sider-zero-width-trigger {
-  position: fixed;
-  top: auto;
-  bottom: 16px;
-  inset-inline-end: auto;
-  left: 0;
-  z-index: 10;
+.cs-top-item {
+  min-width: 0;
+}
+.cs-email {
+  max-width: 100%;
+}
+.cs-email > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

@@ -24,6 +24,8 @@ export const theme: ThemeConfig = {
     colorPrimaryHover: '#9A3D08',
     colorPrimaryActive: '#83340A',
     colorLink: colors.primary,
+    colorLinkHover: '#9A3D08', // derived hover is 3.1:1
+    colorPrimaryBorder: colors.primary, // antd draws its keyboard focus ring with this; derived one is 2.28:1
     colorSuccess: colors.success,
     colorWarning: colors.warning,
     colorError: colors.error,

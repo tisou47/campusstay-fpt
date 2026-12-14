@@ -51,3 +51,27 @@ test('đang tải thì hiện khung xám', async () => {
   expect(document.querySelector('.ant-skeleton')).not.toBeNull()
   expect(document.getElementById('data')).toBeNull()
 })
+
+test('truy vấn đang tắt (enabled: false) không hiện khung xám mãi', async () => {
+  function Off() {
+    const q = useQuery({ queryKey: ['off'], queryFn: async () => 1, enabled: false })
+    return <QueryState query={q}>{(d) => <span>{d}</span>}</QueryState>
+  }
+  await render(<Off />)
+  expect(document.querySelector('.ant-skeleton')).toBeNull()
+})
+
+test('làm mới thất bại khi đã có số: giữ số cũ, báo lỗi kèm Thử lại', async () => {
+  let fail = false
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  function Probe2() {
+    const q = useQuery({ queryKey: ['p2'], queryFn: async () => { if (fail) throw new Error('x'); return 'số cũ' } })
+    return <QueryState query={q}>{(d) => <span id="data">{d}</span>}</QueryState>
+  }
+  await act(async () => root.render(<QueryClientProvider client={client}><Probe2 /></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.getElementById('data')?.textContent).toBe('số cũ'))
+  fail = true
+  await act(async () => { await client.refetchQueries({ queryKey: ['p2'] }).catch(() => {}) })
+  await vi.waitFor(() => expect(button('Thửlại')).toBeTruthy())
+  expect(document.getElementById('data')?.textContent).toBe('số cũ')
+})
