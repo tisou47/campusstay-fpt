@@ -13,6 +13,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -64,6 +65,12 @@ public class GlobalExceptionHandler {
         Map<String, Object> fields = new LinkedHashMap<>();
         e.getBindingResult().getFieldErrors().forEach(f -> fields.putIfAbsent(f.getField(), f.getDefaultMessage()));
         return ResponseEntity.badRequest().body(new ApiError("VALIDATION_ERROR", "Dữ liệu không hợp lệ", fields));
+    }
+
+    // Constraints on list elements (List<@NotNull @Valid X>) are reported here, not as MethodArgumentNotValidException.
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    ResponseEntity<ApiError> invalidElements(HandlerMethodValidationException e) {
+        return ResponseEntity.badRequest().body(ApiError.of("VALIDATION_ERROR", "Dữ liệu không hợp lệ"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

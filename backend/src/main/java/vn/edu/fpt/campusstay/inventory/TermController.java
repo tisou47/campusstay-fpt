@@ -44,7 +44,7 @@ public class TermController {
     public record StatusRequest(@NotNull TermStatus status) {}
 
     public record PriceRequest(@NotNull Long roomTypeId,
-                               @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 0) BigDecimal price) {}
+                               @DecimalMin("0") @Digits(integer = 12, fraction = 0) BigDecimal price) {}
 
     private final TermService service;
     private final TermPriceService prices;
@@ -97,7 +97,7 @@ public class TermController {
 
     @PutMapping("/{id}/prices")
     @PreAuthorize("hasRole('DORM_MANAGER')")
-    List<TermPriceService.PriceView> putPrices(@PathVariable long id, @RequestBody List<@Valid PriceRequest> request) {
+    List<TermPriceService.PriceView> putPrices(@PathVariable long id, @RequestBody List<@NotNull @Valid PriceRequest> request) {
         return prices.put(id, request);
     }
 

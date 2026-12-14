@@ -63,12 +63,28 @@ public class TermPriceService {
         }
         Map<String, BigDecimal> before = lockPrices(termId);
         for (TermController.PriceRequest item : items) {
+            if (item.price() == null) {
+                clear(termId, item.roomTypeId());
+                continue;
+            }
             jdbc.sql("INSERT INTO term_room_prices (term_id, room_type_id, price, updated_by) VALUES (?, ?, ?, ?)"
                             + UPSERT_CONFLICT)
                     .params(termId, item.roomTypeId(), item.price(), CurrentUser.id()).update();
         }
         auditChange(termId, before, null);
         return list(termId);
+    }
+
+    /** Removes a price (lát 26 dòng 4), unless an application in the term already uses it. */
+    private void clear(long termId, long roomTypeId) {
+        boolean used = jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_applications WHERE term_id = ? AND room_type_id = ?)")
+                .params(termId, roomTypeId).query(Boolean.class).single();
+        if (used) {
+            String code = jdbc.sql("SELECT code FROM room_types WHERE id = ?").param(roomTypeId).query(String.class).single();
+            throw new BusinessException(HttpStatus.CONFLICT, "PRICE_IN_USE",
+                    "Đã có đơn đăng ký dùng giá của loại phòng " + code + " trong kỳ này nên không bỏ giá được");
+        }
+        jdbc.sql("DELETE FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId).update();
     }
 
     /** Copies every price of the source into the target, overwriting the target's; returns rows copied. */
