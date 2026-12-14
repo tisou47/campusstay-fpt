@@ -797,7 +797,7 @@ Table: AI-01 specification
 ## 5. User Interface Requirements
 
 CampusStay has three user interfaces: the staff web, the student web and the Android app for students. The screen names below are the Vietnamese titles shown on screen. Staff web screens are the routes of `frontend/src/App.tsx`; the student web screens are the routes under `/student`; app screens are the files of `mobile/lib/screens`, with the camera counted as part of the inspection record screen.
-<!-- src: grep -c "<Route" frontend/src/App.tsx; ls mobile/lib/screens/*.dart | wc -l → 14 (camera gộp vào UI-34) -->
+<!-- src: grep -c "<Route" frontend/src/App.tsx → 31 route, gộp thành 26 màn web (40 dòng UI trừ 14 màn app); ls mobile/lib/screens/*.dart | wc -l → 14 (camera gộp vào UI-34) -->
 
 | UI ID | Screen (on-screen name) | Application | Actor | Linked FR |
 |---|---|---|---|---|
@@ -807,7 +807,7 @@ CampusStay has three user interfaces: the staff web, the student web and the And
 | UI-04 | Quầy KTX (front desk: search, forced check-outs, upcoming no-shows) | Staff web | Dorm staff, Dorm manager | FR-18, FR-22, FR-25, FR-26 |
 | UI-05 | Việc cần làm (tasks) | Staff web | Dorm staff, Dorm manager | FR-43, FR-25 |
 | UI-06 | Sinh viên (students, import) | Staff web | All staff roles | FR-39 |
-| UI-07 | Hồ sơ sinh viên (student detail, credit score) | Staff web | All staff roles | FR-35, FR-36 |
+| UI-07 | Hồ sơ sinh viên (student detail, credit score) | Staff web | All staff roles (credit score: not Super admin) | FR-35, FR-36 |
 | UI-08 | Tòa nhà (buildings) | Staff web | Dorm manager (others view) | FR-48 |
 | UI-09 | Loại phòng (room types, utility allowance) | Staff web | Dorm manager (others view) | FR-32, FR-48 |
 | UI-10 | Phòng (rooms, beds, floor plan) | Staff web | Dorm manager (others view) | FR-48 |
