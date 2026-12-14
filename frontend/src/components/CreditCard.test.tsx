@@ -136,3 +136,40 @@ test('lịch chọn ngày vi phạm không tự khóa ngày theo giờ máy (má
   await vi.waitFor(() => expect(document.querySelectorAll('.ant-picker-cell').length).toBeGreaterThan(0))
   expect(document.querySelectorAll('.ant-picker-cell-in-view.ant-picker-cell-disabled').length).toBe(0)
 })
+
+// Lát 29: the card speaks to whoever reads it. A student reads "bạn" and a list; staff keep their words and table.
+async function renderScore(score: number, studentId?: number) {
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: studentId ? ['DORM_STAFF'] : ['STUDENT'] } } as unknown as ReturnType<typeof useAuth>)
+  vi.mocked(api).mockImplementation(async () => ({ ...CREDIT, score }))
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App>
+      <CreditCard path={studentId ? `/admin/students/${studentId}/credit` : '/me/credit'} studentId={studentId} />
+    </App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain(`${score} / 100`))
+}
+
+test('sinh viên đủ điểm: câu nói với bạn, vi phạm là danh sách', async () => {
+  await renderScore(90)
+  expect(document.body.textContent).toContain('Bạn đủ điểm đăng ký ở KTX (tối thiểu 50)')
+  expect(document.querySelector('table')).toBeNull()
+  const items = Array.from(document.querySelectorAll('.ant-list-item')).map((i) => i.textContent)
+  expect(items).toHaveLength(2)
+  expect(items[0]).toContain('Về ký túc xá sau giờ đóng cửa')
+  expect(items[0]).toContain('20/10/2026')
+  expect(items[0]).toContain('−25 điểm')
+  expect(items[0]).toContain('Đang tính')
+  expect(items[1]).toContain('Đã hủy')
+  expect(items[1]).toContain('Ghi nhầm sinh viên cùng phòng')
+})
+
+test('sinh viên dưới mức: nói rõ chưa đăng ký được', async () => {
+  await renderScore(45)
+  expect(document.body.textContent).toContain('Điểm của bạn dưới mức tối thiểu 50 nên chưa đăng ký được KTX')
+})
+
+test('nhân viên xem: câu chữ và bảng giữ nguyên', async () => {
+  await renderScore(90, 7)
+  expect(document.body.textContent).toContain('Đủ điểm đăng ký (tối thiểu 50)')
+  expect(document.body.textContent).not.toContain('Bạn đủ điểm')
+  expect(Array.from(document.querySelectorAll('th')).map((t) => t.textContent)).toContain('Người ghi')
+})

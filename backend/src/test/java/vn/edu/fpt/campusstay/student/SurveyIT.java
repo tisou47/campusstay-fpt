@@ -3,8 +3,12 @@ package vn.edu.fpt.campusstay.student;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import vn.edu.fpt.campusstay.MutableClock;
 import vn.edu.fpt.campusstay.auth.JwtService;
 import vn.edu.fpt.campusstay.auth.UserAccountRepository;
+
+import java.time.Duration;
+import java.time.Instant;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -21,6 +25,7 @@ class SurveyIT extends StudentTestBase {
 
     @Autowired UserAccountRepository users;
     @Autowired JwtService jwtService;
+    @Autowired MutableClock clock;
 
     String student;
     long studentId;
@@ -125,5 +130,18 @@ class SurveyIT extends StudentTestBase {
         call(student, "GET", "/me/survey", null)
                 .andExpect(jsonPath("$.questions[0].text").value("Giờ đi ngủ?"))
                 .andExpect(jsonPath("$.answers.SLEEP_TIME").value(4));
+    }
+
+    /** Dòng 31 (lát 29): the student home page shows this time, so it must be business time (BR-KY-06), not real time. */
+    @Test
+    void updatedAt_isBusinessTime() throws Exception {
+        try {
+            clock.set(Instant.parse("2027-03-01T00:00:00Z"));
+            clock.setOffset(Duration.ofDays(30));
+            call(student, "PUT", "/me/survey", answers("3", "")).andExpect(status().isOk());
+            call(student, "GET", "/me/survey", null).andExpect(jsonPath("$.updatedAt").value("2027-03-31T00:00:00Z"));
+        } finally {
+            clock.reset();
+        }
     }
 }

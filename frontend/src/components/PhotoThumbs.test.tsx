@@ -39,3 +39,11 @@ test('biên bản 13 ảnh hiện đủ 13 ảnh (C5)', async () => {
   expect(Array.from(document.querySelectorAll('img')).map((i) => i.alt)).toEqual(ids.map((_, i) => `Ảnh ${i + 1}`))
   act(() => root.unmount())
 })
+
+test('ảnh tải lỗi hiện ô "Không tải được ảnh" (lát 29)', async () => {
+  vi.mocked(blobUrl).mockImplementation((path: string) => (path === '/files/b' ? Promise.reject(new Error('404')) : Promise.resolve('blob:a')))
+  await act(async () => root.render(<PhotoThumbs ids={['a', 'b']} />))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được ảnh'))
+  expect(document.querySelectorAll('img')).toHaveLength(1)
+  act(() => root.unmount())
+})

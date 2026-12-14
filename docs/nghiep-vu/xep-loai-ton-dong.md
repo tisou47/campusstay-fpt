@@ -137,8 +137,8 @@ Không còn câu hỏi mở.
 
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
-| 19 | "Đăng ký loại phòng khác" hiện danh sách rỗng nếu loại cũ không có giá ở kỳ mới | Giao diện | Code | Backend đúng BR-DK-03: trong đợt gia hạn chỉ được lấy lại đúng loại cũ. Màn phải ẩn nút và ghi ngày mở đăng ký mới | GĐ2 |
-| 20 | Hộp giữ chỗ còn lựa chọn cũ sau khi hủy; ngăn chi tiết không tự cập nhật | Giao diện | Code | API hủy đúng; màn không làm mới | GĐ2 |
+| 19 | "Đăng ký loại phòng khác" hiện danh sách rỗng nếu loại cũ không có giá ở kỳ mới | Giao diện | Code | Backend đúng BR-DK-03: trong đợt gia hạn chỉ được lấy lại đúng loại cũ. Màn phải ẩn nút và ghi ngày mở đăng ký mới | Đã sửa ở lát 29: loại cũ không có giá ở kỳ mới thì ẩn nút và ghi "Đăng ký mới mở lúc …" (`RegistrationPage.test.tsx`) |
+| 20 | Hộp giữ chỗ còn lựa chọn cũ sau khi hủy; ngăn chi tiết không tự cập nhật | Giao diện | Code | API hủy đúng; màn không làm mới | Đã sửa ở lát 29: đóng hộp giữ chỗ thì lựa chọn trở về trống (`RegistrationPage.test.tsx`); ngăn chi tiết đơn theo dữ liệu mới (`ApplicationsTab.test.tsx`) |
 | 23 | Thanh toán đúng giây hết hạn có thể báo hết hạn; SePay gửi lại thì đi luồng trả trễ | Đúng quy tắc | Code | BR-TT-07: `RegistrationService.markPaid` coi đúng giây hết hạn là đã hết; luồng trả trễ khôi phục đơn nếu còn suất, không mất tiền | — |
 | 24 | Giao dịch SePay không đọc được ngày thì dùng giờ nghiệp vụ hiện tại | Chấp nhận | Code | Cố ý: không mất tiền, chỉ lệch ngày ghi nhận | — |
 | 64 | Giao dịch đã hoàn một phần: "Cần hoàn" chưa nói rõ phần còn lại | Giao diện | Code | `RefundService.queue` trả đúng số còn phải hoàn. Màn mới nên ghi "còn lại"; khi đó thêm trường số đã hoàn vào API | API đã sửa ở lát 27 (thêm `refundDue`, `refundedAmount`, `amount` giữ nghĩa cũ). Đã sửa màn ở lát 28: cột "Còn phải hoàn", hoàn một phần thì ghi thêm "Đã hoàn X / Y" |
@@ -181,7 +181,7 @@ Không còn câu hỏi mở.
 | 28 | Bấm "Chạy tác vụ" dồn nhiều lần, mỗi lần giữ một kết nối database | Lỗi thật | Code | Không BR, có thể treo bản demo (pool 10 kết nối). `DemoController.run` gọi `JobRunner.tick(…, true)` nên chờ khóa. Không chờ: báo "đang chạy" | Đã sửa ở lát 26 (`DemoClockIT.runWhileTickRunning_returns409Immediately`) |
 | 29 | Database mới tua một bước lớn trước lượt chạy đầu có thể lỡ cảnh báo mở gia hạn | Chấp nhận | Code | Chỉ một cảnh báo, chỉ khi database mới; `TermStatusJob` không mở kỳ thay người. Quy trình demo đã chạy tác vụ trước khi tua | — |
 | 30 | Tua giờ xong mà tác vụ lỗi: báo 500 nhưng giờ đã tiến | Chấp nhận | Code | Giờ tiến là đúng ý người bấm; `JobRunner` chạy bù các ngày ở lượt sau. Chỉ có ở bản demo | — |
-| 31 | Cột "cập nhật lúc" theo giờ thật, không theo giờ demo | Giao diện | Code | Đúng BR-KY-06: dấu vết kỹ thuật dùng giờ thật. Màn phải ghi rõ "giờ thật" | Chuyển lát 29: không màn nhân viên nào hiện giờ `updated_at` (các màn có giờ đều dùng giờ demo); chỉ còn trang chủ sinh viên hiện "cập nhật lúc" |
+| 31 | Cột "cập nhật lúc" theo giờ thật, không theo giờ demo | Giao diện | Code | Đúng BR-KY-06: dấu vết kỹ thuật dùng giờ thật. Màn phải ghi rõ "giờ thật" | Đã kiểm ở lát 29: không còn màn web nào hiện `updated_at` giờ thật. Trang chủ sinh viên "cập nhật lúc" lấy `lifestyle_updated_at`, ghi bằng giờ nghiệp vụ (`SurveyIT.updatedAt_isBusinessTime`). Các giờ khác trên màn sinh viên: biên bản, hủy vi phạm, hạn giữ chỗ, hạn hóa đơn, mốc đợt đều là giờ nghiệp vụ; ngày hoàn tiền do kế toán nhập; giờ giao dịch do ngân hàng báo. App xem tiếp ở lát 30 |
 | 32 | Giờ demo trôi theo giờ thật | Lỗi thật | Code | Trùng T2 | GĐ3 |
 | 36 | Nạp lại dữ liệu mẫu đặt lại trạng thái bảo trì của một số giường | Lỗi thật | Code | Không BR. `db/demo/R__demo_data.sql` có lệnh `UPDATE bed_spaces … 'MAINTENANCE'` chạy lại mỗi khi file đổi. Chỉ đặt khi giường chưa có thay đổi nào. Làm cùng mốc kỳ BR-KY-02 | Đã sửa ở lát 26 (`DemoSeedIT.reseed_keepsBedChangedByStaff`) |
 

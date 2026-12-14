@@ -68,7 +68,7 @@ Số tiền và số đếm trong bảng căn phải, dùng chữ số đều.
 ## 5. Khung trang
 
 - **Nhân viên:** thanh bên trái rộng 220px, nền trắng, viền phải `#E6E8EB`. Trên cùng là logo CampusStay (ô vuông cam nhấn bo 7px kèm chữ). Mục đang chọn: nền cam nhạt, chữ cam chữ đậm 600, vạch cam nhấn 3px ở mép trái. Thanh bên dính theo màn và tự cuộn khi menu dài hơn màn. Thanh trên nền trắng, viền dưới, bên phải là email (mở menu tài khoản) và nút "Đăng xuất". Thanh giờ demo nằm trên thanh trên, kiểu "thông tin" (chữ xanh trên nền xanh nhạt).
-- **Sinh viên:** thanh trên ngang, nền trắng, viền dưới; logo, menu ngang, nút "Đăng xuất". Nội dung rộng tối đa 720px, ở giữa. Ở 375px menu thu thành nút "…" của Ant Design, không cuộn ngang trang.
+- **Sinh viên:** thanh trên ngang, nền trắng, viền dưới; logo, menu ngang, nút "Đăng xuất". Nội dung rộng tối đa 720px, ở giữa. Dưới 768px (lát 29) menu ngang nhường chỗ cho thanh điều hướng dưới cố định: 6 mục chia đều, mỗi mục cao 60px gồm biểu tượng 20px và nhãn 12px (ngoại lệ duy nhất ngoài nhãn số đếm, vì 6 nhãn phải vừa 375px; nhãn dài xuống hai dòng). Mục đang chọn: chữ cam chữ đậm 600, vạch cam nhấn 3px ở mép trên, `aria-current="page"`. Ở khổ này mọi nút và ô nhập cao tối thiểu 44px.
 - Ở 375px, web nhân viên không phải thiết kế riêng, nhưng không được vỡ khung hay cuộn ngang cả trang (đặc tả giai đoạn 2, mục 5.3).
 
 ## 6. Thành phần dùng chung (`frontend/src/components/ui/`)

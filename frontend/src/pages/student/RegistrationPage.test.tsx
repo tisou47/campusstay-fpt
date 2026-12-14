@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { Application, Registration } from '../../api/types'
 import { RegistrationPage } from './RegistrationPage'
+import { fmtDateTime } from './format'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../../api/client', async (original) => ({ ...(await original<object>()), api: vi.fn() }))
@@ -70,4 +71,74 @@ test('điểm đủ thì không báo', async () => {
   await render({ ...REG, creditScore: 50 })
   expect(document.body.textContent).not.toContain('Điểm uy tín của bạn')
   expect(button('Gia hạn')!.disabled).toBe(false)
+})
+
+// Lát 29.
+const NOT_RENEWABLE = { ...REG.renewal!, eligible: false, reason: 'phòng cũ chuyển sang bảo trì' }
+const ROOM_TYPE = { id: 1, code: 'R4', name: 'Phòng 4 người', capacity: 4, hasAirConditioner: false, description: null, price: 2500000, remaining: 3 }
+
+test('dòng 19: gia hạn không được, loại cũ không có giá kỳ mới: ẩn nút, ghi ngày mở đăng ký mới', async () => {
+  await render({ ...REG, creditScore: 80, renewal: NOT_RENEWABLE, roomTypes: [{ ...ROOM_TYPE, id: 9 }] })
+  expect(button('Đăng ký loại phòng khác')).toBeUndefined()
+  expect(document.body.textContent).toContain(`Đăng ký mới mở lúc ${fmtDateTime(REG.term!.registrationOpenAt!)}`)
+})
+
+test('dòng 19: loại cũ còn giá thì vẫn có nút và bấm ra đúng loại đó', async () => {
+  await render({ ...REG, creditScore: 80, renewal: NOT_RENEWABLE, roomTypes: [ROOM_TYPE, { ...ROOM_TYPE, id: 9, name: 'Phòng 8 người' }] })
+  await act(async () => button('Đăng ký loại phòng khác')!.click())
+  expect(document.body.textContent).toContain('Phòng 4 người')
+  expect(document.body.textContent).not.toContain('Phòng 8 người')
+  expect(button('Giữ chỗ')).toBeDefined()
+})
+
+test('dòng 20: đóng hộp giữ chỗ rồi mở lại thì về "Không theo nhóm", ô mã trống', async () => {
+  await render({ ...REG, phase: 'REGISTRATION', renewal: null, creditScore: 80, roomTypes: [ROOM_TYPE] })
+  await act(async () => button('Giữ chỗ')!.click())
+  const radio = (label: string) =>
+    Array.from(document.querySelectorAll<HTMLLabelElement>('.ant-modal label.ant-radio-wrapper')).find((l) => l.textContent === label)!
+  await vi.waitFor(() => expect(radio('Vào nhóm bằng mã')).toBeDefined())
+  await act(async () => radio('Vào nhóm bằng mã').click())
+  const code = document.querySelector<HTMLInputElement>('.ant-modal input[placeholder="Mã 6 ký tự"]')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(code, 'ABC123')
+    code.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => document.querySelector<HTMLButtonElement>('.ant-modal-footer .ant-btn:not(.ant-btn-primary)')!.click())
+  await act(async () => button('Giữ chỗ')!.click())
+  await vi.waitFor(() => expect(radio('Không theo nhóm').classList.contains('ant-radio-wrapper-checked')).toBe(true))
+  expect(document.querySelector('.ant-modal input[placeholder="Mã 6 ký tự"]')).toBeNull()
+})
+
+test('tải lỗi: báo không tải được và có Thử lại', async () => {
+  vi.mocked(api).mockImplementation(async () => { throw new Error('500') })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <App><MemoryRouter><RegistrationPage /></MemoryRouter></App>
+    </QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được thông tin đăng ký.'))
+  expect(button('Thử lại')).toBeDefined()
+})
+
+test('chưa có kỳ mở: câu vì sao trống', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) => (path === '/me/registration' ? { ...REG, term: null } : []))
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><MemoryRouter><RegistrationPage /></MemoryRouter></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Hiện chưa có kỳ nào mở đăng ký ký túc xá.'))
+})
+
+test('đang giữ chỗ mà hóa đơn tải lỗi: báo lỗi và có Thử lại, không im lặng', async () => {
+  const current = {
+    id: 1, termId: 2, termName: 'Spring2027', type: 'NEW', roomTypeName: 'Phòng 4 người', price: 2500000, bedLabel: null,
+    status: 'PENDING_PAYMENT', holdExpiresAt: '2026-11-04T01:00:00Z', group: null,
+  } as unknown as Application
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/me/invoices') throw new Error('500')
+    return { ...REG, current }
+  })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <App><MemoryRouter><RegistrationPage /></MemoryRouter></App>
+    </QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được hóa đơn.'))
+  expect(button('Thử lại')).toBeDefined()
 })
