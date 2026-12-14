@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, DatePicker, Empty, Flex, Form, Input, InputNumber, Modal, Typography } from 'antd'
+import { App, Button, Card, DatePicker, Empty, Flex, Form, Input, InputNumber, List, Modal, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api/client'
@@ -14,10 +14,14 @@ import { StatusTag } from './ui/StatusTag'
 
 const day = (iso: string) => dayjs(iso).format('DD/MM/YYYY')
 
-/** Lát 25: the credit score and its violations. With studentId, a dorm manager also records and cancels. */
+/**
+ * Lát 25: the credit score and its violations. With studentId, a dorm manager also records and cancels.
+ * Without studentId the reader is the student (lát 29): the words say "bạn" and violations are a list that reads on a phone.
+ */
 export function CreditCard({ path, studentId }: { path: string; studentId?: number }) {
   const isManager = useHasRole('DORM_MANAGER')
-  const manage = studentId !== undefined && isManager
+  const forStudent = studentId === undefined
+  const manage = !forStudent && isManager
   const credit = useQuery({ queryKey: ['credit', path], queryFn: () => api<Credit>(path) })
   const [recording, setRecording] = useState(false)
   const [cancelling, setCancelling] = useState<Violation | null>(null)
@@ -36,11 +40,35 @@ export function CreditCard({ path, studentId }: { path: string; studentId?: numb
               {c.score} / {c.start}
             </span>
             {c.score < c.minToRegister
-              ? <StatusTag tone="error">Điểm dưới mức tối thiểu {c.minToRegister} để đăng ký</StatusTag>
-              : <StatusTag tone="success">Đủ điểm đăng ký (tối thiểu {c.minToRegister})</StatusTag>}
+              ? <StatusTag tone="error">{forStudent
+                ? `Điểm của bạn dưới mức tối thiểu ${c.minToRegister} nên chưa đăng ký được KTX`
+                : `Điểm dưới mức tối thiểu ${c.minToRegister} để đăng ký`}</StatusTag>
+              : <StatusTag tone="success">{forStudent
+                ? `Bạn đủ điểm đăng ký ở KTX (tối thiểu ${c.minToRegister})`
+                : `Đủ điểm đăng ký (tối thiểu ${c.minToRegister})`}</StatusTag>}
           </Flex>
           {c.violations.length === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có vi phạm nào." />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={forStudent ? 'Bạn chưa có vi phạm nào.' : 'Chưa có vi phạm nào.'} />
+          ) : forStudent ? (
+            <List
+              size="small"
+              dataSource={c.violations}
+              renderItem={(v) => (
+                <List.Item key={v.id} style={{ display: 'block', paddingInline: 0 }}>
+                  <div>{v.content}</div>
+                  <Flex gap={8} wrap align="center" style={{ marginTop: 4, fontSize: 13 }}>
+                    <Typography.Text type="secondary">{day(v.occurredOn)}</Typography.Text>
+                    <Typography.Text strong style={{ fontVariantNumeric: 'tabular-nums' }}>−{v.points} điểm</Typography.Text>
+                    {v.cancelled ? <StatusTag tone="neutral">Đã hủy</StatusTag> : <StatusTag tone="warning">Đang tính</StatusTag>}
+                  </Flex>
+                  {v.cancelled && (
+                    <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>
+                      Hủy lúc {fmtDateTime(v.cancelledAt!)}: {v.cancelReason}
+                    </Typography.Text>
+                  )}
+                </List.Item>
+              )}
+            />
           ) : (
             <DataTable<Violation>
               rowKey="id"
