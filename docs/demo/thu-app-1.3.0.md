@@ -5,7 +5,7 @@
 
 App luôn nối tới `https://campusstay.bid`. Nếu máy chủ chưa lên phiên bản 3 thì dòng 4 và 5 chưa thử được.
 
-**Lần thử 15/12/2026:** Samsung A12 (SM-A125F), Android 10. Claude thử qua cáp USB, app nối tới máy chủ thử trên máy tính với dữ liệu demo, không phải máy chủ thật.
+**Lần thử 15/12/2026:** Samsung A12 (SM-A125F), Android 10. Claude thử qua cáp USB, app nối tới máy chủ thử trên máy tính với dữ liệu demo, không phải máy chủ thật. BA cầm máy thử dòng 8, 13 và 14.
 
 | # | Việc làm | Phải thấy | Nguồn | Kết quả |
 |---|---|---|---|---|
@@ -19,10 +19,10 @@ App luôn nối tới `https://campusstay.bid`. Nếu máy chủ chưa lên phi�
 | 8 | Giữ một chỗ, ghi lại giờ đếm ngược. Bật chế độ máy bay, khóa máy ít nhất 30 phút, mở lại khi chưa có mạng | Đếm ngược đã trừ đủ thời gian khóa máy (lệch không quá vài giây) | Dòng 77 | Đạt với lần khóa khoảng 2 phút khi mất kết nối: máy ngủ thật khoảng 107 giây, đếm ngược trừ 414 giây, đúng 414 giây thực tế. Chưa thử đủ 30 phút |
 | 9 | **Android 13 trở lên:** gỡ app, cài mới, đăng nhập | Máy hỏi quyền thông báo. Cho phép thì nhận được thông báo; từ chối thì app vẫn chạy, chuông vẫn có thông báo | C2 | Chưa thử được (máy Android 10) |
 | 10 | **Android 9 trở xuống:** mở hóa đơn chưa trả → "Lưu mã QR vào máy" | Máy hỏi quyền lưu. Cho phép thì ảnh nằm trong thư viện; từ chối thì app nói cách cấp quyền | C2 | Chưa thử được (máy Android 10) |
-| 11 | Đăng xuất, đăng nhập sinh viên khác trên cùng máy | Không còn dữ liệu, thông báo hay biên bản nháp của người trước | C3 | Đạt với dữ liệu và thông báo; chưa thử biên bản nháp |
+| 11 | Đăng xuất, đăng nhập sinh viên khác trên cùng máy | Không còn dữ liệu, thông báo hay biên bản nháp của người trước | C3 | Đạt; biên bản của người sau trống, không dính ảnh người trước |
 | 12 | Quản lý miễn một món hỏng, sinh viên mở bảng kê | Món đó có dòng "Được miễn, không tính tiền" | C3 | Đạt |
-| 13 | **Samsung A12:** đang chụp ảnh biên bản thì khóa máy, mở lại | Camera chạy lại, chụp được | C4 | Rời app rồi quay lại: Đạt. Khóa máy: chưa thử được, cần người mở khóa |
-| 14 | **Samsung A12:** cầm máy xoay ngang rồi chụp | Ảnh đúng chiều, dòng giờ đóng dấu đọc được | C4 | Chưa thử được, cần người cầm máy |
-| 15 | Nhận phòng, trả phòng, xem bảng kê, bấm "Đồng ý" | Không có chữ "cọc"; tiền bồi thường và tiền hoàn là hai khoản riêng | Bỏ tiền cọc | Trả phòng, bảng kê, "Đồng ý", khiếu nại: Đạt. Nhận phòng: chưa thử |
+| 13 | **Samsung A12:** đang chụp ảnh biên bản thì khóa máy, mở lại | Camera chạy lại, chụp được | C4 | Đạt, BA khóa máy rồi mở lại, ảnh chụp sau đó bình thường |
+| 14 | **Samsung A12:** cầm máy xoay ngang rồi chụp | Ảnh đúng chiều, dòng giờ đóng dấu đọc được | C4 | Đạt, ảnh ngang đúng chiều, dòng giờ đọc được |
+| 15 | Nhận phòng, trả phòng, xem bảng kê, bấm "Đồng ý" | Không có chữ "cọc"; tiền bồi thường và tiền hoàn là hai khoản riêng | Bỏ tiền cọc | Đạt. Chưa nộp thử biên bản nhận phòng |
 
 Có dòng nào Lỗi thì gửi ảnh chụp màn hình, tên máy và phiên bản Android. Chưa đưa bản này lên VPS khi còn dòng Lỗi.
