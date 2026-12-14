@@ -226,3 +226,11 @@ Không còn câu hỏi mở.
 | C4 | Trên A12: mở lại camera sau khi khóa máy, cầm máy xoay ngang | Chấp nhận | PR | Cần máy thật. Đi thử khi thiết kế lại app | Đạt trên Samsung A12 ngày 15/12/2026: [danh sách thử](../demo/thu-app-1.3.0.md) |
 | C5 | Biên bản trên 10 ảnh xem trên web; web nhân viên trên điện thoại | Giao diện | Code | Thuộc thiết kế lại web | Đã sửa ở lát 28: biên bản trên 10 ảnh hiện đủ (test chốt 13 ảnh); mọi màn nhân viên đạt kiểm tràn ngang ở 375px |
 | C6 | Dựng hệ thống từ đầu trên một máy sạch theo hướng dẫn | Chấp nhận | Code | Report 6 bắt buộc có. Làm cùng hồ sơ | GĐ3 |
+
+### Hồ sơ lát 20a: code làm khác quy tắc
+
+Tìm thấy khi viết Report 3 (lát 20a), lúc đối chiếu từng dòng của [danh mục quy tắc](quy-tac.md) với code. Không thuộc 93 mục ở trên nên không cộng vào số đếm mục 1. Lát 20a không sửa code sản phẩm. Kết luận thêm một loại: **Tài liệu sai** là code làm đúng đặc tả lát, chỉ câu chữ ở `quy-tac.md` sai hoặc dễ hiểu sai.
+
+| Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
+|---|---|---|---|---|---|
+| A1 | BR-BT-04 ghi "lý do ít nhất 20 ký tự" ngay sau việc quản lý quyết, đọc như lý do của quản lý. Code chỉ đòi 20 ký tự ở lý do khiếu nại của sinh viên (`DisputeService.MIN_REASON`); lý do quyết của quản lý chỉ cần không rỗng, tối đa 500 ký tự (`DisputeService.ChargeDecision`), đúng đặc tả lát 14 §4 | Tài liệu sai | Code | Report 3 viết lại câu cho rõ (lý do khiếu nại ≥ 20 ký tự). Sửa câu trong `quy-tac.md` khi BA đồng ý | — |

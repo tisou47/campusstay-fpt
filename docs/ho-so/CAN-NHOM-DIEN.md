@@ -15,3 +15,5 @@ Chỗ đánh dấu `[[PENDING lát N]]` không nằm ở đây: đó là phần 
 | T05 | R5 | 6. Validation Results | Người tham gia UAT và phản hồi của họ | "2 dorm staff members at Tân Uyên, 20/12/2026: …" | |
 | T06 | R7 | VIII.4 Individual Contribution | Đóng góp từng người (repo chỉ có một tài khoản commit, nên nhóm tự khai) | "A: 30% — allocation, payment, R4" | |
 | T07 | R7 | Acknowledgement | Lời cảm ơn | Cảm ơn GVHD, Ban quản lý KTX | |
+| T08 | R1–R7 | Trang bìa | Tên cơ sở in trên bìa. Script đang để "Ho Chi Minh City" (khóa `campus:` đầu mỗi file `r*.md`); sửa khóa đó nếu bìa phải ghi khác | "FPT University Ho Chi Minh City" | |
+| T09 | R3 | Record of Changes | Người phụ trách lần nộp Report 3 | "Nguyễn Văn A" | |
