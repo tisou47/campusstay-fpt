@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag } from 'antd'
+import { App, Button, Form, Input, Modal, Popconfirm, Select, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json } from '../api/types'
@@ -7,6 +7,10 @@ import { useAuth, type Role } from '../auth/AuthContext'
 import { ROLE_LABELS } from '../lib/auditLabels'
 import { formatZoned } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatusTag } from '../components/ui/StatusTag'
 
 export interface Account {
   id: number
@@ -28,7 +32,7 @@ export function AccountsPage() {
   const onError = useApiError()
   const { message } = App.useApp()
   const [editing, setEditing] = useState<Partial<Account> | null>(null)
-  const { data, isLoading } = useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/admin/accounts') })
+  const accounts = useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/admin/accounts') })
 
   const act = useMutation({
     mutationFn: ({ id, what }: { id: number; what: 'lock' | 'unlock' | 'reset-password' }) =>
@@ -41,32 +45,45 @@ export function AccountsPage() {
   })
 
   return (
-    <Card title="Tài khoản" extra={<Button type="primary" onClick={() => setEditing({})}>Tạo tài khoản</Button>}>
-      <Table
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Tài khoản" extra={<Button type="primary" onClick={() => setEditing({})}>Tạo tài khoản</Button>} />
+      <QueryState query={accounts} errorText="Không tải được danh sách tài khoản.">
+        {(data) => (
+      <DataTable<Account>
         rowKey="id"
-        loading={isLoading}
         dataSource={data}
         pagination={false}
         columns={[
-          { title: 'Email', dataIndex: 'email' },
-          { title: 'Họ tên', dataIndex: 'fullName' },
-          { title: 'Vai trò', dataIndex: 'roles', render: (roles: Role[]) => roles.map((r) => <Tag key={r}>{ROLE_LABELS[r]}</Tag>) },
+          // Name over email in one cell: the table fits a 1366px laptop without dropping either (DESIGN.md 6).
+          {
+            title: 'Tài khoản', key: 'who', ellipsis: true,
+            render: (_: unknown, a: Account) => (
+              <>
+                <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }} title={a.fullName ?? undefined}>{a.fullName ?? '—'}</div>
+                <Typography.Text type="secondary" ellipsis={{ tooltip: a.email }} style={{ fontSize: 13 }}>{a.email}</Typography.Text>
+              </>
+            ),
+          },
+          {
+            title: 'Vai trò', dataIndex: 'roles',
+            render: (roles: Role[]) => <Space size={4} wrap>{roles.map((r) => <StatusTag key={r} tone="neutral">{ROLE_LABELS[r]}</StatusTag>)}</Space>,
+          },
           {
             title: 'Trạng thái',
             key: 'status',
             render: (_: unknown, a: Account) => (
-              <Space size={0}>
-                {a.enabled ? <Tag color="green">Đang mở</Tag> : <Tag color="red">Đã khóa</Tag>}
-                {a.passwordChangeRequired && <Tag color="orange">Chờ đổi mật khẩu</Tag>}
+              <Space size={4} wrap>
+                {a.enabled ? <StatusTag tone="success">Đang mở</StatusTag> : <StatusTag tone="error">Đã khóa</StatusTag>}
+                {a.passwordChangeRequired && <StatusTag tone="warning">Chờ đổi mật khẩu</StatusTag>}
               </Space>
             ),
           },
-          { title: 'Đăng nhập gần nhất', dataIndex: 'lastLoginAt', render: (t: string | null) => (t ? formatZoned(t, 'Asia/Ho_Chi_Minh') : 'Chưa') },
+          { title: 'Đăng nhập gần nhất', dataIndex: 'lastLoginAt', width: 150, render: (t: string | null) => (t ? formatZoned(t, 'Asia/Ho_Chi_Minh') : 'Chưa') },
           {
             title: '',
             key: 'actions',
             render: (_: unknown, a: Account) => (
-              <Space>
+              <Space size={4} wrap>
                 <Button size="small" onClick={() => setEditing(a)}>Sửa</Button>
                 {a.enabled ? (
                   a.id !== user?.id && (
@@ -89,8 +106,10 @@ export function AccountsPage() {
           },
         ]}
       />
+        )}
+      </QueryState>
       <AccountFormModal account={editing} onClose={() => setEditing(null)} />
-    </Card>
+    </Space>
   )
 }
 
