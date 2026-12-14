@@ -34,7 +34,7 @@ export function FrontDeskPage() {
 
 const baseColumns = [
   { title: 'MSSV', dataIndex: 'studentCode', width: 110 },
-  { title: 'Họ tên', dataIndex: 'fullName', ellipsis: true },
+  { title: 'Họ tên', dataIndex: 'fullName', width: 200, ellipsis: true },
   { title: 'Kỳ', dataIndex: 'termName', width: 110 },
   // Room, bed and room type in one cell so the table fits a 1366px laptop (DESIGN.md 6).
   {
@@ -45,7 +45,7 @@ const baseColumns = [
       </span>
     ),
   },
-  { title: 'Trạng thái', dataIndex: 'status', render: (s: BookingStatus) => <StatusTag tone={bookingStatusTone(s)}>{BOOKING_STATUS[s].label}</StatusTag> },
+  { title: 'Trạng thái', dataIndex: 'status', width: 130, render: (s: BookingStatus) => <StatusTag tone={bookingStatusTone(s)}>{BOOKING_STATUS[s].label}</StatusTag> },
 ]
 
 function useActions() {
@@ -57,6 +57,7 @@ function useActions() {
   const column = {
     title: '',
     key: 'actions',
+    width: 120, // fixed, so "Phòng / giường" gets the rest and the room type shows (review PR 1)
     render: (_: unknown, b: Booking) =>
       canAct && (
         <Space>

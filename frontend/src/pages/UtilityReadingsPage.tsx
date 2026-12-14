@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Checkbox, Input, InputNumber, Modal, Progress, Select, Space, Table, Tag, Typography, Upload } from 'antd'
+import { Alert, App, Button, Checkbox, Input, InputNumber, Modal, Progress, Select, Space, Typography, Upload } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { StatusTag } from '../components/ui/StatusTag'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { json, type Building, type ReadingCsvReport, type ReadingRow, type UtilityPeriod } from '../api/types'
@@ -91,18 +94,20 @@ export function UtilityReadingsPage() {
   }
 
   return (
-    <Card
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader
       title="Chỉ số điện nước"
       extra={
         <Space wrap>
           <Select
+            aria-label="Tháng"
             style={{ width: 220 }}
             placeholder="Chọn tháng"
             value={periodId}
             onChange={(v) => { setDrafts({}); setPeriodId(v) }}
             options={periods.data?.map((p) => ({ value: p.id, label: [`Tháng ${monthLabel(p.month)}`, p.termName, p.locked ? 'Đã khóa' : 'Đang nhập'].filter(Boolean).join(' — ') }))}
           />
-          <Select style={{ width: 160 }} placeholder="Chọn tòa" value={buildingId} onChange={(v) => { setDrafts({}); setBuildingId(v) }}
+          <Select aria-label="Tòa" style={{ width: 160 }} placeholder="Chọn tòa" value={buildingId} onChange={(v) => { setDrafts({}); setBuildingId(v) }}
             options={buildings.data?.map((b) => ({ value: b.id, label: b.name }))} />
           {editable && (
             <Upload accept=".csv" maxCount={1} showUploadList={false} beforeUpload={(f) => { upload.mutate(f); return false }}>
@@ -111,7 +116,7 @@ export function UtilityReadingsPage() {
           )}
         </Space>
       }
-    >
+      />
       {periods.data?.length === 0 && <Alert type="info" showIcon title="Chưa có tháng nào mở để nhập chỉ số. Kế toán mở tháng ở trang Chốt điện nước." />}
       {period && (
         <Space orientation="vertical" style={{ width: '100%' }}>
@@ -126,29 +131,31 @@ export function UtilityReadingsPage() {
               có một dòng lỗi thì không dòng nào được ghi.
             </Typography.Text>
           )}
-          <Table
+          <DataTable
             rowKey="roomId"
             size="small"
             loading={rows.isLoading}
             dataSource={rows.data}
             pagination={false}
-            scroll={{ x: 1100 }}
             columns={[
               {
+                // Fixed widths: the grid fits a 1366px laptop without sideways scrolling (lát 28, spec 5.3).
                 title: 'Phòng',
+                width: 100,
                 render: (_: unknown, r: ReadingRow) => (
                   <Space orientation="vertical" size={0}>
                     <Typography.Text strong>{r.roomNumber}</Typography.Text>
-                    {r.required ? <Tag color="blue">{r.nights} đêm-người</Tag> : <Tag>Trống</Tag>}
+                    {r.required ? <StatusTag tone="info">{r.nights} đêm-người</StatusTag> : <StatusTag tone="neutral">Trống</StatusTag>}
                   </Space>
                 ),
               },
-              { title: 'Điện đầu (kWh)', render: (_: unknown, r: ReadingRow) => number(r, 'elecPrev', r.autoElecPrev, r.autoElecPrev != null && !drafts[r.roomId]?.meterReplaced) },
-              { title: 'Điện cuối (kWh)', render: (_: unknown, r: ReadingRow) => number(r, 'elecCurr') },
-              { title: 'Nước đầu (m³)', render: (_: unknown, r: ReadingRow) => number(r, 'waterPrev', r.autoWaterPrev, r.autoWaterPrev != null && !drafts[r.roomId]?.meterReplaced) },
-              { title: 'Nước cuối (m³)', render: (_: unknown, r: ReadingRow) => number(r, 'waterCurr') },
+              { title: 'Điện đầu (kWh)', width: 128, render: (_: unknown, r: ReadingRow) => number(r, 'elecPrev', r.autoElecPrev, r.autoElecPrev != null && !drafts[r.roomId]?.meterReplaced) },
+              { title: 'Điện cuối (kWh)', width: 128, render: (_: unknown, r: ReadingRow) => number(r, 'elecCurr') },
+              { title: 'Nước đầu (m³)', width: 128, render: (_: unknown, r: ReadingRow) => number(r, 'waterPrev', r.autoWaterPrev, r.autoWaterPrev != null && !drafts[r.roomId]?.meterReplaced) },
+              { title: 'Nước cuối (m³)', width: 128, render: (_: unknown, r: ReadingRow) => number(r, 'waterCurr') },
               {
                 title: 'Thay công tơ',
+                width: 150,
                 render: (_: unknown, r: ReadingRow) => (
                   <Space orientation="vertical" size={4}>
                     <Checkbox disabled={!editable} checked={drafts[r.roomId]?.meterReplaced}
@@ -165,13 +172,14 @@ export function UtilityReadingsPage() {
                 render: (_: unknown, r: ReadingRow) => {
                   const p = problems[r.roomId]
                   if (p) return <Typography.Text type={p.level === 'error' ? 'danger' : 'warning'}>{p.message}</Typography.Text>
-                  return r.elecCurr != null ? <Tag color="green">Đã lưu</Tag> : r.required ? <Tag color="orange">Chưa nhập</Tag> : null
+                  return r.elecCurr != null ? <StatusTag tone="success">Đã lưu</StatusTag> : r.required ? <StatusTag tone="warning">Chưa nhập</StatusTag> : null
                 },
               },
               ...(editable
                 ? [{
                     title: '',
                     key: 'save',
+                    width: 72,
                     render: (_: unknown, r: ReadingRow) => {
                       const d = drafts[r.roomId]
                       const blocked = !d || d.elecCurr == null || d.waterCurr == null || problems[r.roomId]?.level === 'error'
@@ -191,7 +199,7 @@ export function UtilityReadingsPage() {
               ? <Alert type="error" showIcon title={`Có ${report.errors.length} lỗi nên không dòng nào được ghi (${report.total} dòng)`} />
               : <Alert type="success" showIcon title={`Đã ghi ${report.saved}/${report.total} phòng`} />}
             {[...report.errors.map((e) => ({ ...e, level: 'Lỗi' })), ...report.warnings.map((w) => ({ ...w, level: 'Cảnh báo' }))].length > 0 && (
-              <Table size="small" pagination={false} rowKey={(i) => `${i.level}-${i.row}-${i.column}-${i.message}`}
+              <DataTable size="small" pagination={false} rowKey={(i) => `${i.level}-${i.row}-${i.column}-${i.message}`}
                 dataSource={[...report.errors.map((e) => ({ ...e, level: 'Lỗi' })), ...report.warnings.map((w) => ({ ...w, level: 'Cảnh báo' }))]}
                 columns={[
                   { title: 'Dòng', dataIndex: 'row' },
@@ -203,6 +211,6 @@ export function UtilityReadingsPage() {
           </Space>
         )}
       </Modal>
-    </Card>
+    </Space>
   )
 }

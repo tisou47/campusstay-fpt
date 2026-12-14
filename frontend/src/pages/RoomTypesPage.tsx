@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Table, Tag } from 'antd'
+import { Button, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type RoomType } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatusTag } from '../components/ui/StatusTag'
 import { useApiError } from '../lib/useApiError'
 import { CODE_RULE } from './BuildingsPage'
 
@@ -13,7 +17,7 @@ export function RoomTypesPage() {
   const onError = useApiError()
   const [editing, setEditing] = useState<Partial<RoomType> | null>(null)
   const [form] = Form.useForm()
-  const { data, isLoading } = useQuery({ queryKey: ['room-types'], queryFn: () => api<RoomType[]>('/admin/room-types') })
+  const types = useQuery({ queryKey: ['room-types'], queryFn: () => api<RoomType[]>('/admin/room-types') })
 
   const save = useMutation({
     mutationFn: (values: Partial<RoomType>) =>
@@ -43,26 +47,30 @@ export function RoomTypesPage() {
   const capacityLocked = (editing?.roomCount ?? 0) > 0
 
   return (
-    <Card title="Loại phòng" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm loại phòng</Button>}>
-      <Table
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Loại phòng" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm loại phòng</Button>} />
+      <QueryState query={types} errorText="Không tải được danh sách loại phòng." isEmpty={(d) => d.length === 0} empty="Chưa có loại phòng nào. Bấm Thêm loại phòng để bắt đầu.">
+        {(data) => (
+      <DataTable<RoomType>
         rowKey="id"
-        loading={isLoading}
         dataSource={data}
         pagination={false}
         columns={[
-          { title: 'Mã', dataIndex: 'code' },
-          { title: 'Tên (sinh viên thấy)', dataIndex: 'name' },
-          { title: 'Sức chứa', dataIndex: 'capacity' },
-          { title: 'Điều hòa', dataIndex: 'hasAirConditioner', render: (v: boolean) => (v ? 'Có' : 'Không') },
-          { title: 'Định mức điện (kWh/phòng/kỳ)', dataIndex: 'elecQuotaKwhPerRoomTerm' },
-          { title: 'Định mức nước (m³/phòng/kỳ)', dataIndex: 'waterQuotaM3PerRoomTerm' },
-          { title: 'Số phòng', dataIndex: 'roomCount' },
-          { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <Tag color="green">Hoạt động</Tag> : <Tag>Vô hiệu hóa</Tag>) },
+          { title: 'Mã', dataIndex: 'code', width: 110 },
+          { title: 'Tên (sinh viên thấy)', dataIndex: 'name', ellipsis: true },
+          { title: 'Sức chứa', dataIndex: 'capacity', width: 90 },
+          { title: 'Điều hòa', dataIndex: 'hasAirConditioner', width: 90, render: (v: boolean) => (v ? 'Có' : 'Không') },
+          // Quotas are per room per term; the unit sits in the cell so the heading stays one short line at 1366px.
+          { title: 'Định mức điện', dataIndex: 'elecQuotaKwhPerRoomTerm', width: 130, render: (v: number) => `${v} kWh/kỳ` },
+          { title: 'Định mức nước', dataIndex: 'waterQuotaM3PerRoomTerm', width: 130, render: (v: number) => `${v} m³/kỳ` },
+          { title: 'Số phòng', dataIndex: 'roomCount', width: 90 },
+          { title: 'Trạng thái', dataIndex: 'active', width: 130, render: (a: boolean) => (a ? <StatusTag tone="success">Hoạt động</StatusTag> : <StatusTag tone="neutral">Vô hiệu hóa</StatusTag>) },
           ...(canEdit
             ? [
                 {
                   title: '',
                   key: 'actions',
+                  width: 130,
                   render: (_: unknown, t: RoomType) => (
                     <Space>
                       <Button size="small" onClick={() => open(t)}>Sửa</Button>
@@ -76,6 +84,8 @@ export function RoomTypesPage() {
             : []),
         ]}
       />
+        )}
+      </QueryState>
       <Modal
         title={editing?.id ? 'Sửa loại phòng' : 'Thêm loại phòng'}
         open={editing !== null}
@@ -106,7 +116,7 @@ export function RoomTypesPage() {
           <Form.Item name="description" label="Mô tả cho sinh viên">
             <Input.TextArea rows={2} />
           </Form.Item>
-          <Space>
+          <Space wrap>
             <Form.Item name="elecQuotaKwhPerRoomTerm" label="Định mức điện (kWh/phòng/kỳ)" rules={[{ required: true }]}>
               <InputNumber min={0} step={0.5} />
             </Form.Item>
@@ -119,6 +129,6 @@ export function RoomTypesPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </Card>
+    </Space>
   )
 }

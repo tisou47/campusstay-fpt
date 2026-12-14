@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiErrorResponse } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { Logo } from '../components/ui/Logo'
 import { homeOf } from '../lib/area'
+import { colors } from '../theme'
 
 const RESEND_SECONDS = 60
 
@@ -17,11 +19,10 @@ export function LoginPage() {
   if (user) return <Navigate to={from ?? homeOf(user)} replace />
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f5f5f5', padding: 16 }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: colors.page, padding: 16 }}>
       <Card style={{ width: 380, maxWidth: '100%' }}>
-        <Typography.Title level={3} style={{ marginTop: 0 }}>
-          CampusStay FPT
-        </Typography.Title>
+        <Logo />
+        <Typography.Title level={1} style={{ margin: '16px 0 4px', fontSize: 22 }}>Đăng nhập</Typography.Title>
         <Tabs
           items={[
             { key: 'student', label: 'Sinh viên', children: <StudentLogin from={from} /> },
