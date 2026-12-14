@@ -1,5 +1,7 @@
 @startuml
 !include style.iuml
+skinparam wrapWidth 150
+skinparam dpi 160
 title WF-04 Bill utilities and track debt
 |Dorm staff|
 start

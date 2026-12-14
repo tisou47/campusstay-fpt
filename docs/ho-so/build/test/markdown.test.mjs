@@ -59,3 +59,30 @@ test('toPandoc numbers figures and tables from the given counters and drops comm
   assert.ok(!out.includes('src:'))
   assert.deepEqual(counters, { fig: 4, tab: 1 })
 })
+
+test('a marker wrapped in backticks is still shaded, not printed as code', () => {
+  const out = toPandoc('See `[[PENDING lát 32]]` here.', { fig: 0, tab: 0 })
+  assert.equal(out, 'See [\\[\\[PENDING lát 32\\]\\]]{custom-style="Marker"} here.')
+})
+
+test('a table with plain --- separators gets column widths from its content', () => {
+  const md = '| ID | Requirement |\n|---|---|\n| FR-01 | The system shall sign a student in with the student code and a 6-digit email OTP sent to the school mail. |\n'
+  const sep = toPandoc(md, { fig: 0, tab: 0 }).split('\n')[1]
+  const [id, req] = sep.split('|').slice(1, -1).map((c) => c.length)
+  assert.ok(req > id * 4, sep)
+})
+
+test('a table whose separator already sets widths is kept', () => {
+  const md = '| A | B |\n|------|--|\n| x | y |\n'
+  assert.equal(toPandoc(md, { fig: 0, tab: 0 }), md)
+})
+
+test('narrow code columns keep room for their longest code in a wide table', () => {
+  const long = 'The system shall do a fairly long thing that needs a lot of words to describe properly here.'
+  const md = `| ID | Requirement | Actor | UC | BR | Priority | Acceptance criteria |\n|---|---|---|---|---|---|---|\n| FR-06 | ${long} | Student | UC-03 | BR-HOAN-06 | Must | ${long} |\n`
+  const sep = toPandoc(md, { fig: 0, tab: 0 }).split('\n')[1].split('|').slice(1, -1).map((c) => c.length)
+  const total = sep.reduce((a, b) => a + b, 0)
+  assert.ok(sep[0] / total >= 6 / 90, sep.join(','))
+  assert.ok(sep[4] / total >= 11 / 90, sep.join(','))
+  assert.ok(sep[1] > sep[0] * 2, sep.join(','))
+})

@@ -1,5 +1,7 @@
 @startuml
 !include style.iuml
+skinparam wrapWidth 150
+skinparam dpi 160
 title WF-01 Register for a dorm bed and pay the term fee
 |Student|
 start

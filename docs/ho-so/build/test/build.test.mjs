@@ -73,7 +73,7 @@ test('markers are shaded yellow and tables span the page width', async () => {
   assert.match(styles, /w:styleId="Marker">[\s\S]*?<w:shd [^>]*w:fill="FFFF00"/)
   const xml = strFromU8(files['word/document.xml'])
   assert.ok(!xml.includes('<w:tblW w:type="auto" w:w="0" />'))
-  assert.match(xml, /<w:tblW w:type="pct" w:w="5000"\/>/)
+  assert.match(xml, /<w:tblW w:type="pct" w:w="5000" ?\/>/)
 })
 
 test('missing image fails the build', async () => {
@@ -93,4 +93,24 @@ test('image paths resolve from the report folder whatever the working directory'
   try { await build(opts(dir, join(dir, 'x'))) } finally { process.chdir(cwd) }
   const media = Object.keys(unzipSync(new Uint8Array(readFileSync(join(dir, 'x', 'SEP490_Report3_Software_Requirement_Specification.docx'))))).filter((f) => f.startsWith('word/media/rId'))
   assert.equal(media.length, 2)
+})
+
+test('body paragraphs keep the template body font (no Times New Roman Body Text)', async () => {
+  const dir = setup()
+  const md = join(dir, 'r3-software-requirement-specification.md')
+  writeFileSync(md, readFileSync(md, 'utf8').replace('Flow text.', 'Flow text.\n\nSecond paragraph.'))
+  const out = join(dir, 'o')
+  await build(opts(dir, out))
+  const xml = docXml(join(out, 'SEP490_Report3_Software_Requirement_Specification.docx'))
+  assert.ok(!xml.includes('<w:pStyle w:val="BodyText"'), 'BodyText style still used')
+})
+
+test('table cells use the template table text style', async () => {
+  const dir = setup()
+  const out = join(dir, 'o')
+  await build(opts(dir, out))
+  const xml = docXml(join(out, 'SEP490_Report3_Software_Requirement_Specification.docx'))
+  const tables = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g).slice(-1)[0]
+  assert.ok(tables.includes('<w:pStyle w:val="Bang0"'), 'no Bang0 in table')
+  assert.ok(!tables.includes('<w:pStyle w:val="Compact"'))
 })

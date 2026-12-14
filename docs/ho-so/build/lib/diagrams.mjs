@@ -23,6 +23,9 @@ export function renderDiagrams(dir) {
     } catch (e) {
       throw new Error(`Sơ đồ ${f} lỗi: ${(e.stderr || e.stdout || '').toString().trim()}`)
     }
+    // PlantUML cắt ảnh ở 4096px (PLANTUML_LIMIT_SIZE) mà không báo lỗi.
+    const head = readFileSync(png).subarray(16, 24)
+    if (head.readUInt32BE(0) >= 4096 || head.readUInt32BE(4) >= 4096) throw new Error(`Sơ đồ ${f} chạm giới hạn 4096px nên bị cắt: giảm dpi hoặc chia nhỏ`)
     hashes[f] = hash
     rendered.push(f)
   }

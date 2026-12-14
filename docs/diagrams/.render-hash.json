@@ -11,8 +11,8 @@
   "r3-state-utility-run.puml": "cc9b2ba5911c75f4a4570097eb446a3714a23c23c56494cd348ad3e9e8857444",
   "r3-usecase-staff.puml": "e15e97fbaec2a8bd4808d27206ebac9d0d5f06ea5c0f6287e5c45d1b0b704ea4",
   "r3-usecase-student.puml": "ad9103d5b72ca2fb57ad66c22fb7143f654ffd36320e2c238b4b522e73dbf278",
-  "r3-wf-01-register-pay.puml": "b34420135abf0e027eb13f74cc6680b7b9299aa3e3527d2ef4915912fd8e5e09",
-  "r3-wf-02-allocate.puml": "43bb38d6cf94c3a466088045dc04241ffe0c3e9ea85e81fb779fb32cf0407b6d",
-  "r3-wf-03-stay.puml": "516173eaaf8df921749a7bf0cb6e350dd1d3b15a58c2ad0085188f100c42c779",
-  "r3-wf-04-utility-debt.puml": "3701544bae79c2a5b3bfba2198b7baabe51e1ddc76df68d7715201daf167e436"
+  "r3-wf-01-register-pay.puml": "de2e1da933ce658067c6fdca6df31ffcb7f6404baaf7af034afd1319c3289d1f",
+  "r3-wf-02-allocate.puml": "66d038d2499fa54a2a4954fbe2781882ee57fc0eeeec5552681227fd5f4bcb27",
+  "r3-wf-03-stay.puml": "6a0d043c78081d529c9a0122e2da0d6a78300f2c5da88f9f8d2eba95c6d1849e",
+  "r3-wf-04-utility-debt.puml": "21d569298b8872aaebc81138088ad307237fcad028693e3ffa206b0cb3fcfdc8"
 }

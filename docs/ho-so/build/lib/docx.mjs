@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 
 // Thời điểm cố định cho mọi file sinh ra (pandoc đọc SOURCE_DATE_EPOCH; zip dùng mtime này).
@@ -59,9 +59,27 @@ function styleTables(xml) {
       .replace(/<w:tcPr \/>/g, '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/></w:tcPr>')
       .replace(/<w:r><w:t/g, '<w:r><w:rPr><w:b/></w:rPr><w:t')
       .replace(/<w:r><w:rPr>(?!<w:b\/>)/g, '<w:r><w:rPr><w:b/>'))
+    // Chữ trong bảng theo kiểu "Bang" của mẫu (Tahoma 9pt) thay vì Normal 11pt.
+    .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/>'))
 }
 
 const MARKER_STYLE = '<w:style w:type="character" w:customStyle="1" w:styleId="Marker"><w:name w:val="Marker"/><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="FFFF00"/></w:rPr></w:style>'
+
+
+// Vùng in của mẫu A4 lề 1 inch là 16 × 24,7 cm; chừa chỗ cho chú thích nên ảnh cao tối đa 22 cm (EMU: 1 cm = 360000).
+const MAX_W = 5760000, MAX_H = 7920000
+
+/** Thu nhỏ ảnh của thân bài cho vừa trang; pandoc chỉ thu theo chiều ngang. */
+export function fitImages(xml) {
+  return xml.replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g, (dr) => {
+    const [, cx, cy] = dr.match(/<wp:extent cx="(\d+)" cy="(\d+)"\s*\/>/) ?? []
+    if (!cx) return dr
+    const k = Math.min(1, MAX_W / cx, MAX_H / cy)
+    if (k === 1) return dr
+    const w = Math.round(cx * k), h = Math.round(cy * k)
+    return dr.replace(/(<wp:extent|<a:ext) cx="\d+" cy="\d+"/g, `$1 cx="${w}" cy="${h}"`)
+  })
+}
 
 export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, changes, markdown, outPath, resourcePath }) {
   const tmp = mkdtempSync(join(tmpdir(), 'hoso-pandoc-'))
@@ -69,7 +87,7 @@ export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, chang
     writeFileSync(join(tmp, 'in.md'), markdown)
     // Ảnh thiếu chỉ là cảnh báo của pandoc (Word mất hình mà build vẫn qua), nên coi mọi cảnh báo là lỗi.
     try {
-      execFileSync(pandoc, [join(tmp, 'in.md'), '-f', 'markdown', '-t', 'docx', '--reference-doc', templatePath,
+      execFileSync(pandoc, [join(tmp, 'in.md'), '-f', 'markdown', '-t', 'docx', '--reference-doc', resolve(templatePath),
         '--resource-path', resourcePath, '--fail-if-warnings', '-o', join(tmp, 'out.docx')],
       { cwd: resourcePath, env: { ...process.env, SOURCE_DATE_EPOCH: String(FIXED_DATE.getTime() / 1000) }, stdio: ['ignore', 'ignore', 'pipe'] })
     } catch (e) {
@@ -95,7 +113,8 @@ export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, chang
       .filter((m) => !tplRoot.includes(`xmlns:${m[1]}=`)).map((m) => m[0]).join('')
     doc = doc.replace(/<w:document[^>]*>/, tplRoot.replace(/>$/, extra + '>'))
     const bodyAt = doc.indexOf('>', doc.indexOf('<w:body')) + 1
-    doc = doc.slice(0, bodyAt) + prefix + styleTables(doc.slice(bodyAt))
+    // Thân bài của mẫu dùng Normal; Body Text của mẫu là Times New Roman nên bỏ kiểu pandoc gán cho các đoạn sau đoạn đầu.
+    doc = doc.slice(0, bodyAt) + prefix + fitImages(styleTables(doc.slice(bodyAt))).replace(/<w:pStyle w:val="BodyText" \/>/g, '')
     files['word/document.xml'] = strToU8(doc)
 
     let styles = strFromU8(files['word/styles.xml'])

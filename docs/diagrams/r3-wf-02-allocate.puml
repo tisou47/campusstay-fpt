@@ -1,5 +1,6 @@
 @startuml
 !include style.iuml
+skinparam dpi 160
 title WF-02 Allocate rooms for a term
 |Dorm manager|
 start

@@ -1,5 +1,7 @@
 @startuml
 !include style.iuml
+skinparam wrapWidth 150
+skinparam dpi 160
 title WF-03 Check in, change room, check out and settle
 |Student|
 |Dorm staff|

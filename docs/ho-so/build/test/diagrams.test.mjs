@@ -23,3 +23,9 @@ test('broken diagram fails with its file name', () => {
   writeFileSync(join(dir, 'bad.puml'), '@startuml\nfoo bar ][ baz\n@enduml\n')
   assert.throws(() => renderDiagrams(dir), /bad\.puml/)
 })
+
+test('a diagram cut at the PlantUML size limit fails instead of losing its edge', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hoso-dg-'))
+  writeFileSync(join(dir, 'huge.puml'), '@startuml\nskinparam dpi 3000\nA -> B : hello\n@enduml\n')
+  assert.throws(() => renderDiagrams(dir), /huge\.puml.*4096/)
+})
