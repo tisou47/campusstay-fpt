@@ -34,21 +34,22 @@ for bad in "03/11/2026 08:00" "2026-11-03" "2026-11-03 08:00'; DROP TABLE x; --"
   check "mốc '$bad' không gọi docker" '[ ! -s "$CMDS" ]'
 done
 
-# (c) mặc định: psql nhận mốc 03/11 08:00 rồi file SQL, sau đó khởi động lại backend.
+# (c) mặc định: dừng backend (tác vụ mỗi phút không chạy xen), psql nhận mốc 03/11 08:00 rồi file SQL, bật lại backend.
 : > "$CMDS"; : > "$STDIN"
 ENV_FILE="$tmp/env-demo" "$script" > "$tmp/out-c" 2>&1; code=$?
 check "chạy đúng thì thoát 0" '[ "$code" = 0 ]'
 check "psql nhận mốc mặc định" 'grep -qx "SET campusstay.moc = '"'"'2026-11-03 08:00'"'"';" "$STDIN"'
 check "psql nhận file SQL" 'grep -q "RAISE EXCEPTION" "$STDIN"'
 check "psql dừng khi lỗi" 'grep -q "ON_ERROR_STOP=1" "$CMDS"'
-check "khởi động lại backend sau psql" '[ "$(grep -n "restart backend" "$CMDS" | cut -d: -f1)" -gt "$(grep -n psql "$CMDS" | cut -d: -f1)" ]'
+check "dừng backend trước psql" '[ "$(grep -n "stop backend" "$CMDS" | cut -d: -f1)" -lt "$(grep -n psql "$CMDS" | cut -d: -f1)" ]'
+check "bật backend sau psql" '[ "$(grep -nw "start backend" "$CMDS" | cut -d: -f1)" -gt "$(grep -n psql "$CMDS" | cut -d: -f1)" ]'
 
 # (d) mốc tùy chọn.
 : > "$CMDS"; : > "$STDIN"
 ENV_FILE="$tmp/env-demo" "$script" --moc "2026-11-04 09:30" > /dev/null 2>&1
 check "psql nhận mốc tùy chọn" 'grep -qx "SET campusstay.moc = '"'"'2026-11-04 09:30'"'"';" "$STDIN"'
 
-# (e) psql lỗi (đã tua giờ): thoát khác 0, không khởi động lại backend.
+# (e) psql lỗi (đã tua giờ): thoát khác 0, backend vẫn được bật lại với giờ cũ.
 cat > "$tmp/bin/docker" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >> "$CMDS"
@@ -58,6 +59,6 @@ FAKE
 : > "$CMDS"
 ENV_FILE="$tmp/env-demo" "$script" > /dev/null 2>&1; code=$?
 check "psql lỗi thì thoát khác 0" '[ "$code" != 0 ]'
-check "psql lỗi thì không khởi động lại backend" '! grep -q "restart" "$CMDS"'
+check "psql lỗi thì vẫn bật lại backend" 'grep -qw "start backend" "$CMDS"'
 
 [ "$fails" = 0 ] && echo "Tất cả đạt." || { echo "$fails mục hỏng."; exit 1; }

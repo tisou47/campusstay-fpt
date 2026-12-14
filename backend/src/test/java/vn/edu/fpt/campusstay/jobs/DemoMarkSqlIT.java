@@ -99,6 +99,8 @@ class DemoMarkSqlIT extends IntegrationTest {
     @Test
     @Order(2)
     void customMark() throws Exception {
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 2 * 86400 WHERE id = 1").update();
+        demoClock.load(clock);
         runFile("dat-moc-gio-demo.sql", "SET campusstay.moc = '2026-11-04 09:30'");
         assertNear(OffsetDateTime.parse("2026-11-04T09:30+07:00").toInstant());
         runFile("dat-moc-gio-demo.sql", null);
@@ -110,7 +112,8 @@ class DemoMarkSqlIT extends IntegrationTest {
     @Order(3)
     void restore_keepsDemoTime() throws Exception {
         Instant demoAtDump = clock.instant();
-        String dumpAt = jdbc.sql("SELECT (now() - interval '1 day')::text").query(String.class).single();
+        // The line pg_restore -l prints under TZ=UTC, as restore.sh reads it.
+        String dumpAt = jdbc.sql("SELECT to_char((now() - interval '1 day') AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || ' UTC'").query(String.class).single();
         jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 86400 WHERE id = 1").update(); // a day passes
         demoClock.load(clock);
 
@@ -126,7 +129,37 @@ class DemoMarkSqlIT extends IntegrationTest {
         jdbc.sql("UPDATE demo_clock SET offset_seconds = 0 WHERE id = 1").update();
         runFile("giu-gio-demo.sql", "SET campusstay.dump_at = '2026-01-01 00:00+00'");
         assertThat(jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single()).isZero();
-        runFile("dat-moc-gio-demo.sql", null);
+        // Months past the mark: the mark file refuses that, so put the clock back directly.
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM timestamptz '2026-11-03 08:00+07' - now())) WHERE id = 1").update();
+        demoClock.load(clock);
+    }
+
+    /**
+     * More than two days past the mark, the daily jobs may already have changed data (they run every minute on the
+     * demo clock, Tua or not): refuse rather than pull the clock back over it.
+     */
+    @Test
+    @Order(5)
+    void refusesWhenDriftedMoreThanTwoDays() throws Exception {
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 3 * 86400 WHERE id = 1").update();
+        demoClock.load(clock);
+        long before = jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single();
+
+        assertThatThrownBy(() -> runFile("dat-moc-gio-demo.sql", null)).hasMessageContaining("demo-reset");
+        assertThat(jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single()).isEqualTo(before);
+
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds - 3 * 86400 WHERE id = 1").update();
+        demoClock.load(clock);
+    }
+
+    /** A mark ahead of the demo clock is an advance nobody recorded: a later default mark would pull data back. */
+    @Test
+    @Order(6)
+    void refusesMarkAheadOfDemoClock() throws Exception {
+        long before = jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single();
+        assertThatThrownBy(() -> runFile("dat-moc-gio-demo.sql", "SET campusstay.moc = '2026-11-20 08:00'"))
+                .hasMessageContaining("demo-reset");
+        assertThat(jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single()).isEqualTo(before);
     }
 
     @Test
