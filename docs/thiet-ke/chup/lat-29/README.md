@@ -42,4 +42,5 @@ Cách đạt 44px:
 
 ## Ghi chú
 
+- `dang-ky-giu-cho-375` chụp trước lần sửa chiều cao 44px của hộp thoại, nên nút và hàng lựa chọn trong ảnh thấp hơn bản hiện tại. Số đo ở mục trên lấy từ code sau khi sửa.
 - Ảnh `trang-chu-diem-thap` có dòng "Đã làm khảo sát, cập nhật lúc 20:00 20/11/26" trong khi giờ demo là 03/11. Ngày này cố định trong dữ liệu mẫu `R__demo_data.sql` (`TIMESTAMPTZ '2026-11-20 20:00+07'`), không phải giờ thật (xem dòng 31 trong bảng xếp loại). Sửa dữ liệu mẫu nằm ngoài lát này.
