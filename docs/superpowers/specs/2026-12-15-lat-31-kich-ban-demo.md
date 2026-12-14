@@ -1,6 +1,6 @@
 # Lát 31: kịch bản demo
 
-**Trạng thái:** Nháp, chờ BA duyệt.
+**Trạng thái:** BA duyệt 15/12/2026.
 
 **Nguồn:** [đặc tả giai đoạn 3](2026-12-15-phien-ban-3-giai-doan-3-design.md) mục 3, 4; `docs/demo/kich-ban-demo.md` (161 dòng, khoảng 18,5 phút, đã sửa dần qua lát 23–30); [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) dòng T2, 32, C1.
 
