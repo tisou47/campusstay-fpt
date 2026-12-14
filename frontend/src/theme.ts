@@ -28,8 +28,17 @@ export const theme: ThemeConfig = {
     colorWarning: colors.warning,
     colorError: colors.error,
     colorInfo: colors.info,
+    // Tints from DESIGN.md 2; antd would derive muddy ones from the dark status colours above.
+    colorSuccessBg: colors.successBg, colorSuccessBorder: '#B7DEC3',
+    colorWarningBg: colors.warningBg, colorWarningBorder: '#F2D58E',
+    colorErrorBg: colors.errorBg, colorErrorBorder: '#F4B8B2',
+    colorInfoBg: colors.infoBg, colorInfoBorder: '#B5D0F0',
     colorText: colors.text,
     colorTextSecondary: colors.textSecondary,
+    // antd's defaults (45% and 25% black) are 3.3:1 and 1.8:1; captions and placeholders must reach AA.
+    colorTextDescription: colors.textSecondary,
+    colorTextTertiary: colors.textSecondary,
+    colorTextPlaceholder: '#6B7280',
     colorBorderSecondary: colors.line,
     colorBgLayout: colors.page,
     fontFamily: "'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",

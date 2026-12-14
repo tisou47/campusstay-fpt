@@ -71,7 +71,7 @@ export function DebtsPage() {
             <Typography.Text type="secondary">
               Theo loại: {(Object.keys(DEBT_KIND) as DebtKind[]).map((k) => `${DEBT_KIND[k]} ${formatVnd(d.byKind[k])}`).join(' · ')}
             </Typography.Text>
-            <Table<Debtor> rowKey="studentId" loading={debts.isFetching} dataSource={d.debtors.items} columns={debtorColumns}
+            <Table<Debtor> rowKey="studentId" scroll={{ x: 'max-content' }} loading={debts.isFetching} dataSource={d.debtors.items} columns={debtorColumns}
               locale={{ emptyText: 'Không sinh viên nào nợ theo bộ lọc này.' }} style={{ marginTop: 16 }}
               pagination={{ current: page + 1, pageSize: 50, total: d.debtors.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }} />
           </>

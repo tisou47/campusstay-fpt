@@ -165,7 +165,8 @@ function Dashboard() {
 
 function OccupancyTable({ rows, first }: { rows: OccupancyBucket[]; first: string }) {
   return (
-    <Table<OccupancyBucket> size="small" rowKey="key" pagination={false} dataSource={rows} style={{ marginBottom: 16 }}
+    // Wide screens: the table fits; narrow ones scroll inside this box, not the page (a scroll prop would stretch the bars).
+    <div style={{ overflowX: 'auto' }}><Table<OccupancyBucket> size="small" rowKey="key" pagination={false} dataSource={rows} style={{ marginBottom: 16, minWidth: 560 }}
       columns={[
         { title: first, render: (_, r) => (r.gender ? `${r.label} · ${GENDER_LABEL[r.gender]}` : r.label) },
         { title: 'Đang ở', dataIndex: 'checkedIn', align: 'right' },
@@ -173,7 +174,7 @@ function OccupancyTable({ rows, first }: { rows: OccupancyBucket[]; first: strin
         { title: 'Trống', dataIndex: 'vacant', align: 'right' },
         { title: 'Giường', dataIndex: 'usableBeds', align: 'right' },
         { title: 'Lấp đầy', width: 180, render: (_, r) => <Progress percent={r.rate} format={() => percent(r.rate)} size="small" /> },
-      ]} />
+      ]} /></div>
   )
 }
 
@@ -232,7 +233,7 @@ function TopDebtors({ query, termId }: { query: UseQueryResult<DebtSummary>; ter
     }>
       <QueryState query={query} errorText="Không tải được danh sách nợ." skeleton={<Skeleton active paragraph={{ rows: 6 }} />}>
         {(d) => (
-          <Table<Debtor> size="small" rowKey="studentId" pagination={false} dataSource={d.debtors.items} columns={debtorColumns}
+          <Table<Debtor> size="small" scroll={{ x: 'max-content' }} rowKey="studentId" pagination={false} dataSource={d.debtors.items} columns={debtorColumns}
             locale={{ emptyText: 'Không sinh viên nào còn nợ ở kỳ này.' }} />
         )}
       </QueryState>

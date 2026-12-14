@@ -72,7 +72,27 @@ body {
     padding: 0 16px;
   }
 }
+/* antd's preset green and orange tags are 3.3:1; DESIGN.md 2 status text colours bring them to AA on every screen.
+   antd reads the text colour from these palette variables, so set them on the tag itself. */
+.ant-tag.ant-tag-green {
+  --ant-green-7: #1e7a3c;
+}
+.ant-tag.ant-tag-orange {
+  --ant-orange-7: #9a5b00;
+}
+.ant-tag.ant-tag-gold {
+  --ant-gold-7: #9a5b00;
+}
 :focus-visible {
   outline: 2px solid #f37021;
   outline-offset: 2px;
+}
+/* Phone: the folded menu's button sits bottom-left instead of over the demo clock bar. */
+.cs-side.ant-layout-sider-collapsed .ant-layout-sider-zero-width-trigger {
+  position: fixed;
+  top: auto;
+  bottom: 16px;
+  inset-inline-end: auto;
+  left: 0;
+  z-index: 10;
 }
