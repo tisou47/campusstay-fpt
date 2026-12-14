@@ -50,13 +50,13 @@ function fillCover(prefix, meta) {
     .replace('&lt;Month&gt; &lt;Year&gt;', esc(meta.date ?? '&lt;Month&gt; &lt;Year&gt;'))
 }
 
-/** Bảng của pandoc: viền như bảng của mẫu, dòng tiêu đề in đậm, nền xám nhạt. */
+/** Bảng của pandoc: viền như bảng của mẫu, dòng tiêu đề in đậm, nền hồng nhạt FFE8E1 như mẫu. */
 function styleTables(xml) {
   return xml
     .replace(/<w:tblStyle w:val="Table" \/>/g, '<w:tblStyle w:val="TableGrid"/>')
     .replace(/<w:tblW w:type="auto" w:w="0" \/>/g, '<w:tblW w:type="pct" w:w="5000"/>')
     .replace(/<w:tr><w:trPr><w:tblHeader w:val="on" \/><\/w:trPr>[\s\S]*?<\/w:tr>/g, (row) => row
-      .replace(/<w:tcPr \/>/g, '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/></w:tcPr>')
+      .replace(/<w:tcPr \/>/g, '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FFE8E1"/></w:tcPr>')
       .replace(/<w:r><w:t/g, '<w:r><w:rPr><w:b/></w:rPr><w:t')
       .replace(/<w:r><w:rPr>(?!<w:b\/>)/g, '<w:r><w:rPr><w:b/>'))
     // Chữ trong bảng theo kiểu "Bang" của mẫu (Tahoma 9pt) thay vì Normal 11pt.

@@ -114,3 +114,13 @@ test('table cells use the template table text style', async () => {
   assert.ok(tables.includes('<w:pStyle w:val="Bang0"'), 'no Bang0 in table')
   assert.ok(!tables.includes('<w:pStyle w:val="Compact"'))
 })
+
+test('table header row uses the template header colour', async () => {
+  const dir = setup()
+  const out = join(dir, 'o')
+  await build(opts(dir, out))
+  const xml = docXml(join(out, 'SEP490_Report3_Software_Requirement_Specification.docx'))
+  const body = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g).slice(-1)[0]
+  assert.match(body, /w:fill="FFE8E1"/)
+  assert.ok(!body.includes('w:fill="F2F2F2"'))
+})
