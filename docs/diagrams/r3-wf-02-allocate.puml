@@ -1,0 +1,39 @@
+@startuml
+!include style.iuml
+title WF-02 Allocate rooms for a term
+|Dorm manager|
+start
+:Open allocation for a term with paid applications waiting;
+:Choose room type, gender and whether to split oversized groups;
+|CampusStay|
+:Discard older previews of the term;
+:Place applicants in paid order, groups first (BR-XP-01);
+if (Group larger than any free room? (BR-XP-01)) then ([yes, no split])
+  :List the group as an exception;
+else ([no, or split allowed])
+endif
+:Match single applicants by compatibility score (BR-XP-02);
+:Show preview: rooms, scores, exceptions;
+|Dorm manager|
+if (Preview acceptable? (BR-XP-03)) then ([no])
+  :Discard the preview;
+  stop
+else ([yes])
+endif
+:Commit the allocation;
+|CampusStay|
+if (Data unchanged since preview? (BR-XP-03)) then ([no])
+  :Mark preview STALE, ask to run again;
+  stop
+else ([yes])
+endif
+:Create bookings ASSIGNED, applications ALLOCATED;
+|Email service|
+:Send each student the allocated room;
+|Dorm manager|
+if (Exceptions left? (BR-XP-04)) then ([yes])
+  :Assign a waiting application to a free bed by hand;
+else ([no])
+endif
+stop
+@enduml

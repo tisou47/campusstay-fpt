@@ -123,9 +123,9 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-TT-06 | An underpayment leaves the invoice partially paid until the rest arrives; an overpayment sends the excess to the refund queue; a payment to an invoice that is already paid or cancelled is refunded in full. | Inference | CampusStay: slice 4 §5 | hard | — |
 | BR-TT-07 | A full payment after the hold ended restores the application as if paid on time while quota remains (for renewal, while the old bed is still free); otherwise the invoice is cancelled and the payment refunded in full. | Inference | CampusStay: slice 4 §5, slice 11 | hard | — |
 | BR-TT-08 | Money owed to students sits in the refund queue; the accountant transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | CampusStay: slice 4, slice 14 §6 | hard | — |
-| BR-TT-09 | Invoices raised during a stay (damage, overstay, room price difference) are due in 14 days; utility invoices are due in `UTILITY_DUE_DAYS` days (default 10). | Computation | CampusStay: slices 7, 8, 14 | hard | — |
+| BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | CampusStay: slices 7, 8, 14 | hard | — |
 | BR-TT-10 | The demo build has a button that simulates a bank transfer; the production build does not. | Constraint | CampusStay: slice 4 | hard | — |
-| BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | CampusStay: slice 6 §4 | hard | — |
+| BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | CampusStay: slice 6 §4 | hard | The manager may choose, for one preview, to split groups larger than the room. |
 | BR-XP-02 | Single applicants are matched by a compatibility score of lifestyle, cohort and major, weighted by three settings that add up to 100 (`MATCH_WEIGHT_LIFESTYLE` 60, `MATCH_WEIGHT_COHORT` 25, `MATCH_WEIGHT_MAJOR` 15). | Computation | CampusStay: slice 6 | hard | — |
 | BR-XP-03 | Allocation has two steps, preview then commit; if the data changes after the preview, the preview becomes stale and must be run again. | Constraint | CampusStay: slice 6 §5 | hard | — |
 | BR-XP-04 | Staff may assign a waiting application by hand to a free bed of the same room type and gender. | Action enabler | CampusStay: slice 6 | hard | — |
@@ -189,3 +189,358 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 
 Table: Business rules
 <!-- src: node đếm dòng '| BR-' trong mục 3 của file này → 85; Withdrawn 3 (BR-TT-02, BR-HOAN-02, BR-HOAN-08); Moved to UI 1 (BR-UT-04) -->
+
+## 4. Functional Requirements
+
+### 4.1 Business Flows
+
+A term runs through four core workflows. Before the term, students register or renew and pay the term fee (WF-01). When registration closes, the manager allocates rooms to paid applications (WF-02). During the term, staff check students in, move them between beds when needed, and check them out at the end with a statement the student can dispute (WF-03). After the term ends, the accountant bills electricity and water over the allowance and follows unpaid invoices until they are paid or written off (WF-04). The scheduler moves the flows on when nobody acts: it expires unpaid holds, marks no-shows and overstays, settles unanswered statements and sends debt reminders.
+
+Each diagram has one lane per actor and one for CampusStay; every decision names the business rule that decides it.
+
+**WF-01 Register for a dorm bed and pay the term fee.** Trigger: the renewal window or new registration of the next term opens. A student who is studying, has enough credit and has no active application either renews the current bed or applies for a room type, alone or in a roommate group. The application holds a place for `HOLD_HOURS` and creates the term fee invoice; the student pays by VietQR and SePay reports the transfer. Result: a renewal is allocated the old bed at once; a new application waits for allocation. Main exceptions: no quota (BR-DK-04), the hold ends unpaid (BR-DK-05), a payment after the hold (BR-TT-07), a transfer the system cannot match (BR-TT-05).
+
+The design of slice 20 named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
+
+![Payment, not registration, decides whether a student keeps a place: an unpaid hold expires and a late payment keeps the place only while quota remains.](../../diagrams/r3-wf-01-register-pay.png)
+
+**WF-02 Allocate rooms for a term.** Trigger: new registration has closed and paid applications are waiting. The manager previews the allocation of one room type and gender, checks the rooms, scores and exceptions, and commits it or discards it. Result: bookings on beds, applications allocated, and an email to each student. Main exceptions: a roommate group larger than any room (BR-XP-01), data changed since the preview (BR-XP-03); exceptions left over are assigned by hand (BR-XP-04).
+
+![The manager always sees a preview before any student gets a bed, and a preview made stale by newer data cannot be committed.](../../diagrams/r3-wf-02-allocate.png)
+
+**WF-03 Check in, change room, check out and settle.** Trigger: the check-in window of the term opens. Staff, or the student in the app, check in with an inspection record of the room; during the term the manager may move a student to another bed, charging or refunding a price difference. At the end of the term staff inspect the room and send the checkout statement, which the student accepts or disputes. Result: the booking is checked out, damage and overstay become invoices and money owed to the student goes to the refund queue. Main exceptions: no-show (BR-NP-02), overstay (BR-NP-08), dispute decided by the manager (BR-BT-04), no answer by the deadline (BR-NP-07).
+
+![Every check-out goes through a statement the student can dispute, and the scheduler settles it if the student does not answer.](../../diagrams/r3-wf-03-stay.png)
+
+**WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the accountant opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the accountant may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
+
+![Utilities are billed once per term from monthly readings, and unpaid bills of students who have left are chased until paid or written off.](../../diagrams/r3-wf-04-utility-debt.png)
+
+### 4.2 Use Cases
+
+The system has 31 use cases at user-goal level. Use cases of the core workflows have a full specification below the table.
+<!-- src: grep -c '^| UC-' (bảng UC dưới) → 31 -->
+
+| ID | Use case | Actor | Description | Core workflow |
+|---|---|---|---|---|
+| UC-01 | Sign in with OTP | Student | Sign in with the student code and a one-time code sent to the university email. | WF-01 |
+| UC-02 | Complete lifestyle survey | Student | Answer the lifestyle questions used for roommate matching. | WF-02 |
+| UC-03 | Renew the current bed | Student | Keep the same bed for the next term during the renewal window. | WF-01 |
+| UC-04 | Register for a new bed | Student | Apply for a room type in the next term and hold a place. | WF-01 |
+| UC-05 | Form a roommate group | Student | Create or join a group with a code so that friends share a room. | WF-01 |
+| UC-06 | Pay an invoice by VietQR | Student, SePay | Transfer the amount with the invoice code; the bank report settles the invoice. | WF-01, WF-04 |
+| UC-07 | Cancel an unpaid application | Student | Give up an application before paying. | — |
+| UC-08 | Check in and out with own inspection record | Student | Check in or out in the app with photos of the room and the condition of each item. | WF-03 |
+| UC-09 | Review the checkout statement and dispute | Student | Accept the statement or dispute a charge before the deadline. | WF-03 |
+| UC-10 | Provide a refund account and track refunds | Student | Enter the bank account for refunds and follow each refund item. | WF-03 |
+| UC-11 | View credit score and violations | Student | See the current score, the minimum to register and each violation. | — |
+| UC-12 | Set up a term with dates and prices | Dorm manager | Create a term with its dates and room type prices and open it. | WF-01 |
+| UC-13 | Import students | Dorm manager, System administrator | Load or update students from a CSV or Excel file. | — |
+| UC-14 | Run room allocation | Dorm manager | Preview and commit the allocation of a room type and gender. | WF-02 |
+| UC-15 | Assign a bed manually | Dorm manager | Place one waiting application on a chosen free bed. | WF-02 |
+| UC-16 | Check a student in | Dorm staff | Check a student in at the front desk with an inspection record. | WF-03 |
+| UC-17 | Transfer a student to another bed | Dorm manager | Move a student to another free bed during the term. | WF-03 |
+| UC-18 | Check a student out and settle | Dorm staff | Inspect the room, send the checkout statement and settle. | WF-03 |
+| UC-19 | Handle a forced leave | Dorm staff | Check out a student who is reserved or dropped. | — |
+| UC-20 | Decide a damage dispute | Dorm manager | Keep, reduce or waive each disputed charge. | WF-03 |
+| UC-21 | Record and cancel a violation | Dorm manager | Record a violation with points, or cancel one with a reason. | — |
+| UC-22 | Enter utility meter readings | Dorm staff | Enter each room's monthly readings on screen or by CSV. | WF-04 |
+| UC-23 | Issue the term utility bill | Accountant | Open, preview and issue the utility run of an ended term. | WF-04 |
+| UC-24 | Match a bank transfer manually | Accountant | Attach a transfer the system could not match to an invoice, or refund it. | WF-01 |
+| UC-25 | Record a refund as paid or bounced | Accountant | Mark a refund item as transferred, or as returned by the bank. | WF-03 |
+| UC-26 | Follow and write off debts | Accountant | See overdue invoices, export them, and write off a debt with a reason. | WF-04 |
+| UC-27 | Manage staff accounts | System administrator | Create accounts, assign roles, lock, unlock and reset passwords. | — |
+| UC-28 | Change business settings | Dorm manager, Accountant | Change a business parameter within its allowed range. | — |
+| UC-29 | Verify audit log integrity | Dorm manager, System administrator | Browse the audit log and check that it was not altered. | — |
+| UC-30 | Complete a room check and door-code task | Dorm staff | Check the room after a check-out and set a new door code. | WF-03 |
+| UC-31 | Run scheduled jobs | Scheduler | Move terms, holds, bookings and reminders on with time (section 4.5). | WF-01, WF-03, WF-04 |
+
+Table: Use cases
+
+The dorm manager can also do every use case of the dorm staff (the generalization in the staff diagram). The permission matrix in section 4.3 gives the exact roles of each function.
+
+![A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../../diagrams/r3-usecase-student.png)
+
+![Staff use cases split by role: the front desk handles stays, the manager decides, the accountant handles money and the scheduler moves time-based steps.](../../diagrams/r3-usecase-staff.png)
+
+#### Use case specifications
+
+| Field | UC-01 Sign in with OTP |
+|---|---|
+| Actor | Student; Email service |
+| Trigger | The student opens the web or the app and is not signed in. |
+| Preconditions | The student exists in the imported student list. |
+| Main flow | 1. The student enters the student code and asks for a code. 2. The system sends a 6-digit code to the student's university email. 3. The student enters the code. 4. The system signs the student in (web session 8 hours, app session 30 days). |
+| Alternative flows | 2a. The student code does not exist: the system answers exactly as in step 2 and sends nothing (BR-TK-02). |
+| Exceptions | A new code within 60 seconds of the last, or more than 5 codes in an hour, is refused; a code older than 5 minutes or after 5 wrong tries is refused (BR-TK-02). |
+| Postconditions | The student holds a session that only reaches student functions (BR-TK-01). |
+
+Table: UC-01 specification
+
+| Field | UC-03 Renew the current bed |
+|---|---|
+| Actor | Student |
+| Trigger | The renewal window of the next term is open. |
+| Preconditions | The student is signed in, holds a bed in the term just before, is studying and has no active application in the next term. |
+| Main flow | 1. The student opens registration and sees the current bed and the next term's price. 2. The student renews. 3. The system creates a renewal application on hold and the term fee invoice (UC-06 follows). 4. After payment the system allocates the same bed. |
+| Alternative flows | 1a. The old bed can no longer be used: the system says why and offers a new registration of the same room type within the renewal window (BR-DK-03). |
+| Exceptions | Credit below `CREDIT_MIN_TO_REGISTER`: refused with the reason (BR-UT-05). Not studying: refused (BR-DK-01). Hold ends unpaid: the application expires (BR-DK-05). |
+| Postconditions | Application ALLOCATED with a booking on the old bed; at the new term start the stay rolls over without check-out (BR-NP-10). |
+
+Table: UC-03 specification
+
+| Field | UC-04 Register for a new bed |
+|---|---|
+| Actor | Student |
+| Trigger | New registration of the next term is open (or the renewal window, for a student whose old bed is unusable). |
+| Preconditions | The student is signed in, studying, has credit at least `CREDIT_MIN_TO_REGISTER` and no active application in the term. |
+| Main flow | 1. The student sees the room types with price and quota for their gender. 2. The student chooses a room type and holds a place, alone or in a group (UC-05). 3. The system reserves one unit of quota, creates the application PENDING_PAYMENT and the term fee invoice, and shows the hold deadline. 4. The student pays (UC-06). |
+| Alternative flows | 2a. The student cancels before paying (UC-07). |
+| Exceptions | No quota left: refused and nothing created (BR-DK-04). Already has an active application: refused (BR-DK-02). Hold ends unpaid: the application expires and the quota returns (BR-DK-05). |
+| Postconditions | After payment the application is PAID_WAITING_ALLOCATION and waits for WF-02. |
+
+Table: UC-04 specification
+
+| Field | UC-05 Form a roommate group |
+|---|---|
+| Actor | Student |
+| Trigger | A student who is applying wants to share a room with friends. |
+| Preconditions | The student's application is on hold or paid and waiting for allocation. |
+| Main flow | 1. The first student creates a group and gets a 6-character code. 2. Friends enter the code on their own applications. 3. The system checks term, room type, gender and room size and adds them. |
+| Alternative flows | 3a. A member leaves the group; the group stays for the others. |
+| Exceptions | Different term, room type or gender, or the group would exceed the room: refused (BR-DK-07). More than 10 wrong codes in an hour: further tries blocked (BR-DK-07). |
+| Postconditions | The allocation places the group in one room (BR-XP-01). |
+
+Table: UC-05 specification
+
+| Field | UC-06 Pay an invoice by VietQR |
+|---|---|
+| Actor | Student; SePay; Accountant (manual match) |
+| Trigger | The student has an unpaid or partly paid invoice. |
+| Preconditions | Dormitory bank details are set (`BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`). |
+| Main flow | 1. The student opens the invoice and sees the QR code, the amount still owed and the transfer content (the invoice code). 2. The student transfers from a banking app. 3. SePay calls the webhook with the transfer. 4. The system records the transaction once and applies it to the invoice. 5. The invoice becomes PAID and the application moves on. |
+| Alternative flows | 4a. Underpayment: the invoice becomes PARTIALLY_PAID and the QR asks for the rest; overpayment: the excess goes to the refund queue (BR-TT-06). 4b. The content matches no invoice: the accountant matches it by hand (UC-24). |
+| Exceptions | A webhook without the right key is refused; the same transaction twice is recorded once (BR-TT-05). Payment after the hold: restored if quota remains, otherwise refunded in full (BR-TT-07). Payment to a paid or cancelled invoice: refunded in full (BR-TT-06). |
+| Postconditions | The invoice and the application show the payment; money not owed is in the refund queue. |
+
+Table: UC-06 specification
+
+| Field | UC-08 Check in and out with own inspection record |
+|---|---|
+| Actor | Student (Android app) |
+| Trigger | The student arrives in the check-in window, or wants to leave. |
+| Preconditions | Booking ASSIGNED and check-in allowed (BR-NP-01), or booking CHECKED_IN or OVERSTAY for check-out. |
+| Main flow | 1. The student checks in in the app. 2. Within `CHECKIN_REPORT_HOURS` the student photographs the room and marks each item good, damaged or missing. 3. The system stores the record and shows the door code. 4. At the end the student checks out with a check-out record; the booking waits for the staff review (UC-18). |
+| Alternative flows | 2a. The record is not sent in time: it is closed with every item good (BR-NP-04). |
+| Exceptions | Fewer than `MIN_OVERVIEW_PHOTOS` overview photos, or a photo with an expired or reused capture token: refused (BR-NP-03). Another student still holds the bed: check-in refused. |
+| Postconditions | Booking CHECKED_IN (check-in) or CHECKOUT_PENDING (check-out); the door code is hidden after check-out (BR-NP-05). |
+
+Table: UC-08 specification
+
+| Field | UC-09 Review the checkout statement and dispute |
+|---|---|
+| Actor | Student |
+| Trigger | Staff sent the checkout statement (UC-18). |
+| Preconditions | Booking CHECKOUT_REVIEW, deadline not passed. |
+| Main flow | 1. The student opens the statement: damage, overstay, refund and the leave reason. 2. The student accepts it. 3. The system settles at once. |
+| Alternative flows | 2a. The student disputes with a reason; the manager decides (UC-20). 2b. A roommate disputes their share of a shared item (BR-BT-03). |
+| Exceptions | A reason shorter than 20 characters is refused (BR-BT-04). No answer within `DISPUTE_HOURS`: settled as sent (BR-NP-07). Accepting an older version of a statement that staff changed is refused. |
+| Postconditions | Booking CHECKED_OUT; invoices and refunds created (BR-NP-12). |
+
+Table: UC-09 specification
+
+| Field | UC-14 Run room allocation |
+|---|---|
+| Actor | Dorm manager; Email service |
+| Trigger | New registration closed and paid applications wait. |
+| Preconditions | The term is OPEN or ACTIVE and has paid applications waiting. |
+| Main flow | 1. The manager chooses room type and gender (or all) and whether to split oversized groups. 2. The system discards older previews of the term and places applicants: groups first, in paid order, then singles by compatibility score. 3. The manager reviews rooms, scores and exceptions. 4. The manager commits. 5. The system creates bookings, marks applications ALLOCATED and emails each student. |
+| Alternative flows | 3a. The manager discards the preview and runs it again with other options. |
+| Exceptions | Data changed since the preview: the preview is STALE and cannot be committed (BR-XP-03). A group larger than any free room is listed as an exception unless splitting is allowed (BR-XP-01). |
+| Postconditions | Students hold ASSIGNED bookings; exceptions wait for UC-15. |
+
+Table: UC-14 specification
+
+| Field | UC-15 Assign a bed manually |
+|---|---|
+| Actor | Dorm manager |
+| Trigger | A paid application is left without a bed after allocation. |
+| Preconditions | Application PAID_WAITING_ALLOCATION. |
+| Main flow | 1. The manager opens the application and sees free beds of the same room type and gender. 2. The manager picks a bed. 3. The system creates the booking and marks the application ALLOCATED. |
+| Alternative flows | — |
+| Exceptions | The bed is no longer free or not of the same room type and gender: refused (BR-XP-04). Open previews of the term become STALE (BR-XP-03). |
+| Postconditions | The student holds an ASSIGNED booking. |
+
+Table: UC-15 specification
+
+| Field | UC-16 Check a student in |
+|---|---|
+| Actor | Dorm staff |
+| Trigger | A student with an ASSIGNED booking comes to the front desk. |
+| Preconditions | Term OPEN or ACTIVE, today within `CHECKIN_EARLY_DAYS` before the start (BR-NP-01). |
+| Main flow | 1. Staff find the student. 2. Staff record the condition of each item. 3. The system marks the booking CHECKED_IN. |
+| Alternative flows | 3a. The room has no door code: the system opens a door-code task (BR-NP-06). |
+| Exceptions | The booking is NO_SHOW or outside the window: refused (BR-NP-01, BR-NP-02). |
+| Postconditions | Booking CHECKED_IN with a check-in record. |
+
+Table: UC-16 specification
+
+| Field | UC-17 Transfer a student to another bed |
+|---|---|
+| Actor | Dorm manager |
+| Trigger | A student has to change bed during the term. |
+| Preconditions | Booking ASSIGNED or CHECKED_IN; term OPEN or ACTIVE. |
+| Main flow | 1. The manager chooses a free bed of the same gender; the system shows the price difference. 2. The manager enters a reason, optionally with a check-in record for the new room, and confirms. 3. The system closes the old booking as TRANSFERRED and opens the new one. 4. The system charges the difference with a 7-day invoice or puts the refund in the queue. |
+| Alternative flows | 4a. `ROOM_DIFF_MODE` is `NONE`: no money moves (BR-XP-06). 4b. The student has an unpaid price-difference invoice: a refund reduces it first (BR-XP-06). |
+| Exceptions | Bed taken, under maintenance or of the other gender, no reason, term not open or active: refused (BR-XP-05). |
+| Postconditions | The student stays on the new bed; the old room gets a door-code task (BR-NP-06). |
+
+Table: UC-17 specification
+
+| Field | UC-18 Check a student out and settle |
+|---|---|
+| Actor | Dorm staff |
+| Trigger | The student leaves (end of term, own request, or overstay). |
+| Preconditions | Booking CHECKED_IN, OVERSTAY or CHECKOUT_PENDING. |
+| Main flow | 1. Staff inspect the room item by item against the check-in record. 2. Staff choose the leave reason. 3. The system shows the statement: damage at catalogue prices, overstay days, the term fee refund for unused days. 4. Staff send it. 5. The booking waits for the student (UC-09). |
+| Alternative flows | 3a. Staff change the damage amount and give a reason (BR-BT-02). 3b. A shared item is split among roommates (BR-BT-03). |
+| Exceptions | An OVERSTAY booking needs at least one photo and a reason of at least 20 characters. An item staff mark worse than the student's record needs its own photo. No leave reason when leaving early: refused (BR-HOAN-07). |
+| Postconditions | Booking CHECKOUT_REVIEW, door-code task opened (BR-NP-06); after settlement CHECKED_OUT with invoices and refunds (BR-NP-12). |
+
+Table: UC-18 specification
+
+| Field | UC-20 Decide a damage dispute |
+|---|---|
+| Actor | Dorm manager |
+| Trigger | A student disputed a statement or a share. |
+| Preconditions | Booking CHECKOUT_REVIEW with an open dispute. |
+| Main flow | 1. The manager opens the dispute and compares the check-in and check-out photos with their hash and capture time. 2. For each charge, and the overstay fee, the manager keeps, reduces or waives it with a reason. 3. The system settles the booking and tells the student and the roommates concerned. |
+| Alternative flows | 2a. The manager changes how a shared charge is split. |
+| Exceptions | A reduced amount not lower than the current amount is refused. |
+| Postconditions | Booking CHECKED_OUT; the decision is final (BR-BT-04) and written to the audit log. |
+
+Table: UC-20 specification
+
+| Field | UC-22 Enter utility meter readings |
+|---|---|
+| Actor | Dorm staff |
+| Trigger | A month has ended. |
+| Preconditions | The month has been opened for readings. |
+| Main flow | 1. Staff enter each room's electricity and water readings, or upload a CSV file. 2. The system fills the previous reading from the last entry and checks each row. 3. The system saves the readings. |
+| Alternative flows | 1a. Staff correct an older month before the term is billed; the next month's starting reading follows (BR-DN-01). |
+| Exceptions | Any bad row in a file: nothing is written (BR-DN-01). A reading lower than the previous one: refused; usage over 5 times the average of the three previous months: warning (BR-DN-08). |
+| Postconditions | Readings stored for the month. |
+
+Table: UC-22 specification
+
+| Field | UC-23 Issue the term utility bill |
+|---|---|
+| Actor | Accountant; Email service |
+| Trigger | The term has ended. |
+| Preconditions | Readings exist for every month of the term. |
+| Main flow | 1. The accountant (or manager) opens the utility run of the term. 2. The accountant previews it: usage over the allowance per room, price, and each student's share by nights. 3. The accountant issues it. 4. The system creates one invoice per student, due in `UTILITY_DUE_DAYS`, and emails it. |
+| Alternative flows | 2a. The split mode is `EQUAL`: shares are equal (BR-DN-05). |
+| Exceptions | Missing readings: no preview, the system lists the rooms. Data changed after the preview: issue refused until a new preview. |
+| Postconditions | Run ISSUED with the prices of that day (BR-DN-04). |
+
+Table: UC-23 specification
+
+| Field | UC-26 Follow and write off debts |
+|---|---|
+| Actor | Accountant |
+| Trigger | Invoices are past their due date. |
+| Preconditions | — |
+| Main flow | 1. The accountant opens the debt list, filtered by overdue and by students still living in the dormitory. 2. The accountant exports it as CSV. 3. For a debt that will not be collected, the accountant writes it off with a reason. |
+| Alternative flows | — |
+| Exceptions | Reason shorter than 20 characters: refused (BR-BT-06). |
+| Postconditions | An unpaid invoice is cancelled; a partly paid one is lowered to the amount paid, without refund (BR-BT-06). |
+
+Table: UC-26 specification
+
+### 4.3 Functional Requirements
+
+Priority follows MoSCoW: **Must** is needed by a core workflow or by law and security; **Should** is expected by users but a workaround exists; **Could** helps the demo or reporting. Every Must requirement has acceptance criteria in Given/When/Then form, which Report 5 turns into test cases.
+<!-- src: grep -c '^| FR-' (bảng FR dưới) → 47; Must: grep '^| FR-' | grep -c '| Must |' → 28 -->
+
+| ID | Requirement | Actor | UC | BR | Priority | Acceptance criteria |
+|---|---|---|---|---|---|---|
+| FR-01 | The system shall sign a student in with the student code and a 6-digit email OTP. | Student | UC-01 | BR-TK-02 | Must | Given a student code that exists, when a code is requested, then a 6-digit code is emailed and accepted for 5 minutes. Given a code that does not exist, when a code is requested, then the answer is the same and no email is sent. Given 5 wrong tries, when the right code is entered, then it is refused. |
+| FR-02 | The system shall sign staff in with email and password and force a change of a temporary password at first sign-in. | All staff roles | UC-27 | BR-TK-03, BR-TK-04 | Must | Given a temporary password, when the staff member signs in, then every function except changing the password is refused until it is changed. Given a locked account, when any request is made with an old session, then it is refused. |
+| FR-03 | The system shall restrict each function to the roles in the permission matrix below. | All | UC-01, UC-27 | BR-TK-01 | Must | Given a student session, when an admin function is called, then it is refused with 403. Given no session, when any admin function is called, then it is refused with 401. |
+| FR-04 | The system shall store each student's answers to the lifestyle survey. | Student | UC-02 | BR-DK-08 | Should | Answers can be changed until allocation. |
+| FR-05 | The system shall show the registration phase of the next term and, when the student cannot apply, the reason. | Student | UC-03, UC-04 | BR-KY-04, BR-DK-01, BR-DK-02, BR-UT-05 | Must | Given a student with credit 45 and minimum 50, when registration is opened, then applying is refused with the score and the minimum shown. Given credit equal to the minimum, when the student applies, then it is accepted. |
+| FR-06 | The system shall let a student renew the current bed during the renewal window, and say why when the bed cannot be renewed. | Student | UC-03 | BR-DK-03 | Must | Given a bed under maintenance, when the student opens renewal, then renewal is refused with the reason and a new registration of the same room type is offered. Given a usable bed, when the renewal is paid, then the application is ALLOCATED on the same bed. |
+| FR-07 | The system shall create a new application only while quota remains for the room type and gender, never selling more than the quota. | Student | UC-04 | BR-DK-04 | Must | Given 5 places and 20 students applying at the same time, when they all apply, then exactly 5 applications are created. |
+| FR-08 | The system shall let applicants form a roommate group with a 6-character code within the same term, room type and gender. | Student | UC-05 | BR-DK-07 | Should | A group never grows beyond the room's beds; 10 wrong codes in an hour block further tries. |
+| FR-09 | The system shall create the term fee invoice with each application and hold the place for `HOLD_HOURS`. | Student | UC-04 | BR-TT-01, BR-TT-03, BR-DK-05 | Must | Given a new application, when it is created, then one invoice for the term price exists with no deposit line, and the hold ends `HOLD_HOURS` later. |
+| FR-10 | The system shall show a VietQR code, the amount still owed and the transfer content for each unpaid invoice. | Student | UC-06 | BR-TT-04 | Must | Given a partly paid invoice, when it is opened, then the QR asks for the remaining amount and the content holds the invoice code. |
+| FR-11 | The system shall record each bank transfer reported by SePay once and apply it to the matching invoice. | SePay | UC-06 | BR-TT-05, BR-TT-06 | Must | Given a webhook without the key, when it arrives, then it is refused. Given the same transaction twice, when both arrive, then it is recorded once. Given an overpayment, when it is applied, then the invoice is PAID and the excess is in the refund queue. |
+| FR-12 | The system shall settle a full payment that arrives after the hold by restoring the application when quota remains and refunding it otherwise. | SePay | UC-06 | BR-TT-07 | Must | Given an expired application and no quota left, when its full payment arrives, then it becomes LATE_PAYMENT_HOLD and the amount is in the refund queue. |
+| FR-13 | The system shall let a student cancel an unpaid application and the manager cancel a paid one with a reason. | Student, Dorm manager | UC-07 | BR-DK-06 | Should | Cancelling a paid application puts the amount in the refund queue. |
+| FR-14 | The system shall preview an allocation per room type and gender, placing groups together in paid order and singles by compatibility score. | Dorm manager | UC-14 | BR-XP-01, BR-XP-02 | Must | Given a group of 7 and no room of 7, when the preview runs without splitting, then the group is listed as an exception. Given splitting allowed, when the preview runs, then the group is placed in more than one room. |
+| FR-15 | The system shall commit a preview only if the data has not changed since it was made. | Dorm manager | UC-14 | BR-XP-03 | Must | Given a preview and then a manual assignment in the same term, when the preview is committed, then it is refused as STALE. |
+| FR-16 | The system shall email each student the allocated room when an allocation is committed. | Dorm manager | UC-14 | BR-XP-03 | Should | One email per allocated student. |
+| FR-17 | The system shall let the manager assign a waiting application to a free bed of the same room type and gender. | Dorm manager | UC-15 | BR-XP-04 | Should | A bed of another gender is refused. |
+| FR-18 | The system shall check a student in with an inspection record only within the check-in window. | Dorm staff | UC-16 | BR-NP-01, BR-NP-03 | Must | Given a term starting on 01/01 and `CHECKIN_EARLY_DAYS` 3, when check-in is tried on 28/12, then it is refused; on 29/12 it is accepted and the booking is CHECKED_IN. |
+| FR-19 | The system shall let a student check in and out in the app with their own inspection record and photos taken with a one-time capture token. | Student | UC-08 | BR-NP-03, BR-NP-04 | Should | A record with fewer than `MIN_OVERVIEW_PHOTOS` overview photos is refused; a record not sent within `CHECKIN_REPORT_HOURS` is closed as all good. |
+| FR-20 | The system shall show the door code only to students currently checked in to the room and never write it to logs, the audit log or push messages. | Student | UC-08, UC-30 | BR-NP-05, BR-NK-04 | Must | Given a booking OVERSTAY or CHECKOUT_PENDING, when the door code is requested, then it is refused. Given any audit entry, when it is read, then no door code appears. |
+| FR-21 | The system shall transfer a student to a free bed of the same gender with a reason and charge or refund the price difference. | Dorm manager | UC-17 | BR-XP-05, BR-XP-06, BR-TT-09 | Must | Given a move to a room type 500,000 ₫ dearer for the remaining term, when the transfer is made with `ROOM_DIFF_MODE` `PRORATA`, then a price-difference invoice due in 7 days is created and the old booking is TRANSFERRED. |
+| FR-22 | The system shall build the checkout statement from the check-in and check-out records, the replacement prices, the overstay days and the leave reason. | Dorm staff | UC-18 | BR-BT-01, BR-BT-02, BR-BT-03, BR-NP-09, BR-HOAN-07 | Must | Given a shared item worth 300,000 ₫ missing in a room of 4, when the statement is sent, then each roommate is charged 75,000 ₫. Given a damage amount changed by staff without a reason, when it is sent, then it is refused. |
+| FR-23 | The system shall let the student accept or dispute the statement within `DISPUTE_HOURS` and settle it as sent when there is no answer. | Student | UC-09 | BR-NP-07, BR-BT-04 | Must | Given a dispute reason of 19 characters, when it is sent, then it is refused. Given no answer when `DISPUTE_HOURS` pass, when the scheduler runs, then the booking is CHECKED_OUT as in the statement. |
+| FR-24 | The system shall settle a check-out by creating damage and overstay invoices and putting money owed to the student in the refund queue, without setting one against the other. | Dorm staff | UC-18 | BR-NP-12, BR-HOAN-01, BR-HOAN-03, BR-HOAN-04, BR-HOAN-05 | Must | Given a damage charge and a term fee refund, when the booking is settled, then one invoice and one refund item exist with their full amounts. |
+| FR-25 | The system shall let the manager keep, reduce or waive each disputed charge with a reason, showing both records' photos with hash and capture time. | Dorm manager | UC-20 | BR-BT-04, BR-BT-05 | Must | Given a disputed charge of 75,000 ₫, when the manager reduces it to 75,000 ₫, then it is refused; when to 50,000 ₫ with a reason, then the booking is settled and the student is notified. |
+| FR-26 | The system shall list students who are reserved or dropped and still hold a bed, and check them out with the voluntary refund percent. | Dorm staff | UC-19 | BR-NP-11, BR-HOAN-03 | Should | A reserved student with an ASSIGNED booking leaves at once as CANCELLED. |
+| FR-27 | The system shall let a student enter a refund bank account, keep only the masked number in the audit log, and lock it while a refund is being transferred. | Student | UC-10 | BR-HOAN-09, BR-NK-04 | Should | Changing the account is refused while an exported item is not yet marked refunded. |
+| FR-28 | The system shall show each refund item to the student with its creation date, payment date and reference. | Student | UC-10 | BR-HOAN-10 | Should | — |
+| FR-29 | The system shall keep a refund queue that the accountant exports and marks as refunded once, with a date not after today, or as bounced. | Accountant | UC-25 | BR-TT-08, BR-HOAN-11, BR-HOAN-12, BR-HOAN-09 | Must | Given a refunded item, when it is marked again, then it is refused. Given a date tomorrow, when an item is marked, then it is refused. Given a bounced item, when it is marked, then it returns to the queue and the student's account unlocks. |
+| FR-30 | The system shall let the accountant match an unmatched transfer to an invoice or refund it. | Accountant | UC-24 | BR-TT-05 | Should | — |
+| FR-31 | The system shall accept monthly meter readings on screen or by CSV, all rows or none, refusing lower readings and warning on unusual usage. | Dorm staff | UC-22 | BR-DN-01, BR-DN-07, BR-DN-08 | Must | Given a file whose third row is lower than the previous reading, when it is uploaded, then no row is written and the row is named. Given usage 6 times the three-month average, when it is saved, then it is kept with a warning. |
+| FR-32 | The system shall bill utilities once per ended term: usage over the room allowance, priced per kWh and m³ and split by nights stayed. | Accountant | UC-23 | BR-DN-02, BR-DN-03, BR-DN-04, BR-DN-05, BR-DN-06, BR-TT-09 | Must | Given a room that used 260 kWh against an allowance of 200 kWh, water within its allowance, split mode `NIGHTS` and two students staying 60 and 30 nights, when the run is issued at 2,500 ₫ per kWh, then they are charged 100,000 ₫ and 50,000 ₫, due in `UTILITY_DUE_DAYS`. |
+| FR-33 | The system shall list overdue invoices with filters and export them as CSV. | Accountant | UC-26 | BR-BT-06 | Should | — |
+| FR-34 | The system shall let the accountant write off a debt with a reason of at least 20 characters. | Accountant | UC-26 | BR-BT-06 | Should | A partly paid invoice is lowered to the amount paid. |
+| FR-35 | The system shall let the manager record a violation and cancel one with a reason, and notify the student. | Dorm manager | UC-21 | BR-UT-02, BR-UT-03 | Should | A violation dated tomorrow or with 0 points is refused; a cancelled one stays visible. |
+| FR-36 | The system shall compute each student's credit score when needed and show it with the violations. | Student | UC-11 | BR-UT-01 | Should | Score = `CREDIT_START` minus the points of violations not cancelled. |
+| FR-37 | The system shall let the manager create a term with its dates and prices and open it only when all four registration dates are set. | Dorm manager | UC-12 | BR-KY-01, BR-KY-02, BR-KY-03, BR-KY-04 | Must | Given a term without the new registration close date, when it is opened, then it is refused. |
+| FR-38 | The system shall move a term only forward: the manager opens it, the scheduler makes it ACTIVE from the start date and CLOSED after the end date. | Dorm manager, Scheduler | UC-12, UC-31 | BR-KY-05 | Must | Given an ACTIVE term, when it is set back to OPEN, then it is refused. |
+| FR-39 | The system shall import students from a CSV or Excel file of at most 5,000 rows, checking the student code format. | Dorm manager | UC-13 | BR-TK-05, BR-TK-06 | Must | Given a file of 5,001 rows, when it is imported, then it is refused. Given code SE200035, when it is imported, then major and cohort are derived. |
+| FR-40 | The system shall let the administrator create staff accounts, assign roles, lock, unlock and reset passwords, never deleting an account or locking the last administrator. | System administrator | UC-27 | BR-TK-03, BR-TK-04 | Must | Given one unlocked administrator, when it is locked, then it is refused. Given a locked account, when it was signed in, then its sessions end at once. |
+| FR-41 | The system shall let the manager and the accountant change business settings only within each setting's range. | Dorm manager, Accountant | UC-28 | BR-TK-07 | Should | A value outside the range is refused with the range. |
+| FR-42 | The system shall write a hash-chained audit entry for each sensitive action in the same transaction and check the chain and the photos daily and on demand. | Dorm manager, System administrator | UC-29 | BR-NK-01, BR-NK-02, BR-NK-03 | Must | Given an entry changed directly in the database, when the check runs, then it reports the changed entry. Given a deleted photo, when the check runs, then it reports the missing photo. |
+| FR-43 | The system shall open a room-check and door-code task after each check-out and close it when staff set a new code. | Dorm staff | UC-30 | BR-NP-06 | Should | The task is due `CHECKOUT_TASK_HOURS` after it opens. |
+| FR-44 | The system shall run the scheduled jobs of section 4.5 every minute on business time, each business day once. | Scheduler | UC-31 | BR-DK-05, BR-NP-02, BR-NP-04, BR-NP-07, BR-NP-08, BR-NP-10, BR-BT-06, BR-NK-03 | Must | Given business time moved forward 10 days, when the scheduler runs, then each of the 10 business days is processed once, and running the scheduler again changes nothing. |
+| FR-45 | The system shall notify students in the app (and by push when enabled) of allocation, violations, statements, dispute decisions and reminders. | Student | UC-09, UC-11 | BR-UT-02, BR-BT-06 | Should | Without a push key every notice is still in the in-app list. |
+| FR-46 | The system shall show staff a dashboard of occupancy, applications, revenue, debts and today's tasks for a chosen term. | Dorm staff, Dorm manager, Accountant | UC-26 | BR-TK-01 | Could | Revenue and debts are shown to the manager and the accountant only. |
+| FR-47 | The demo build shall let the manager move business time forward and simulate a bank transfer; the production build shall not have these functions. | Dorm manager | UC-31 | BR-KY-06, BR-TT-10 | Could | Without the demo profile the demo endpoints do not exist. |
+
+Table: Functional requirements
+
+**Permission matrix.** Rows group the API functions; a tick means the role may call it. Sources: the path rules of `SecurityConfig` (`/api/v1/me/**` for students only, `/api/v1/admin/**` for the four staff roles) and the `@PreAuthorize` rule of each controller method.
+<!-- src: grep -rn "@PreAuthorize" backend/src/main/java --include=*Controller.java; grep -n "requestMatchers" auth/SecurityConfig.java -->
+
+| Function | STUDENT | DORM_STAFF | DORM_MANAGER | ACCOUNTANT | SUPER_ADMIN |
+|---|---|---|---|---|---|
+| Sign in, change own password, sign out everywhere | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Own registration, survey, invoices, stay, records, refunds, credit, notifications | ✓ | | | | |
+| View buildings, rooms, room types, terms, prices, students, applications, bookings, tasks | | ✓ | ✓ | ✓ | ✓ |
+| Manage buildings, room types, rooms, beds, terms, prices, survey questions, item catalogue | | | ✓ | | |
+| Create, edit, delete and import students | | | ✓ | | ✓ |
+| Run allocation, assign a bed, cancel a paid application | | | ✓ | | |
+| Check in, check out, review check-out, upload photos, set door code | | ✓ | ✓ | | |
+| Transfer a student | | | ✓ | | |
+| Decide a dispute, change a damage split | | | ✓ | | |
+| View credit score | | ✓ | ✓ | ✓ | |
+| Record and cancel a violation | | | ✓ | | |
+| Enter meter readings | | ✓ | ✓ | | |
+| Open a reading month, open a utility run | | | ✓ | ✓ | |
+| Preview and issue a utility run | | | | ✓ | |
+| Match a transfer, refund a transaction, mark a refund paid or bounced | | | ✓ | ✓ | |
+| Export the refund queue | | | | ✓ | |
+| Write off a debt | | | | ✓ | ✓ |
+| Dashboard: occupancy, applications, today's tasks | | ✓ | ✓ | ✓ | |
+| Dashboard: revenue, debts, debt CSV | | | ✓ | ✓ | |
+| Change business settings | | | ✓ | ✓ | |
+| View and check the audit log | | | ✓ | | ✓ |
+| Manage staff accounts | | | | | ✓ |
+| Demo: move business time, run jobs (demo build only) | | | ✓ | | ✓ |
+
+Table: Permission matrix

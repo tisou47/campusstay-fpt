@@ -1,0 +1,53 @@
+@startuml
+!include style.iuml
+title WF-04 Bill utilities and track debt
+|Dorm staff|
+start
+:Open the month and enter meter readings, on screen or by CSV (BR-DN-01, BR-DN-07);
+|CampusStay|
+if (New reading lower than previous? (BR-DN-08)) then ([yes])
+  :Reject the file or row, nothing written (BR-DN-01);
+  stop
+else ([no])
+endif
+if (Usage over 5 × three-month average? (BR-DN-08)) then ([yes])
+  :Warn, keep the reading;
+else ([no])
+endif
+|Accountant|
+:After the term ends, open the utility run (BR-DN-06);
+|CampusStay|
+if (Readings complete for every month of the term? (BR-DN-06)) then ([no])
+  :List missing rooms, no preview;
+  stop
+else ([yes])
+endif
+:Compute room usage over the allowance per room (BR-DN-02, BR-DN-03);
+:Price it (BR-DN-04) and split by nights stayed (BR-DN-05);
+|Accountant|
+:Check the preview and issue the run;
+|CampusStay|
+:Create one utility invoice per student, due in UTILITY_DUE_DAYS (BR-TT-09);
+|Email service|
+:Send the utility invoice;
+|Student|
+if (Pays before the due date? (BR-TT-04)) then ([yes])
+  |CampusStay|
+  :Invoice PAID;
+  stop
+else ([no])
+endif
+|CampusStay|
+:Show the overdue invoice in the debt list;
+if (Student still holds a bed? (BR-BT-06)) then ([no])
+  |Scheduler|
+  :Send push and email, again every 30 days (BR-BT-06);
+else ([yes])
+endif
+|Accountant|
+if (Debt paid? (BR-BT-06)) then ([yes])
+else ([no, will not be collected])
+  :Write off with a reason ≥ 20 characters (BR-BT-06);
+endif
+stop
+@enduml

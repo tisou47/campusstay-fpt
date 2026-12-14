@@ -1,1 +1,8 @@
-{}
+{
+  "r3-usecase-staff.puml": "e15e97fbaec2a8bd4808d27206ebac9d0d5f06ea5c0f6287e5c45d1b0b704ea4",
+  "r3-usecase-student.puml": "ad9103d5b72ca2fb57ad66c22fb7143f654ffd36320e2c238b4b522e73dbf278",
+  "r3-wf-01-register-pay.puml": "b34420135abf0e027eb13f74cc6680b7b9299aa3e3527d2ef4915912fd8e5e09",
+  "r3-wf-02-allocate.puml": "43bb38d6cf94c3a466088045dc04241ffe0c3e9ea85e81fb779fb32cf0407b6d",
+  "r3-wf-03-stay.puml": "516173eaaf8df921749a7bf0cb6e350dd1d3b15a58c2ad0085188f100c42c779",
+  "r3-wf-04-utility-debt.puml": "3701544bae79c2a5b3bfba2198b7baabe51e1ddc76df68d7715201daf167e436"
+}

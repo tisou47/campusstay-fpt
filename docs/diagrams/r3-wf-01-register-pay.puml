@@ -1,0 +1,69 @@
+@startuml
+!include style.iuml
+title WF-01 Register for a dorm bed and pay the term fee
+|Student|
+start
+:Sign in with student code and email OTP (BR-TK-02);
+:Open registration for the next term;
+|CampusStay|
+if (Studying, credit ≥ CREDIT_MIN_TO_REGISTER, no active application? (BR-DK-01, BR-UT-05, BR-DK-02)) then ([no])
+  :Refuse and show the reason;
+  stop
+else ([yes])
+endif
+if (Renewal window open and student holds a bed now? (BR-KY-04, BR-DK-03)) then ([renewal])
+  |Student|
+  :Renew the current bed;
+else ([new registration])
+  |Student|
+  :Choose room type, join or create a roommate group (BR-DK-07);
+endif
+|CampusStay|
+if (Quota left for room type and gender? (BR-DK-04)) then ([no])
+  :Refuse: quota exhausted;
+  stop
+else ([yes])
+endif
+:Create application PENDING_PAYMENT and term fee invoice (BR-TT-01, BR-TT-03);
+:Start hold of HOLD_HOURS (BR-DK-05);
+|Student|
+if (Transfers money at all?) then ([no])
+  |Scheduler|
+  :Expire the application when the hold ends,\nreturn the place to the quota (BR-DK-05);
+  stop
+else ([yes])
+  |Student|
+endif
+:Transfer the amount by VietQR with the invoice code (BR-TT-04);
+|SePay|
+:Report the incoming transfer to the webhook;
+|CampusStay|
+:Record the transaction once (BR-TT-05);
+if (Transfer content matches an invoice? (BR-TT-05)) then ([no])
+  |Accountant|
+  :Match the transfer by hand;
+else ([yes])
+endif
+|CampusStay|
+if (Amount vs invoice? (BR-TT-06)) then ([less])
+  :Mark invoice PARTIALLY_PAID, wait for the rest;
+  stop
+else ([full or more, excess to refund queue])
+endif
+if (Hold still running? (BR-DK-05)) then ([yes])
+else ([no, application expired])
+  if (Quota left (renewal: old bed free)? (BR-TT-07)) then ([no])
+    :Application LATE_PAYMENT_HOLD, payment to refund queue (BR-TT-07, BR-TT-08);
+    stop
+  else ([yes])
+  endif
+endif
+if (Renewal and old bed usable? (BR-DK-03)) then ([yes])
+  :Application ALLOCATED, booking ASSIGNED on the old bed;
+else ([no])
+  :Application PAID_WAITING_ALLOCATION (goes to WF-02);
+endif
+|Student|
+:See the paid application;
+stop
+@enduml
