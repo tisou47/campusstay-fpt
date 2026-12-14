@@ -1,6 +1,6 @@
 # Lát 27: nền thiết kế
 
-**Trạng thái:** Nháp, chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026.
 
 **Nguồn:** [đặc tả giai đoạn 2](2026-12-14-phien-ban-3-giai-doan-2-design.md) mục 4, 5, 5.1, 5.2; [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) dòng 64, 56, 62.
 
