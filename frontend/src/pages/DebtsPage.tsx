@@ -1,9 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Col, Row, Select, Space, Statistic, Table, Typography } from 'antd'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Button, Col, Row, Select, Skeleton, Space, Table, Typography } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, download } from '../api/client'
 import { DEBT_KIND, type DebtKind, type DebtSummary, type Debtor, type Term } from '../api/types'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatCard } from '../components/ui/StatCard'
 import { formatVnd } from '../lib/format'
 import { debtorColumns } from './DashboardPage'
 
@@ -31,14 +34,15 @@ export function DebtsPage() {
     setPage(0)
   }
   const terms = useQuery({ queryKey: ['terms'], queryFn: () => api<Term[]>('/admin/terms') })
-  const { data, isLoading } = useQuery({
+  const debts = useQuery({
     queryKey: ['debts', filter, page],
     queryFn: () => api<DebtSummary>(`/dashboard/debts${query(filter, { page: String(page), size: '50' })}`),
+    placeholderData: keepPreviousData, // a new filter or page keeps the table and shows its spinner
   })
 
   return (
     <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-      <Typography.Title level={3} style={{ margin: 0 }}>Công nợ</Typography.Title>
+      <PageHeader title="Công nợ" />
       <Space wrap>
         <Select allowClear placeholder="Mọi kỳ" style={{ width: 160 }} value={filter.termId}
           options={(terms.data ?? []).map((t) => ({ value: t.id, label: t.name }))} onChange={(v) => set({ termId: v })} />
@@ -53,18 +57,26 @@ export function DebtsPage() {
           onChange={(v) => set({ staying: v })} />
         <Button type="primary" onClick={() => download(`/dashboard/debts.csv${query(filter)}`, 'cong-no.csv')}>Xuất CSV</Button>
       </Space>
-      <Row gutter={16}>
-        <Col xs={24} md={8}><Card><Statistic title="Tổng nợ" value={formatVnd(data?.total ?? 0)} /></Card></Col>
+      <Row gutter={[20, 20]}>
+        <Col xs={24} md={8}><StatCard title="Tổng nợ" query={debts} errorText="Không tải được công nợ." value={(d) => formatVnd(d.total)} /></Col>
         <Col xs={24} md={8}>
-          <Card><Statistic title="Đã quá hạn" value={formatVnd(data?.overdue ?? 0)} valueStyle={{ color: '#cf1322' }} /></Card>
+          <StatCard title="Đã quá hạn" query={debts} errorText="Không tải được công nợ."
+            value={(d) => <Typography.Text type="danger" style={{ fontSize: 'inherit' }}>{formatVnd(d.overdue)}</Typography.Text>} />
         </Col>
-        <Col xs={24} md={8}><Card><Statistic title="Chưa tới hạn" value={formatVnd(data?.notDue ?? 0)} /></Card></Col>
+        <Col xs={24} md={8}><StatCard title="Chưa tới hạn" query={debts} errorText="Không tải được công nợ." value={(d) => formatVnd(d.notDue)} /></Col>
       </Row>
-      <Typography.Text type="secondary">
-        Theo loại: {(Object.keys(DEBT_KIND) as DebtKind[]).map((k) => `${DEBT_KIND[k]} ${formatVnd(data?.byKind[k] ?? 0)}`).join(' · ')}
-      </Typography.Text>
-      <Table<Debtor> rowKey="studentId" loading={isLoading} dataSource={data?.debtors.items ?? []} columns={debtorColumns}
-        pagination={{ current: page + 1, pageSize: 50, total: data?.debtors.total ?? 0, onChange: (p) => setPage(p - 1), showSizeChanger: false }} />
+      <QueryState query={debts} errorText="Không tải được danh sách sinh viên nợ." skeleton={<Skeleton active paragraph={{ rows: 8 }} />}>
+        {(d) => (
+          <>
+            <Typography.Text type="secondary">
+              Theo loại: {(Object.keys(DEBT_KIND) as DebtKind[]).map((k) => `${DEBT_KIND[k]} ${formatVnd(d.byKind[k])}`).join(' · ')}
+            </Typography.Text>
+            <Table<Debtor> rowKey="studentId" loading={debts.isFetching} dataSource={d.debtors.items} columns={debtorColumns}
+              locale={{ emptyText: 'Không sinh viên nào nợ theo bộ lọc này.' }} style={{ marginTop: 16 }}
+              pagination={{ current: page + 1, pageSize: 50, total: d.debtors.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }} />
+          </>
+        )}
+      </QueryState>
     </Space>
   )
 }
