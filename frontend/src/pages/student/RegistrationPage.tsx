@@ -202,10 +202,11 @@ function HoldModal({ roomType, termId, onClose }: { roomType: RoomTypeOption | n
     >
       <Typography.Paragraph>Bạn muốn ở cùng bạn bè? Nhóm chỉ là mong muốn, ban quản lý sẽ cố xếp các bạn vào cùng phòng.</Typography.Paragraph>
       <Radio.Group value={mode} onChange={(e) => setMode(e.target.value)}>
-        <Space orientation="vertical">
-          <Radio value="none">Không theo nhóm</Radio>
-          <Radio value="create">Tạo nhóm mới (nhận mã để gửi cho bạn bè)</Radio>
-          <Radio value="join">Vào nhóm bằng mã</Radio>
+        {/* Each choice is a 44px row: a thumb lands on the words, not only on the 16px circle. */}
+        <Space orientation="vertical" size={0}>
+          <Radio value="none" style={{ minHeight: 44, alignItems: 'center' }}>Không theo nhóm</Radio>
+          <Radio value="create" style={{ minHeight: 44, alignItems: 'center' }}>Tạo nhóm mới (nhận mã để gửi cho bạn bè)</Radio>
+          <Radio value="join" style={{ minHeight: 44, alignItems: 'center' }}>Vào nhóm bằng mã</Radio>
         </Space>
       </Radio.Group>
       {mode === 'join' && (

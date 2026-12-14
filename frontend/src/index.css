@@ -180,17 +180,7 @@ body {
   .cs-student .cs-content {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
-  /* Spec lát 29 mục 1: every button and field on a phone is at least 44px tall. */
-  .cs-student .ant-btn,
-  .cs-student .ant-input,
-  .cs-student .ant-input-affix-wrapper,
-  .cs-student .ant-select-selector,
-  .cs-student .ant-radio-button-wrapper {
-    min-height: 44px;
-  }
-  .cs-student .ant-input-number-input {
-    height: 42px;
-  }
+  /* Spec lát 29 mục 1: controls get 44px from StudentLayout's controlHeight; these are the parts that token misses. */
   .cs-student .ant-collapse-header {
     min-height: 44px;
     align-items: center !important;
@@ -203,11 +193,6 @@ body {
     content: '';
     position: absolute;
     inset: -14px -16px;
-  }
-  .cs-student .ant-radio-button-wrapper {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 }
 /* Lát 29: on a phone a long status tag wraps inside its card instead of running past the edge. */
