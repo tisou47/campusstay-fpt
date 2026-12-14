@@ -139,3 +139,58 @@ body {
 .cs-table .ant-table-thead > tr > th {
   white-space: nowrap;
 }
+/* Lát 29: the student bottom bar below 768px. Six items share 375px, so labels are 12px and may wrap to two lines. */
+.cs-bottom-nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 100;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid #e6e8eb;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cs-bottom-nav button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  color: #5b636e;
+  cursor: pointer;
+}
+.cs-bottom-nav button > span {
+  font-size: 20px;
+}
+.cs-bottom-nav button[aria-current='page'] {
+  color: #b04709;
+  font-weight: 600;
+  box-shadow: inset 0 3px 0 #f37021;
+}
+@media (max-width: 767px) {
+  .cs-student .cs-content {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  /* Spec lát 29 mục 1: every button and field on a phone is at least 44px tall. */
+  .cs-student .ant-btn,
+  .cs-student .ant-input,
+  .cs-student .ant-input-affix-wrapper,
+  .cs-student .ant-select-selector,
+  .cs-student .ant-radio-button-wrapper {
+    min-height: 44px;
+  }
+  .cs-student .ant-radio-button-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
