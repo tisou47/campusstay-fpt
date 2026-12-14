@@ -65,6 +65,14 @@ else
 fi
 psql_admin "CREATE DATABASE campusstay_fpt" || rollback
 compose exec -T postgres pg_restore -U "$db_user" -d campusstay_fpt --no-owner --exit-on-error --single-transaction < "$dump" || rollback
+# T2: giờ demo đúng như lúc tạo bản (bản dump ghi sẵn giờ tạo). Máy thật không có độ lệch nên không đổi gì.
+dump_at=$(compose exec -T -e TZ=UTC postgres pg_restore -l < "$dump" | sed -n 's/^;[[:space:]]*Archive created at //p' || true)
+if [ -n "$dump_at" ]; then
+  { echo "SET campusstay.dump_at = '$dump_at';"; cat deploy/giu-gio-demo.sql; } \
+    | compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U "$db_user" -d campusstay_fpt || rollback
+else
+  echo "Không đọc được giờ tạo bản $ts: giờ demo giữ như trong bản (có thể đã trôi theo giờ thật)."
+fi
 compose run --rm --no-deps -T --entrypoint sh backend \
   -c 'find /data/uploads -mindepth 1 -delete && tar xzf - -C /data/uploads' < "$uploads"
 compose start backend

@@ -105,6 +105,30 @@ class DemoMarkSqlIT extends IntegrationTest {
         assertNear(MARK);
     }
 
+    /** restore.sh: the dump was made a day ago; the demo clock must read what it read then, not a day later. */
+    @Test
+    @Order(3)
+    void restore_keepsDemoTime() throws Exception {
+        Instant demoAtDump = clock.instant();
+        String dumpAt = jdbc.sql("SELECT (now() - interval '1 day')::text").query(String.class).single();
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 86400 WHERE id = 1").update(); // a day passes
+        demoClock.load(clock);
+
+        runFile("giu-gio-demo.sql", "SET campusstay.dump_at = '" + dumpAt + "'");
+        assertNear(demoAtDump);
+        runFile("dat-moc-gio-demo.sql", null);
+    }
+
+    /** A real server never had an offset: restoring its backup must not make one. */
+    @Test
+    @Order(4)
+    void restore_realServer_offsetStaysZero() throws Exception {
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = 0 WHERE id = 1").update();
+        runFile("giu-gio-demo.sql", "SET campusstay.dump_at = '2026-01-01 00:00+00'");
+        assertThat(jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single()).isZero();
+        runFile("dat-moc-gio-demo.sql", null);
+    }
+
     @Test
     @Order(9)
     void refusesAfterAdvance() throws Exception {
