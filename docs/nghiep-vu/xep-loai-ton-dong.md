@@ -119,10 +119,10 @@ Không còn câu hỏi mở.
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
 | 2 | `a101` và `A101` cùng tồn tại trong một tòa | Lỗi thật | Code | `UNIQUE (building_id, room_number)` phân biệt hoa thường, trong khi CSV chỉ số (`ReadingService`) tra phòng bằng `upper()`: hai phòng trùng khóa, chỉ số có thể vào nhầm phòng. Thêm chỉ mục duy nhất trên `lower(room_number)`, kiểm dữ liệu cũ trước | Đã sửa ở lát 26 (`RoomIT.createRoom_sameNumberOtherCase_returns409`) |
-| 3 | "Thêm phòng" sau khi sửa phòng: form còn giá trị cũ | Giao diện | Code | `RoomFormModal` dùng `setFieldsValue` gộp với giá trị cũ, không xóa form | GĐ2 |
+| 3 | "Thêm phòng" sau khi sửa phòng: form còn giá trị cũ | Giao diện | Code | `RoomFormModal` dùng `setFieldsValue` gộp với giá trị cũ, không xóa form | Đã sửa ở lát 28: mở "Thêm phòng" thì form trống |
 | 4 | Xóa trắng ô giá: báo "Đã lưu" nhưng giá cũ còn | Lỗi thật | Code | Không BR. `TermPriceService.put` chỉ thêm hoặc sửa, không có cách bỏ giá. Nhận giá rỗng là bỏ giá; từ chối nếu đã có đơn dùng giá đó | Đã sửa ở lát 26 (`TermPriceIT.clearPrice_removesIt`) |
 | 5 | Danh sách giá có phần tử `null` gây lỗi 500 | Lỗi thật | Code | `TermController.putPrices` nhận `List<@Valid PriceRequest>` thiếu `@NotNull` cho phần tử. Thêm để trả 400 | Đã sửa ở lát 26 (`TermPriceIT.nullElement_returns400`) |
-| 6 | Lỗi cấu hình hiện tên khóa gốc (`HOLD_HOURS`) | Giao diện | Code | `SettingsService.update` trả lỗi theo từng khóa, đúng. Màn phải đổi khóa thành nhãn | GĐ2 |
+| 6 | Lỗi cấu hình hiện tên khóa gốc (`HOLD_HOURS`) | Giao diện | Code | `SettingsService.update` trả lỗi theo từng khóa, đúng. Màn phải đổi khóa thành nhãn | Đã sửa ở lát 28: lỗi hiện ngay dưới ô có nhãn tiếng Việt, không còn tên khóa gốc |
 | 7 | CI chưa chạy lint của web | Lỗi thật | Code | Không BR. `.github/workflows/ci.yml` chỉ chạy `npm test`, `npm run build`. Thêm `npm run lint` | Đã sửa ở lát 26 (CI chạy `npm run lint`) |
 | 8 | Số phòng sắp theo chữ: 101, 1001, 102 | Lỗi thật | Code | Không BR. `RoomRepository` đã sắp đúng, nhưng mọi chỗ khác sắp `room_number` dạng chữ (`StayService`, `AllocationService`, `Allocator`, `ReadingService`, `UtilityService`, `UtilityPeriodService`, `UtilityLoader`, `InvoiceService`). Dùng chung thứ tự độ dài rồi số phòng | Đã sửa ở lát 26 (`UtilityReadingIT.sheetListsRoomsByNumberValue`) |
 | 9 | Chưa đo thời gian nhập 5.000 sinh viên | Chấp nhận | PR | Việc đo, chưa phải lỗi. Đo trên VPS cùng đợt đo tải | GĐ3 |
@@ -155,7 +155,7 @@ Không còn câu hỏi mở.
 |---|---|---|---|---|---|
 | 39 | Nhận phòng sớm đơn gia hạn đúng giường khi đơn kỳ cũ còn "Đang ở" | Lỗi thật | Code | Vi phạm BR-NP-10. Đơn mới thành "Đang ở" nên `RolloverJob` và `OverstayJob` (chỉ xét đơn mới "Đã xếp") bỏ qua; đơn cũ thành "Quá hạn trả phòng" và bị tính tiền quá hạn. Nhận phòng đơn gia hạn đúng giường thì trả đơn cũ luôn như `RolloverJob` | Đã sửa ở lát 26 (`CheckInIT.earlyCheckInOfSameBedRenewal_closesOldBooking`) |
 | 40 | Đổi mã một tài sản đã có trong biên bản làm hỏng mốc so hư hỏng | Lỗi thật | Code | Vi phạm BR-BT-01, sai tiền. `InspectionItemService.update` cho đổi mã dù đã dùng (chỉ xóa mới kiểm); mục mang mã mới không có trong mốc nên không bị tính. Chặn đổi mã khi đã dùng | Đã sửa ở lát 26 (`InspectionItemIT.changeCodeOfUsedItem_returns409`) |
-| 41 | Ảnh xem trước có thể chiếm bộ nhớ nếu đóng trang trước khi tải xong | Giao diện | Code | `PhotoThumbs` chỉ thu hồi các URL đã tạo xong lúc đóng | GĐ2 |
+| 41 | Ảnh xem trước có thể chiếm bộ nhớ nếu đóng trang trước khi tải xong | Giao diện | Code | `PhotoThumbs` chỉ thu hồi các URL đã tạo xong lúc đóng | Đã sửa ở lát 28: ảnh tải xong sau khi đóng vẫn được thu hồi |
 | 42 | Hai biên bản nhân viên tạo cùng lúc có thể dùng chung ảnh | Lỗi thật | Code | Không BR, sai bằng chứng. `FileStorage.requirePhotos` kiểm rồi mới ghi, không khóa. Khóa dòng ảnh khi gắn vào biên bản | Đã sửa ở lát 26 (`FileIT.sameDraftPhotosInTwoRecordsAtOnce_onlyOneWins`) |
 | 67 | Nhân viên thêm nhiều món hỏng chỉ cần một ảnh cho cả lần | Lỗi thật | Code | Yếu bằng chứng cho BR-BT-05. `CheckoutReviewService.reviewItems` chỉ đòi có ảnh nào đó. Đòi ảnh cho từng món, như biên bản sinh viên | Đã sửa ở lát 26 (`CheckoutReviewIT.twoStaffAddedDamages_needPhotoEach`) |
 | 68 | Nhận phòng trong 24 giờ cuối kỳ rồi tự chuyển kỳ: hạn nộp biên bản không đi theo | Chấp nhận | Code | Rất hiếm, cần nhận phòng sát cuối kỳ rồi gia hạn đúng giường. Nhân viên lập biên bản tay nếu gặp | — |
@@ -224,5 +224,5 @@ Không còn câu hỏi mở.
 | C2 | Hộp xin quyền thông báo trên Android 13+; quyền lưu ảnh trên Android 9 trở xuống | Chấp nhận | PR | Cần máy đúng phiên bản. Code có: `push.dart` xin quyền, manifest khai `WRITE_EXTERNAL_STORAGE` tới SDK 29 | GĐ2 |
 | C3 | Đổi sang sinh viên khác trên cùng điện thoại; dòng "Được miễn, không tính tiền" | Chấp nhận | Code | Đã có test tự động. Đi thử tay khi thiết kế lại app | GĐ2 |
 | C4 | Trên A12: mở lại camera sau khi khóa máy, cầm máy xoay ngang | Chấp nhận | PR | Cần máy thật. Đi thử khi thiết kế lại app | GĐ2 |
-| C5 | Biên bản trên 10 ảnh xem trên web; web nhân viên trên điện thoại | Giao diện | Code | Thuộc thiết kế lại web | GĐ2 |
+| C5 | Biên bản trên 10 ảnh xem trên web; web nhân viên trên điện thoại | Giao diện | Code | Thuộc thiết kế lại web | Đã sửa ở lát 28: biên bản trên 10 ảnh hiện đủ (test chốt 13 ảnh); mọi màn nhân viên đạt kiểm tràn ngang ở 375px |
 | C6 | Dựng hệ thống từ đầu trên một máy sạch theo hướng dẫn | Chấp nhận | Code | Report 6 bắt buộc có. Làm cùng hồ sơ | GĐ3 |
