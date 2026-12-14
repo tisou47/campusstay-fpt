@@ -64,6 +64,7 @@ class FakeServer {
       '/me/inspection-items': fixture('catalog'),
       '/me/survey': fixture('survey_done'),
       '/me/profile': fixture('profile'),
+      '/me/credit': fixture('credit'),
       '/clock': fixture('clock'),
     };
   }

@@ -43,6 +43,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           : [
               _PhaseCard(store, reg),
               if (!reg.eligible) const Notice(NoticeKind.error, 'Chỉ sinh viên đang học mới được đăng ký ở ký túc xá.'),
+              if (reg.lowCredit && reg.current == null)
+                Notice(
+                  NoticeKind.error,
+                  'Điểm uy tín của bạn là ${reg.creditScore}, '
+                  'dưới mức tối thiểu ${reg.creditMinToRegister} để đăng ký ở KTX.',
+                ),
               if (!reg.surveyDone)
                 Notice(
                   NoticeKind.info,
@@ -72,11 +78,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             : Notice(
                 NoticeKind.warning,
                 'Không gia hạn được giường ${renewal.bedLabel}: ${renewal.reason}.',
-                description: 'Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn.',
-                action: TextButton(
-                  onPressed: () => setState(() => _showOtherType = true),
-                  child: const Text('Đăng ký loại phòng khác'),
-                ),
+                description: reg.oldTypeOpen
+                    ? 'Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn.'
+                    : 'Loại phòng cũ chưa mở ở kỳ này. Đăng ký mới mở lúc ${formatVn(reg.term!.registrationOpenAt!)}.',
+                action: reg.oldTypeOpen
+                    ? TextButton(
+                        onPressed: () => setState(() => _showOtherType = true),
+                        child: const Text('Đăng ký loại phòng khác'),
+                      )
+                    : null,
               ),
       if (renewing && renewal == null)
         Notice(
@@ -84,6 +94,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           'Đang trong đợt gia hạn, chỉ dành cho sinh viên đang ở kỳ trước. '
           'Đăng ký mới mở lúc ${formatVn(reg.term!.registrationOpenAt!)}.',
         ),
+      if (reg.phase == 'REGISTRATION' && reg.roomTypes.isEmpty)
+        const Notice(NoticeKind.info, 'Chưa có loại phòng nào mở đăng ký ở kỳ này.'),
       for (final type in roomTypes) _roomTypeCard(reg, type),
     ];
   }
@@ -94,7 +106,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       InfoRow('Loại phòng', renewal.roomTypeName),
       InfoRow('Giá cả kỳ', renewal.price == null ? '—' : formatVnd(renewal.price!)),
       FilledButton(
-        onPressed: reg.eligible && !store.busy
+        onPressed: reg.eligible && !reg.lowCredit && !store.busy
             ? () => runWrite(context, store.renew, 'Đã giữ giường cũ cho bạn')
             : null,
         child: const Text('Gia hạn'),
@@ -119,7 +131,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         ),
         if (type.description != null) Text(type.description!),
         FilledButton(
-          onPressed: left && reg.eligible && !store.busy ? () => _hold(type) : null,
+          onPressed: left && reg.eligible && !reg.lowCredit && !store.busy ? () => _hold(type) : null,
           child: const Text('Giữ chỗ'),
         ),
       ],
@@ -300,7 +312,7 @@ class _CurrentApplication extends StatelessWidget {
     switch (app.status) {
       case 'PENDING_PAYMENT':
         final invoice = store.invoices?.where((i) => i.applicationId == app.id).firstOrNull;
-        if (invoice == null) return null;
+        if (invoice == null) return LoadError(store, 'hóa đơn để thanh toán');
         return Section(
           title: 'Hóa đơn ${invoice.code}',
           trailing: StatusTag(invoiceStatusLabel(invoice.status, invoice.paidAmount), invoice.status),

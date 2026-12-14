@@ -75,6 +75,66 @@ void main() {
     expect(find.text('Phòng 4 người có điều hòa'), findsOneWidget);
   });
 
+  testWidgets('đợt gia hạn: loại phòng cũ chưa mở thì không mời đăng ký loại khác (dòng 19)', (tester) async {
+    final reg = server.data['/me/registration'] = fixture('registration_renewal')
+      ..['renewal']['eligible'] = false
+      ..['renewal']['price'] = null
+      ..['renewal']['reason'] = 'giường đang bảo trì';
+    reg['roomTypes'].removeAt(0);
+    await open(tester);
+    expect(find.text('Đăng ký loại phòng khác'), findsNothing);
+    expect(find.text('Loại phòng cũ chưa mở ở kỳ này. Đăng ký mới mở lúc 05/11/2026 18:00.'), findsOneWidget);
+  });
+
+  testWidgets('điểm uy tín dưới mức: nói rõ và khóa nút', (tester) async {
+    const message = 'Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX.';
+    server.data['/me/registration']['creditScore'] = 45;
+    await open(tester);
+    expect(find.text(message), findsOneWidget);
+    expect(enabled(tester, 'Giữ chỗ'), isFalse);
+
+    server.data['/me/registration'] = fixture('registration_renewal')..['creditScore'] = 45;
+    await tester.drag(find.text(message), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsOneWidget);
+    expect(enabled(tester, 'Gia hạn'), isFalse);
+  });
+
+  testWidgets('đã có đơn thì không nhắc điểm thấp', (tester) async {
+    server.data['/me/registration'] = fixture('registration_pending_group')..['creditScore'] = 45;
+    await open(tester);
+    expect(find.textContaining('Điểm uy tín của bạn'), findsNothing);
+  });
+
+  testWidgets('đang giữ chỗ mà hóa đơn lỗi thì nói rõ, thử lại được', (tester) async {
+    server.data['/me/invoices'] = null;
+    await open(tester, 'registration_pending_group');
+    expect(find.text('Không tải được hóa đơn để thanh toán.'), findsOneWidget);
+    server.data['/me/invoices'] = fixture('invoices_unpaid')
+      ..[0]['applicationId'] = server.data['/me/registration']['current']['id'];
+    await tapText(tester, 'Thử lại');
+    expect(find.text('Không tải được hóa đơn để thanh toán.'), findsNothing);
+    expect(find.textContaining('Hóa đơn '), findsWidgets);
+  });
+
+  testWidgets('đợt đăng ký mới mà chưa có loại phòng nào', (tester) async {
+    server.data['/me/registration']['roomTypes'].clear();
+    await open(tester);
+    expect(find.text('Chưa có loại phòng nào mở đăng ký ở kỳ này.'), findsOneWidget);
+  });
+
+  testWidgets('hộp giữ chỗ mở lại luôn từ đầu, không giữ lựa chọn cũ (dòng 20)', (tester) async {
+    await open(tester);
+    await startHold(tester);
+    await tapText(tester, 'Vào nhóm bằng mã');
+    await tester.enterText(find.byType(TextField), 'ABC123');
+    await tapText(tester, 'Đóng');
+    await startHold(tester);
+    expect(find.byType(TextField), findsNothing);
+    await confirmHold(tester);
+    expect(jsonDecode(server.writes.single.body), {'type': 'NEW', 'termId': 2, 'roomTypeId': 1});
+  });
+
   testWidgets('đợt gia hạn: không thuộc diện', (tester) async {
     await open(tester, 'registration_renewal_not_for_me');
     expect(
@@ -278,11 +338,9 @@ void main() {
     expect(server.writes, hasLength(1));
   });
 
-  testWidgets('lát 25: điểm uy tín thấp, gia hạn bị từ chối thì hiện câu của máy chủ', (tester) async {
+  testWidgets('lát 25: điểm vừa bị trừ sau khi mở màn, gia hạn bị từ chối thì hiện câu của máy chủ', (tester) async {
     const low = 'Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX';
-    server.data['/me/registration'] = fixture('registration_renewal')
-      ..['creditScore'] = 45
-      ..['creditMinToRegister'] = 50; // fields app 1.2.1 does not know
+    server.data['/me/registration'] = fixture('registration_renewal');
     await open(tester);
     expect(find.text('Giữ giường hiện tại DOM_A-101 / B2'), findsOneWidget);
     server.onWrite = (_) => error(422, 'CREDIT_TOO_LOW', low);

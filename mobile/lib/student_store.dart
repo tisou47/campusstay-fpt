@@ -43,6 +43,7 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   bool missingAccount = false;
   bool _refundWaiting = false;
   Survey? survey;
+  Credit? credit;
   Student? profile;
   ClockInfo? clock;
   ServerClock? serverClock;
@@ -79,6 +80,7 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     }),
     _load('/me/refunds', (j) => _refundWaiting = (j as List).any((r) => r['refundedAt'] == null)),
     _load('/me/survey', (j) => survey = Survey.fromJson(j)),
+    _load('/me/credit', (j) => credit = Credit.fromJson(j)),
     _load('/me/profile', (j) => profile = Student.fromJson(j)),
     _load('/clock', (j) {
       clock = ClockInfo.fromJson(j);

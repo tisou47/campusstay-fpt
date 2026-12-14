@@ -64,6 +64,23 @@ class Notice extends StatelessWidget {
   }
 }
 
+/// Says in place of [what] that it could not be loaded, with a retry.
+class LoadError extends StatelessWidget {
+  const LoadError(this.store, this.what, {super.key});
+
+  final StudentStore store;
+
+  /// "điểm uy tín"
+  final String what;
+
+  @override
+  Widget build(BuildContext context) => Notice(
+    NoticeKind.error,
+    'Không tải được $what.',
+    action: TextButton(onPressed: store.refreshAll, child: const Text('Thử lại')),
+  );
+}
+
 /// The scrolling body of a screen: pull to refresh, what could not be loaded with a retry, then the content.
 class StoreList extends StatelessWidget {
   const StoreList(this.store, {super.key, required this.loaded, required this.children});

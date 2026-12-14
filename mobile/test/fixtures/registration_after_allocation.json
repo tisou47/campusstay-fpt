@@ -18,6 +18,8 @@
   "phaseClosesAt": "2026-12-20T10:00:00Z",
   "nextOpensAt": null,
   "eligible": true,
+  "creditScore": 100,
+  "creditMinToRegister": 50,
   "renewal": null,
   "roomTypes": [
     {
