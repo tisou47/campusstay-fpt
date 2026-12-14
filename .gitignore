@@ -18,3 +18,5 @@ backend/data/
 # Kết quả đo tải và token (lát 12): không commit
 /loadtest/out/
 deploy/demo-reset.log
+.claude/skills/
+skills-lock.json
