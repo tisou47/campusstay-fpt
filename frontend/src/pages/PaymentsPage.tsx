@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { App, Button, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Modal, Select, Space, Tabs, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { api, download } from '../api/client'
@@ -21,8 +21,13 @@ import { InvoiceDetail, InvoiceStatusTag } from '../components/InvoiceDetail'
 import { businessDay, formatVnd, moneyInput } from '../lib/format'
 import { canWriteOff } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatusTag, type Tone } from '../components/ui/StatusTag'
 import { fmtDateTime } from './TermsPage'
 
+const RESULT_TONE: Record<PaymentTransaction['result'], Tone> = { MATCHED: 'success', UNDERPAID: 'warning', OVERPAID: 'info', LATE: 'warning', UNMATCHED: 'error' }
 const resultOptions = Object.entries(TRANSACTION_RESULT).map(([value, r]) => ({ value, label: r.label }))
 const invoiceStatusOptions = Object.entries(INVOICE_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
@@ -30,8 +35,8 @@ const invoiceStatusOptions = Object.entries(INVOICE_STATUS).map(([value, s]) => 
 export function PaymentsPage() {
   const [invoiceId, setInvoiceId] = useState<number | null>(null)
   return (
-    <>
-      <Typography.Title level={3} style={{ marginTop: 0 }}>Thanh toán</Typography.Title>
+    <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+      <PageHeader title="Thanh toán" />
       <Tabs
         items={[
           { key: 'tx', label: 'Giao dịch', children: <TransactionsTab onInvoice={setInvoiceId} /> },
@@ -40,7 +45,7 @@ export function PaymentsPage() {
         ]}
       />
       <InvoiceDrawer id={invoiceId} onClose={() => setInvoiceId(null)} />
-    </>
+    </Space>
   )
 }
 
@@ -64,7 +69,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
   return (
     <>
       <Space wrap style={{ marginBottom: 16 }}>
-          <Input.Search allowClear placeholder="Nội dung, mã hóa đơn, MSSV" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
+          <Input.Search allowClear placeholder="Nội dung, mã hóa đơn, MSSV" aria-label="Tìm giao dịch" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
           <Select allowClear placeholder="Kết quả" style={{ width: 160 }} options={resultOptions} onChange={(v) => set({ result: v })} />
           <DatePicker.RangePicker
             format="DD/MM/YYYY"
@@ -73,31 +78,30 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
           <InputNumber<number> placeholder="Từ số tiền" style={{ width: 150 }} {...moneyInput} onChange={(v) => set({ minAmount: v ? String(v) : undefined })} />
           <InputNumber<number> placeholder="Đến số tiền" style={{ width: 150 }} {...moneyInput} onChange={(v) => set({ maxAmount: v ? String(v) : undefined })} />
         </Space>
-      <Table
-        scroll={{ x: 'max-content' }}
+      <DataTable<PaymentTransaction>
         rowKey="id"
         size="small"
         loading={isLoading}
         dataSource={data?.items}
         pagination={{ current: page + 1, pageSize: 50, total: data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
         columns={[
-          { title: 'Thời gian', dataIndex: 'receivedAt', render: fmtDateTime },
-          { title: 'Nguồn', dataIndex: 'gateway' },
-          { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
+          { title: 'Thời gian', dataIndex: 'receivedAt', width: 140, render: fmtDateTime },
+          { title: 'Nguồn', dataIndex: 'gateway', width: 90, ellipsis: true },
+          { title: 'Số tiền', dataIndex: 'amount', align: 'right', width: 120, render: formatVnd },
           { title: 'Nội dung', dataIndex: 'content', ellipsis: true },
           {
             title: 'Kết quả',
             dataIndex: 'result',
             render: (r: PaymentTransaction['result'], t) => (
-              <Tag color={TRANSACTION_RESULT[r].color} title={t.note ?? undefined}>{TRANSACTION_RESULT[r].label}</Tag>
+              <span title={t.note ?? undefined}><StatusTag tone={RESULT_TONE[r]}>{TRANSACTION_RESULT[r].label}</StatusTag></span>
             ),
           },
           {
             title: 'Hóa đơn',
             dataIndex: 'invoiceCode',
-            render: (c: string | null, t) => (c ? <a onClick={() => onInvoice(t.invoiceId!)}>{c}</a> : '—'),
+            render: (c: string | null, t) => (c ? <Button type="link" size="small" style={{ padding: 0 }} onClick={() => onInvoice(t.invoiceId!)}>{c}</Button> : '—'),
           },
-          { title: 'Sinh viên', dataIndex: 'studentCode', render: (c: string | null, t) => (c ? `${c} — ${t.fullName}` : '—') },
+          { title: 'Sinh viên', dataIndex: 'studentCode', ellipsis: true, render: (c: string | null, t) => (c ? `${c} — ${t.fullName}` : '—') },
           {
             title: 'Cần hoàn',
             dataIndex: 'refundDue',
@@ -247,12 +251,11 @@ function InvoicesTab({ onInvoice }: { onInvoice: (id: number) => void }) {
   return (
     <>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search allowClear placeholder="Mã hóa đơn, MSSV, họ tên" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
-        <Select allowClear placeholder="Kỳ" style={{ width: 160 }} options={(terms ?? []).map((t) => ({ value: String(t.id), label: t.name }))} onChange={(v) => set({ termId: v })} />
-        <Select allowClear placeholder="Trạng thái" style={{ width: 180 }} options={invoiceStatusOptions} onChange={(v) => set({ status: v })} />
+        <Input.Search allowClear placeholder="Mã hóa đơn, MSSV, họ tên" aria-label="Tìm hóa đơn" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
+        <Select allowClear placeholder="Kỳ" aria-label="Kỳ" style={{ width: 160 }} options={(terms ?? []).map((t) => ({ value: String(t.id), label: t.name }))} onChange={(v) => set({ termId: v })} />
+        <Select allowClear placeholder="Trạng thái" aria-label="Trạng thái hóa đơn" style={{ width: 180 }} options={invoiceStatusOptions} onChange={(v) => set({ status: v })} />
       </Space>
-      <Table
-        scroll={{ x: 'max-content' }}
+      <DataTable<Invoice>
         rowKey="id"
         size="small"
         loading={isLoading}
@@ -260,10 +263,10 @@ function InvoicesTab({ onInvoice }: { onInvoice: (id: number) => void }) {
         onRow={(i) => ({ onClick: () => onInvoice(i.id), style: { cursor: 'pointer' } })}
         pagination={{ current: page + 1, pageSize: 50, total: data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
         columns={[
-          { title: 'Mã', dataIndex: 'code' },
-          { title: 'MSSV', dataIndex: 'studentCode' },
-          { title: 'Họ tên', dataIndex: 'fullName' },
-          { title: 'Kỳ', dataIndex: 'termName' },
+          // The code is a button, so a keyboard opens the invoice too.
+          { title: 'Mã', dataIndex: 'code', render: (c: string, i: Invoice) => <Button type="link" size="small" style={{ padding: 0 }} onClick={(e) => { e.stopPropagation(); onInvoice(i.id) }}>{c}</Button> },
+          { title: 'Sinh viên', dataIndex: 'studentCode', ellipsis: true, render: (c: string, i: Invoice) => `${c} — ${i.fullName}` },
+          { title: 'Kỳ', dataIndex: 'termName', width: 110 },
           { title: 'Tổng', dataIndex: 'amount', align: 'right', render: formatVnd },
           { title: 'Đã trả', dataIndex: 'paidAmount', align: 'right', render: formatVnd },
           { title: 'Trạng thái', dataIndex: 'status', render: (s: Invoice['status'], i: Invoice) => <InvoiceStatusTag status={s} paidAmount={i.paidAmount} /> },
@@ -348,7 +351,7 @@ function RefundQueueTab() {
   const [refunding, setRefunding] = useState<RefundQueueItem | null>(null)
   const [bouncing, setBouncing] = useState<RefundQueueItem | null>(null)
   const [missingOnly, setMissingOnly] = useState(false)
-  const { data, isLoading } = useQuery({
+  const queue = useQuery({
     queryKey: ['payments', 'refund-queue', missingOnly],
     queryFn: () => api<RefundQueueItem[]>(`/admin/refund-queue${missingOnly ? '?missingAccount=true' : ''}`),
   })
@@ -358,23 +361,37 @@ function RefundQueueTab() {
         <Checkbox checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)}>Chỉ khoản thiếu số tài khoản</Checkbox>
         {accountant && <Button onClick={() => download('/admin/refund-queue.csv', 'can-hoan.csv')}>Xuất CSV</Button>}
       </Space>
-      <Table
-        scroll={{ x: 'max-content' }}
+      <QueryState query={queue} errorText="Không tải được hàng chờ hoàn tiền.">
+        {(data) => (
+      <DataTable<RefundQueueItem>
         rowKey={(r) => `${r.source}-${r.id}`}
         size="small"
-        loading={isLoading}
         dataSource={data}
+        locale={{ emptyText: missingOnly ? 'Không khoản nào thiếu số tài khoản.' : 'Không có khoản nào chờ hoàn.' }}
         pagination={{ pageSize: 50, showSizeChanger: false }}
         columns={[
-          { title: 'Ngày', dataIndex: 'createdAt', render: fmtDateTime },
-          { title: 'Sinh viên', dataIndex: 'studentCode', render: (c: string | null, r) => (c ? `${c} — ${r.fullName}` : '—') },
-          { title: 'Loại', dataIndex: 'kind', render: (k: string) => REFUND_KIND[k] ?? k },
-          { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
+          { title: 'Ngày', dataIndex: 'createdAt', width: 140, render: fmtDateTime },
+          { title: 'Sinh viên', dataIndex: 'studentCode', ellipsis: true, render: (c: string | null, r) => (c ? `${c} — ${r.fullName}` : '—') },
+          { title: 'Loại', dataIndex: 'kind', width: 120, ellipsis: true, render: (k: string) => REFUND_KIND[k] ?? k },
           {
-            title: 'Tài khoản nhận', key: 'account',
+            // Dòng 64: amount is what is still owed; a partly refunded transfer also shows what went out of what was due.
+            title: 'Còn phải hoàn', dataIndex: 'amount', align: 'right', width: 160,
+            render: (v: number, r: RefundQueueItem) => (
+              <>
+                {formatVnd(v)}
+                {r.refundedAmount > 0 && (
+                  <Typography.Text type="secondary" style={{ display: 'block', fontSize: 13 }}>
+                    Đã hoàn {formatVnd(r.refundedAmount)} / {formatVnd(r.refundDue)}
+                  </Typography.Text>
+                )}
+              </>
+            ),
+          },
+          {
+            title: 'Tài khoản nhận', key: 'account', ellipsis: true,
             // Spec 6.1: the API already masks the number for every role but the accountant.
             render: (_: unknown, r: RefundQueueItem) => (r.missingAccount
-              ? <Tag color="red">Thiếu số tài khoản</Tag>
+              ? <StatusTag tone="error">Thiếu số tài khoản</StatusTag>
               : `${r.bankBin} · ${r.accountNo} · ${r.holderName}`),
           },
           { title: 'Lý do', dataIndex: 'reason', ellipsis: true },
@@ -390,6 +407,8 @@ function RefundQueueTab() {
             : []),
         ]}
       />
+        )}
+      </QueryState>
       <RefundModal
         target={refunding && {
           path: refunding.source === 'TRANSACTION' ? `/admin/payments/transactions/${refunding.id}/refund` : `/admin/refunds/${refunding.id}/refund`,
