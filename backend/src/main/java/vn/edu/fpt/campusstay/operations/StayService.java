@@ -404,7 +404,7 @@ public class StayService {
                                        ) AND t.start_date > :start)
                             OR EXISTS (SELECT 1 FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
-                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
+                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION'))""")
                 .param("s", b.studentId()).param("start", b.startDate()).query(Boolean.class).single();
     }
 
