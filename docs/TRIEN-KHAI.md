@@ -170,13 +170,14 @@ Mở `https://campusstay.bid`. Docker tự bật lại mọi container khi VPS k
    grep "rclone-$V-linux-amd64.deb" rclone.sums | sha256sum -c - && sudo dpkg -i rclone-$V-linux-amd64.deb
    ```
 
-   Rồi tự gõ (giá trị không qua chat):
+   Rồi tự gõ (giá trị không qua chat). `read -rs` nhận khóa không hiện ra màn hình và không vào lịch sử lệnh:
 
    ```bash
+   read -rs -p "Access key ID: " K; echo; read -rs -p "Secret access key: " S; echo
    rclone config create r2 s3 provider Cloudflare env_auth false \
-     access_key_id <ACCESS_KEY_ID> secret_access_key <SECRET_ACCESS_KEY> \
+     access_key_id "$K" secret_access_key "$S" \
      endpoint https://<account-id>.r2.cloudflarestorage.com no_check_bucket true
-   history -c   # xóa lịch sử lệnh có chứa khóa
+   unset K S
    chmod 600 ~/.config/rclone/rclone.conf
    ```
 
@@ -258,9 +259,19 @@ Lát 26 (PR 1) thêm V23, V24, V25, V26. Không có khóa cấu hình mới.
 - **V25** thêm cột ảnh cho từng món hỏng trong biên bản kiểm phòng (`checkout_reviews.item_photos`). Biên bản cũ có giá trị rỗng, vẫn quyết toán như trước.
 - **V26** thêm cột `refunds.bounced_at`: khoản kế toán ghi "Ngân hàng trả lại" không vào file CSV lần sau cho đến khi sinh viên lưu lại số tài khoản. Chỉ thêm cột, không đổi dữ liệu cũ.
 
+### Mốc ngày khi tạo kỳ mới
+
+Theo cẩm nang KTX (BR-KY-02, BR-KY-03):
+
+- Kỳ kết thúc ngày 30 của tháng cuối kỳ: Spring 30/4, Summer 30/8, Fall 30/12.
+- Đợt gia hạn của kỳ sau đóng ngày 20 của tháng cuối kỳ hiện tại.
+- Sau ngày 20 đó, nhân viên không nhận yêu cầu hủy đơn đã thanh toán.
+
+Dữ liệu mẫu demo rút ngắn đợt gia hạn (01/11–05/11) để trình diễn liền một buổi; bản thật dùng mốc trên.
+
 ## 3. Sao lưu và phục hồi
 
-- `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.
+- `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0, ghi vào `backups/backup.log`, xóa file dở dang và gửi email 30 dòng log cuối tới `ADMIN_EMAIL` qua SMTP trong `.env`. Ảnh thay đổi trong lúc nén chỉ là cảnh báo, bản vẫn dùng được.
 - Ảnh được nén sau khi dump database, nên bản sao lưu có thể thừa ảnh vừa tải lên, không thiếu ảnh mà database nhắc tới.
 - `deploy/restore.sh <bản>`: thiếu file trên VPS thì tải từ R2; kiểm file ảnh không hỏng; hỏi xác nhận (gõ `khoiphuc`); dừng backend, **đổi tên database hiện tại thành `campusstay_fpt_truoc_<giờ>`** (giữ lại, không xóa), nạp bản dump vào database mới trong một giao dịch, chép lại ảnh, bật backend, in số dòng các bảng chính. Nạp lỗi (bản dump hỏng) thì tự trả database cũ về và bật lại backend. Không tìm thấy bản thì báo lỗi và không đụng gì. Kiểm tra xong thì xóa database cũ theo lệnh script in ra.
 
@@ -287,6 +298,8 @@ deploy/restore.sh 20261211-0200
 deploy/demo-reset.sh    # gõ 'xoa' để xác nhận
 ```
 
+Script **từ chối** chạy khi `.env` không bật profile `demo` (`SPRING_PROFILES_ACTIVE`), để không xóa nhầm bản thật. Mọi output ghi thêm vào `deploy/demo-reset.log`. Script chạy hết dù output bị cắt (ví dụ `| head`) hay SSH rớt; nếu lỗi sau khi đã dừng stack thì tự bật lại. **Hỏi BA trước khi đặt lại demo.**
+
 Xóa volume database và ảnh, khởi động lại; profile `demo` nạp lại dữ liệu mẫu (giờ demo 03/11/2026 08:00). `.env` giữ nguyên, tài khoản nhân viên được tạo lại từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Tài khoản nhận tiền tự về tài khoản VietinBank đã liên kết SePay (`db/demo/R__demo_bank.sql`), không cần nhập lại. Đây là tài khoản thật: quét mã QR rồi xác nhận là chuyển tiền thật.
 
 ## 5. Xoay vòng khóa bí mật
@@ -301,9 +314,25 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 | `SEPAY_WEBHOOK_KEY` | `openssl rand -hex 32`, rồi dán khóa mới vào webhook SePay **ngay sau đó** | Webhook giữa hai bước bị 401; SePay gửi lại được từ lịch sử |
 | `MAIL_PASSWORD` | Google Account → Security → App passwords: tạo mới, xóa cái cũ | Không |
 | `TUNNEL_TOKEN` | Zero Trust → Tunnels → `campusstay` → Refresh token | Site gián đoạn vài giây |
-| `DB_PASSWORD` | Đổi trong Postgres trước: `docker compose ... exec postgres psql -U campusstay -d campusstay_fpt -c "ALTER USER campusstay PASSWORD '<mới>'"`, rồi sửa `.env` | Backend khởi động lại |
+| `DB_PASSWORD` | Đổi trong Postgres trước (lệnh dưới bảng), rồi sửa `.env` | Backend khởi động lại |
 | `ADMIN_PASSWORD` | Chỉ dùng lúc tạo tài khoản đầu tiên; **chưa có cách đổi mật khẩu tài khoản đã có trên giao diện** ([biên bản phiên bản 2](BAN-GIAO-V2.md), mục T1) | Không |
-| Khóa R2 | Tạo token mới, `rclone config update r2 access_key_id ... secret_access_key ...`, xóa token cũ | Không |
+| Khóa R2 | Tạo token mới, cập nhật rclone (lệnh dưới bảng), xóa token cũ | Không |
+
+Hai lệnh trên nhận bí mật bằng `read -rs`: không hiện ra màn hình, không vào lịch sử lệnh. Trong vài giây lệnh chạy, bí mật vẫn có trong danh sách tiến trình của VPS (`ps`), nên chỉ chạy khi không có ai khác đăng nhập máy.
+
+```bash
+# DB_PASSWORD
+read -rs -p "Mật khẩu database mới: " NEW_DB_PW; echo
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d campusstay_fpt -v pw="$NEW_DB_PW" <<'SQL'
+ALTER USER campusstay PASSWORD :'pw';
+SQL
+unset NEW_DB_PW
+
+# Khóa R2
+read -rs -p "Access key ID: " K; echo; read -rs -p "Secret access key: " S; echo
+rclone config update r2 access_key_id "$K" secret_access_key "$S"
+unset K S
+```
 
 ## 6. Sự cố thường gặp
 

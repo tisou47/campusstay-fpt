@@ -9,20 +9,20 @@
 
 ## 1. Số đếm
 
-Đủ 92 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1) và mục 82 tìm thấy khi review lát 23 (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
+Đủ 93 mục: T1–T5 (5), biên bản mục 7 (79), C1–C6 (6), cộng mục 81 tìm thấy khi viết đặc tả lát 22 (1), mục 82 tìm thấy khi review lát 23 (1) và mục 83 tìm thấy khi đặt lại demo trên VPS (1). Mục 7.8 (giới hạn của thiết kế) không phải tồn đọng, nên không có trong bảng; các điểm đó vẫn nêu thẳng trong báo cáo.
 
 **Theo kết luận**
 
 | Kết luận | Số mục |
 |---|---|
-| **Lỗi thật** | 47 |
+| **Lỗi thật** | 48 |
 | **Đúng quy tắc** | 1 |
 | **Hết lý do** | 5 |
 | **Đã hết** | 1 |
 | **Giao diện** | 17 |
 | **Chấp nhận** | 21 |
 | **Cần BA** | 0 |
-| **Tổng** | **92** |
+| **Tổng** | **93** |
 
 **Theo lát**
 
@@ -32,11 +32,11 @@
 | Lát 23 | 11 |
 | Lát 24 | 5 |
 | Lát 25 | 0 |
-| Lát 26 | 27 |
+| Lát 26 | 28 |
 | GĐ2 | 20 |
 | GĐ3 | 7 |
 | — | 16 |
-| **Tổng** | **92** |
+| **Tổng** | **93** |
 
 Lát 25 (điểm uy tín) là tính năng mới, không có mục tồn đọng nào. Số mục ở GĐ2 nhiều hơn số "Giao diện" vì có ba mục "Chấp nhận" phải đi thử trên điện thoại khi thiết kế lại app (C2, C3, C4).
 
@@ -61,7 +61,7 @@ Không còn câu hỏi mở.
 | Lát 23 | 58, 59, 60, 25, 63, 69, 70, 73, 50, 53, 54 | Cùng bỏ cọc (BR-TT-03), hoàn theo lý do (BR-HOAN-03 tới 07), nhắc nợ (BR-BT-06). 50 và 54 hết lý do khi bỏ cọc: giữ trường API bằng 0, bỏ thẻ "Cọc" |
 | Lát 24 | 45, 44, 46, 48, 49 | Cùng điện nước theo kỳ (BR-DN-02 tới 07). 46, 48, 49 hết lý do khi viết lại phát hành; 49 thành test của luồng mới |
 | Lát 25 | — | Chỉ điểm uy tín (BR-UT-01 tới 05) |
-| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11, 82 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
+| Lát 26 | 2, 4, 5, 7, 8, 10, 11, 14, 65, 35, 39, 40, 42, 67, 28, 36, 75, H1, H2, H3, H4, H5, H7, H8, H10, H11, 82, 83 | Cùng mốc cuối kỳ trong dữ liệu mẫu (BR-KY-02, 03). 65 theo BA chốt ở mục 2. 36 làm cùng dữ liệu mẫu |
 | GĐ2 | 56, 62, 3, 6, 13, 15, 19, 20, 64, 41, 71, 72, 51, 31, 74, 77, C2, C3, C4, C5 | 64 cần thêm một trường vào API khi làm màn mới |
 | GĐ3 | T2, T5, 9, 32, H12, C1, C6 | 32 trùng T2 |
 
@@ -123,7 +123,7 @@ Không còn câu hỏi mở.
 | 4 | Xóa trắng ô giá: báo "Đã lưu" nhưng giá cũ còn | Lỗi thật | Code | Không BR. `TermPriceService.put` chỉ thêm hoặc sửa, không có cách bỏ giá. Nhận giá rỗng là bỏ giá; từ chối nếu đã có đơn dùng giá đó | Đã sửa ở lát 26 (`TermPriceIT.clearPrice_removesIt`) |
 | 5 | Danh sách giá có phần tử `null` gây lỗi 500 | Lỗi thật | Code | `TermController.putPrices` nhận `List<@Valid PriceRequest>` thiếu `@NotNull` cho phần tử. Thêm để trả 400 | Đã sửa ở lát 26 (`TermPriceIT.nullElement_returns400`) |
 | 6 | Lỗi cấu hình hiện tên khóa gốc (`HOLD_HOURS`) | Giao diện | Code | `SettingsService.update` trả lỗi theo từng khóa, đúng. Màn phải đổi khóa thành nhãn | GĐ2 |
-| 7 | CI chưa chạy lint của web | Lỗi thật | Code | Không BR. `.github/workflows/ci.yml` chỉ chạy `npm test`, `npm run build`. Thêm `npm run lint` | 26 |
+| 7 | CI chưa chạy lint của web | Lỗi thật | Code | Không BR. `.github/workflows/ci.yml` chỉ chạy `npm test`, `npm run build`. Thêm `npm run lint` | Đã sửa ở lát 26 (CI chạy `npm run lint`) |
 | 8 | Số phòng sắp theo chữ: 101, 1001, 102 | Lỗi thật | Code | Không BR. `RoomRepository` đã sắp đúng, nhưng mọi chỗ khác sắp `room_number` dạng chữ (`StayService`, `AllocationService`, `Allocator`, `ReadingService`, `UtilityService`, `UtilityPeriodService`, `UtilityLoader`, `InvoiceService`). Dùng chung thứ tự độ dài rồi số phòng | Đã sửa ở lát 26 (`UtilityReadingIT.sheetListsRoomsByNumberValue`) |
 | 9 | Chưa đo thời gian nhập 5.000 sinh viên | Chấp nhận | PR | Việc đo, chưa phải lỗi. Đo trên VPS cùng đợt đo tải | GĐ3 |
 | 10 | Excel nhiều dòng trống đã định dạng bị báo vượt 5.000 dòng | Lỗi thật | Code | Vi phạm BR-TK-06. `StudentImportService` đếm `getPhysicalNumberOfRows`, tính cả dòng trống. Đếm sau khi bỏ dòng trống, như CSV | Đã sửa ở lát 26 (`StudentImportIT.xlsxWithManyFormattedBlankRows_isAccepted`) |
@@ -183,7 +183,7 @@ Không còn câu hỏi mở.
 | 30 | Tua giờ xong mà tác vụ lỗi: báo 500 nhưng giờ đã tiến | Chấp nhận | Code | Giờ tiến là đúng ý người bấm; `JobRunner` chạy bù các ngày ở lượt sau. Chỉ có ở bản demo | — |
 | 31 | Cột "cập nhật lúc" theo giờ thật, không theo giờ demo | Giao diện | Code | Đúng BR-KY-06: dấu vết kỹ thuật dùng giờ thật. Màn phải ghi rõ "giờ thật" | GĐ2 |
 | 32 | Giờ demo trôi theo giờ thật | Lỗi thật | Code | Trùng T2 | GĐ3 |
-| 36 | Nạp lại dữ liệu mẫu đặt lại trạng thái bảo trì của một số giường | Lỗi thật | Code | Không BR. `db/demo/R__demo_data.sql` có lệnh `UPDATE bed_spaces … 'MAINTENANCE'` chạy lại mỗi khi file đổi. Chỉ đặt khi giường chưa có thay đổi nào. Làm cùng mốc kỳ BR-KY-02 | 26 |
+| 36 | Nạp lại dữ liệu mẫu đặt lại trạng thái bảo trì của một số giường | Lỗi thật | Code | Không BR. `db/demo/R__demo_data.sql` có lệnh `UPDATE bed_spaces … 'MAINTENANCE'` chạy lại mỗi khi file đổi. Chỉ đặt khi giường chưa có thay đổi nào. Làm cùng mốc kỳ BR-KY-02 | Đã sửa ở lát 26 (`DemoSeedIT.reseed_keepsBedChangedByStaff`) |
 
 ### 7.6 App Android
 
@@ -201,19 +201,20 @@ Không còn câu hỏi mở.
 
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
-| H1 | Log Docker không xoay vòng, lâu dài có thể đầy đĩa | Lỗi thật | Code | Không BR. `docker-compose.prod.yml` không có `logging`. Thêm `max-size`, `max-file` cho mọi dịch vụ | 26 |
-| H2 | Sao lưu lỗi chỉ ghi vào file log | Lỗi thật | Code | Không BR, có thể mất dữ liệu mà không biết. `deploy/backup.sh` không báo ai. Gửi email khi lỗi | 26 |
-| H3 | `demo-reset.sh` không chặn khi đang chạy bản thật | Lỗi thật | Code | Mất dữ liệu nếu gọi nhầm. Script chỉ hỏi gõ "xoa". Từ chối khi `.env` không bật profile `demo` | 26 |
-| H4 | `backup.sh` có thể lỗi nếu ảnh đang ghi đúng lúc nén; file `.part` không được dọn | Lỗi thật | Code | Không BR. `set -e` dừng giữa chừng để lại `.part`. Dọn bằng `trap`, chấp nhận cảnh báo "file changed" của `tar` | 26 |
-| H5 | `nginx:1.27-alpine` đã hết hỗ trợ | Lỗi thật | Code | Không BR. `frontend/Dockerfile` dùng bản này. Đổi sang `stable-alpine` | 26 |
+| H1 | Log Docker không xoay vòng, lâu dài có thể đầy đĩa | Lỗi thật | Code | Không BR. `docker-compose.prod.yml` không có `logging`. Thêm `max-size`, `max-file` cho mọi dịch vụ | Đã sửa ở lát 26 (`docker compose config` in `max-size` cho cả bốn dịch vụ) |
+| H2 | Sao lưu lỗi chỉ ghi vào file log | Lỗi thật | Code | Không BR, có thể mất dữ liệu mà không biết. `deploy/backup.sh` không báo ai. Gửi email khi lỗi | Đã sửa ở lát 26 (`deploy/test/backup-test.sh`) |
+| H3 | `demo-reset.sh` không chặn khi đang chạy bản thật | Lỗi thật | Code | Mất dữ liệu nếu gọi nhầm. Script chỉ hỏi gõ "xoa". Từ chối khi `.env` không bật profile `demo` | Đã sửa ở lát 26 (`deploy/test/demo-reset-test.sh`) |
+| H4 | `backup.sh` có thể lỗi nếu ảnh đang ghi đúng lúc nén; file `.part` không được dọn | Lỗi thật | Code | Không BR. `set -e` dừng giữa chừng để lại `.part`. Dọn bằng `trap`, chấp nhận cảnh báo "file changed" của `tar` | Đã sửa ở lát 26 (`deploy/test/backup-test.sh`) |
+| H5 | `nginx:1.27-alpine` đã hết hỗ trợ | Lỗi thật | Code | Không BR. `frontend/Dockerfile` dùng bản này. Đổi sang `stable-alpine` | Đã sửa ở lát 26 (`nginx -t` trên `nginx:stable-alpine`) |
 | H6 | Giới hạn tần suất tính theo từng địa chỉ IPv6 | Lỗi thật | Code | Bảo mật. `deploy/nginx/default.conf` dùng `$binary_remote_addr`. Gộp IPv6 theo dải /64 | 22 |
-| H7 | Thiếu file tĩnh thì trả trang chủ thay vì 404; `index.html` chưa `no-cache` | Lỗi thật | Code | Không BR. `try_files $uri /index.html` áp cả cho file có đuôi. Trả 404 cho file tĩnh thiếu, thêm `no-cache` cho `index.html` | 26 |
-| H8 | File trên 6 MB nhận trang lỗi 413 của nginx | Lỗi thật | Code | Không BR. `client_max_body_size 6m` không có `error_page`. Trả JSON lỗi tiếng Việt cùng dạng `ApiError` | 26 |
+| H7 | Thiếu file tĩnh thì trả trang chủ thay vì 404; `index.html` chưa `no-cache` | Lỗi thật | Code | Không BR. `try_files $uri /index.html` áp cả cho file có đuôi. Trả 404 cho file tĩnh thiếu, thêm `no-cache` cho `index.html` | Đã sửa ở lát 26 (kiểm bằng `curl` trên nginx, ghi trong PR) |
+| H8 | File trên 6 MB nhận trang lỗi 413 của nginx | Lỗi thật | Code | Không BR. `client_max_body_size 6m` không có `error_page`. Trả JSON lỗi tiếng Việt cùng dạng `ApiError` | Đã sửa ở lát 26 (kiểm bằng `curl` tải 7 MB, ghi trong PR) |
 | H9 | Một VPS, không dự phòng | Chấp nhận | PR | Thiết kế, không kiểm được bằng code. Đã diễn tập phục hồi từ R2 (lát 10) | — |
-| H10 | Hướng dẫn đổi khóa R2 và mật khẩu database để lại bí mật trong lịch sử lệnh | Lỗi thật | Code | Không BR. `docs/TRIEN-KHAI.md` dòng 277, 279 ghi bí mật trên dòng lệnh. Đổi sang đọc từ biến nhập ẩn | 26 |
-| H11 | `DemoSeedIT` thỉnh thoảng hỏng vì lệch đồng hồ 0,12 giây | Lỗi thật | Code | Không BR, test chập chờn làm CI đỏ giả. So sánh có dung sai | 26 |
+| H10 | Hướng dẫn đổi khóa R2 và mật khẩu database để lại bí mật trong lịch sử lệnh | Lỗi thật | Code | Không BR. `docs/TRIEN-KHAI.md` dòng 277, 279 ghi bí mật trên dòng lệnh. Đổi sang đọc từ biến nhập ẩn | Đã sửa ở lát 26 (`grep` không còn bí mật trên dòng lệnh, lệnh đổi mật khẩu đã chạy thử) |
+| H11 | `DemoSeedIT` thỉnh thoảng hỏng vì lệch đồng hồ 0,12 giây | Lỗi thật | Code | Không BR, test chập chờn làm CI đỏ giả. So sánh có dung sai | Đã sửa ở lát 26 (`DemoSeedIT.clockPinnedAtSeedAnchor`) |
 | H12 | Vài lỗi nhỏ của script đo tải đăng ký | Lỗi thật | PR | Không BR. Script đo tải chỉ chạy được trên VPS; sửa khi đo lại | GĐ3 |
 | H13 | Nhiều GB ảnh thì "Kiểm tra toàn vẹn" có thể báo quá giờ dù kết quả vẫn lưu | Chấp nhận | Code | Kết quả vẫn lưu và kiểm hằng ngày vẫn chạy (`AuditCheckJob`). Ảnh demo nhỏ | — |
+| 83 | Gọi `demo-reset.sh` qua SSH mà output bị pipe vào lệnh đóng sớm (`head`) thì script dừng giữa chừng, sau khi đã tắt stack | Lỗi thật | Code | Không BR, có thể để demo tắt hẳn. `set -e` cùng tín hiệu PIPE dừng script sau `down -v`. Bỏ qua PIPE/HUP, ghi log qua `tee -p`, `trap EXIT` bật lại stack | Đã sửa ở lát 26 (`deploy/test/demo-reset-test.sh`) |
 
 ### Biên bản mục 8: chưa kiểm
 
