@@ -20,6 +20,7 @@ export function StudentHomePage() {
 
   return (
     <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      {profile.isError && !profile.data && <PageHeader title="Trang chủ" />}
       <QueryState query={profile} errorText="Không tải được hồ sơ."
         skeleton={<Skeleton active title={{ width: '60%' }} paragraph={{ rows: 1, width: '30%' }} />}>
         {(p) => (

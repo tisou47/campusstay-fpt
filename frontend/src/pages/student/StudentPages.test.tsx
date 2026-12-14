@@ -107,3 +107,47 @@ test('khảo sát: chưa có câu hỏi thì nói vì sao', async () => {
   await vi.waitFor(() => expect(text()).toContain('Ban quản lý chưa đặt câu hỏi khảo sát nào.'))
   expect(text()).not.toContain('Lưu câu trả lời')
 })
+
+// Góp ý nhỏ của review lát 29.
+const CLOCK = { zone: 'Asia/Ho_Chi_Minh', demo: true, offsetSeconds: 0 }
+
+test('hóa đơn: quá hạn theo giờ nghiệp vụ thì ghi "Quá hạn"; chưa tới hạn thì không', async () => {
+  await render(<InvoicesPage />, { '/me/invoices': [INVOICE], '/clock': { ...CLOCK, now: '2026-11-06T04:00:00Z' } })
+  await vi.waitFor(() => expect(text()).toContain(`Quá hạn ${fmtDateTime('2026-11-06T03:00:00Z')}`))
+  act(() => root.unmount())
+  root = createRoot(document.body.appendChild(document.createElement('div')))
+  await render(<InvoicesPage />, { '/me/invoices': [INVOICE], '/clock': { ...CLOCK, now: '2026-11-06T02:00:00Z' } })
+  await vi.waitFor(() => expect(text()).toContain('Hạn '))
+  expect(text()).not.toContain('Quá hạn')
+})
+
+test('hóa đơn: còn nợ thì nhãn mở rộng nói có cách trả', async () => {
+  const payment = { qrUrl: '', amount: 1, accountNo: '1', accountName: 'KTX', content: 'HD0001' }
+  await render(<InvoicesPage />, { '/me/invoices': [{ ...INVOICE, payment }, { ...INVOICE, id: 2, status: 'PAID' }] })
+  await vi.waitFor(() => expect(Array.from(document.querySelectorAll('.ant-collapse-header')).map((h) => h.textContent))
+    .toEqual(['Xem chi tiết và cách trả', 'Xem chi tiết']))
+})
+
+test('hóa đơn điện nước trên điện thoại: danh sách, không phải bảng rộng', async () => {
+  const utility = [{
+    room: 'DOM_A-101', elecUsed: 210, elecQuota: 200, elecExcess: 10, elecPrice: 3000, waterUsed: 8, waterQuota: 10, waterExcess: 0,
+    waterPrice: 15000, roomTotal: 30000, nights: 30, roomNights: 120, amount: 7500,
+  }]
+  await render(<InvoicesPage />, { '/me/invoices': [{ ...INVOICE, utility }] })
+  await vi.waitFor(() => expect(document.querySelector('.ant-collapse-header')).not.toBeNull())
+  await act(async () => document.querySelector<HTMLElement>('.ant-collapse-header')!.click())
+  expect(text()).toContain('Phần của bạn')
+  expect(text()).toContain(formatVnd(7500))
+  expect(Array.from(document.querySelectorAll('th')).map((t) => t.textContent)).not.toContain('Cả phòng')
+})
+
+test('khảo sát: lưu xong thì việc tiếp theo ở trang chủ được tải lại', async () => {
+  const survey = { questions: [{ code: 'q1', text: 'Ngủ sớm', lowLabel: 'ít', highLabel: 'nhiều' }], answers: { q1: 3 }, updatedAt: null, missing: [] }
+  vi.mocked(api).mockImplementation(async () => survey)
+  const client = new QueryClient()
+  client.setQueryData(['me', 'registration'], { surveyDone: false })
+  await act(async () => root.render(<QueryClientProvider client={client}><App><MemoryRouter><SurveyPage /></MemoryRouter></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(text()).toContain('Lưu câu trả lời'))
+  await act(async () => document.querySelector<HTMLButtonElement>('button[type="submit"]')!.click())
+  await vi.waitFor(() => expect(client.getQueryState(['me', 'registration'])?.isInvalidated).toBe(true))
+})

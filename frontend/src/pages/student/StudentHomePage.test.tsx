@@ -67,6 +67,7 @@ test('hồ sơ tải lỗi: không hiện "Xin chào, " trống tên', async () 
   await render(['/me/profile'])
   await vi.waitFor(() => expect(text()).toContain('Không tải được hồ sơ'))
   expect(text()).not.toContain('Xin chào,')
+  expect(document.querySelector('h1')?.textContent).toBe('Trang chủ')
 })
 
 test('việc tiếp theo hiện tiêu đề và nút dẫn tới màn', async () => {

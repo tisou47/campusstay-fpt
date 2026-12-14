@@ -1,5 +1,6 @@
 import { FileTextOutlined, FormOutlined, HomeOutlined, IdcardOutlined, KeyOutlined, ProfileOutlined } from '@ant-design/icons'
 import { Button, ConfigProvider, Grid, Layout, Menu } from 'antd'
+import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { DemoClockBar } from '../components/DemoClockBar'
@@ -20,10 +21,18 @@ export function StudentLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { md } = Grid.useBreakpoint()
+  // The bottom bar is reachable mid-page: a new page must still open at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
     // Spec lát 29: on a phone every control is 44px tall, dialogs included (they render outside this layout).
-    <ConfigProvider theme={md ? undefined : { token: { controlHeight: 44, controlHeightSM: 44 } }}>
+    // 16px input text: iOS zooms the page when a smaller field takes focus.
+    <ConfigProvider theme={md ? undefined : {
+      token: { controlHeight: 44, controlHeightSM: 44 },
+      components: { Input: { inputFontSize: 16 }, InputNumber: { inputFontSize: 16 } },
+    }}>
       <Layout className="cs-student" style={{ minHeight: '100vh' }}>
         <DemoClockBar editable={false} />
         <Layout.Header className="cs-top" style={{ gap: 8, padding: '0 12px' }}>

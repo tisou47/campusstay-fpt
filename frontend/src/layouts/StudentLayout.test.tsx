@@ -18,6 +18,8 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', (q: string) => ({
     matches: wide && q.includes('min-width'), addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {},
   }))
+  // Current browsers return a Promise here; an effect that returns it crashes the whole page.
+  vi.stubGlobal('scrollTo', vi.fn(() => Promise.resolve()))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   root = createRoot(document.body.appendChild(document.createElement('div')))
 })
@@ -61,4 +63,11 @@ test('bấm một mục thì chuyển trang', async () => {
   const survey = Array.from(bottomNav()!.querySelectorAll('button')).find((b) => b.textContent === 'Khảo sát')!
   await act(async () => survey.click())
   expect(document.getElementById('page')?.textContent).toBe('survey')
+})
+
+test('đổi màn thì về đầu trang', async () => {
+  await render()
+  vi.mocked(window.scrollTo).mockClear()
+  await act(async () => (bottomNav()!.lastElementChild as HTMLElement).click())
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
 })

@@ -1,16 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Descriptions, Image, InputNumber, Space, Table, Tag, Typography } from 'antd'
+import { App, Button, Descriptions, Grid, Image, InputNumber, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { INVOICE_STATUS, invoiceStatusLabel, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction, type UtilityDetail } from '../api/types'
 import { formatCountdown, useCountdown, type ServerTime } from '../lib/countdown'
 import { formatVnd, moneyInput } from '../lib/format'
-
-// Lát 29: "2.500.000 ₫" stays on one line in a narrow phone column (the browser broke it before "₫").
-const money = (v: number) => <span style={{ whiteSpace: 'nowrap' }}>{formatVnd(v)}</span>
 import { shareLabels } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from '../pages/TermsPage'
+
+// Lát 29: "2.500.000 ₫" stays on one line in a narrow phone column (the browser broke it before "₫").
+const money = (v: number) => <span style={{ whiteSpace: 'nowrap' }}>{formatVnd(v)}</span>
 
 /**
  * One invoice: lines, totals, and while money is owed the VietQR code with the transfer details.
@@ -133,6 +133,26 @@ export function InvoiceStatusTag({ status, paidAmount }: { status: Invoice['stat
 /** How a UTILITY invoice was computed, room by room (spec slice 8 §5): excess over quota × price, split by nights. */
 function UtilityBreakdown({ rows, viewer }: { rows: UtilityDetail[]; viewer: 'student' | 'staff' }) {
   const labels = shareLabels(viewer)
+  const { md } = Grid.useBreakpoint()
+  // Six columns need 720px: on a phone the student would have to scroll sideways to reach their own share.
+  if (viewer === 'student' && !md) {
+    return (
+      <div>
+        <Typography.Text strong>Cách tính điện nước</Typography.Text>
+        {rows.map((r) => (
+          <Descriptions key={r.room} size="small" column={1} title={`Phòng ${r.room}`} style={{ marginTop: 8 }}>
+            <Descriptions.Item label="Điện: dùng / định mức">{r.elecUsed} / {r.elecQuota} kWh</Descriptions.Item>
+            <Descriptions.Item label="Điện vượt">{r.elecExcess} kWh × {formatVnd(r.elecPrice)}</Descriptions.Item>
+            <Descriptions.Item label="Nước: dùng / định mức">{r.waterUsed} / {r.waterQuota} m³</Descriptions.Item>
+            <Descriptions.Item label="Nước vượt">{r.waterExcess} m³ × {formatVnd(r.waterPrice)}</Descriptions.Item>
+            <Descriptions.Item label="Cả phòng">{formatVnd(r.roomTotal)}</Descriptions.Item>
+            <Descriptions.Item label={labels.nights}>{r.nights}/{r.roomNights}</Descriptions.Item>
+            <Descriptions.Item label={labels.amount}><Typography.Text strong>{formatVnd(r.amount)}</Typography.Text></Descriptions.Item>
+          </Descriptions>
+        ))}
+      </div>
+    )
+  }
   return (
     <Table
       size="small"

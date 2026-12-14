@@ -25,6 +25,7 @@ export function SurveyPage() {
     mutationFn: (answers: Record<string, number>) => api<SurveyView>('/me/survey', json('PUT', { answers })),
     onSuccess: (fresh) => {
       qc.setQueryData(['me', 'survey'], fresh)
+      qc.invalidateQueries({ queryKey: ['me', 'registration'] }) // surveyDone, read by the home page's next step
       message.success('Đã lưu câu trả lời')
     },
     onError,
