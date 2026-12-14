@@ -274,6 +274,7 @@ Dữ liệu mẫu demo rút ngắn đợt gia hạn (01/11–05/11) để trình
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0, ghi vào `backups/backup.log`, xóa file dở dang và gửi email 30 dòng log cuối tới `ADMIN_EMAIL` qua SMTP trong `.env`. Ảnh thay đổi trong lúc nén chỉ là cảnh báo, bản vẫn dùng được.
 - Ảnh được nén sau khi dump database, nên bản sao lưu có thể thừa ảnh vừa tải lên, không thiếu ảnh mà database nhắc tới.
 - `deploy/restore.sh <bản>`: thiếu file trên VPS thì tải từ R2; kiểm file ảnh không hỏng; hỏi xác nhận (gõ `khoiphuc`); dừng backend, **đổi tên database hiện tại thành `campusstay_fpt_truoc_<giờ>`** (giữ lại, không xóa), nạp bản dump vào database mới trong một giao dịch, chép lại ảnh, bật backend, in số dòng các bảng chính. Nạp lỗi (bản dump hỏng) thì tự trả database cũ về và bật lại backend. Không tìm thấy bản thì báo lỗi và không đụng gì. Kiểm tra xong thì xóa database cũ theo lệnh script in ra.
+- Bản demo: phục hồi giữ đúng giờ demo như lúc tạo bản sao lưu (script đọc giờ tạo bản và trừ đi thời gian đã trôi). Máy thật không có độ lệch giờ nên không đổi gì. Không đọc được giờ tạo bản thì script báo và để giờ demo như trong bản (đã trôi theo giờ thật).
 
 ```bash
 ls /opt/campusstay/backups          # bản trên VPS
@@ -301,6 +302,19 @@ deploy/demo-reset.sh    # gõ 'xoa' để xác nhận
 Script **từ chối** chạy khi `.env` không bật profile `demo` (`SPRING_PROFILES_ACTIVE`), để không xóa nhầm bản thật. Mọi output ghi thêm vào `deploy/demo-reset.log`. Script chạy hết dù output bị cắt (ví dụ `| head`) hay SSH rớt; nếu lỗi sau khi đã dừng stack thì tự bật lại. **Hỏi BA trước khi đặt lại demo.**
 
 Xóa volume database và ảnh, khởi động lại; profile `demo` nạp lại dữ liệu mẫu (giờ demo 03/11/2026 08:00). `.env` giữ nguyên, tài khoản nhân viên được tạo lại từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Tài khoản nhận tiền tự về tài khoản VietinBank đã liên kết SePay (`db/demo/R__demo_bank.sql`), không cần nhập lại. Đây là tài khoản thật: quét mã QR rồi xác nhận là chuyển tiền thật.
+
+**Đưa giờ demo về mốc mà không xóa dữ liệu** (đặt lại từ hôm trước, giờ demo đã trôi theo giờ thật):
+
+```bash
+deploy/demo-mark.sh                            # về 03/11/2026 08:00
+deploy/demo-mark.sh --moc "2026-11-04 08:00"   # mốc khác, giờ Việt Nam, chỉ được lùi
+```
+
+Dùng khi chưa ai bấm Tua sau lần đặt lại và giờ demo chưa quá 2 ngày sau mốc. Script cũng chỉ chạy với profile `demo`:
+dừng backend (để tác vụ chạy mỗi phút không chạy xen), đổi độ lệch giờ, lùi ngày chạy tác vụ về ngày mốc, rồi bật lại
+backend (chờ khoảng 30 giây). Script từ chối, phải dùng `demo-reset.sh`, khi: đã có người bấm Tua; giờ demo đã quá 2 ngày
+sau mốc (tác vụ tự chạy theo giờ demo, quá xa thì có thể đã đổi dữ liệu); hoặc mốc nằm sau giờ demo (muốn tới ngày sau
+thì bấm Tua trên web). Lỗi giữa chừng thì backend vẫn được bật lại với giờ cũ.
 
 ## 5. Xoay vòng khóa bí mật
 
