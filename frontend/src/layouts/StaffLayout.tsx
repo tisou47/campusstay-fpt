@@ -1,7 +1,8 @@
-import { App, Button, Dropdown, Layout, Menu, Space, Typography } from 'antd'
+import { App, Button, Dropdown, Layout, Menu, Space } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, type Role } from '../auth/AuthContext'
 import { DemoClockBar } from '../components/DemoClockBar'
+import { Logo } from '../components/ui/Logo'
 
 interface NavItem {
   key: string
@@ -41,20 +42,21 @@ export function StaffLayout() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Sider theme="light" width={220}>
-        <Typography.Title level={4} style={{ padding: '16px 24px', margin: 0 }}>
-          CampusStay
-        </Typography.Title>
-        <Menu
-          mode="inline"
-          selectedKeys={[selected]}
-          items={items.map((n) => ({ key: n.key, label: n.label }))}
-          onClick={(e) => navigate(e.key)}
-        />
+      {/* Below md the menu folds away behind antd's trigger, so a phone never scrolls sideways (spec gđ2 5.3). */}
+      <Layout.Sider theme="light" width={220} className="cs-side" breakpoint="md" collapsedWidth={0}>
+        <nav aria-label="Menu chính">
+          <Logo />
+          <Menu
+            mode="inline"
+            selectedKeys={[selected]}
+            items={items.map((n) => ({ key: n.key, label: n.label }))}
+            onClick={(e) => navigate(e.key)}
+          />
+        </nav>
       </Layout.Sider>
-      <Layout>
+      <Layout style={{ minWidth: 0 }}>
         <DemoClockBar editable={!!user?.roles.some((r) => r === 'DORM_MANAGER' || r === 'SUPER_ADMIN')} />
-        <Layout.Header style={{ background: '#fff', display: 'flex', justifyContent: 'flex-end' }}>
+        <Layout.Header className="cs-top">
           <Space>
             <Dropdown
               menu={{
@@ -81,7 +83,7 @@ export function StaffLayout() {
             <Button onClick={logout}>Đăng xuất</Button>
           </Space>
         </Layout.Header>
-        <Layout.Content style={{ padding: 24 }}>
+        <Layout.Content className="cs-content">
           <Outlet />
         </Layout.Content>
       </Layout>

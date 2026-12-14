@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { json, type ClockInfo, type JobReport } from '../api/types'
 import { formatOffset, formatZoned } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
+import { colors } from '../theme'
 
 const JOB_LABEL: Record<string, string> = { HOLD_EXPIRY: 'Hết hạn giữ chỗ', TERM_STATUS: 'Trạng thái kỳ', AUDIT_CHECK: 'Kiểm tra nhật ký' }
 
@@ -14,7 +15,7 @@ const reportText = (r: JobReport) =>
     : r.items.map((i) => `${JOB_LABEL[i.job] ?? i.job}${i.date ? ` (${i.date.split('-').reverse().join('/')})` : ''}: ${i.summary}`)
 
 /**
- * Demo profile only (hidden otherwise): the business time, orange. Staff who may travel in time get the buttons;
+ * Demo profile only (hidden otherwise): the business time, in the info colours of DESIGN.md. Staff who may travel in time get the buttons;
  * after each one the report shows and every cached query reloads.
  */
 export function DemoClockBar({ editable }: { editable: boolean }) {
@@ -44,8 +45,8 @@ export function DemoClockBar({ editable }: { editable: boolean }) {
 
   if (!clock?.demo) return null
   return (
-    <div style={{ background: '#fa8c16', color: '#fff', padding: '6px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <Typography.Text strong style={{ color: '#fff' }}>
+    <div style={{ background: colors.infoBg, color: colors.info, padding: '6px 24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <Typography.Text strong style={{ color: colors.info }}>
         Giờ demo: {formatZoned(clock.now, clock.zone)} ({clock.offsetSeconds !== 0 ? 'lệch ' : ''}{formatOffset(clock.offsetSeconds)})
       </Typography.Text>
       {editable && (

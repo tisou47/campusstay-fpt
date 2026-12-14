@@ -21,4 +21,4 @@ Mở `tong-quan.html` qua cấu hình `mau-thiet-ke` trong `.claude/launch.json`
 
 **Font:** chép từ gói `@fontsource` (chỉ các bộ latin, latin-ext, vietnamese), không tải từ CDN.
 
-**Hướng BA chọn:** (chờ BA)
+**Hướng BA chọn:** A (14/12/2026), không kèm góp ý. Ghi chi tiết ở `DESIGN.md`.

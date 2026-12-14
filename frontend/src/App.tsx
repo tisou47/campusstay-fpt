@@ -33,12 +33,13 @@ import { TermDetailPage } from './pages/TermDetailPage'
 import { TermsPage } from './pages/TermsPage'
 import { UtilityPeriodsPage } from './pages/UtilityPeriodsPage'
 import { UtilityReadingsPage } from './pages/UtilityReadingsPage'
+import { theme } from './theme'
 
 const queryClient = new QueryClient()
 
 export default function App() {
   return (
-    <ConfigProvider locale={viVN} theme={{ token: { colorPrimary: '#F37021' } }}>
+    <ConfigProvider locale={viVN} theme={theme}>
       <AntApp>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
