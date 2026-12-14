@@ -16,5 +16,6 @@ endif
 :Check the student in with an inspection record (BR-NP-03);
 |CampusStay|
 :Booking CHECKED_IN; door-code task if the room has no code (BR-NP-06);
-stop
+(A)
+detach
 @enduml

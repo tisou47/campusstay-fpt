@@ -4,7 +4,7 @@ skinparam wrapWidth 90
 skinparam dpi 160
 title WF-03 (4/4) Settle
 |Student|
-start
+(C)
 switch (Answer within DISPUTE_HOURS? (BR-NP-07))
 case ([accept])
   :Accept the statement;

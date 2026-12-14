@@ -21,6 +21,7 @@ else ([new registration])
   :Choose room type, join or create a roommate group (BR-DK-07);
 endif
 |CampusStay|
-:Check the quota (part 2);
-stop
+:Check the quota;
+(A)
+detach
 @enduml

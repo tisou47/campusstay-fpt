@@ -17,6 +17,7 @@ endif
 :Match single applicants by compatibility score (BR-XP-02);
 :Show preview: rooms, scores, exceptions;
 |Dorm manager|
-:Review the preview (part 2);
-stop
+:Review the preview;
+(A)
+detach
 @enduml

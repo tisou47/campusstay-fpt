@@ -4,7 +4,7 @@ skinparam wrapWidth 110
 skinparam dpi 160
 title WF-04 (2/3) Bill utilities
 |Accountant|
-start
+(A)
 :After the term ends, open the utility run (BR-DN-06);
 |CampusStay|
 if (Readings complete for every month of the term? (BR-DN-06)) then ([no])
@@ -18,6 +18,7 @@ endif
 :Check the preview and issue the run;
 |CampusStay|
 :Create one utility invoice per student, due in UTILITY_DUE_DAYS (BR-TT-09);
-:Track payment (part 3);
-stop
+:Track payment;
+(B)
+detach
 @enduml

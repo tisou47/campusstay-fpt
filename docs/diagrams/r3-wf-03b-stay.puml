@@ -7,7 +7,7 @@ title WF-03 (2/4) No-show and change room
 |Dorm manager|
 |CampusStay|
 |Scheduler|
-start
+(A)
 if (Booking still ASSIGNED more than NO_SHOW_DAYS after term start? (BR-NP-02)) then ([yes])
   :Mark NO_SHOW, free the bed, refund REFUND_PERCENT_NO_SHOW (BR-HOAN-06);
   stop
@@ -22,6 +22,7 @@ if (Transfer needed during the term? (BR-XP-05)) then ([yes])
 else ([no])
 endif
 |CampusStay|
-:Term ends (part 3);
-stop
+:Term ends;
+(B)
+detach
 @enduml

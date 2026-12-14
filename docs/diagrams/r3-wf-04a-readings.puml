@@ -16,6 +16,7 @@ if (Usage over 5 × three-month average? (BR-DN-08)) then ([yes])
   :Warn, keep the reading;
 else ([no])
 endif
-:Store the reading; bill after the term ends (part 2);
-stop
+:Store the reading; bill after the term ends;
+(A)
+detach
 @enduml

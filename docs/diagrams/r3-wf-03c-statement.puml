@@ -4,7 +4,7 @@ skinparam wrapWidth 110
 skinparam dpi 160
 title WF-03 (3/4) Overstay and statement
 |CampusStay|
-start
+(B)
 if (Still in the room OVERSTAY_GRACE_HOURS after term end? (BR-NP-08)) then ([yes])
   |Scheduler|
   :Booking OVERSTAY, daily reminder, staff contact task (BR-NP-08);
@@ -14,6 +14,7 @@ endif
 :Inspect the room and send the checkout statement (BR-BT-01, BR-BT-02, BR-BT-03, BR-NP-09);
 |CampusStay|
 :Booking CHECKOUT_REVIEW; task to check room and change door code (BR-NP-06);
-:Wait for the student (part 4);
-stop
+:Wait for the student;
+(C)
+detach
 @enduml

@@ -4,7 +4,7 @@ skinparam wrapWidth 100
 skinparam dpi 160
 title WF-04 (3/3) Track utility debt
 |Email service|
-start
+(B)
 :Send the utility invoice;
 |CampusStay|
 if (Student paid in full by VietQR by the due date? (BR-TT-04)) then ([yes])

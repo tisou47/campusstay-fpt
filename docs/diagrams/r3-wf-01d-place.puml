@@ -4,7 +4,7 @@ skinparam wrapWidth 110
 skinparam dpi 160
 title WF-01 (4/4) Keep the place
 |CampusStay|
-start
+(C)
 if (Hold still running? (BR-DK-05)) then ([yes])
 else ([no, application expired])
   if (Quota left (renewal: old bed free)? (BR-TT-07)) then ([no])
