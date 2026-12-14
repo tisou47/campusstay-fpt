@@ -1,7 +1,8 @@
 @startuml
 !include style.iuml
+skinparam wrapWidth 110
 skinparam dpi 160
-title WF-02 Allocate rooms for a term
+title WF-02 (1/2) Preview the allocation
 |Dorm manager|
 start
 :Open allocation for a term with paid applications waiting;
@@ -16,25 +17,6 @@ endif
 :Match single applicants by compatibility score (BR-XP-02);
 :Show preview: rooms, scores, exceptions;
 |Dorm manager|
-if (Preview acceptable? (BR-XP-03)) then ([no])
-  :Discard the preview;
-  stop
-else ([yes])
-endif
-:Commit the allocation;
-|CampusStay|
-if (Data unchanged since preview? (BR-XP-03)) then ([no])
-  :Mark preview STALE, ask to run again;
-  stop
-else ([yes])
-endif
-:Create bookings ASSIGNED, applications ALLOCATED;
-|Email service|
-:Send each student the allocated room;
-|Dorm manager|
-if (Exceptions left? (BR-XP-04)) then ([yes])
-  :Assign a waiting application to a free bed by hand;
-else ([no])
-endif
+:Review the preview (part 2);
 stop
 @enduml

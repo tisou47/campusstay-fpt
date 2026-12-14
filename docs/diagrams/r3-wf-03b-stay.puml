@@ -1,0 +1,27 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 110
+skinparam dpi 160
+title WF-03 (2/4) No-show and change room
+|Scheduler|
+|Dorm manager|
+|CampusStay|
+|Scheduler|
+start
+if (Booking still ASSIGNED more than NO_SHOW_DAYS after term start? (BR-NP-02)) then ([yes])
+  :Mark NO_SHOW, free the bed, refund REFUND_PERCENT_NO_SHOW (BR-HOAN-06);
+  stop
+else ([no, checked in])
+endif
+|Dorm manager|
+if (Transfer needed during the term? (BR-XP-05)) then ([yes])
+  :Move the student to a free bed of the same gender, with a reason;
+  |CampusStay|
+  :Old booking TRANSFERRED, new booking CHECKED_IN;
+  :Charge (7-day invoice) or refund the price difference (BR-XP-06, BR-TT-09);
+else ([no])
+endif
+|CampusStay|
+:Term ends (part 3);
+stop
+@enduml

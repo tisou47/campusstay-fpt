@@ -1,24 +1,14 @@
 @startuml
 !include style.iuml
-skinparam wrapWidth 140
+skinparam wrapWidth 110
 skinparam dpi 160
-title WF-03 (1/2) Check in and change room
-|Student|
-|Dorm staff|
-|CampusStay|
-|Scheduler|
+title WF-03 (1/4) Check in
 |Student|
 start
 :Come to check in with an ASSIGNED booking;
 |CampusStay|
 if (Term open or active and within CHECKIN_EARLY_DAYS? (BR-NP-01)) then ([no])
-  |Scheduler|
-  if (More than NO_SHOW_DAYS after term start? (BR-NP-02)) then ([yes])
-    :Mark NO_SHOW, free the bed, refund REFUND_PERCENT_NO_SHOW (BR-HOAN-06);
-  else ([no])
-    |CampusStay|
-    :Refuse check-in until the window opens;
-  endif
+  :Refuse check-in until the window opens;
   stop
 else ([yes])
 endif
@@ -26,15 +16,5 @@ endif
 :Check the student in with an inspection record (BR-NP-03);
 |CampusStay|
 :Booking CHECKED_IN; door-code task if the room has no code (BR-NP-06);
-|Dorm staff|
-if (Transfer needed during the term? (BR-XP-05)) then ([yes])
-  :Move the student to a free bed of the same gender, with a reason;
-  |CampusStay|
-  :Old booking TRANSFERRED, new booking CHECKED_IN;
-  :Charge (7-day invoice) or refund the price difference (BR-XP-06, BR-TT-09);
-else ([no])
-endif
-|CampusStay|
-:Student stays until the term ends (WF-03 part 2);
 stop
 @enduml

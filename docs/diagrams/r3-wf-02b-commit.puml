@@ -1,0 +1,29 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 150
+skinparam dpi 160
+title WF-02 (2/2) Commit the allocation
+|Dorm manager|
+start
+if (Preview acceptable? (BR-XP-03)) then ([no])
+  :Discard the preview;
+  stop
+else ([yes])
+endif
+:Commit the allocation;
+|CampusStay|
+if (Data unchanged since preview? (BR-XP-03)) then ([no])
+  :Mark preview STALE, ask to run again;
+  stop
+else ([yes])
+endif
+:Create bookings ASSIGNED, applications ALLOCATED;
+|Email service|
+:Send each student the allocated room;
+|Dorm manager|
+if (Exceptions left? (BR-XP-04)) then ([yes])
+  :Assign a waiting application to a free bed by hand;
+else ([no])
+endif
+stop
+@enduml

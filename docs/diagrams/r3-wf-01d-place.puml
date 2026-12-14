@@ -1,26 +1,10 @@
 @startuml
 !include style.iuml
-skinparam wrapWidth 140
+skinparam wrapWidth 110
 skinparam dpi 160
-title WF-01 (2/2) Pay the term fee
-|Student|
+title WF-01 (4/4) Keep the place
+|CampusStay|
 start
-:Transfer the amount by VietQR with the invoice code (BR-TT-04);
-|SePay|
-:Report the incoming transfer to the webhook;
-|CampusStay|
-:Record the transaction once (BR-TT-05);
-if (Transfer content matches an invoice? (BR-TT-05)) then ([no])
-  |Accountant|
-  :Match the transfer by hand;
-else ([yes])
-endif
-|CampusStay|
-if (Amount vs invoice? (BR-TT-06)) then ([less])
-  :Mark invoice PARTIALLY_PAID, wait for the rest;
-  stop
-else ([full or more, excess to refund queue])
-endif
 if (Hold still running? (BR-DK-05)) then ([yes])
 else ([no, application expired])
   if (Quota left (renewal: old bed free)? (BR-TT-07)) then ([no])

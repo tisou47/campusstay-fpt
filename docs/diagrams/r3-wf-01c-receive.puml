@@ -1,0 +1,27 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 90
+skinparam dpi 160
+title WF-01 (3/4) Receive the payment
+|Student|
+start
+:Transfer the amount by VietQR with the invoice code (BR-TT-04);
+|SePay|
+:Report the incoming transfer to the webhook;
+|CampusStay|
+:Record the transaction once (BR-TT-05);
+if (Transfer content matches an invoice? (BR-TT-05)) then ([no])
+  |Accountant|
+  :Match the transfer by hand;
+else ([yes])
+endif
+|CampusStay|
+if (Amount vs invoice? (BR-TT-06)) then ([less])
+  :Mark invoice PARTIALLY_PAID, wait for the rest;
+  stop
+else ([full or more])
+  :Excess, if any, to the refund queue (BR-TT-06);
+endif
+:Decide the place (part 4);
+stop
+@enduml

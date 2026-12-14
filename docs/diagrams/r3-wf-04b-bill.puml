@@ -1,22 +1,10 @@
 @startuml
 !include style.iuml
-skinparam wrapWidth 140
+skinparam wrapWidth 110
 skinparam dpi 160
-title WF-04 (1/2) Bill utilities
-|Dorm staff|
-start
-:Open the month and enter meter readings, on screen or by CSV (BR-DN-01, BR-DN-07);
-|CampusStay|
-if (New reading lower than previous? (BR-DN-08)) then ([yes])
-  :Reject the file or row, nothing written (BR-DN-01);
-  stop
-else ([no])
-endif
-if (Usage over 5 × three-month average? (BR-DN-08)) then ([yes])
-  :Warn, keep the reading;
-else ([no])
-endif
+title WF-04 (2/3) Bill utilities
 |Accountant|
+start
 :After the term ends, open the utility run (BR-DN-06);
 |CampusStay|
 if (Readings complete for every month of the term? (BR-DN-06)) then ([no])
@@ -30,6 +18,6 @@ endif
 :Check the preview and issue the run;
 |CampusStay|
 :Create one utility invoice per student, due in UTILITY_DUE_DAYS (BR-TT-09);
-:Track payment (WF-04 part 2);
+:Track payment (part 3);
 stop
 @enduml

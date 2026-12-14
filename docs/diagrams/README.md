@@ -8,8 +8,9 @@ Nguồn PlantUML của mọi sơ đồ trong hồ sơ. Quy tắc ký pháp và c
 - Render một file bằng tay: `java -jar docs/ho-so/build/.tools/plantuml.jar -tpng -charset UTF-8 docs/diagrams/<tên>.puml` (jar cài bằng `npm run tools`, phiên bản 1.2026.10).
 - Mọi sơ đồ cần bố cục (use case, state, component, deployment, class, ERD) ghi `!pragma layout smetana` để không cần Graphviz. Activity, sequence, Gantt không cần.
 - Mọi sơ đồ `!include style.iuml` (chỉ đặt font và màu).
-- Tên file: `r<report>-<loại>-<tên>.puml`, ví dụ `r3-wf-01a-register.puml`, `r3-state-booking.puml`. Ảnh `.png` cùng tên, commit cùng nguồn.
-- Chèn vào report: `![Câu kết luận.](../diagrams/r3-wf-01a-register.png)`. Chú thích là một câu kết luận; script thêm "Figure n.".
+- Tên file: `r<report>-<loại>-<tên>.puml`, ví dụ `r3-wf-01a-check.puml`, `r3-state-booking.puml`. Ảnh `.png` cùng tên, commit cùng nguồn.
+- Chèn vào report: `![Câu kết luận.](../diagrams/r3-wf-01a-check.png)`. Chú thích là một câu kết luận; script thêm "Figure n.".
+- Chữ phải đọc được khi in A4 (khoảng 8pt trở lên). Với `skinparam dpi 160` và cỡ chữ 12 của `style.iuml`, ảnh rộng tối đa khoảng 1130px và cao tối đa khoảng 1560px. Luồng dài thì tách thành nhiều phần `r3-wf-01a-…`, `r3-wf-01b-…`; tiêu đề ghi (1/4), (2/4), và bước cuối của mỗi phần chỉ sang phần sau. Không đổi làn bên trong một nhánh rẽ mà nhánh kia rỗng: PlantUML vẽ mũi tên đi xuyên qua ô.
 
 ## Danh sách
 

@@ -202,25 +202,37 @@ Each diagram has one lane per actor and one for CampusStay; every decision names
 
 The design of slice 20 named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
 
-![WF-01 part 1: a student who passes every check gets an application and a timed hold, and the hold expires if no money arrives.](../diagrams/r3-wf-01a-register.png)
+![WF-01 part 1: only a studying student with enough credit and no active application can choose a bed or renew one.](../diagrams/r3-wf-01a-check.png)
 
-![WF-01 part 2: payment, not registration, decides whether a student keeps a place; a late payment keeps it only while quota remains.](../diagrams/r3-wf-01b-pay.png)
+![WF-01 part 2: a place is held only while quota remains, and an unpaid hold expires.](../diagrams/r3-wf-01b-hold.png)
+
+![WF-01 part 3: every bank transfer is recorded once, and a partial payment only marks the invoice partly paid.](../diagrams/r3-wf-01c-receive.png)
+
+![WF-01 part 4: payment, not registration, decides whether a student keeps a place; a late payment keeps it only while quota remains.](../diagrams/r3-wf-01d-place.png)
 
 **WF-02 Allocate rooms for a term.** Trigger: new registration has closed and paid applications are waiting. The manager previews the allocation of one room type and gender, checks the rooms, scores and exceptions, and commits it or discards it. Result: bookings on beds, applications allocated, and an email to each student. Main exceptions: a roommate group larger than any room (BR-XP-01), data changed since the preview (BR-XP-03); exceptions left over are assigned by hand (BR-XP-04).
 
-![The manager always sees a preview before any student gets a bed, and a preview made stale by newer data cannot be committed.](../diagrams/r3-wf-02-allocate.png)
+![WF-02 part 1: the manager always sees a preview before any student gets a bed.](../diagrams/r3-wf-02a-preview.png)
+
+![WF-02 part 2: a preview made stale by newer data cannot be committed, and exceptions are placed by hand.](../diagrams/r3-wf-02b-commit.png)
 
 **WF-03 Check in, change room, check out and settle.** Trigger: the check-in window of the term opens. Staff, or the student in the app, check in with an inspection record of the room; during the term the manager may move a student to another bed, charging or refunding a price difference. At the end of the term staff inspect the room and send the checkout statement, which the student accepts or disputes. Result: the booking is checked out, damage and overstay become invoices and money owed to the student goes to the refund queue. Main exceptions: no-show (BR-NP-02), overstay (BR-NP-08), dispute decided by the manager (BR-BT-04), no answer by the deadline (BR-NP-07).
 
-![WF-03 part 1: a student can only check in inside the window, and a student who never comes is marked no-show and partly refunded.](../diagrams/r3-wf-03a-checkin.png)
+![WF-03 part 1: a student can only check in inside the window, and check-in is recorded with an inspection of the room.](../diagrams/r3-wf-03a-checkin.png)
 
-![WF-03 part 2: every check-out goes through a statement the student can dispute, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03b-checkout.png)
+![WF-03 part 2: a student who never comes is marked no-show and partly refunded; a room change settles the price difference.](../diagrams/r3-wf-03b-stay.png)
+
+![WF-03 part 3: every check-out starts with an inspection and a statement, and a student who stays too long is flagged OVERSTAY.](../diagrams/r3-wf-03c-statement.png)
+
+![WF-03 part 4: the student can dispute the statement, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03d-settle.png)
 
 **WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the accountant opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the accountant may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
 
-![WF-04 part 1: utilities are billed once per term, and only when the readings of every month are complete.](../diagrams/r3-wf-04a-utility.png)
+![WF-04 part 1: a meter reading lower than the last one is rejected, and an unusually high one is only warned about.](../diagrams/r3-wf-04a-readings.png)
 
-![WF-04 part 2: unpaid utility bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04b-debt.png)
+![WF-04 part 2: utilities are billed once per term, and only when the readings of every month are complete.](../diagrams/r3-wf-04b-bill.png)
+
+![WF-04 part 3: unpaid utility bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04c-debt.png)
 
 ### 4.2 Use Cases
 
