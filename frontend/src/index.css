@@ -117,7 +117,12 @@ body {
   color: #5b636e;
   font-size: 13px;
   font-weight: 600;
-  padding-top: 12px;
+  padding: 8px 16px 2px;
+}
+/* Spec lát 28 mục 2: the grouped menu must stay short; rows keep their 40px (DESIGN.md 4) but lose the gaps between them. */
+.cs-side .ant-menu-item,
+.ant-drawer .ant-menu-item {
+  margin-block: 0;
 }
 /* DESIGN.md 8: no motion for people who asked for none. */
 @media (prefers-reduced-motion: reduce) {

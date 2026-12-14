@@ -70,4 +70,6 @@ test('xóa sinh viên từ trang chi tiết thì về danh sách (dòng 13)', as
   await vi.waitFor(() => expect(document.getElementById('list')).not.toBeNull())
   expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/students/5', { method: 'DELETE' })
   expect(document.body.textContent).not.toContain('Không tải được')
+  // No refetch of the deleted student before leaving, so the 404 never reaches the screen, even for a moment.
+  expect(vi.mocked(api).mock.calls.filter(([path, init]) => path === '/admin/students/5' && !init)).toHaveLength(1)
 })

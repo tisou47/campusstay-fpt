@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Button, Card, Descriptions, Empty, Space, Table } from 'antd'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -15,7 +15,6 @@ import { ACADEMIC_TONE, StudentFormModal } from './StudentsPage'
 export function StudentDetailPage() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
-  const qc = useQueryClient()
   const canEdit = useHasRole('SUPER_ADMIN', 'DORM_MANAGER')
   const isManager = useHasRole('DORM_MANAGER')
   const seesCredit = useHasRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')
@@ -81,8 +80,7 @@ export function StudentDetailPage() {
         </Card>
       )}
       <StudentFormModal student={editing} onClose={() => setEditing(null)} onDeleted={() => {
-        // The student is gone: drop their page from the cache so nothing tries to show a 404 as an error.
-        qc.removeQueries({ queryKey: ['student', id] })
+        // Just leave: clearing the cached query while this page still watches it would refetch the deleted student (404).
         navigate('/students')
       }} />
     </Space>
