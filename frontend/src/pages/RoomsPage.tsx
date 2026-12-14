@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Button, InputNumber, Select, Space, Tabs } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
@@ -42,6 +42,7 @@ export function RoomsPage() {
   const rooms = useQuery({
     queryKey: ['rooms', params.toString()],
     queryFn: () => api<PageResult<Room>>(`/admin/rooms?${params}`),
+    placeholderData: keepPreviousData, // paging or filtering keeps the table on screen while the next page loads
   })
 
   const list = (
