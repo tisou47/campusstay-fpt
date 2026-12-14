@@ -155,7 +155,7 @@ Các lỗi nhỏ đã biết, chưa sửa, không gặp trong kịch bản trên
   hai số khác nhau. Từ lát 28 màn Tổng quan ghi rõ phạm vi ở cả hai chỗ.
 - Thời điểm "cập nhật lúc" do database tự ghi theo giờ thật, không theo giờ demo.
 - File CSV công nợ chặn ô bắt đầu bằng `= + - @`, nhưng chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng.
-- Điểm uy tín chưa có trên app Android (giai đoạn 2); sinh viên điểm thấp bấm gia hạn trên app vẫn nhận đúng câu từ
-  chối của máy chủ.
+- App Android hiện điểm uy tín từ bản 1.3.0. Bản 1.2.1 không hiện; sinh viên điểm thấp bấm gia hạn trên bản đó vẫn
+  nhận đúng câu từ chối của máy chủ.
 - Đặt lại demo nên làm ngay trước buổi demo: giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì
   bắt đầu ở 05/11, sát giờ đóng gia hạn).
