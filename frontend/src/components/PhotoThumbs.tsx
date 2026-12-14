@@ -4,19 +4,19 @@ import { blobUrl } from '../api/client'
 
 /** Inspection photos, fetched with the auth header (plain <img src> could not send it). */
 export function PhotoThumbs({ ids }: { ids: string[] }) {
-  const [urls, setUrls] = useState<(string | null)[]>([])
+  // Tagged with the ids they belong to, so a new set of ids starts empty without a reset inside the effect.
+  const [loaded, setLoaded] = useState<{ key: string; urls: Record<number, string> }>({ key: '', urls: {} })
   const key = ids.join(',')
   useEffect(() => {
     let alive = true
     const made: string[] = []
     const list = key ? key.split(',') : []
-    setUrls(list.map(() => null))
     // dòng 41: each photo on its own, so one that lands after the drawer closed is still revoked; a failed one is skipped.
     list.forEach((id, i) => {
       blobUrl(`/files/${id}`).then((u) => {
         if (!alive) return URL.revokeObjectURL(u)
         made.push(u)
-        setUrls((prev) => prev.map((x, j) => (j === i ? u : x)))
+        setLoaded((prev) => ({ key, urls: { ...(prev.key === key ? prev.urls : {}), [i]: u } }))
       }).catch(() => undefined)
     })
     return () => {
@@ -25,10 +25,11 @@ export function PhotoThumbs({ ids }: { ids: string[] }) {
     }
   }, [key])
   if (!ids.length) return null
+  const urls = loaded.key === key ? loaded.urls : {}
   return (
     <Image.PreviewGroup>
       <Space wrap>
-        {urls.map((u, i) => u && <Image key={u} src={u} width={88} height={88} style={{ objectFit: 'cover' }} alt={`Ảnh ${i + 1}`} />)}
+        {ids.map((_, i) => urls[i] && <Image key={urls[i]} src={urls[i]} width={88} height={88} style={{ objectFit: 'cover' }} alt={`Ảnh ${i + 1}`} />)}
       </Space>
     </Image.PreviewGroup>
   )
