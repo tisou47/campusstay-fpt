@@ -64,6 +64,12 @@ public class NotificationService {
                 + " ₫ ngày " + on.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
     }
 
+    /** Lát 26 dòng 82: the bank returned a refund; the student checks the account they gave. */
+    public void refundBounced(long studentId, BigDecimal amount) {
+        inApp(studentId, "Chuyển tiền hoàn không thành công", "Ngân hàng trả lại khoản hoàn " + CheckoutReviewService.vnd(amount)
+                + " ₫. Hãy kiểm tra và nhập lại số tài khoản nhận hoàn.");
+    }
+
     private static void afterCommit(Runnable send) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

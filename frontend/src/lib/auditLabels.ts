@@ -21,6 +21,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   OVERSTAY_MARK: 'Đánh dấu quá hạn trả phòng',
   SETTLEMENT: 'Quyết toán trả phòng',
   REFUND_MARKED: 'Đánh dấu đã hoàn tiền',
+  REFUND_BOUNCED: 'Ngân hàng trả lại khoản hoàn',
   TRANSACTION_REFUND_MARKED: 'Đánh dấu đã hoàn tiền chuyển thừa',
   DEPOSIT_RETIRE: 'Chuyển cọc đã thu thành khoản cần hoàn',
   INVOICE_DEPOSIT_REMOVE: 'Bỏ dòng cọc khỏi hóa đơn',

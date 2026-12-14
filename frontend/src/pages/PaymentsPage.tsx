@@ -346,6 +346,7 @@ function RefundQueueTab() {
   const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
   const accountant = useHasRole('ACCOUNTANT')
   const [refunding, setRefunding] = useState<RefundQueueItem | null>(null)
+  const [bouncing, setBouncing] = useState<RefundQueueItem | null>(null)
   const [missingOnly, setMissingOnly] = useState(false)
   const { data, isLoading } = useQuery({
     queryKey: ['payments', 'refund-queue', missingOnly],
@@ -378,7 +379,14 @@ function RefundQueueTab() {
           },
           { title: 'Lý do', dataIndex: 'reason', ellipsis: true },
           ...(canEdit
-            ? [{ title: '', key: 'actions', render: (_: unknown, r: RefundQueueItem) => <Button size="small" onClick={() => setRefunding(r)}>Đã hoàn</Button> }]
+            ? [{
+                title: '', key: 'actions', render: (_: unknown, r: RefundQueueItem) => (
+                  <Space>
+                    <Button size="small" onClick={() => setRefunding(r)}>Đã hoàn</Button>
+                    {r.exported && <Button size="small" danger onClick={() => setBouncing(r)}>Ngân hàng trả lại</Button>}
+                  </Space>
+                ),
+              }]
             : []),
         ]}
       />
@@ -389,6 +397,44 @@ function RefundQueueTab() {
         }}
         onClose={() => setRefunding(null)}
       />
+      <BounceModal item={bouncing} onClose={() => setBouncing(null)} />
     </>
+  )
+}
+
+/** Lát 26 dòng 82: the bank returned an exported refund; the line goes back to the queue and the student's account opens. */
+function BounceModal({ item, onClose }: { item: RefundQueueItem | null; onClose: () => void }) {
+  const qc = useQueryClient()
+  const onError = useApiError()
+  const { message } = App.useApp()
+  const [form] = Form.useForm<{ reason: string }>()
+  const bounce = useMutation({
+    mutationFn: (v: { reason: string }) => api(`/admin/refunds/${item!.id}/bounce`, json('POST', { reason: v.reason })),
+    onSuccess: () => {
+      message.success('Đã ghi ngân hàng trả lại. Sinh viên được báo để kiểm tra số tài khoản')
+      qc.invalidateQueries({ queryKey: ['payments'] })
+      onClose()
+    },
+    onError,
+  })
+  return (
+    <Modal
+      title={item ? `Ngân hàng trả lại khoản hoàn ${formatVnd(item.amount)}` : ''}
+      open={item !== null}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText="Ghi nhận"
+      confirmLoading={bounce.isPending}
+      destroyOnHidden
+    >
+      <Typography.Paragraph type="secondary">Khoản này quay lại danh sách cần hoàn và sẽ có trong file CSV lần sau.</Typography.Paragraph>
+      <Form form={form} layout="vertical" onFinish={(v) => bounce.mutate(v)} preserve={false}>
+        <Form.Item name="reason" label="Lý do ngân hàng trả lại"
+          rules={[{ required: true, whitespace: true, message: 'Cần nhập lý do' },
+            { validator: (_, v?: string) => ((v ?? '').trim().length >= 10 ? Promise.resolve() : Promise.reject(new Error('Lý do cần ít nhất 10 ký tự'))) }]}>
+          <Input.TextArea rows={2} maxLength={500} />
+        </Form.Item>
+      </Form>
+    </Modal>
   )
 }

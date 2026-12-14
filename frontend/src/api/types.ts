@@ -677,6 +677,8 @@ export interface RefundQueueItem {
   accountNo: string | null
   holderName: string | null
   missingAccount: boolean
+  /** Lát 26 dòng 82: in a bank file and not yet marked sent (REFUND lines only). */
+  exported: boolean
 }
 
 export interface Refund {

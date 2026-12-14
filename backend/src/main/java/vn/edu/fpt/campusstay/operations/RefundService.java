@@ -38,11 +38,11 @@ public class RefundService {
     /** One line of "Cần hoàn": {@code source} TRANSACTION (id = payment transaction) or REFUND (id = refunds row). */
     public record QueueItem(String source, long id, String studentCode, String fullName, String kind, BigDecimal amount,
                             String reason, Instant createdAt, String bankBin, String accountNo, String holderName,
-                            boolean missingAccount) {
+                            boolean missingAccount, boolean exported) {
 
         QueueItem masked() {
             return new QueueItem(source, id, studentCode, fullName, kind, amount, reason, createdAt, bankBin,
-                    AccountMask.mask(accountNo), holderName, missingAccount);
+                    AccountMask.mask(accountNo), holderName, missingAccount, exported);
         }
     }
 
@@ -81,12 +81,13 @@ public class RefundService {
                         SELECT q.*, ra.bank_bin, ra.account_no, ra.holder_name, ra.student_id IS NULL AS missing_account
                         FROM (SELECT 'TRANSACTION' AS source, t.id, s.id AS student_id, s.student_code, s.full_name,
                                      'TRANSFER' AS kind, t.refund_due - t.refunded_amount AS amount,
-                                     coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at
+                                     coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at, FALSE AS exported
                               FROM payment_transactions t LEFT JOIN invoices i ON i.id = t.invoice_id
                               LEFT JOIN students s ON s.id = i.student_id
                               WHERE t.refund_due > t.refunded_amount
                               UNION ALL
-                              SELECT 'REFUND', f.id, s.id, s.student_code, s.full_name, f.kind, f.amount, f.reason, f.created_at
+                              SELECT 'REFUND', f.id, s.id, s.student_code, s.full_name, f.kind, f.amount, f.reason, f.created_at,
+                                     f.exported_at IS NOT NULL
                               FROM refunds f JOIN students s ON s.id = f.student_id WHERE f.refunded_at IS NULL) q
                         LEFT JOIN refund_accounts ra ON ra.student_id = q.student_id
                         WHERE NOT :missing OR ra.student_id IS NULL
@@ -137,6 +138,30 @@ public class RefundService {
                 Map.of("refundedOn", refundedOn.toString(), "reference", reference.trim()), null);
         RefundView refund = jdbc.sql(SELECT + " WHERE f.id = ?").param(id).query(RefundView.class).single();
         notifications.refunded(refund.studentId(), refund.amount(), refundedOn);
+        return refund;
+    }
+
+    /**
+     * Lát 26 dòng 82: the bank sent an exported refund back (wrong account...). The line is no longer "exported", so the
+     * student's account opens again and the next bank file carries it. No money moves here.
+     */
+    @Transactional
+    public RefundView bounce(long id, String reason) {
+        String why = reason.strip();
+        if (why.length() < 10) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Lý do cần ít nhất 10 ký tự");
+        }
+        record Line(Instant exportedAt, Instant refundedAt) {}
+        Line line = jdbc.sql("SELECT exported_at, refunded_at FROM refunds WHERE id = ? FOR UPDATE").param(id)
+                .query(Line.class).optional().orElseThrow(BusinessException::notFound);
+        if (line.refundedAt() != null || line.exportedAt() == null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "NOT_EXPORTED", "Khoản này không ở trạng thái đã xuất file mà chưa hoàn");
+        }
+        jdbc.sql("UPDATE refunds SET exported_at = NULL WHERE id = ?").param(id).update();
+        audit.record("REFUND_BOUNCED", AuditTarget.refund(id), Map.of("exportedAt", line.exportedAt().toString()),
+                java.util.Collections.singletonMap("exportedAt", null), why);
+        RefundView refund = jdbc.sql(SELECT + " WHERE f.id = ?").param(id).query(RefundView.class).single();
+        notifications.refundBounced(refund.studentId(), refund.amount());
         return refund;
     }
 }
