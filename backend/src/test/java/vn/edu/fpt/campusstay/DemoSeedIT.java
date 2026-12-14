@@ -37,7 +37,7 @@ class DemoSeedIT extends IntegrationTest {
     void clockPinnedAtSeedAnchor() throws Exception {
         java.time.Instant seeded = jdbc.sql("SELECT now() + offset_seconds * INTERVAL '1 second' FROM demo_clock")
                 .query(java.time.OffsetDateTime.class).single().toInstant();
-        org.assertj.core.api.Assertions.assertThat(seeded).isBetween(ANCHOR, ANCHOR.plusSeconds(1800));
+        org.assertj.core.api.Assertions.assertThat(seeded).isBetween(ANCHOR.minusSeconds(5), ANCHOR.plusSeconds(1800)); // H11: JVM clock vs database now() differ by under a second
         String terms = mvc.perform(get("/api/v1/admin/terms").header("Authorization", bearer(Role.DORM_MANAGER)))
                 .andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(java.time.Instant.parse(JsonPath.read(terms, "$[1].renewalCloseAt")))
@@ -86,6 +86,26 @@ class DemoSeedIT extends IntegrationTest {
         }
     }
 
+    /** Lát 26 dòng 36: running the seed again keeps a bed that staff changed. */
+    @Test
+    void reseed_keepsBedChangedByStaff() throws Exception {
+        String bed = """
+                SELECT bs.status FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
+                WHERE b.code = 'DOM_A' AND r.room_number = '101' AND bs.label = 'B1'""";
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_data.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        int start = seed.indexOf("UPDATE bed_spaces bs SET status = s.status");
+        String beds = seed.substring(start, seed.indexOf(";", start));
+        String fix = "UPDATE bed_spaces SET status = ?, note = ? WHERE id = (SELECT bs.id " + bed.substring(bed.indexOf("FROM")) + ")";
+        try {
+            jdbc.sql(fix).params("ACTIVE", "Đã sửa").update();
+            jdbc.sql(beds).update();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(bed).query(String.class).single()).isEqualTo("ACTIVE");
+        } finally {
+            jdbc.sql(fix).params("MAINTENANCE", "Giả lập: gãy thanh giường").update();
+        }
+    }
+
     @Test
     void demoSeed_loads() throws Exception {
         String manager = bearer(Role.DORM_MANAGER);
@@ -105,6 +125,7 @@ class DemoSeedIT extends IntegrationTest {
         String terms = mvc.perform(get("/api/v1/admin/terms").header("Authorization", manager))
                 .andExpect(jsonPath("$[*].code").value(org.hamcrest.Matchers.contains("FALL_2026", "SPRING_2027")))
                 .andExpect(jsonPath("$[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$[0].endDate").value("2026-12-30"))
                 .andExpect(jsonPath("$[1].status").value("OPEN"))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(get("/api/v1/admin/students?size=100").header("Authorization", manager))

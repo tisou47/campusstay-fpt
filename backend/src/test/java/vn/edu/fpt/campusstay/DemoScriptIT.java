@@ -275,7 +275,7 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(JsonPath.<List<Object>>read(queue, "$[?(@.studentCode == 'AI200031')]")).isEmpty(); // REFUND_PERCENT_NO_SHOW 0
 
         // Step 10 — sv004 checks out with a missing lamp: the damage and the overstay are each invoiced in full (lát 23).
-        // Slice 14: FALL ended 31/12, so sv004 overstays from 02/01; staff checking out for them leave a photo and a reason.
+        // Slice 14: FALL ended 30/12, so sv004 overstays from 01/01; staff checking out for them leave a photo and a reason.
         String fallStays = ok(staff, "GET", "/admin/terms/" + fall + "/bookings?status=OVERSTAY", null);
         long b004 = ((Number) JsonPath.<List<Object>>read(fallStays, "$[?(@.studentCode == 'MC170004')].id").getFirst()).longValue();
         String lampPhoto = JsonPath.read(body(mvc.perform(multipart("/api/v1/admin/files")
@@ -287,11 +287,11 @@ class DemoScriptIT extends IntegrationTest {
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
         assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room
-        // 17 days (02/01–18/01) × 21.000 × 1,5 = 535.000, all of it an OVERSTAY invoice; Fall's utility bill (691.500) stays
+        // 18 days (01/01–18/01) × 21.000 × 1,5 = 567.000, all of it an OVERSTAY invoice; Fall's utility bill (691.500) stays
         // open on its own.
-        assertThat(money(settlement, "$.overstayDays")).isEqualByComparingTo("17");
-        assertThat(money(settlement, "$.overstayAmount")).isEqualByComparingTo("535000");
-        assertThat(money(settlement, "$.overstayInvoiceAmount")).isEqualByComparingTo("535000");
+        assertThat(money(settlement, "$.overstayDays")).isEqualByComparingTo("18");
+        assertThat(money(settlement, "$.overstayAmount")).isEqualByComparingTo("567000");
+        assertThat(money(settlement, "$.overstayInvoiceAmount")).isEqualByComparingTo("567000");
         assertThat(money(settlement, "$.unpaidUtilityAmount")).isZero();
         assertThat(money(settlement, "$.refundAmount")).isZero();
 

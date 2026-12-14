@@ -47,12 +47,13 @@ FROM (VALUES ('DOM_A', '101', 'B1', 'MAINTENANCE', 'Giả lập: gãy thanh giư
              ('DOM_B', '105', 'B8', 'STAFF_ONLY', 'Giả lập: dành cho cán bộ trực tầng')) AS s(building, room, label, status, note)
 JOIN buildings b ON b.code = s.building
 JOIN rooms r ON r.building_id = b.id AND r.room_number = s.room
-WHERE bs.room_id = r.id AND bs.label = s.label;
+WHERE bs.room_id = r.id AND bs.label = s.label
+  AND bs.status = 'ACTIVE' AND bs.note IS NULL; -- lát 26 dòng 36: a bed staff changed or noted stays as they left it
 
 -- Kỳ: Fall2026 đã đóng, Spring2027 đang nháp (đủ mốc ngày và đủ giá, có thể mở ngay).
 INSERT INTO academic_terms (season, year, code, name, start_date, end_date, renewal_open_at, renewal_close_at,
                             registration_open_at, registration_close_at, status) VALUES
-    ('FALL', 2026, 'FALL_2026', 'Fall2026', '2026-09-07', '2026-12-31',
+    ('FALL', 2026, 'FALL_2026', 'Fall2026', '2026-09-07', '2026-12-30',
      '2026-07-01 08:00+07', '2026-07-15 17:00+07', '2026-07-20 08:00+07', '2026-08-20 17:00+07', 'CLOSED'),
     ('SPRING', 2027, 'SPRING_2027', 'Spring2027', '2027-01-04', '2027-04-30',
      '2026-11-01 08:00+07', '2026-11-15 17:00+07', '2026-11-16 08:00+07', '2026-12-20 17:00+07', 'DRAFT')
