@@ -62,7 +62,7 @@ qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục b
 
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
-Ở profile `demo`, đầu trang có thanh màu cam "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút
+Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút
 **+1 giờ**, **+1 ngày**, **+7 ngày**, **Tùy chọn…** (tối đa 400 ngày mỗi lần) và **Chạy tác vụ**. Sau mỗi lần bấm,
 tác vụ chạy ngay và hiện báo cáo: đơn quá hạn giữ chỗ tự hết hạn (hóa đơn bị hủy, suất được trả lại), kỳ học tự
 chuyển *Mở đăng ký → Đang diễn ra → Đã đóng* theo ngày. Sinh viên thấy cùng thanh đó nhưng chỉ đọc.
