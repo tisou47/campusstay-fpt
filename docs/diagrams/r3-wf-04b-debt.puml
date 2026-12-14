@@ -1,0 +1,30 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 140
+skinparam dpi 160
+title WF-04 (2/2) Track utility debt
+|CampusStay|
+start
+|Email service|
+:Send the utility invoice;
+|Student|
+if (Pays before the due date? (BR-TT-04)) then ([yes])
+  |CampusStay|
+  :Invoice PAID;
+  stop
+else ([no])
+endif
+|CampusStay|
+:Show the overdue invoice in the debt list;
+if (Student still holds a bed? (BR-BT-06)) then ([no])
+  |Scheduler|
+  :Send push and email, again every 30 days (BR-BT-06);
+else ([yes])
+endif
+|Accountant|
+if (Debt paid? (BR-BT-06)) then ([yes])
+else ([no, will not be collected])
+  :Write off with a reason ≥ 20 characters (BR-BT-06);
+endif
+stop
+@enduml

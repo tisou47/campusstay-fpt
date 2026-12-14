@@ -7,12 +7,15 @@
   "r3-state-booking.puml": "55b2afb8ba505a3dc02dd49a410b1e0aefa8fc9c6b2f3835f3c4c1629aa1c637",
   "r3-state-damage-charge.puml": "432f78cc8bc97c5acae708566b87c7375c4b49702334e3967c747b3d4da47166",
   "r3-state-invoice.puml": "eab9a3467211b3c6685c4c84298975faa636150acea8e9a8231abd0488b2fe0c",
-  "r3-state-term.puml": "e19a455440806a97f523f5c34a25c174a29dc685993319cba54df0be6abd355c",
+  "r3-state-term.puml": "3fa2e1c8ea4ac8d8ebf801ada1156d02370edccb673841863b5402298a1a4df5",
   "r3-state-utility-run.puml": "cc9b2ba5911c75f4a4570097eb446a3714a23c23c56494cd348ad3e9e8857444",
   "r3-usecase-staff.puml": "e15e97fbaec2a8bd4808d27206ebac9d0d5f06ea5c0f6287e5c45d1b0b704ea4",
   "r3-usecase-student.puml": "ad9103d5b72ca2fb57ad66c22fb7143f654ffd36320e2c238b4b522e73dbf278",
-  "r3-wf-01-register-pay.puml": "de2e1da933ce658067c6fdca6df31ffcb7f6404baaf7af034afd1319c3289d1f",
+  "r3-wf-01a-register.puml": "f013e021bf8696f1691c217b08f699e0ed0568084ce7011e5bc4da074c12bfc4",
+  "r3-wf-01b-pay.puml": "7db3ebbfd64b90bf573735634471b1e5b8192d0ad38250536e2a8d8406058245",
   "r3-wf-02-allocate.puml": "66d038d2499fa54a2a4954fbe2781882ee57fc0eeeec5552681227fd5f4bcb27",
-  "r3-wf-03-stay.puml": "6a0d043c78081d529c9a0122e2da0d6a78300f2c5da88f9f8d2eba95c6d1849e",
-  "r3-wf-04-utility-debt.puml": "21d569298b8872aaebc81138088ad307237fcad028693e3ffa206b0cb3fcfdc8"
+  "r3-wf-03a-checkin.puml": "152e4de468bbd8c8bb3f014c5183aaa7cec0ca02a12c6b4e399f66f42af101ae",
+  "r3-wf-03b-checkout.puml": "ddd4339c064af26ec22da17bc498bd477c34e899e430dfd4962cc0a745a52bef",
+  "r3-wf-04a-utility.puml": "1103e1d1b863dda276c8166078b735f6119a062c55a9131744bcac211a3c51e8",
+  "r3-wf-04b-debt.puml": "2324324c03cc2c1befe512508fe1da773cc6d6f92acbcc54271754a7239d218d"
 }

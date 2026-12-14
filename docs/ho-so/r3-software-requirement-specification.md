@@ -105,7 +105,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-KY-02 | A term ends on the 30th of its last month (Spring 30/4, Summer 30/8, Fall 30/12); staff enter the dates when they create the term. | Constraint | FPT: Dormitory Handbook · BA decision 13/12/2026 (§4.4) | soft: the system does not check the dates | — |
 | BR-KY-03 | The renewal window and the cancellation deadline for the next term close on the 20th of the last month of the current term; staff enter the dates when they open the term. | Constraint | BA decision 13/12/2026 (§4.4) | soft: entered by staff | Demo data shortens the renewal window to 01/11–05/11 so that the demo fits one session. |
 | BR-KY-04 | Each term has four dates, renewal open and close and new registration open and close; renewal comes before new registration, and a term opens for registration only when all four dates are set. | Constraint | CampusStay: slices 1, 3 | hard | — |
-| BR-KY-05 | A term only moves forward, DRAFT → OPEN → ACTIVE (from the start date) → CLOSED (after the end date); the manager opens a term and the daily job makes the other two moves. | Constraint | CampusStay: slice 1, slice 5 §5.2 | hard | — |
+| BR-KY-05 | A term only moves forward, DRAFT → OPEN → ACTIVE → CLOSED; the manager opens a term, the daily job moves it to ACTIVE from the start date and to CLOSED after the end date, and the manager may make either of these two moves earlier by hand. | Constraint | CampusStay: slice 1, slice 5 §5.2 · BA decision 15/12/2026 | hard | — |
 | BR-KY-06 | Business time (the demo clock) is separate from real time; sign-in, OTP and the audit log always use real time. | Fact | CampusStay: slice 5 | hard | — |
 | BR-DK-01 | Only students whose academic status is "studying" may register or renew. | Constraint | FPT: Dormitory Handbook | hard | The status comes from the imported student data (BR-TK-06). |
 | BR-DK-02 | A student has at most one active application in a term; a late-payment application that has been fully refunded is no longer active. | Constraint | CampusStay: slice 3 · BA decision 13/12/2026 (issue 65) · BA decision 14/12/2026 | hard | How the registration screen shows a refunded late application is a screen requirement, see section 5. |
@@ -123,9 +123,9 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-TT-06 | An underpayment leaves the invoice partially paid until the rest arrives; an overpayment sends the excess to the refund queue; a payment to an invoice that is already paid or cancelled is refunded in full. | Inference | CampusStay: slice 4 §5 | hard | — |
 | BR-TT-07 | A full payment after the hold ended restores the application as if paid on time while quota remains (for renewal, while the old bed is still free); otherwise the invoice is cancelled and the payment refunded in full. | Inference | CampusStay: slice 4 §5, slice 11 | hard | — |
 | BR-TT-08 | Money owed to students sits in the refund queue; the accountant transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | CampusStay: slice 4, slice 14 §6 | hard | — |
-| BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | CampusStay: slices 7, 8, 14 | hard | — |
+| BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | CampusStay: slices 7, 8, 14 · BA decision 15/12/2026 | hard | — |
 | BR-TT-10 | The demo build has a button that simulates a bank transfer; the production build does not. | Constraint | CampusStay: slice 4 | hard | — |
-| BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | CampusStay: slice 6 §4 | hard | The manager may choose, for one preview, to split groups larger than the room. |
+| BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | CampusStay: slice 6 §4 · BA decision 15/12/2026 | hard | The manager may choose, for one preview, to split groups larger than the room. |
 | BR-XP-02 | Single applicants are matched by a compatibility score of lifestyle, cohort and major, weighted by three settings that add up to 100 (`MATCH_WEIGHT_LIFESTYLE` 60, `MATCH_WEIGHT_COHORT` 25, `MATCH_WEIGHT_MAJOR` 15). | Computation | CampusStay: slice 6 | hard | — |
 | BR-XP-03 | Allocation has two steps, preview then commit; if the data changes after the preview, the preview becomes stale and must be run again. | Constraint | CampusStay: slice 6 §5 | hard | — |
 | BR-XP-04 | Staff may assign a waiting application by hand to a free bed of the same room type and gender. | Action enabler | CampusStay: slice 6 | hard | — |
@@ -147,7 +147,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-BT-01 | An item that was good at check-in and is damaged or missing at check-out is charged at the replacement price in the inventory item catalogue. | Computation | FPT: Dormitory Handbook | hard | — |
 | BR-BT-02 | When staff change a damage amount from the one the system calculated, they must give a reason, and the student sees the reason on the checkout statement. | Constraint | CampusStay: slice 7 §8.2 · version 2 handover, issue 59 | hard | — |
 | BR-BT-03 | Damage to a shared item of the room is split among the students staying there by the largest remainder method to the thousand dong; each roommate is told their share and the dispute deadline. | Computation | CampusStay: slice 14 §3 | hard | — |
-| BR-BT-04 | A student may dispute the checkout statement or their share, with a reason of at least 20 characters; the manager decides each charge (keep, reduce or waive) with a reason, and the decision is final. | Constraint | CampusStay: slice 14 §4 | hard | — |
+| BR-BT-04 | A student may dispute the checkout statement or their share, with a reason of at least 20 characters; the manager decides each charge (keep, reduce or waive) with a reason of any length, and the decision is final. | Constraint | CampusStay: slice 14 §4 · BA decision 15/12/2026 | hard | — |
 | BR-BT-05 | A dispute shows the check-in and check-out photos side by side, with the hash and the time of each photo. | Fact | CampusStay: slice 14 §4.2 | hard | — |
 | BR-BT-06 | A student who has left (holds no bed) and has an overdue invoice gets one push and one email, then one every 30 days, until the debt is paid or the accountant writes it off with a reason of at least 20 characters; a write-off cancels an unpaid invoice and lowers a partly paid one to the amount paid, without refund. | Action enabler | BA decision 13/12/2026 (§4.1) | hard | Registration invoices are not debts: their application expires instead. |
 | BR-HOAN-01 | The term fee refunded when leaving early is price × remaining days ÷ term days × refund percent, rounded down to the thousand. | Computation | CampusStay: slice 7 §7 | hard | — |
@@ -202,7 +202,9 @@ Each diagram has one lane per actor and one for CampusStay; every decision names
 
 The design of slice 20 named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
 
-![Payment, not registration, decides whether a student keeps a place: an unpaid hold expires and a late payment keeps the place only while quota remains.](../diagrams/r3-wf-01-register-pay.png)
+![WF-01 part 1: a student who passes every check gets an application and a timed hold, and the hold expires if no money arrives.](../diagrams/r3-wf-01a-register.png)
+
+![WF-01 part 2: payment, not registration, decides whether a student keeps a place; a late payment keeps it only while quota remains.](../diagrams/r3-wf-01b-pay.png)
 
 **WF-02 Allocate rooms for a term.** Trigger: new registration has closed and paid applications are waiting. The manager previews the allocation of one room type and gender, checks the rooms, scores and exceptions, and commits it or discards it. Result: bookings on beds, applications allocated, and an email to each student. Main exceptions: a roommate group larger than any room (BR-XP-01), data changed since the preview (BR-XP-03); exceptions left over are assigned by hand (BR-XP-04).
 
@@ -210,11 +212,15 @@ The design of slice 20 named this workflow "Register and pay the deposit". The d
 
 **WF-03 Check in, change room, check out and settle.** Trigger: the check-in window of the term opens. Staff, or the student in the app, check in with an inspection record of the room; during the term the manager may move a student to another bed, charging or refunding a price difference. At the end of the term staff inspect the room and send the checkout statement, which the student accepts or disputes. Result: the booking is checked out, damage and overstay become invoices and money owed to the student goes to the refund queue. Main exceptions: no-show (BR-NP-02), overstay (BR-NP-08), dispute decided by the manager (BR-BT-04), no answer by the deadline (BR-NP-07).
 
-![Every check-out goes through a statement the student can dispute, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03-stay.png)
+![WF-03 part 1: a student can only check in inside the window, and a student who never comes is marked no-show and partly refunded.](../diagrams/r3-wf-03a-checkin.png)
+
+![WF-03 part 2: every check-out goes through a statement the student can dispute, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03b-checkout.png)
 
 **WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the accountant opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the accountant may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
 
-![Utilities are billed once per term from monthly readings, and unpaid bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04-utility-debt.png)
+![WF-04 part 1: utilities are billed once per term, and only when the readings of every month are complete.](../diagrams/r3-wf-04a-utility.png)
+
+![WF-04 part 2: unpaid utility bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04b-debt.png)
 
 ### 4.2 Use Cases
 
@@ -501,7 +507,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-35 | The system shall let the manager record a violation and cancel one with a reason, and notify the student. | Dorm manager | UC-21 | BR-UT-02, BR-UT-03 | Should | A violation dated tomorrow or with 0 points is refused; a cancelled one stays visible. |
 | FR-36 | The system shall compute each student's credit score when needed and show it with the violations. | Student | UC-11 | BR-UT-01, BR-UT-04 | Should | Score = `CREDIT_START` minus the points of violations not cancelled. |
 | FR-37 | The system shall let the manager create a term with its dates and prices and open it only when all four registration dates are set. | Dorm manager | UC-12 | BR-KY-01, BR-KY-02, BR-KY-03, BR-KY-04 | Must | Given a term without the new registration close date, when it is opened, then it is refused. |
-| FR-38 | The system shall move a term only forward: the manager opens it, the scheduler makes it ACTIVE from the start date and CLOSED after the end date. | Dorm manager, Scheduler | UC-12, UC-31 | BR-KY-05 | Must | Given an ACTIVE term, when it is set back to OPEN, then it is refused. |
+| FR-38 | The system shall move a term only forward: the manager opens it, the scheduler makes it ACTIVE from the start date and CLOSED after the end date, and the manager may make either move earlier by hand. | Dorm manager, Scheduler | UC-12, UC-31 | BR-KY-05 | Must | Given an ACTIVE term, when it is set back to OPEN, then it is refused. |
 | FR-39 | The system shall import students from a CSV or Excel file of at most 5,000 rows, checking the student code format. | Dorm manager | UC-13 | BR-TK-05, BR-TK-06 | Must | Given a file of 5,001 rows, when it is imported, then it is refused. Given code SE200035, when it is imported, then major and cohort are derived. |
 | FR-40 | The system shall let the administrator create staff accounts, assign roles, lock, unlock and reset passwords, never deleting an account or locking the last administrator. | System administrator | UC-27 | BR-TK-03, BR-TK-04 | Must | Given one unlocked administrator, when it is locked, then it is refused. Given a locked account, when it was signed in, then its sessions end at once. |
 | FR-41 | The system shall let the manager and the accountant change business settings only within each setting's range. | Dorm manager, Accountant | UC-28 | BR-TK-07 | Should | A value outside the range is refused with the range. |
@@ -567,7 +573,7 @@ Table: Term states
 | DRAFT | Open the term | Four registration dates and every room type price set (BR-KY-04) | OPEN | Dorm manager |
 | OPEN | Start date reached | Day ≥ start date (BR-KY-05) | ACTIVE | Scheduler |
 | ACTIVE | End date passed | Day > end date (BR-KY-05) | CLOSED | Scheduler |
-| OPEN, ACTIVE | Move to the next status by hand | No date check (no BR) | ACTIVE, CLOSED | Dorm manager |
+| OPEN, ACTIVE | Move to the next status early, by hand | Next step only, no date check (BR-KY-05) | ACTIVE, CLOSED | Dorm manager |
 | DRAFT | Delete | No application in the term | (deleted) | Dorm manager |
 
 Table: Term transitions

@@ -1,0 +1,41 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 140
+skinparam dpi 160
+title WF-01 (1/2) Register for a dorm bed
+|Student|
+start
+:Sign in with student code and email OTP (BR-TK-02);
+:Open registration for the next term;
+|CampusStay|
+if (Studying, credit ≥ CREDIT_MIN_TO_REGISTER, no active application? (BR-DK-01, BR-UT-05, BR-DK-02)) then ([no])
+  :Refuse and show the reason;
+  stop
+else ([yes])
+endif
+if (Renewal window open and student holds a bed now? (BR-KY-04, BR-DK-03)) then ([renewal])
+  |Student|
+  :Renew the current bed;
+else ([new registration])
+  |Student|
+  :Choose room type, join or create a roommate group (BR-DK-07);
+endif
+|CampusStay|
+if (Quota left for room type and gender? (BR-DK-04)) then ([no])
+  :Refuse: quota exhausted;
+  stop
+else ([yes])
+endif
+:Create application PENDING_PAYMENT and term fee invoice (BR-TT-01, BR-TT-03);
+:Start hold of HOLD_HOURS (BR-DK-05);
+|Student|
+if (Transfers money at all?) then ([no])
+  |Scheduler|
+  :Expire the application when the hold ends, return the place to the quota (BR-DK-05);
+  stop
+else ([yes])
+  |Student|
+endif
+:Pay the invoice (WF-01 part 2);
+stop
+@enduml

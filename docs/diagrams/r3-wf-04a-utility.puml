@@ -1,8 +1,8 @@
 @startuml
 !include style.iuml
-skinparam wrapWidth 150
+skinparam wrapWidth 140
 skinparam dpi 160
-title WF-04 Bill utilities and track debt
+title WF-04 (1/2) Bill utilities
 |Dorm staff|
 start
 :Open the month and enter meter readings, on screen or by CSV (BR-DN-01, BR-DN-07);
@@ -30,26 +30,6 @@ endif
 :Check the preview and issue the run;
 |CampusStay|
 :Create one utility invoice per student, due in UTILITY_DUE_DAYS (BR-TT-09);
-|Email service|
-:Send the utility invoice;
-|Student|
-if (Pays before the due date? (BR-TT-04)) then ([yes])
-  |CampusStay|
-  :Invoice PAID;
-  stop
-else ([no])
-endif
-|CampusStay|
-:Show the overdue invoice in the debt list;
-if (Student still holds a bed? (BR-BT-06)) then ([no])
-  |Scheduler|
-  :Send push and email, again every 30 days (BR-BT-06);
-else ([yes])
-endif
-|Accountant|
-if (Debt paid? (BR-BT-06)) then ([yes])
-else ([no, will not be collected])
-  :Write off with a reason ≥ 20 characters (BR-BT-06);
-endif
+:Track payment (WF-04 part 2);
 stop
 @enduml

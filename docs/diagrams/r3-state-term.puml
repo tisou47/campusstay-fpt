@@ -5,8 +5,8 @@ hide empty description
 title Term (TermStatus)
 [*] --> DRAFT : manager creates term
 DRAFT --> OPEN : manager opens [four dates and all prices set] (BR-KY-04)
-OPEN --> ACTIVE : day reaches start date (BR-KY-05),\nor manager moves it on (no BR)
-ACTIVE --> CLOSED : day passes end date (BR-KY-05),\nor manager moves it on (no BR)
+OPEN --> ACTIVE : day reaches start date (BR-KY-05),\nor manager moves it on early (BR-KY-05)
+ACTIVE --> CLOSED : day passes end date (BR-KY-05),\nor manager moves it on early (BR-KY-05)
 DRAFT --> [*] : manager deletes [no applications]
 CLOSED --> [*]
 @enduml

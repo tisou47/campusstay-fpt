@@ -1,7 +1,7 @@
 // Render sơ đồ PlantUML đã đổi. Băm nguồn lưu ở .render-hash.json để không render lại khi nguồn không đổi.
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { toolPaths } from '../tools.mjs'
 
@@ -28,6 +28,12 @@ export function renderDiagrams(dir) {
     if (head.readUInt32BE(0) >= 4096 || head.readUInt32BE(4) >= 4096) throw new Error(`Sơ đồ ${f} chạm giới hạn 4096px nên bị cắt: giảm dpi hoặc chia nhỏ`)
     hashes[f] = hash
     rendered.push(f)
+  }
+  // Sơ đồ đã xóa nguồn: bỏ mục hash và ảnh PNG do nó sinh ra, để report không dẫn tới ảnh cũ.
+  for (const f of Object.keys(hashes)) {
+    if (existsSync(join(dir, f))) continue
+    delete hashes[f]
+    rmSync(join(dir, f.replace(/\.puml$/, '.png')), { force: true })
   }
   const sorted = Object.fromEntries(Object.keys(hashes).sort().map((k) => [k, hashes[k]]))
   writeFileSync(hashFile, JSON.stringify(sorted, null, 2) + '\n')
