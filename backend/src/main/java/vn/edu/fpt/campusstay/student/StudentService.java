@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.common.LikePattern;
 import vn.edu.fpt.campusstay.auth.UserAccount;
 import vn.edu.fpt.campusstay.auth.UserAccountRepository;
 import vn.edu.fpt.campusstay.common.BusinessException;
@@ -60,7 +61,7 @@ public class StudentService {
     @Transactional(readOnly = true)
     public PageResult<StudentView> search(String q, String cohort, String major, Gender gender, AcademicStatus status,
                                           int page, int size) {
-        String like = StringUtils.hasText(q) ? "%" + q.trim().toLowerCase(Locale.ROOT) + "%" : null;
+        String like = StringUtils.hasText(q) ? LikePattern.contains(q) : null;
         Page<Student> found = students.search(like, blankToNull(cohort), blankToNull(major), gender, status,
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 500)));
         return PageResult.of(found.map(s -> StudentView.of(s, null)));

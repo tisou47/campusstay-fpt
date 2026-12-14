@@ -21,7 +21,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     /** {@code q} must be lower-case with % wildcards already added, or null. */
     @Query("""
             select s from Student s
-            where (:q is null or lower(s.studentCode) like :q or lower(s.fullName) like :q or s.email like :q)
+            where (:q is null or lower(s.studentCode) like :q escape '\\' or lower(s.fullName) like :q escape '\\' or s.email like :q escape '\\')
               and (:cohort is null or s.cohort = :cohort)
               and (:major is null or s.major = :major)
               and (:gender is null or s.gender = :gender)

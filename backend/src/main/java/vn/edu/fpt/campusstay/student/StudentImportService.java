@@ -17,6 +17,9 @@ import vn.edu.fpt.campusstay.common.Gender;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Clock;
@@ -251,8 +254,17 @@ public class StudentImportService {
                 return readXlsx(in);
             }
             if (name.endsWith(".csv")) {
-                String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                String text;
+                try {
+                    text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                            .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(in.readAllBytes())).toString();
+                } catch (CharacterCodingException e) {
+                    throw invalid("File CSV không phải mã UTF-8. Trong Excel chọn Lưu thành → CSV UTF-8 (phân cách bằng dấu phẩy)");
+                }
                 List<List<String>> rows = SimpleCsv.parse(text.startsWith("﻿") ? text.substring(1) : text);
+                if (!rows.isEmpty() && rows.get(0).size() == 1 && rows.get(0).get(0).contains(";")) {
+                    throw invalid("File CSV dùng dấu chấm phẩy (;) để ngăn cột. Hãy lưu lại bằng CSV UTF-8 (phân cách bằng dấu phẩy)");
+                }
                 List<Line> lines = new ArrayList<>();
                 for (int r = 0; r < rows.size(); r++) {
                     lines.add(line(r + 1, rows.get(r)));
@@ -267,10 +279,7 @@ public class StudentImportService {
 
     private static List<Line> readXlsx(InputStream in) {
         try (Workbook wb = WorkbookFactory.create(in)) {
-            Sheet sheet = wb.getSheetAt(0);
-            if (sheet.getPhysicalNumberOfRows() > MAX_ROWS + 1) {
-                throw invalid("File vượt giới hạn " + MAX_ROWS + " dòng dữ liệu");
-            }
+            Sheet sheet = wb.getSheetAt(0); // row limit is checked on non-blank rows: formatted blank rows count as physical
             DataFormatter formatter = new DataFormatter();
             formatter.setUseCachedValuesForFormulaCells(true); // the value Excel saved, not the formula text
             List<Line> lines = new ArrayList<>();

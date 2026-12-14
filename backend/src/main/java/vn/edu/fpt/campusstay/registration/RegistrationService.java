@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.common.LikePattern;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.credit.CreditService;
@@ -30,7 +31,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -466,7 +466,7 @@ public class RegistrationService {
         }
         if (StringUtils.hasText(q)) {
             where.append(" AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)");
-            params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
+            params.put("q", LikePattern.contains(q));
         }
         Instant now = clock.instant();
         params.put("now", Timestamp.from(now));

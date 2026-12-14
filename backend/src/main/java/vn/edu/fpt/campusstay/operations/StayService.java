@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.common.LikePattern;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationService;
 import vn.edu.fpt.campusstay.audit.AuditService;
@@ -121,7 +122,7 @@ public class StayService {
                          ) OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
                            AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
                          ORDER BY s.student_code, t.start_date LIMIT 50""")
-                .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
+                .param("q", LikePattern.contains(q)).query(BookingView.class).list();
     }
 
     /** Tab "Đang ở": every booking of the term, optionally of one status. */

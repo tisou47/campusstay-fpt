@@ -26,6 +26,19 @@ class AdminApplicationIT extends RegistrationTestBase {
     }
 
     @Test
+    void search_underscoreIsLiteral() throws Exception {
+        setUp2();
+        applyNew(token(student("SE180001", Gender.MALE)), r2);
+        applyNew(token(student("SE18_002", Gender.FEMALE)), r2);
+        String apps = "/admin/terms/" + spring + "/applications";
+
+        call(manager, "GET", apps + "?q=_", null)
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].studentCode").value("SE18_002"));
+        call(manager, "GET", apps + "?q=%25", null).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
     void list_filtersByStatusTypeGenderAndText() throws Exception {
         setUp2();
         long an = id(applyNew(token(student("SE180001", Gender.MALE)), r2));

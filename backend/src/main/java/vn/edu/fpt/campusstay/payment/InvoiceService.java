@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.common.LikePattern;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
@@ -23,7 +24,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -254,7 +254,7 @@ public class InvoiceService {
         }
         if (StringUtils.hasText(q)) {
             where.append(" AND (lower(i.code) LIKE :q OR lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)");
-            params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
+            params.put("q", LikePattern.contains(q));
         }
         long total = jdbc.sql("SELECT count(*) FROM (" + SELECT + " WHERE " + where + ") AS x").params(params)
                 .query(Long.class).single();
