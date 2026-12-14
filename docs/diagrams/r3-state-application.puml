@@ -1,0 +1,20 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+hide empty description
+title Application (ApplicationStatus)
+[*] --> PENDING_PAYMENT : student applies [quota left] (BR-DK-04)
+PENDING_PAYMENT --> PAID_WAITING_ALLOCATION : paid in full within hold [new, or renewal bed unusable] (BR-DK-05)
+PENDING_PAYMENT --> ALLOCATED : paid in full within hold [renewal, bed usable] (BR-DK-03)
+PENDING_PAYMENT --> EXPIRED : hold ends unpaid (BR-DK-05)
+PENDING_PAYMENT --> CANCELLED : student or manager cancels (BR-DK-06)
+EXPIRED --> PAID_WAITING_ALLOCATION : late full payment [quota left] (BR-TT-07)
+EXPIRED --> ALLOCATED : late full payment [renewal, old bed free] (BR-TT-07)
+EXPIRED --> LATE_PAYMENT_HOLD : late full payment [no quota] / refund (BR-TT-07)
+PAID_WAITING_ALLOCATION --> ALLOCATED : allocation committed or bed assigned (BR-XP-03, BR-XP-04)
+PAID_WAITING_ALLOCATION --> CANCELLED : manager cancels with reason / refund (BR-DK-06)
+ALLOCATED --> [*]
+CANCELLED --> [*]
+LATE_PAYMENT_HOLD --> [*]
+EXPIRED --> [*]
+@enduml

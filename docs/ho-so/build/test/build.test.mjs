@@ -75,3 +75,22 @@ test('markers are shaded yellow and tables span the page width', async () => {
   assert.ok(!xml.includes('<w:tblW w:type="auto" w:w="0" />'))
   assert.match(xml, /<w:tblW w:type="pct" w:w="5000"\/>/)
 })
+
+test('missing image fails the build', async () => {
+  const dir = setup()
+  const md = join(dir, 'r3-software-requirement-specification.md')
+  writeFileSync(md, readFileSync(md, 'utf8').replace('![Second figure.](fig.png)', '![Second figure.](nope.png)'))
+  await assert.rejects(build(opts(dir, join(dir, 'x'))), (e) => e.message.includes('nope.png'))
+})
+
+test('image paths resolve from the report folder whatever the working directory', async () => {
+  const dir = setup()
+  cpSync(join(dir, 'fig.png'), join(dir, 'pics', 'fig.png'), { recursive: true })
+  const md = join(dir, 'r3-software-requirement-specification.md')
+  writeFileSync(md, readFileSync(md, 'utf8').replace('![Second figure.](fig.png)', '![Second figure.](pics/../pics/fig.png)'))
+  const cwd = process.cwd()
+  process.chdir(tmpdir())
+  try { await build(opts(dir, join(dir, 'x'))) } finally { process.chdir(cwd) }
+  const media = Object.keys(unzipSync(new Uint8Array(readFileSync(join(dir, 'x', 'SEP490_Report3_Software_Requirement_Specification.docx'))))).filter((f) => f.startsWith('word/media/rId'))
+  assert.equal(media.length, 2)
+})

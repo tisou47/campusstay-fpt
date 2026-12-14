@@ -55,7 +55,7 @@ date: December 2026
 ```
 
 - Thân bài bắt đầu bằng `## 1. …` (Heading 2 của mẫu), mục con `### 4.1 …`. Không dùng `#`: tiêu đề chương lấy từ mẫu (`II. …`), R7 tự dựng (`III. …`).
-- Hình: `![Câu kết luận.](../../diagrams/r3-wf-01.png)`: script thêm "Figure n. ". Bảng: dòng `Table: chú thích` ngay sau bảng: script thêm "Table n. ". R7 đánh số lại xuyên suốt.
+- Hình: `![Câu kết luận.](../diagrams/r3-wf-01.png)`: script thêm "Figure n. ". Bảng: dòng `Table: chú thích` ngay sau bảng: script thêm "Table n. ". R7 đánh số lại xuyên suốt.
 - Chỗ nhóm điền: `[[TEAM: Txx mô tả]]`, thêm dòng `Txx` vào `CAN-NHOM-DIEN.md`. Chỗ chờ lát sau: `[[PENDING lát N]]`. Cả hai hiện nền vàng trong Word.
 - Ghi chú nguồn cho con số: `<!-- src: <lệnh> → <kết quả> -->`. Ghi chú không vào Word.
 - Record of Changes: ghi ngày bằng tay; script không tự chèn ngày sinh file.

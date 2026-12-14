@@ -67,9 +67,14 @@ export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, chang
   const tmp = mkdtempSync(join(tmpdir(), 'hoso-pandoc-'))
   try {
     writeFileSync(join(tmp, 'in.md'), markdown)
-    execFileSync(pandoc, [join(tmp, 'in.md'), '-f', 'markdown', '-t', 'docx', '--reference-doc', templatePath,
-      '--resource-path', resourcePath, '-o', join(tmp, 'out.docx')],
-    { env: { ...process.env, SOURCE_DATE_EPOCH: String(FIXED_DATE.getTime() / 1000) }, stdio: ['ignore', 'ignore', 'pipe'] })
+    // Ảnh thiếu chỉ là cảnh báo của pandoc (Word mất hình mà build vẫn qua), nên coi mọi cảnh báo là lỗi.
+    try {
+      execFileSync(pandoc, [join(tmp, 'in.md'), '-f', 'markdown', '-t', 'docx', '--reference-doc', templatePath,
+        '--resource-path', resourcePath, '--fail-if-warnings', '-o', join(tmp, 'out.docx')],
+      { cwd: resourcePath, env: { ...process.env, SOURCE_DATE_EPOCH: String(FIXED_DATE.getTime() / 1000) }, stdio: ['ignore', 'ignore', 'pipe'] })
+    } catch (e) {
+      throw new Error(`pandoc lỗi khi sinh ${outPath}:\n${String(e.stderr ?? e.message).trim()}`)
+    }
     const files = unzipSync(new Uint8Array(readFileSync(join(tmp, 'out.docx'))))
     const tpl = unzipSync(new Uint8Array(readFileSync(templatePath)))
     const tplDoc = strFromU8(tpl['word/document.xml'])

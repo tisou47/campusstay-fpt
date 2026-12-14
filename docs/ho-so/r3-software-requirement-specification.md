@@ -202,19 +202,19 @@ Each diagram has one lane per actor and one for CampusStay; every decision names
 
 The design of slice 20 named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
 
-![Payment, not registration, decides whether a student keeps a place: an unpaid hold expires and a late payment keeps the place only while quota remains.](../../diagrams/r3-wf-01-register-pay.png)
+![Payment, not registration, decides whether a student keeps a place: an unpaid hold expires and a late payment keeps the place only while quota remains.](../diagrams/r3-wf-01-register-pay.png)
 
 **WF-02 Allocate rooms for a term.** Trigger: new registration has closed and paid applications are waiting. The manager previews the allocation of one room type and gender, checks the rooms, scores and exceptions, and commits it or discards it. Result: bookings on beds, applications allocated, and an email to each student. Main exceptions: a roommate group larger than any room (BR-XP-01), data changed since the preview (BR-XP-03); exceptions left over are assigned by hand (BR-XP-04).
 
-![The manager always sees a preview before any student gets a bed, and a preview made stale by newer data cannot be committed.](../../diagrams/r3-wf-02-allocate.png)
+![The manager always sees a preview before any student gets a bed, and a preview made stale by newer data cannot be committed.](../diagrams/r3-wf-02-allocate.png)
 
 **WF-03 Check in, change room, check out and settle.** Trigger: the check-in window of the term opens. Staff, or the student in the app, check in with an inspection record of the room; during the term the manager may move a student to another bed, charging or refunding a price difference. At the end of the term staff inspect the room and send the checkout statement, which the student accepts or disputes. Result: the booking is checked out, damage and overstay become invoices and money owed to the student goes to the refund queue. Main exceptions: no-show (BR-NP-02), overstay (BR-NP-08), dispute decided by the manager (BR-BT-04), no answer by the deadline (BR-NP-07).
 
-![Every check-out goes through a statement the student can dispute, and the scheduler settles it if the student does not answer.](../../diagrams/r3-wf-03-stay.png)
+![Every check-out goes through a statement the student can dispute, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03-stay.png)
 
 **WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the accountant opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the accountant may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
 
-![Utilities are billed once per term from monthly readings, and unpaid bills of students who have left are chased until paid or written off.](../../diagrams/r3-wf-04-utility-debt.png)
+![Utilities are billed once per term from monthly readings, and unpaid bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04-utility-debt.png)
 
 ### 4.2 Use Cases
 
@@ -259,9 +259,9 @@ Table: Use cases
 
 The dorm manager can also do every use case of the dorm staff (the generalization in the staff diagram). The permission matrix in section 4.3 gives the exact roles of each function.
 
-![A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../../diagrams/r3-usecase-student.png)
+![A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../diagrams/r3-usecase-student.png)
 
-![Staff use cases split by role: the front desk handles stays, the manager decides, the accountant handles money and the scheduler moves time-based steps.](../../diagrams/r3-usecase-staff.png)
+![Staff use cases split by role: the front desk handles stays, the manager decides, the accountant handles money and the scheduler moves time-based steps.](../diagrams/r3-usecase-staff.png)
 
 #### Use case specifications
 
@@ -460,7 +460,7 @@ Table: UC-26 specification
 ### 4.3 Functional Requirements
 
 Priority follows MoSCoW: **Must** is needed by a core workflow or by law and security; **Should** is expected by users but a workaround exists; **Could** helps the demo or reporting. Every Must requirement has acceptance criteria in Given/When/Then form, which Report 5 turns into test cases.
-<!-- src: grep -c '^| FR-' (bảng FR dưới) → 47; Must: grep '^| FR-' | grep -c '| Must |' → 28 -->
+<!-- src: grep -c '^| FR-' (bảng FR dưới) → 48; Must: grep '^| FR-' | grep -c '| Must |' → 28 -->
 
 | ID | Requirement | Actor | UC | BR | Priority | Acceptance criteria |
 |---|---|---|---|---|---|---|
@@ -511,6 +511,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-45 | The system shall notify students in the app (and by push when enabled) of allocation, violations, statements, dispute decisions and reminders. | Student | UC-09, UC-11 | BR-UT-02, BR-BT-06 | Should | Without a push key every notice is still in the in-app list. |
 | FR-46 | The system shall show staff a dashboard of occupancy, applications, revenue, debts and today's tasks for a chosen term. | Dorm staff, Dorm manager, Accountant | UC-26 | BR-TK-01 | Could | Revenue and debts are shown to the manager and the accountant only. |
 | FR-47 | The demo build shall let the manager move business time forward and simulate a bank transfer; the production build shall not have these functions. | Dorm manager | UC-31 | BR-KY-06, BR-TT-10 | Could | Without the demo profile the demo endpoints do not exist. |
+| FR-48 | The system shall let the manager maintain buildings, room types, rooms, beds, the inventory item catalogue and the survey questions, and let other staff roles view them. | Dorm manager | — | BR-DK-04, BR-BT-01 | Should | — |
 
 Table: Functional requirements
 
@@ -544,3 +545,347 @@ Table: Functional requirements
 | Demo: move business time, run jobs (demo build only) | | | ✓ | | ✓ |
 
 Table: Permission matrix
+
+### 4.4 Entity Lifecycle
+
+Seven entities have a lifecycle with business meaning and get a state machine diagram. State names are the values the code stores (the enum or the `CHECK` constraint of the column). Transitions were read from the services that change each status. A transition with "no BR" has no rule in the catalogue and is listed in the team's issue list.
+<!-- src: grep -rn "CHECK (status" backend/src/main/resources/db/migration/*.sql; enum TermStatus, ApplicationStatus, InvoiceStatus -->
+
+#### Term
+
+| State | Meaning |
+|---|---|
+| DRAFT | Being prepared; dates and prices can change; can be deleted. |
+| OPEN | Registration dates apply; students can renew and register. |
+| ACTIVE | The term has started. |
+| CLOSED | The term has ended. |
+
+Table: Term states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| DRAFT | Open the term | Four registration dates and every room type price set (BR-KY-04) | OPEN | Dorm manager |
+| OPEN | Start date reached | Day ≥ start date (BR-KY-05) | ACTIVE | Scheduler |
+| ACTIVE | End date passed | Day > end date (BR-KY-05) | CLOSED | Scheduler |
+| OPEN, ACTIVE | Move to the next status by hand | No date check (no BR) | ACTIVE, CLOSED | Dorm manager |
+| DRAFT | Delete | No application in the term | (deleted) | Dorm manager |
+
+Table: Term transitions
+
+Forbidden: any move backwards (for example ACTIVE → OPEN) or skipping a step (DRAFT → ACTIVE); opening a term without all dates and prices; deleting a term that is not DRAFT or has applications.
+
+![A term only moves forward; the scheduler does it by date, and the manager can also do it by hand.](../diagrams/r3-state-term.png)
+
+#### Application
+
+| State | Meaning |
+|---|---|
+| PENDING_PAYMENT | Holding a place, waiting for payment. |
+| PAID_WAITING_ALLOCATION | Paid, waiting for a bed. |
+| ALLOCATED | Has a bed (a booking exists). |
+| LATE_PAYMENT_HOLD | Paid after the hold with no place left; the money is in the refund queue. |
+| EXPIRED | The hold ended unpaid; the place went back to the quota. |
+| CANCELLED | Cancelled by the student or the manager. |
+
+Table: Application states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| — | Apply | Studying, credit, no active application, quota left (BR-DK-01, BR-UT-05, BR-DK-02, BR-DK-04) | PENDING_PAYMENT | Student |
+| PENDING_PAYMENT | Full payment | Within the hold; new application or renewal bed unusable (BR-DK-05, BR-DK-03) | PAID_WAITING_ALLOCATION | SePay |
+| PENDING_PAYMENT | Full payment | Within the hold; renewal with usable bed (BR-DK-03) | ALLOCATED | SePay |
+| PENDING_PAYMENT | Hold ends | Unpaid (BR-DK-05) | EXPIRED | Scheduler |
+| PENDING_PAYMENT | Cancel | Before the hold ends (BR-DK-06) | CANCELLED | Student, Dorm manager |
+| EXPIRED | Late full payment | Quota left, no other active application (BR-TT-07, BR-DK-02) | PAID_WAITING_ALLOCATION or ALLOCATED | SePay |
+| EXPIRED | Late full payment | No quota left (BR-TT-07) | LATE_PAYMENT_HOLD | SePay |
+| PAID_WAITING_ALLOCATION | Allocation committed or bed assigned | Preview not stale (BR-XP-03, BR-XP-04) | ALLOCATED | Dorm manager |
+| PAID_WAITING_ALLOCATION | Cancel with reason | Money to the refund queue (BR-DK-06) | CANCELLED | Dorm manager |
+
+Table: Application transitions
+
+Forbidden: the student cancelling a paid application (BR-DK-06); cancelling an ALLOCATED application; allocating an unpaid application; a second active application in the same term (BR-DK-02).
+
+![Only payment within the hold, or a late payment while quota remains, takes an application to a bed.](../diagrams/r3-state-application.png)
+
+#### Booking
+
+| State | Meaning |
+|---|---|
+| ASSIGNED | Has a bed, not checked in yet. |
+| CHECKED_IN | Living in the room. |
+| OVERSTAY | Still in the room after the term end and the grace period. |
+| CHECKOUT_PENDING | The student checked out in the app; waiting for the staff review. |
+| CHECKOUT_REVIEW | Statement sent; waiting for the student's answer or the manager's decision. |
+| CHECKED_OUT | Left and settled. |
+| TRANSFERRED | Replaced by a booking on another bed. |
+| CANCELLED | Left before checking in (forced leave). |
+| NO_SHOW | Never checked in. |
+
+Table: Booking states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| — | Allocation committed, bed assigned, renewal paid | (BR-XP-03, BR-XP-04, BR-DK-03) | ASSIGNED | Dorm manager, SePay |
+| ASSIGNED | Check in | Term open or active, within `CHECKIN_EARLY_DAYS` (BR-NP-01) | CHECKED_IN | Dorm staff, Student |
+| ASSIGNED | New term starts | Renewed on the same bed (BR-NP-10) | CHECKED_IN | Scheduler |
+| ASSIGNED | Days pass | More than `NO_SHOW_DAYS` after start (BR-NP-02) | NO_SHOW | Scheduler |
+| ASSIGNED | Forced leave | Student reserved or dropped (BR-NP-11) | CANCELLED | Dorm staff |
+| ASSIGNED, CHECKED_IN | Transfer | Free bed, same gender, reason, term open or active (BR-XP-05) | TRANSFERRED | Dorm manager |
+| CHECKED_IN | Grace passes | `OVERSTAY_GRACE_HOURS` after term end, not renewed on same bed (BR-NP-08) | OVERSTAY | Scheduler |
+| CHECKED_IN | New term starts | Renewed on the same bed (BR-NP-10) | CHECKED_OUT | Scheduler |
+| CHECKED_IN, OVERSTAY | Student checks out in app | Check-out record (BR-NP-03) | CHECKOUT_PENDING | Student |
+| CHECKED_IN, OVERSTAY | Staff check out | Leave reason (BR-HOAN-07); for OVERSTAY a photo and a reason | CHECKOUT_REVIEW | Dorm staff |
+| CHECKOUT_PENDING | Staff review | Items worse than the student's record have a photo (BR-NP-07) | CHECKOUT_REVIEW | Dorm staff |
+| CHECKOUT_REVIEW | Accept, deadline, or dispute decided | (BR-NP-07, BR-BT-04) | CHECKED_OUT | Student, Scheduler, Dorm manager |
+
+Table: Booking transitions
+
+Forbidden: checking in a NO_SHOW booking or outside the window (BR-NP-01, BR-NP-02); transferring an OVERSTAY or checked-out booking (BR-XP-05); showing the door code in any state but CHECKED_IN (BR-NP-05); settling a CHECKOUT_REVIEW booking with an open dispute before the manager decides (BR-BT-04).
+
+![A booking can only end through settlement, transfer, no-show or forced leave, and every check-out passes through a statement.](../diagrams/r3-state-booking.png)
+
+#### Invoice
+
+| State | Meaning |
+|---|---|
+| UNPAID | Nothing paid. |
+| PARTIALLY_PAID | Part of the amount paid. |
+| PAID | Fully paid (or lowered to the amount paid). |
+| CANCELLED | No longer owed; any amount paid goes to the refund queue. |
+
+Table: Invoice states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| — | Application, check-out, transfer, utility run | (BR-TT-01, BR-NP-12, BR-XP-06, BR-DN-06) | UNPAID | System |
+| UNPAID | Payment | Less than the amount (BR-TT-06) | PARTIALLY_PAID | SePay, Accountant |
+| UNPAID, PARTIALLY_PAID | Payment | Amount reached (BR-TT-06) | PAID | SePay, Accountant |
+| UNPAID, PARTIALLY_PAID | Application expired or cancelled | Registration invoice (BR-DK-05, BR-DK-06) | CANCELLED | Scheduler, Student, Dorm manager |
+| UNPAID | Write-off | Nothing paid, reason ≥ 20 characters (BR-BT-06) | CANCELLED | Accountant |
+| PARTIALLY_PAID | Write-off | Reason ≥ 20 characters; amount lowered to paid (BR-BT-06) | PAID | Accountant |
+| UNPAID, PARTIALLY_PAID | Money owed back offsets it | Price-difference invoice (BR-XP-06) | PAID or CANCELLED | Dorm manager |
+
+Table: Invoice transitions
+
+Forbidden: paying a PAID or CANCELLED invoice (the payment is refunded, BR-TT-06); writing off a registration invoice; reopening a CANCELLED invoice.
+
+![An invoice ends either paid or cancelled; money paid against a closed invoice always goes back to the student.](../diagrams/r3-state-invoice.png)
+
+#### Allocation run
+
+| State | Meaning |
+|---|---|
+| PREVIEW | Calculated, not applied. |
+| COMMITTED | Applied: bookings created. |
+| DISCARDED | Thrown away by the manager or replaced by a newer preview. |
+| STALE | No longer valid because the data changed. |
+
+Table: Allocation run states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| — | Preview | Paid applications waiting (BR-XP-01, BR-XP-02) | PREVIEW | Dorm manager |
+| PREVIEW | Commit | Data unchanged (BR-XP-03) | COMMITTED | Dorm manager |
+| PREVIEW | Commit with changed data, or a manual assignment in the term | (BR-XP-03) | STALE | Dorm manager |
+| PREVIEW | Discard, or a new preview of the term | — | DISCARDED | Dorm manager |
+
+Table: Allocation run transitions
+
+Forbidden: committing a STALE or DISCARDED run; committing twice.
+
+![A preview becomes real only once, and only if nothing changed since it was made.](../diagrams/r3-state-allocation-run.png)
+
+#### Damage charge
+
+| State | Meaning |
+|---|---|
+| PENDING | On a sent statement, not yet settled. |
+| DISPUTED | A student disputed it. |
+| DECIDED | The manager kept or reduced it. |
+| WAIVED | The manager waived it. |
+| ISSUED | Turned into invoices at settlement. |
+
+Table: Damage charge states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| — | Statement sent | Item good at check-in, damaged or missing at check-out (BR-BT-01, BR-BT-03) | PENDING | Dorm staff |
+| PENDING | Dispute | Reason ≥ 20 characters, before the deadline (BR-BT-04) | DISPUTED | Student |
+| DISPUTED | Decision keep or reduce | Reason given (BR-BT-04) | DECIDED | Dorm manager |
+| DISPUTED | Decision waive | Reason given (BR-BT-04) | WAIVED | Dorm manager |
+| PENDING, DECIDED | Settlement | (BR-NP-12) | ISSUED | System |
+
+Table: Damage charge transitions
+
+Forbidden: changing a decision (it is final, BR-BT-04); issuing a WAIVED charge.
+
+![A disputed charge is settled only after the manager decides it.](../diagrams/r3-state-damage-charge.png)
+
+#### Utility run
+
+| State | Meaning |
+|---|---|
+| OPEN | Created for an ended term. |
+| PREVIEWED | Shares calculated and shown. |
+| ISSUED | Invoices created; prices fixed. |
+
+Table: Utility run states
+
+| From | Event | Guard (BR) | To | Actor |
+|---|---|---|---|---|
+| — | Open | Term ended, no run yet for the term (BR-DN-06) | OPEN | Accountant, Dorm manager |
+| OPEN, PREVIEWED | Preview | All readings present (BR-DN-02 to BR-DN-05) | PREVIEWED | Accountant |
+| PREVIEWED | Issue | Data unchanged since the preview (BR-TT-09) | ISSUED | Accountant |
+
+Table: Utility run transitions
+
+Forbidden: opening a run before the term ends or twice for a term; issuing without a current preview; changing an ISSUED run.
+
+![Utility invoices are created only from a current preview of an ended term.](../diagrams/r3-state-utility-run.png)
+
+#### Other statuses
+
+These statuses have no meaningful sequence, so they are listed without a diagram.
+
+| Entity | Statuses | Changed by | Rule |
+|---|---|---|---|
+| Room | ACTIVE, INACTIVE | Dorm manager | An inactive room with nights stayed still takes readings (BR-DN-07). |
+| Bed | ACTIVE, MAINTENANCE, STAFF_ONLY | Dorm manager | Only ACTIVE beds count in the quota (BR-DK-04) and can be renewed (BR-DK-03). |
+| Student academic status | ACTIVE, RESERVED, DROPPED | Import, Dorm manager | RESERVED or DROPPED leads to forced leave (BR-NP-11). |
+| Staff task | OPEN, DONE | System opens; staff or system close | Door-code task after check-out (BR-NP-06). |
+| Utility reading month | OPEN, ISSUED | Dorm manager, Accountant | Readings can be corrected until the term is billed (BR-DN-01). |
+| Deposit (legacy) | HELD, SETTLED | Migration only | All deposits were settled into refunds; no new deposit is created (BR-TT-03). |
+| Staff account | unlocked, locked | System administrator | Locking ends every session at once; the last administrator cannot be locked (BR-TK-03, BR-TK-04). |
+
+Table: Statuses without a diagram
+
+### 4.5 Non-Screen Functions
+
+`JobScheduler` runs every 60 seconds. Daily jobs run once for each business day not yet done, inside that day's transaction, and change only rows still in their source state, so a day can run again without effect. Instant jobs run on every tick against the current business time.
+<!-- src: grep -rl "implements DailyJob\|implements InstantJob" backend/src/main/java | wc -l → 9; JobScheduler @Scheduled(fixedDelay = 60_000) -->
+
+| ID | Function | Trigger | Input | Output | BR |
+|---|---|---|---|---|---|
+| NS-01 | Expire unpaid holds (`ExpireHoldsJob`) | Every tick | Applications PENDING_PAYMENT past the hold | Applications EXPIRED, invoices cancelled, places returned | BR-DK-05 |
+| NS-02 | Move term status (`TermStatusJob`) | Each business day | Terms OPEN or ACTIVE | Terms ACTIVE or CLOSED; report of paid applications still without a bed | BR-KY-05 |
+| NS-03 | Mark no-shows (`NoShowJob`) | Each business day | ASSIGNED bookings of started terms | NO_SHOW, bed returned, refund at `REFUND_PERCENT_NO_SHOW`; reminder email 3 days before | BR-NP-02, BR-HOAN-06 |
+| NS-04 | Roll renewed stays over (`RolloverJob`) | Each business day | Old and new bookings on the same bed | Old CHECKED_OUT on the old end date, new CHECKED_IN on the new start date | BR-NP-10 |
+| NS-05 | Close late check-in records (`CheckInReportJob`) | Every tick | Check-in records not sent within `CHECKIN_REPORT_HOURS` | Record closed with every item good | BR-NP-04 |
+| NS-06 | Mark overstays (`OverstayJob`) | Every tick | CHECKED_IN bookings past term end plus grace | OVERSTAY, daily reminder, one open staff contact task | BR-NP-08 |
+| NS-07 | Settle unanswered statements (`SettlementDueJob`) | Every tick | CHECKOUT_REVIEW past the deadline without a dispute | Booking settled as sent | BR-NP-07 |
+| NS-08 | Remind debtors (`DebtReminderJob`) | Each business day | Students holding no bed with an overdue invoice | Push and email, again every 30 days | BR-BT-06 |
+| NS-09 | Check audit log integrity (`AuditCheckJob`) | Each business day (once when catching up several days) | Audit chain and inspection photos | Check result; dashboard warning when broken | BR-NK-03 |
+| NS-10 | Receive bank transfers (`WebhookController`) | Call from SePay | Transfer with key | Transaction recorded once and applied | BR-TT-05, BR-TT-06 |
+| NS-11 | Send email (OTP, temporary password, allocation, invoices, reminders) | The action that needs it | Recipient and content | Email through SMTP | BR-TK-02, BR-TK-04, BR-BT-06 |
+| NS-12 | Send push notifications (`PushClient`) | A new in-app notice | Device token, title, text | Push through Firebase Cloud Messaging; never the door code | BR-NP-05 |
+
+Table: Non-screen functions
+
+### 4.6 AI Feature Requirements
+
+| Field | AI-01 Explain a room match |
+|---|---|
+| Purpose | `[[PENDING lát 32]]` |
+| Input | `[[PENDING lát 32]]` |
+| Output | `[[PENDING lát 32]]` |
+| Quality threshold | `[[PENDING lát 32]]` |
+| When the AI is wrong or does not answer | `[[PENDING lát 32]]` |
+| Related | UC-14, BR-XP-02 |
+
+Table: AI-01 specification
+
+## 5. User Interface Requirements
+
+CampusStay has three user interfaces: the staff web, the student web and the Android app for students. The screen names below are the Vietnamese titles shown on screen. Staff web screens are the routes of `frontend/src/App.tsx`; the student web screens are the routes under `/student`; app screens are the files of `mobile/lib/screens`, with the camera counted as part of the inspection record screen.
+<!-- src: grep -c "<Route" frontend/src/App.tsx; ls mobile/lib/screens/*.dart | wc -l → 14 (camera gộp vào UI-34) -->
+
+| UI ID | Screen (on-screen name) | Application | Actor | Linked FR |
+|---|---|---|---|---|
+| UI-01 | Đăng nhập (sign-in, staff and student tabs) | Web | All | FR-01, FR-02 |
+| UI-02 | Đổi mật khẩu (change password) | Staff web | All staff roles | FR-02 |
+| UI-03 | Tổng quan (dashboard) | Staff web | All staff roles | FR-46, FR-47 |
+| UI-04 | Quầy KTX (front desk: search, forced check-outs, upcoming no-shows) | Staff web | Dorm staff, Dorm manager | FR-18, FR-22, FR-25, FR-26 |
+| UI-05 | Việc cần làm (tasks) | Staff web | Dorm staff, Dorm manager | FR-43, FR-25 |
+| UI-06 | Sinh viên (students, import) | Staff web | All staff roles | FR-39 |
+| UI-07 | Hồ sơ sinh viên (student detail, credit score) | Staff web | All staff roles | FR-35, FR-36 |
+| UI-08 | Tòa nhà (buildings) | Staff web | Dorm manager (others view) | FR-48 |
+| UI-09 | Loại phòng (room types, utility allowance) | Staff web | Dorm manager (others view) | FR-32, FR-48 |
+| UI-10 | Phòng (rooms, beds, floor plan) | Staff web | Dorm manager (others view) | FR-48 |
+| UI-11 | Kỳ học (terms) | Staff web | Dorm manager (others view) | FR-37, FR-38 |
+| UI-12 | Chi tiết kỳ (term detail: Thông tin, Giá, Đơn đăng ký, Suất, Xếp phòng, Đang ở) | Staff web | Dorm manager (others view) | FR-13, FR-14, FR-15, FR-17, FR-21, FR-37, FR-38 |
+| UI-13 | Thanh toán (payments: Giao dịch, Cần hoàn, Hóa đơn) | Staff web | Accountant, Dorm manager | FR-29, FR-30 |
+| UI-14 | Công nợ (debts) | Staff web | Accountant, Dorm manager | FR-33, FR-34 |
+| UI-15 | Chỉ số điện nước (meter readings) | Staff web | Dorm staff, Dorm manager | FR-31 |
+| UI-16 | Chốt điện nước (reading months and utility runs) | Staff web | Accountant, Dorm manager | FR-32 |
+| UI-17 | Câu hỏi khảo sát (survey questions) | Staff web | Dorm manager | FR-48 |
+| UI-18 | Danh mục tài sản (inventory item catalogue) | Staff web | Dorm manager | FR-48, FR-22 |
+| UI-19 | Cấu hình (settings) | Staff web | Dorm manager, Accountant | FR-41 |
+| UI-20 | Nhật ký kiểm toán (audit log) | Staff web | Dorm manager, System administrator | FR-42 |
+| UI-21 | Tài khoản (staff accounts) | Staff web | System administrator | FR-40 |
+| UI-22 | Trang chủ (student home, credit score) | Student web | Student | FR-36, FR-05 |
+| UI-23 | Đăng ký phòng (registration, renewal, group, hold) | Student web | Student | FR-05, FR-06, FR-07, FR-08, FR-09, FR-13 |
+| UI-24 | Phòng của tôi (my room, roommates, door code) | Student web | Student | FR-20 |
+| UI-25 | Hóa đơn (invoices with VietQR) | Student web | Student | FR-10 |
+| UI-26 | Hồ sơ (profile, refund account) | Student web | Student | FR-27 |
+| UI-27 | Khảo sát (lifestyle survey) | Student web | Student | FR-04 |
+| UI-28 | Đăng nhập (sign-in) | App | Student | FR-01 |
+| UI-29 | Trang chủ (home: next step, credit score) | App | Student | FR-05, FR-36, FR-45 |
+| UI-30 | Đăng ký (registration, hold) | App | Student | FR-05, FR-06, FR-07, FR-08, FR-09 |
+| UI-31 | Phòng (my room, door code) | App | Student | FR-19, FR-20 |
+| UI-32 | Hóa đơn (invoice list) | App | Student | FR-10 |
+| UI-33 | Hóa đơn chi tiết (invoice with VietQR) | App | Student | FR-10 |
+| UI-34 | Biên bản (inspection record with camera) | App | Student | FR-19 |
+| UI-35 | Trả phòng (check out) | App | Student | FR-19 |
+| UI-36 | Bảng kê trả phòng (checkout statement, dispute, refund progress) | App | Student | FR-23, FR-28 |
+| UI-37 | Số tài khoản nhận hoàn (refund account) | App | Student | FR-27 |
+| UI-38 | Hồ sơ của tôi (profile) | App | Student | FR-27 |
+| UI-39 | Khảo sát (lifestyle survey) | App | Student | FR-04 |
+| UI-40 | Thông báo (notifications) | App | Student | FR-45 |
+
+Table: Screens
+
+![Staff reach every screen from the dashboard; the menu shows a screen only to the roles allowed by the permission matrix.](../diagrams/r3-screenflow-staff.png)
+
+![A student reaches every screen of the web in one step from the home page.](../diagrams/r3-screenflow-student-web.png)
+
+![In the app a student moves from registration to payment, and from the room to check-out and the statement, without going back to the home page.](../diagrams/r3-screenflow-app.png)
+
+**Screens of the core workflows.** Screenshots were taken on a development machine with demo data, not on the production server. Other screens are in `docs/thiet-ke/chup/lat-28` (staff web), `lat-29` (student web) and `lat-30` (app).
+
+![UI-01: one sign-in page serves staff (email and password) and students (student code and OTP).](../thiet-ke/chup/lat-28/dang-nhap-1366.png){width=15cm}
+
+![UI-23: the registration page shows the room types the student may hold, with price and places left.](../thiet-ke/chup/lat-29/dang-ky-1366.png){width=15cm}
+
+![UI-25: an unpaid invoice shows the amount left and the deadline; its details hold the VietQR code.](../thiet-ke/chup/lat-29/hoa-don-cho-tra-1366.png){width=15cm}
+
+![UI-30: in the app, holding a place shows the hold deadline and leads straight to payment.](../thiet-ke/chup/lat-30/dang-ky-giu-cho.png){height=16cm}
+
+![UI-12: the term detail page gathers prices, applications, quota, allocation and occupancy of one term.](../thiet-ke/chup/lat-28/chi-tiet-ky-1366.png){width=15cm}
+
+![UI-04: the front desk finds a student by code or name and shows the booking status before check-in or check-out.](../thiet-ke/chup/lat-28/quay-ktx-tra-cuu-1366.png){width=15cm}
+
+![UI-34: the student records each room item and its photos in the app.](../thiet-ke/chup/lat-30/bien-ban.png){height=14cm}
+
+![UI-36: the checkout statement shows the amounts, the answer deadline and the refund progress.](../thiet-ke/chup/lat-30/bang-ke.png){height=16cm}
+
+![UI-13: the refund queue lists the amount still owed back, the receiving account and the reason, and exports CSV (empty at this point of the demo).](../thiet-ke/chup/lat-28/thanh-toan-can-hoan-1366.png){width=15cm}
+
+![UI-15: meter readings are entered per room, with the previous reading filled in.](../thiet-ke/chup/lat-28/chi-so-dien-nuoc-1366.png){width=15cm}
+
+![UI-16: reading months are opened per term; the second tab opens, previews and issues the utility run of a term.](../thiet-ke/chup/lat-28/chot-dien-nuoc-1366.png){width=15cm}
+
+![UI-14: the debt list filters by term, invoice type, due status and whether the student still stays, and exports CSV.](../thiet-ke/chup/lat-28/cong-no-1366.png){width=15cm}
+
+**General interface requirements.**
+
+| ID | Requirement | Source |
+|---|---|---|
+| UIR-01 | All text on screen is in Vietnamese; every status code the backend sends has a Vietnamese label, and the app shows "Trạng thái khác, hãy cập nhật ứng dụng" for a status it does not know. | `mobile/lib/labels.dart`, `frontend/src/api/types.ts` |
+| UIR-02 | The staff menu shows only the screens the user's roles may open (permission matrix, section 4.3). | `StaffLayout` (`visibleGroups`) |
+| UIR-03 | Every staff screen works at 1366 px and at 375 px wide without the page scrolling sideways. | `docs/thiet-ke/chup/lat-28/README.md` |
+| UIR-04 | Students see their credit score and violations on the web home page and in the app home screen (moved from BR-UT-04). | BR-UT-04 |
+| UIR-05 | The registration page does not show a late-payment application that was fully refunded; the student sees the registration form again and the refund on the invoice (moved from BR-DK-02). | BR-DK-02 |
+| UIR-06 | The refund progress screen asks for a bank account only while an item still has to be transferred (moved from BR-HOAN-09). | BR-HOAN-09 |
+| UIR-07 | The demo build shows a demo clock bar; only the manager and the administrator can move it (BR-KY-06, BR-TT-10). | `DemoClockBar` |
+
+Table: General interface requirements
