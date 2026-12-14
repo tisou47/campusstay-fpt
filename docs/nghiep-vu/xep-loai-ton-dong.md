@@ -192,7 +192,7 @@ Không còn câu hỏi mở.
 | 74 | Chữ trên biểu tượng khó đọc ở cỡ nhỏ | Giao diện | Code | Thiết kế của BA. Xem lại khi thiết kế lại app | Đã sửa ở lát 30 (app 1.3.0): BA chọn giữ hình tòa nhà, bỏ chữ, phóng to |
 | 75 | Ghi chú gần 500 ký tự có emoji có thể bị máy chủ từ chối | Lỗi thật | Code | Không BR. App đếm theo ký tự nhìn thấy (`record.dart`, `maxLength: 500`), backend `@Size(max = 500)` đếm theo đơn vị UTF-16. Backend đếm theo ký tự; chỉ nới, không đổi API | Đã sửa ở lát 26 (`SelfCheckOutIT.noteOf500CharsWithEmoji_isAccepted`) |
 | 76 | Máy nằm yên tuyệt đối thì khung ngắm có thể sai chiều | Chấp nhận | PR | Phụ thuộc cảm biến của máy, không dựng lại được ở máy dev. Ảnh lưu vẫn đúng | — |
-| 77 | Máy ngủ lâu, mở lại lúc mất mạng: đếm ngược có thể hiện dư giờ | Giao diện | Code | Chỉ là hiển thị; hạn giữ chỗ do máy chủ quyết | Đã sửa ở lát 30: giờ trên app trôi theo đồng hồ tính cả lúc máy ngủ (`boot_clock.dart`). Chờ thử trên máy thật: [danh sách thử](../demo/thu-app-1.3.0.md) |
+| 77 | Máy ngủ lâu, mở lại lúc mất mạng: đếm ngược có thể hiện dư giờ | Giao diện | Code | Chỉ là hiển thị; hạn giữ chỗ do máy chủ quyết | Đã sửa ở lát 30: giờ trên app trôi theo đồng hồ tính cả lúc máy ngủ (`boot_clock.dart`). Đã thử trên Samsung A12 ngày 15/12/2026, đạt với lần khóa máy khoảng 2 phút: [danh sách thử](../demo/thu-app-1.3.0.md) |
 | 78 | Giao diện A12 tự khởi động lại một lần khi thử bản debug | Chấp nhận | PR | Phụ thuộc thiết bị, không gặp lại. Theo dõi khi thử bản mới | — |
 | 79 | Google khuyên bỏ token thiết bị, chuyển sang Installation ID | Chấp nhận | Code | `push.dart` dùng `getToken`, vẫn chạy, chưa có ngày ngừng | — |
 | 80 | App không tự cập nhật | Chấp nhận | Code | Ràng buộc thiết kế gđ1 mục 6: API chỉ thêm trường. Báo người dùng tải bản mới | — |
@@ -221,8 +221,8 @@ Không còn câu hỏi mở.
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
 | C1 | Trên VPS: tự nhận phòng và khiếu nại bằng app | Chấp nhận | PR | Cần VPS và điện thoại; đã đạt ở máy dev. Đi thử khi diễn tập demo | GĐ3 |
-| C2 | Hộp xin quyền thông báo trên Android 13+; quyền lưu ảnh trên Android 9 trở xuống | Chấp nhận | PR | Cần máy đúng phiên bản. Code có: `push.dart` xin quyền, manifest khai `WRITE_EXTERNAL_STORAGE` tới SDK 29 | Chờ BA thử trên máy thật: [danh sách thử](../demo/thu-app-1.3.0.md) |
-| C3 | Đổi sang sinh viên khác trên cùng điện thoại; dòng "Được miễn, không tính tiền" | Chấp nhận | Code | Đã có test tự động. Đi thử tay khi thiết kế lại app | Chờ BA thử trên máy thật: [danh sách thử](../demo/thu-app-1.3.0.md) |
-| C4 | Trên A12: mở lại camera sau khi khóa máy, cầm máy xoay ngang | Chấp nhận | PR | Cần máy thật. Đi thử khi thiết kế lại app | Chờ BA thử trên máy thật: [danh sách thử](../demo/thu-app-1.3.0.md) |
+| C2 | Hộp xin quyền thông báo trên Android 13+; quyền lưu ảnh trên Android 9 trở xuống | Chấp nhận | PR | Cần máy đúng phiên bản. Code có: `push.dart` xin quyền, manifest khai `WRITE_EXTERNAL_STORAGE` tới SDK 29 | Vẫn chờ máy Android 13 trở lên và máy Android 9 trở xuống: [danh sách thử](../demo/thu-app-1.3.0.md) |
+| C3 | Đổi sang sinh viên khác trên cùng điện thoại; dòng "Được miễn, không tính tiền" | Chấp nhận | Code | Đã có test tự động. Đi thử tay khi thiết kế lại app | Đạt trên Samsung A12 ngày 15/12/2026: [danh sách thử](../demo/thu-app-1.3.0.md) |
+| C4 | Trên A12: mở lại camera sau khi khóa máy, cầm máy xoay ngang | Chấp nhận | PR | Cần máy thật. Đi thử khi thiết kế lại app | Đạt trên Samsung A12 ngày 15/12/2026: [danh sách thử](../demo/thu-app-1.3.0.md) |
 | C5 | Biên bản trên 10 ảnh xem trên web; web nhân viên trên điện thoại | Giao diện | Code | Thuộc thiết kế lại web | Đã sửa ở lát 28: biên bản trên 10 ảnh hiện đủ (test chốt 13 ảnh); mọi màn nhân viên đạt kiểm tràn ngang ở 375px |
 | C6 | Dựng hệ thống từ đầu trên một máy sạch theo hướng dẫn | Chấp nhận | Code | Report 6 bắt buộc có. Làm cùng hồ sơ | GĐ3 |
