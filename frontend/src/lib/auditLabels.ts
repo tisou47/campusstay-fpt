@@ -9,6 +9,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PHOTO_STORE: 'Tải ảnh lên',
   SELF_CHECKOUT: 'Sinh viên tự trả phòng',
   STAFF_CHECKIN: 'Nhân viên nhận phòng tại quầy',
+  ROLLOVER_EARLY: 'Trả đơn kỳ cũ khi nhận sớm đúng giường',
   STAFF_CHECKOUT: 'Nhân viên trả phòng hộ',
   STAFF_CHECKOUT_OVERSTAY: 'Trả phòng hộ đơn quá hạn',
   ROOM_TRANSFER: 'Đổi phòng',

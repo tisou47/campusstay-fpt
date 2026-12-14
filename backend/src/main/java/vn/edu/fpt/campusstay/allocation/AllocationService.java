@@ -99,7 +99,9 @@ public class AllocationService {
             Snapshot snap = loader.load(new Scope(termId, r.roomTypeId(), r.gender()), false);
             List<ClusterView> clusters = new ArrayList<>();
             for (Cluster c : snap.clusters()) {
-                ClusterResult res = Allocator.allocate(c.input(), new Allocator.Options(options.splitOversizedGroups()));
+                ClusterResult res = c.roomTypeActive()
+                        ? Allocator.allocate(c.input(), new Allocator.Options(options.splitOversizedGroups()))
+                        : inactive(c);
                 clusters.add(new ClusterView(c.roomTypeId(), c.roomTypeCode(), c.roomTypeName(), c.gender(), res.report(),
                         res.placements(), res.exceptions(),
                         res.rooms().stream().map(o -> new RoomView(o.roomId(), c.roomLabels().get(o.roomId()),
@@ -118,6 +120,14 @@ public class AllocationService {
                     .query(Long.class).single();
             return view(id, true);
         });
+    }
+
+    /** Lát 26 dòng 35: paid applications of a room type no longer in use are listed as exceptions, never placed. */
+    private static ClusterResult inactive(Cluster c) {
+        List<Unplaced> out = c.input().applicants().stream().map(a -> new Unplaced(a.applicationId(), a.person().studentId(),
+                Allocator.ROOM_TYPE_INACTIVE, "Loại phòng " + c.roomTypeCode()
+                        + " đã ngừng dùng: đổi loại phòng của đơn hoặc hủy đơn")).toList();
+        return new ClusterResult(List.of(), out, List.of(), new Allocator.Report(0, out.size(), 0, 0, null, 0, 0, 0, 0));
     }
 
     public List<BatchView> list(long termId) {

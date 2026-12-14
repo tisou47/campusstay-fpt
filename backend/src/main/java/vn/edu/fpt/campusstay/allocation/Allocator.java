@@ -51,6 +51,7 @@ public final class Allocator {
 
     public static final String GROUP_TOO_LARGE = "GROUP_TOO_LARGE";
     public static final String NO_BED = "NO_BED";
+    public static final String ROOM_TYPE_INACTIVE = "ROOM_TYPE_INACTIVE";
 
     private static final Comparator<Applicant> PAID_ORDER =
             Comparator.comparing(Applicant::paidAt).thenComparingLong(a -> a.person().studentId());

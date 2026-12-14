@@ -40,6 +40,32 @@ class CheckInIT extends OperationsTestBase {
         clock.set(Instant.parse("2027-01-02T03:00:00Z")); // 2 days before the start: inside the 3-day window
     }
 
+    @Autowired RolloverJob rollover;
+    @Autowired List<vn.edu.fpt.campusstay.jobs.InstantJob> instantJobs;
+
+    @Test
+    void earlyCheckInOfSameBedRenewal_closesOldBooking() throws Exception {
+        long an = student("SE180002", Gender.MALE);
+        long bed = bed(room(r4, "102", Gender.MALE), "B1");
+        long old = booking(an, bed, fall, "CHECKED_IN");
+        long renewal = booking(an, bed, spring, "ASSIGNED");
+        jdbc.sql("UPDATE bookings SET previous_booking_id = ? WHERE id = ?").params(old, renewal).update();
+
+        checkIn(staff, renewal, allOk(), "[]").andExpect(status().isOk());
+        assertThat(bookingStatus(old)).isEqualTo("CHECKED_OUT");
+        assertThat(jdbc.sql("SELECT check_out_date FROM bookings WHERE id = ?").param(old).query(LocalDate.class).single())
+                .isEqualTo(LocalDate.parse("2027-01-02"));
+        assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'ROLLOVER_EARLY' AND target_id = ?", String.valueOf(old)))
+                .isEqualTo(1);
+
+        clock.set(Instant.parse("2027-01-05T03:00:00Z")); // past the old term's end and grace, on the new term's start
+        instantJobs.stream().filter(j -> j.name().equals("OVERSTAY")).forEach(j -> j.run(clock.instant()));
+        rollover.run(LocalDate.parse("2027-01-04"));
+        assertThat(bookingStatus(old)).isEqualTo("CHECKED_OUT");
+        assertThat(bookingStatus(renewal)).isEqualTo("CHECKED_IN");
+        assertThat(count("SELECT count(*) FROM invoices WHERE student_id = ? AND kind = 'OVERSTAY'", an)).isZero();
+    }
+
     String photo() throws Exception {
         return read(mvc.perform(multipart(API + "/admin/files")
                 .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", FileIT.JPEG)).header("Authorization", staff))

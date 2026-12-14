@@ -155,7 +155,25 @@ public class StayService {
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today(), bookingId).update();
         audit.record("STAFF_CHECKIN", AuditTarget.booking(bookingId), Map.of("status", b.status()), Map.of("status", "CHECKED_IN",
                 "inspectionId", record, "photos", input.photoIds() == null ? 0 : input.photoIds().size()), null);
+        closeEarlyRollover(bookingId);
         return get(bookingId);
+    }
+
+    /**
+     * Lát 26 dòng 39 (BR-NP-10): checking in a same-bed renewal early ends the old booking today, as RolloverJob would
+     * on the start date; otherwise the old one would turn OVERSTAY. No record, no settlement.
+     */
+    private void closeEarlyRollover(long bookingId) {
+        Long old = jdbc.sql("""
+                        SELECT ob.id FROM bookings nb JOIN bookings ob ON ob.id = nb.previous_booking_id
+                        WHERE nb.id = ? AND ob.status = 'CHECKED_IN' AND ob.bed_space_id = nb.bed_space_id
+                        FOR NO KEY UPDATE OF ob""").param(bookingId).query(Long.class).optional().orElse(null);
+        if (old == null) {
+            return;
+        }
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT', check_out_date = ? WHERE id = ?").params(today(), old).update();
+        audit.record("ROLLOVER_EARLY", AuditTarget.booking(old), Map.of("status", "CHECKED_IN"),
+                Map.of("status", "CHECKED_OUT", "nextBookingId", bookingId), null);
     }
 
     /** The v1 check-in rules, shared with the student's own check-in (slice 13 spec 5.1). */

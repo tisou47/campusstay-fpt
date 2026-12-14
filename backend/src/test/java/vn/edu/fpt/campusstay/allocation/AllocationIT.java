@@ -55,6 +55,21 @@ class AllocationIT extends AllocationTestBase {
         assertThat(count("SELECT count(*) FROM allocation_batches WHERE status = 'PREVIEW'")).isEqualTo(1);
     }
 
+    @Test
+    void paidApplicationOfInactiveRoomType_isException() throws Exception {
+        room(r4, "101", Gender.MALE);
+        long app = paidApp(student("SE180001", Gender.MALE), r4);
+        jdbc.sql("UPDATE room_types SET active = FALSE WHERE id = ?").param(r4).update();
+
+        preview(manager, null).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result.clusters[0].roomTypeCode").value("R4"))
+                .andExpect(jsonPath("$.result.clusters[0].report.toPlace").value(1))
+                .andExpect(jsonPath("$.result.clusters[0].report.placed").value(0))
+                .andExpect(jsonPath("$.result.clusters[0].exceptions[0].applicationId").value(app))
+                .andExpect(jsonPath("$.result.clusters[0].exceptions[0].code").value("ROOM_TYPE_INACTIVE"))
+                .andExpect(jsonPath("$.result.clusters[0].exceptions[0].message").value(org.hamcrest.Matchers.containsString("R4")));
+    }
+
     // ---------------------------------------------------------------- 10. commit
 
     @Test

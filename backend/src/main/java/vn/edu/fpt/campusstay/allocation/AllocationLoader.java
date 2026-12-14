@@ -36,7 +36,8 @@ class AllocationLoader {
 
     /** One room type × gender. {@code students}/{@code rooms}/{@code beds}: display data for the report. */
     record Cluster(long roomTypeId, String roomTypeCode, String roomTypeName, Gender gender, ClusterInput input,
-                   Map<Long, StudentInfo> students, Map<Long, String> roomLabels, Map<Long, String> bedLabels) {}
+                   Map<Long, StudentInfo> students, Map<Long, String> roomLabels, Map<Long, String> bedLabels,
+                   boolean roomTypeActive) {}
 
     record StudentInfo(String studentCode, String fullName, String cohort, String major) {}
 
@@ -58,7 +59,7 @@ class AllocationLoader {
 
     private record ClusterKey(long roomTypeId, Gender gender) {}
 
-    private record RoomTypeRow(long id, String code, String name) {}
+    private record RoomTypeRow(long id, String code, String name, boolean active) {}
 
     private record AppRow(long id, long studentId, long roomTypeId, Gender gender, Timestamp paidAt, Timestamp updatedAt,
                           Long groupId, String groupCode, String studentCode, String fullName, String cohort,
@@ -85,7 +86,7 @@ class AllocationLoader {
     /** Active room types of the scope × its genders, ascending (the quota lock order). */
     List<long[]> buckets(Scope scope) {
         List<long[]> out = new ArrayList<>();
-        for (RoomTypeRow t : roomTypes(scope)) {
+        for (RoomTypeRow t : roomTypes(scope).stream().filter(RoomTypeRow::active).toList()) {
             for (Gender g : genders(scope)) {
                 out.add(new long[]{t.id(), g.ordinal()});
             }
@@ -154,6 +155,9 @@ class AllocationLoader {
                 .query(BedRow.class).list()) {
             ClusterKey key = new ClusterKey(b.roomTypeId(), b.gender());
             Building c = clusters.get(key);
+            if (!c.type.active()) {
+                continue; // nobody is placed into an inactive type's rooms
+            }
             roomCluster.put(b.roomId(), key);
             totals.computeIfAbsent(b.roomId(), k -> new int[1])[0]++;
             List<Bed> beds = free.computeIfAbsent(b.roomId(), k -> new ArrayList<>());
@@ -187,7 +191,7 @@ class AllocationLoader {
         clusters.forEach((key, c) -> {
             if (!c.applicants.isEmpty()) {
                 out.add(new Cluster(key.roomTypeId(), c.type.code(), c.type.name(), key.gender(),
-                        new ClusterInput(c.applicants, c.rooms, weights), c.students, c.roomLabels, c.bedLabels));
+                        new ClusterInput(c.applicants, c.rooms, weights), c.students, c.roomLabels, c.bedLabels, c.type.active()));
             }
         });
         return new Snapshot(out, hash(lines));
@@ -208,7 +212,8 @@ class AllocationLoader {
     }
 
     private List<RoomTypeRow> roomTypes(Scope scope) {
-        return jdbc.sql("SELECT id, code, name FROM room_types WHERE active" + (scope.roomTypeId() == null ? "" : " AND id = ?")
+        // Inactive types too: their paid applications must surface as exceptions (lát 26 dòng 35).
+        return jdbc.sql("SELECT id, code, name, active FROM room_types WHERE TRUE" + (scope.roomTypeId() == null ? "" : " AND id = ?")
                         + " ORDER BY id")
                 .params(scope.roomTypeId() == null ? List.of() : List.of(scope.roomTypeId()))
                 .query(RoomTypeRow.class).list();
