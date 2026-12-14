@@ -110,4 +110,23 @@ class DemoClockIT extends IntegrationTest {
         mvc.perform(post("/api/v1/demo/jobs/run").header("Authorization", bearer(Role.DORM_STAFF)))
                 .andExpect(status().isForbidden());
     }
+
+    @Autowired javax.sql.DataSource dataSource;
+
+    /** Lát 26 dòng 28: while a tick runs, "Chạy tác vụ" answers at once instead of hanging. */
+    @Test
+    void runWhileTickRunning_returns409Immediately() throws Exception {
+        try (java.sql.Connection other = dataSource.getConnection()) {
+            other.createStatement().execute("SELECT pg_advisory_lock(" + JobRunner.JOB_LOCK_KEY + ")");
+            try {
+                long start = System.nanoTime();
+                mvc.perform(post("/api/v1/demo/jobs/run").header("Authorization", bearer(Role.DORM_MANAGER)))
+                        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("JOB_RUNNING"));
+                assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
+            } finally {
+                other.createStatement().execute("SELECT pg_advisory_unlock(" + JobRunner.JOB_LOCK_KEY + ")");
+            }
+        }
+        mvc.perform(post("/api/v1/demo/jobs/run").header("Authorization", bearer(Role.DORM_MANAGER))).andExpect(status().isOk());
+    }
 }
