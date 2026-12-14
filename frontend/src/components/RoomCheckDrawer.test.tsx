@@ -57,15 +57,15 @@ test('chọn Hỏng cho một món thì hiện ô ảnh của món đó và gử
     <QueryClientProvider client={new QueryClient()}><App>
       <RoomCheckDrawer bookingId={9} room={{ id: 3, label: 'DOM_A-101' }} onClose={() => {}} />
     </App></QueryClientProvider>))
-  await vi.waitFor(() => expect(document.querySelectorAll('tr[data-row-key="DESK"]').length).toBe(3))
+  await vi.waitFor(() => expect(document.querySelectorAll('tr[data-row-key="DESK"]').length).toBe(3), { timeout: 5000 }) // CI chậm: bảng dựng quá 1 giây
   expect(button('Thêm ảnh')).toBeUndefined()
 
   const damaged = Array.from(formRow('DESK').querySelectorAll('label')).find((l) => l.textContent === 'Hỏng')!
   await act(async () => damaged.click())
-  await vi.waitFor(() => expect(formRow('DESK').textContent).toContain('Thêm ảnh'))
+  await vi.waitFor(() => expect(formRow('DESK').textContent).toContain('Thêm ảnh'), { timeout: 5000 }) // CI chậm: bảng dựng quá 1 giây
   expect(formRow('LAMP').textContent).not.toContain('Thêm ảnh')
 
   await act(async () => button('Tính bảng kê')!.click())
   const sent = vi.mocked(api).mock.calls.find(([p]) => p === '/admin/bookings/9/checkout-review/preview')
   expect(JSON.parse(sent![1]!.body as string)).toHaveProperty('itemPhotoIds', {})
-})
+}, 15000)
