@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Descriptions, Empty, Input, List, Modal, Popconfirm, Radio, Row, Space, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, Descriptions, Flex, Input, List, Modal, Popconfirm, Radio, Row, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
 import { APPLICATION_STATUS, APPLICATION_TYPE, json, type Application, type Invoice, type Registration, type RoomTypeOption } from '../../api/types'
 import { InvoiceDetail, InvoiceStatusTag } from '../../components/InvoiceDetail'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { QueryState } from '../../components/ui/QueryState'
+import { StatusTag, toneFor } from '../../components/ui/StatusTag'
 import { formatCountdown, useCountdown, type ServerTime } from '../../lib/countdown'
 import { formatVnd } from '../../lib/format'
 import { useApiError } from '../../lib/useApiError'
@@ -14,18 +17,24 @@ const KEY = ['me', 'registration']
 
 export function RegistrationPage() {
   const navigate = useNavigate()
-  const { data: reg, isLoading, dataUpdatedAt } = useQuery({
+  const query = useQuery({
     queryKey: KEY,
     queryFn: () => api<Registration>('/me/registration'),
     // While waiting for the transfer, ask again every 5 s so "Đã thanh toán" shows without a reload.
     refetchInterval: (q) => (q.state.data?.current?.status === 'PENDING_PAYMENT' ? 5000 : false),
   })
+  return (
+    <QueryState query={query} errorText="Không tải được thông tin đăng ký." isEmpty={(r) => !r.term}
+      empty="Hiện chưa có kỳ nào mở đăng ký ký túc xá.">
+      {(reg) => <RegistrationBody reg={reg} fetchedAt={query.dataUpdatedAt} onSurvey={() => navigate('/student/survey')} />}
+    </QueryState>
+  )
+}
+
+function RegistrationBody({ reg, fetchedAt: dataUpdatedAt, onSurvey }: { reg: Registration; fetchedAt: number; onSurvey: () => void }) {
   const [holding, setHolding] = useState<RoomTypeOption | null>(null)
   const [showOtherType, setShowOtherType] = useState(false)
-
-  if (isLoading || !reg) return <Card loading />
-  if (!reg.term) return <Card><Empty description="Hiện chưa có kỳ nào mở đăng ký ký túc xá." /></Card>
-
+  if (!reg.term) return null
   const renewal = reg.renewal
   const lowCredit = reg.creditScore < reg.creditMinToRegister
   // In the renewal window only a renewer whose old bed cannot be kept may hold a slot, of that same room type.
@@ -48,7 +57,7 @@ export function RegistrationPage() {
           type="info"
           showIcon
           title="Bạn chưa làm khảo sát thói quen sinh hoạt. Không bắt buộc, nhưng giúp ghép bạn cùng phòng hợp với bạn."
-          action={<Button size="small" onClick={() => navigate('/student/survey')}>Làm khảo sát</Button>}
+          action={<Button size="small" onClick={onSurvey}>Làm khảo sát</Button>}
         />
       )}
       {reg.current ? (
@@ -56,7 +65,7 @@ export function RegistrationPage() {
       ) : (
         <>
           {reg.phase === 'RENEWAL' && renewal && (
-            <RenewalCard reg={reg} onOtherType={() => setShowOtherType(true)} />
+            <RenewalCard reg={reg} canOtherType={reg.roomTypes.some((t) => t.id === renewal.roomTypeId)} onOtherType={() => setShowOtherType(true)} />
           )}
           {reg.phase === 'RENEWAL' && !renewal && (
             <Alert type="info" showIcon title={`Đang trong đợt gia hạn, chỉ dành cho sinh viên đang ở kỳ trước. Đăng ký mới mở lúc ${fmtDateTime(reg.term.registrationOpenAt!)}.`} />
@@ -68,14 +77,16 @@ export function RegistrationPage() {
                   <Card
                     size="small"
                     title={t.name}
-                    style={{ opacity: t.remaining > 0 ? 1 : 0.5 }}
-                    extra={<Typography.Text strong>{formatVnd(t.price)}</Typography.Text>}
+                    style={{ height: '100%' }}
                   >
-                    <Space wrap>
-                      <Tag>{t.capacity} giường</Tag>
-                      {t.hasAirConditioner ? <Tag color="blue">Điều hòa</Tag> : <Tag>Quạt</Tag>}
-                      <Tag color={t.remaining > 0 ? 'green' : 'red'}>{t.remaining > 0 ? `Còn ${t.remaining} suất` : 'Hết suất'}</Tag>
-                    </Space>
+                    <div style={{ fontSize: 20, fontWeight: 700, fontVariantNumeric: 'tabular-nums', marginBottom: 8 }}>
+                      {formatVnd(t.price)} <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>cả kỳ</Typography.Text>
+                    </div>
+                    <Flex wrap gap={4}>
+                      <StatusTag tone={t.remaining > 0 ? 'success' : 'error'}>{t.remaining > 0 ? `Còn ${t.remaining} suất` : 'Hết suất'}</StatusTag>
+                      <StatusTag tone="neutral">{t.capacity} giường</StatusTag>
+                      <StatusTag tone="neutral">{t.hasAirConditioner ? 'Điều hòa' : 'Quạt'}</StatusTag>
+                    </Flex>
                     {t.description && <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }}>{t.description}</Typography.Paragraph>}
                     <Button type="primary" block style={{ marginTop: 12 }} disabled={t.remaining <= 0 || !reg.eligible || lowCredit} onClick={() => setHolding(t)}>
                       Giữ chỗ
@@ -97,11 +108,11 @@ function PhaseCard({ reg, server }: { reg: Registration; server: ServerTime }) {
   const left = useCountdown(reg.phaseClosesAt, server, () => qc.invalidateQueries({ queryKey: KEY }))
   const label = reg.phase === 'RENEWAL' ? 'Đợt gia hạn' : reg.phase === 'REGISTRATION' ? 'Đợt đăng ký mới' : null
   return (
-    <Card>
-      <Typography.Title level={4} style={{ marginTop: 0 }}>Đăng ký phòng kỳ {reg.term!.name}</Typography.Title>
+    <div>
+      <PageHeader title={`Đăng ký phòng kỳ ${reg.term!.name}`} />
       {label ? (
-        <Space wrap>
-          <Tag color="blue">{label}</Tag>
+        <Space wrap style={{ marginTop: 4 }}>
+          <StatusTag tone="info">{label}</StatusTag>
           <Typography.Text>đóng sau <Typography.Text strong>{formatCountdown(left)}</Typography.Text> ({fmtDateTime(reg.phaseClosesAt!)})</Typography.Text>
         </Space>
       ) : (
@@ -109,11 +120,11 @@ function PhaseCard({ reg, server }: { reg: Registration; server: ServerTime }) {
           Hiện không trong đợt đăng ký.{reg.nextOpensAt ? ` Đợt tiếp theo mở lúc ${fmtDateTime(reg.nextOpensAt)}.` : ''}
         </Typography.Text>
       )}
-    </Card>
+    </div>
   )
 }
 
-function RenewalCard({ reg, onOtherType }: { reg: Registration; onOtherType: () => void }) {
+function RenewalCard({ reg, canOtherType, onOtherType }: { reg: Registration; canOtherType: boolean; onOtherType: () => void }) {
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
@@ -132,8 +143,11 @@ function RenewalCard({ reg, onOtherType }: { reg: Registration; onOtherType: () 
         type="warning"
         showIcon
         title={`Không gia hạn được giường ${r.bedLabel}: ${r.reason}.`}
-        description="Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn."
-        action={<Button onClick={onOtherType}>Đăng ký loại phòng khác</Button>}
+        description={canOtherType
+          ? 'Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn.'
+          // Dòng 19: BR-DK-03 allows only the old room type now; with no price this term there is nothing to pick.
+          : `Loại phòng cũ chưa mở ở kỳ này. Đăng ký mới mở lúc ${fmtDateTime(reg.term!.registrationOpenAt!)}.`}
+        action={canOtherType && <Button onClick={onOtherType}>Đăng ký loại phòng khác</Button>}
       />
     )
   }
@@ -165,17 +179,21 @@ function HoldModal({ roomType, termId, onClose }: { roomType: RoomTypeOption | n
       })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['me'] })
-      setMode('none')
-      setCode('')
-      onClose()
+      close()
     },
     onError,
   })
+  // Dòng 20: a choice made in one opening must not carry over to the next, however the box was closed.
+  const close = () => {
+    setMode('none')
+    setCode('')
+    onClose()
+  }
   return (
     <Modal
       title={`Giữ chỗ: ${roomType?.name ?? ''}`}
       open={roomType !== null}
-      onCancel={onClose}
+      onCancel={close}
       onOk={() => hold.mutate()}
       okText="Giữ chỗ"
       okButtonProps={{ disabled: mode === 'join' && code.trim().length !== 6 }}
@@ -192,7 +210,7 @@ function HoldModal({ roomType, termId, onClose }: { roomType: RoomTypeOption | n
       </Radio.Group>
       {mode === 'join' && (
         <Input
-          style={{ marginTop: 12, width: 200 }}
+          style={{ marginTop: 12, maxWidth: 200 }}
           maxLength={6}
           placeholder="Mã 6 ký tự"
           value={code}
@@ -231,7 +249,7 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
   const canGroup = app.type === 'NEW' && (pending || app.status === 'PAID_WAITING_ALLOCATION')
 
   return (
-    <Card title="Đơn đăng ký của bạn" extra={<Tag color={APPLICATION_STATUS[app.status].color}>{APPLICATION_STATUS[app.status].label}</Tag>}>
+    <Card title="Đơn đăng ký của bạn" extra={<StatusTag tone={toneFor(APPLICATION_STATUS[app.status].color)}>{APPLICATION_STATUS[app.status].label}</StatusTag>}>
       <Descriptions size="small" column={1}>
         <Descriptions.Item label="Loại đơn">{APPLICATION_TYPE[app.type]}</Descriptions.Item>
         <Descriptions.Item label="Loại phòng">{app.roomTypeName}</Descriptions.Item>
@@ -257,19 +275,19 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
             size="small"
             dataSource={app.group.members}
             renderItem={(m) => (
-              <List.Item extra={<Tag color={APPLICATION_STATUS[m.status].color}>{m.status === 'PENDING_PAYMENT' ? 'Chưa thanh toán' : APPLICATION_STATUS[m.status].label}</Tag>}>
-                {m.fullName} ({m.studentCode}){m.leader && <Tag style={{ marginLeft: 8 }} color="gold">Trưởng nhóm</Tag>}
+              <List.Item extra={<StatusTag tone={toneFor(APPLICATION_STATUS[m.status].color)}>{m.status === 'PENDING_PAYMENT' ? 'Chưa thanh toán' : APPLICATION_STATUS[m.status].label}</StatusTag>}>
+                {m.fullName} ({m.studentCode}){m.leader && <> <StatusTag tone="warning">Trưởng nhóm</StatusTag></>}
               </List.Item>
             )}
           />
         </Card>
       ) : (
         canGroup && (
-          <Space wrap style={{ marginTop: 8 }}>
+          <Flex wrap gap={8} style={{ marginTop: 8 }}>
             <Button onClick={() => group.mutate({ create: true })} loading={group.isPending}>Tạo nhóm</Button>
-            <Input style={{ width: 140 }} maxLength={6} placeholder="Mã nhóm" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+            <Input style={{ width: 140, flex: 'none' }} maxLength={6} placeholder="Mã nhóm" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
             <Button disabled={code.trim().length !== 6} onClick={() => group.mutate({ code })}>Vào nhóm</Button>
-          </Space>
+          </Flex>
         )
       )}
 

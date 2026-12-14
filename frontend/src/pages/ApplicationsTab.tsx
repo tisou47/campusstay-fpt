@@ -44,6 +44,8 @@ export function ApplicationsTab({ termId }: { termId: number }) {
     queryKey: ['terms', termId, 'quota'],
     queryFn: () => api<QuotaRow[]>(`/admin/terms/${termId}/quota`),
   })
+  // Dòng 20: the drawer shows the row as the list has it now; a row gone from this page keeps its last known state.
+  const shown = (open && data?.items.find((a) => a.id === open.id)) || open
   const roomTypeOptions = [...new Map((quota ?? []).map((q) => [q.roomTypeId, { value: String(q.roomTypeId), label: q.roomTypeCode }])).values()]
 
   return (
@@ -84,23 +86,23 @@ export function ApplicationsTab({ termId }: { termId: number }) {
             : []),
         ]}
       />
-      <Drawer title={open ? `Đơn #${open.id} — ${open.fullName}` : ''} open={open !== null} onClose={() => setOpen(null)} size={480}>
-        {open && (
+      <Drawer title={shown ? `Đơn #${shown.id} — ${shown.fullName}` : ''} open={open !== null} onClose={() => setOpen(null)} size={480}>
+        {shown && (
           <Descriptions column={1} size="small" bordered>
-            <Descriptions.Item label="MSSV">{open.studentCode}</Descriptions.Item>
-            <Descriptions.Item label="Họ tên">{open.fullName}</Descriptions.Item>
-            <Descriptions.Item label="Giới tính">{GENDER_LABEL[open.gender]}</Descriptions.Item>
-            <Descriptions.Item label="Loại đơn">{APPLICATION_TYPE[open.type]}</Descriptions.Item>
-            <Descriptions.Item label="Loại phòng">{open.roomTypeCode} — {open.roomTypeName}</Descriptions.Item>
-            <Descriptions.Item label="Giá">{open.price != null ? formatVnd(open.price) : '—'}</Descriptions.Item>
-            <Descriptions.Item label="Giường cũ">{open.bedLabel ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label="Mã nhóm">{open.groupCode ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label="Trạng thái"><StatusTag tone={toneFor(APPLICATION_STATUS[open.status].color)}>{APPLICATION_STATUS[open.status].label}</StatusTag></Descriptions.Item>
-            <Descriptions.Item label="Tạo lúc">{fmtDateTime(open.createdAt)}</Descriptions.Item>
-            <Descriptions.Item label="Hạn giữ chỗ">{fmtDateTime(open.holdExpiresAt)}</Descriptions.Item>
-            <Descriptions.Item label="Thanh toán lúc">{fmtDateTime(open.paidAt)}</Descriptions.Item>
-            {open.cancelledAt && <Descriptions.Item label="Hủy lúc">{fmtDateTime(open.cancelledAt)}</Descriptions.Item>}
-            {open.cancelReason && <Descriptions.Item label="Lý do hủy">{open.cancelReason}</Descriptions.Item>}
+            <Descriptions.Item label="MSSV">{shown.studentCode}</Descriptions.Item>
+            <Descriptions.Item label="Họ tên">{shown.fullName}</Descriptions.Item>
+            <Descriptions.Item label="Giới tính">{GENDER_LABEL[shown.gender]}</Descriptions.Item>
+            <Descriptions.Item label="Loại đơn">{APPLICATION_TYPE[shown.type]}</Descriptions.Item>
+            <Descriptions.Item label="Loại phòng">{shown.roomTypeCode} — {shown.roomTypeName}</Descriptions.Item>
+            <Descriptions.Item label="Giá">{shown.price != null ? formatVnd(shown.price) : '—'}</Descriptions.Item>
+            <Descriptions.Item label="Giường cũ">{shown.bedLabel ?? '—'}</Descriptions.Item>
+            <Descriptions.Item label="Mã nhóm">{shown.groupCode ?? '—'}</Descriptions.Item>
+            <Descriptions.Item label="Trạng thái"><StatusTag tone={toneFor(APPLICATION_STATUS[shown.status].color)}>{APPLICATION_STATUS[shown.status].label}</StatusTag></Descriptions.Item>
+            <Descriptions.Item label="Tạo lúc">{fmtDateTime(shown.createdAt)}</Descriptions.Item>
+            <Descriptions.Item label="Hạn giữ chỗ">{fmtDateTime(shown.holdExpiresAt)}</Descriptions.Item>
+            <Descriptions.Item label="Thanh toán lúc">{fmtDateTime(shown.paidAt)}</Descriptions.Item>
+            {shown.cancelledAt && <Descriptions.Item label="Hủy lúc">{fmtDateTime(shown.cancelledAt)}</Descriptions.Item>}
+            {shown.cancelReason && <Descriptions.Item label="Lý do hủy">{shown.cancelReason}</Descriptions.Item>}
           </Descriptions>
         )}
       </Drawer>
