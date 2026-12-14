@@ -1,0 +1,74 @@
+// Sinh hồ sơ SEP490: `npm run build`. Xem README.md.
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { toolPaths } from './tools.mjs'
+import { checkTeamList, parseReport, scanMarkers, toPandoc } from './lib/markdown.mjs'
+import { renderDocx } from './lib/docx.mjs'
+
+export const REPORTS = [
+  { n: 1, file: 'r1-project-introduction.md', tpl: 'SEP490_Report1_Project_Introduction_v2.docx', roman: 'I' },
+  { n: 2, file: 'r2-project-management-plan.md', tpl: 'SEP490_Report2_Project_Management_Plan_v2.docx', roman: 'II' },
+  { n: 3, file: 'r3-software-requirement-specification.md', tpl: 'SEP490_Report3_Software_Requirement_Specification_v2.docx', roman: 'III' },
+  { n: 4, file: 'r4-software-design-document.md', tpl: 'SEP490_Report4_Software_Design_Document_v2.docx', roman: 'V' },
+  { n: 5, file: 'r5-test-documentation.md', tpl: 'SEP490_Report5_Test_Documentation_v2.docx', roman: 'VI' },
+  { n: 6, file: 'r6-software-user-guides.md', tpl: 'SEP490_Report6_Software_User_Guides_v2.docx', roman: 'VII' },
+]
+
+export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
+  const { pandoc } = toolPaths()
+  const log = quiet ? () => {} : console.log
+  const present = REPORTS.filter((r) => existsSync(join(hoSo, r.file)))
+    .map((r) => ({ ...r, text: readFileSync(join(hoSo, r.file), 'utf8') }))
+
+  const listText = readFileSync(join(hoSo, 'CAN-NHOM-DIEN.md'), 'utf8')
+  const perReport = {}
+  const errors = []
+  for (const r of present) {
+    const m = scanMarkers(r.text, r.file)
+    perReport[`R${r.n}`] = { team: m.team.length, pending: m.pending.map((p) => p.slice) }
+    errors.push(...checkTeamList(m.team, listText))
+  }
+  if (errors.length) throw new Error('Chỗ [[TEAM]] chưa có trong CAN-NHOM-DIEN.md:\n' + errors.join('\n'))
+
+  mkdirSync(out, { recursive: true })
+  const outputs = []
+  for (const r of present) {
+    const { meta, changes, body } = parseReport(r.text)
+    const outPath = join(out, r.tpl.replace('_v2', ''))
+    renderDocx({ pandoc, templatePath: join(mau, r.tpl), cutAfterHeading1: 2, meta, changes,
+      markdown: toPandoc(body, { fig: 0, tab: 0 }), outPath, resourcePath: hoSo })
+    outputs.push(outPath)
+    log(`Đã sinh ${outPath}`)
+  }
+
+  const counts = {
+    team: Object.values(perReport).reduce((s, x) => s + x.team, 0),
+    pending: Object.values(perReport).reduce((s, x) => s + x.pending.length, 0),
+    perReport,
+  }
+  return { outputs, counts }
+}
+
+function printCounts(counts) {
+  console.log('\nChỗ đánh dấu:')
+  for (const [r, x] of Object.entries(counts.perReport)) {
+    const bySlice = {}
+    for (const s of x.pending) bySlice[s] = (bySlice[s] ?? 0) + 1
+    console.log(`  ${r}: [[TEAM]] ${x.team}, [[PENDING]] ${x.pending.length}` +
+      (x.pending.length ? ' (' + Object.entries(bySlice).map(([s, n]) => `lát ${s}: ${n}`).join(', ') + ')' : ''))
+  }
+  console.log(`  Tổng: [[TEAM]] ${counts.team}, [[PENDING]] ${counts.pending}`)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const hoSo = join(here, '..')
+  try {
+    const res = await build({ hoSo, mau: join(hoSo, 'mau'), out: join(hoSo, 'xuat'), diagrams: join(hoSo, '..', 'diagrams') })
+    printCounts(res.counts)
+  } catch (e) {
+    console.error(e.message)
+    process.exit(1)
+  }
+}
