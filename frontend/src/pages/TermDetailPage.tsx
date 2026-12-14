@@ -103,7 +103,7 @@ export function TermDetailPage() {
   )
 }
 
-function PricesTab({ term, canEdit }: { term: Term; canEdit: boolean }) {
+export function PricesTab({ term, canEdit }: { term: Term; canEdit: boolean }) {
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
@@ -122,7 +122,9 @@ function PricesTab({ term, canEdit }: { term: Term; canEdit: boolean }) {
   const save = useMutation({
     mutationFn: () =>
       api(`/admin/terms/${term.id}/prices`, json('PUT',
-        Object.entries(draft).filter(([, p]) => p != null).map(([roomTypeId, price]) => ({ roomTypeId: Number(roomTypeId), price })))),
+        // Only changed rows; null removes the price (lát 26 dòng 4).
+        (prices ?? []).filter((p) => (draft[p.roomTypeId] ?? null) !== p.price)
+          .map((p) => ({ roomTypeId: p.roomTypeId, price: draft[p.roomTypeId] ?? null })))),
     onSuccess: () => {
       message.success('Đã lưu giá')
       refresh()

@@ -82,4 +82,50 @@ class TermPriceIT extends InventoryTestBase {
         putJson("/terms/" + term + "/prices", """
                 [{"roomTypeId":999,"price":1}]""").andExpect(status().isNotFound());
     }
+
+    private long pricedR4Term(long r4) throws Exception {
+        long term = term(TermIT.spring2027());
+        putJson("/terms/" + term + "/prices", """
+                [{"roomTypeId":%d,"price":1500000}]""".formatted(r4)).andExpect(status().isOk());
+        return term;
+    }
+
+    @Test
+    void clearPrice_removesIt() throws Exception {
+        long r4 = createRoomType("R4", 4);
+        long term = pricedR4Term(r4);
+
+        putJson("/terms/" + term + "/prices", """
+                [{"roomTypeId":%d,"price":null}]""".formatted(r4)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].price").value(org.hamcrest.Matchers.nullValue()));
+        var row = jdbc.sql("""
+                        SELECT before_state::text AS b, after_state::text AS a FROM audit_log
+                        WHERE action = 'TERM_PRICE_UPDATE' ORDER BY id DESC LIMIT 1""").query().singleRow();
+        org.assertj.core.api.Assertions.assertThat(row).containsEntry("b", "{\"R4\": 1500000}").containsEntry("a", "{\"R4\": null}");
+    }
+
+    @Test
+    void clearPrice_withApplication_returns409() throws Exception {
+        long r4 = createRoomType("R4", 4);
+        long term = pricedR4Term(r4);
+        long student = jdbc.sql("""
+                        INSERT INTO students (student_code, email, full_name, gender, cohort, major)
+                        VALUES ('SE180001', 'se180001@fpt.edu.vn', 'Sinh viên A', 'MALE', 'K18', 'SE') RETURNING id""")
+                .query(Long.class).single();
+        jdbc.sql("""
+                        INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at)
+                        VALUES (?, ?, ?, 'MALE', 'NEW', 'CANCELLED', now(), now())""").params(student, term, r4).update();
+
+        putJson("/terms/" + term + "/prices", """
+                [{"roomTypeId":%d,"price":null}]""".formatted(r4)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PRICE_IN_USE"));
+        getJson("/terms/" + term + "/prices").andExpect(jsonPath("$[0].price").value(1500000));
+    }
+
+    @Test
+    void nullElement_returns400() throws Exception {
+        long term = term(TermIT.spring2027());
+        putJson("/terms/" + term + "/prices", "[null]").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
 }

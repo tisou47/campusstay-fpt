@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.common.LikePattern;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationService;
 import vn.edu.fpt.campusstay.audit.AuditService;
@@ -121,14 +122,14 @@ public class StayService {
                          ) OR (bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE')))
                            AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)
                          ORDER BY s.student_code, t.start_date LIMIT 50""")
-                .param("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%").query(BookingView.class).list();
+                .param("q", LikePattern.contains(q)).query(BookingView.class).list();
     }
 
     /** Tab "Đang ở": every booking of the term, optionally of one status. */
     @Transactional(readOnly = true)
     public List<BookingView> termBookings(long termId, String status) {
         return jdbc.sql(BOOKING_SELECT + " WHERE bk.term_id = :term AND (CAST(:status AS text) IS NULL OR bk.status = :status)"
-                        + " ORDER BY bu.code, r.room_number, bs.label, bk.id")
+                        + " ORDER BY bu.code, length(r.room_number), r.room_number, bs.label, bk.id")
                 .param("term", termId).param("status", status).query(BookingView.class).list();
     }
 
@@ -154,7 +155,25 @@ public class StayService {
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today(), bookingId).update();
         audit.record("STAFF_CHECKIN", AuditTarget.booking(bookingId), Map.of("status", b.status()), Map.of("status", "CHECKED_IN",
                 "inspectionId", record, "photos", input.photoIds() == null ? 0 : input.photoIds().size()), null);
+        closeEarlyRollover(bookingId);
         return get(bookingId);
+    }
+
+    /**
+     * Lát 26 dòng 39 (BR-NP-10): checking in a same-bed renewal early ends the old booking today, as RolloverJob would
+     * on the start date; otherwise the old one would turn OVERSTAY. No record, no settlement.
+     */
+    private void closeEarlyRollover(long bookingId) {
+        Long old = jdbc.sql("""
+                        SELECT ob.id FROM bookings nb JOIN bookings ob ON ob.id = nb.previous_booking_id
+                        WHERE nb.id = ? AND ob.status = 'CHECKED_IN' AND ob.bed_space_id = nb.bed_space_id
+                        FOR NO KEY UPDATE OF ob""").param(bookingId).query(Long.class).optional().orElse(null);
+        if (old == null) {
+            return;
+        }
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT', check_out_date = ? WHERE id = ?").params(today(), old).update();
+        audit.record("ROLLOVER_EARLY", AuditTarget.booking(old), Map.of("status", "CHECKED_IN"),
+                Map.of("status", "CHECKED_OUT", "nextBookingId", bookingId), null);
     }
 
     /** The v1 check-in rules, shared with the student's own check-in (slice 13 spec 5.1). */
@@ -403,7 +422,7 @@ public class StayService {
                                        ) AND t.start_date > :start)
                             OR EXISTS (SELECT 1 FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                                        WHERE a.student_id = :s AND t.start_date > :start AND a.status IN
-                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))""")
+                                           ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION'))""")
                 .param("s", b.studentId()).param("start", b.startDate()).query(Boolean.class).single();
     }
 
@@ -585,7 +604,7 @@ public class StayService {
                         LEFT JOIN term_room_prices p ON p.term_id = :term AND p.room_type_id = r.room_type_id
                         WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active
                           AND r.gender = (SELECT gender FROM students WHERE id = :student) AND NOT %s
-                        ORDER BY bu.code, r.floor, r.room_number, bs.label, bs.id""".formatted(AllocationService.BED_TAKEN))
+                        ORDER BY bu.code, r.floor, length(r.room_number), r.room_number, bs.label, bs.id""".formatted(AllocationService.BED_TAKEN))
                 .param("term", b.termId()).param("student", b.studentId()).param("now", Timestamp.from(clock.instant()))
                 .param("self", -1L)
                 .query((rs, i) -> new TransferTarget(rs.getLong("id"), rs.getString("label"), rs.getLong("room_type_id"),

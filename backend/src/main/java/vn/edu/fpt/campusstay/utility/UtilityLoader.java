@@ -148,7 +148,7 @@ class UtilityLoader {
                 missing.addAll(jdbc.sql("""
                                 SELECT r.id AS room_id, bu.code AS building_code, r.room_number, CAST(:month AS date) AS month
                                 FROM rooms r JOIN buildings bu ON bu.id = r.building_id WHERE r.id IN (:ids)
-                                ORDER BY bu.code, r.floor, r.room_number""")
+                                ORDER BY bu.code, r.floor, length(r.room_number), r.room_number""")
                         .param("month", m.atDay(1)).param("ids", lacking).query(Missing.class).list());
             }
         }

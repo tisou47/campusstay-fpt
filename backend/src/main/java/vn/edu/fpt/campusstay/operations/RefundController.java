@@ -1,6 +1,8 @@
 package vn.edu.fpt.campusstay.operations;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -44,5 +46,13 @@ public class RefundController {
     @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
     RefundService.RefundView refund(@PathVariable long id, @Valid @RequestBody RefundRequest r) {
         return refunds.markRefunded(id, r.refundedOn(), r.reference(), r.note());
+    }
+
+    public record BounceRequest(@NotBlank @Size(max = 500) String reason) {}
+
+    @PostMapping("/refunds/{id}/bounce")
+    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    RefundService.RefundView bounce(@PathVariable long id, @Valid @RequestBody BounceRequest r) {
+        return refunds.bounce(id, r.reason());
     }
 }

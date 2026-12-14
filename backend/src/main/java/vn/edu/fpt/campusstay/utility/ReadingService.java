@@ -383,7 +383,7 @@ public class ReadingService {
                         LEFT JOIN meter_readings m ON m.room_id = r.id AND m.period_id = :period
                         WHERE r.building_id = :building AND (CAST(:room AS bigint) IS NULL OR r.id = :room)
                           AND (r.status = 'ACTIVE' OR m.id IS NOT NULL OR r.id IN (:withNights))
-                        ORDER BY r.floor, r.room_number""")
+                        ORDER BY r.floor, length(r.room_number), r.room_number""")
                 .param("period", p.id()).param("building", buildingId).param("room", roomId)
                 .param("withNights", withNights(nights))
                 .query((rs, i) -> {

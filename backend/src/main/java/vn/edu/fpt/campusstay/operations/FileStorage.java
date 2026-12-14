@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
@@ -38,6 +39,9 @@ public class FileStorage {
     public static final int MAX_PHOTOS = 10;
     /** A student's record: one photo for each of the 17 catalog items, plus the overview photos (slice 17). */
     public static final int MAX_STUDENT_PHOTOS = 25;
+
+    /** Lát 26: photos of one damaged item on a staff checkout review, on top of the general photos. */
+    public static final int MAX_ITEM_PHOTOS = 3;
 
     public record StoredFile(String contentType, byte[] bytes) {}
 
@@ -141,6 +145,24 @@ public class FileStorage {
         return requirePhotos(ids, MAX_PHOTOS);
     }
 
+    /** A staff checkout review: at most {@link #MAX_PHOTOS} general photos and {@link #MAX_ITEM_PHOTOS} per item, all checked together. */
+    public String[] requireReviewPhotos(List<UUID> general, Map<String, List<UUID>> perItem) {
+        List<UUID> all = new java.util.ArrayList<>(general == null ? List.of() : general);
+        if (all.size() > MAX_PHOTOS) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_MANY_PHOTOS", "Mỗi biên bản tối đa " + MAX_PHOTOS + " ảnh");
+        }
+        if (perItem != null) {
+            for (List<UUID> photos : perItem.values()) {
+                if (photos.size() > MAX_ITEM_PHOTOS) {
+                    throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_MANY_PHOTOS",
+                            "Mỗi món tối đa " + MAX_ITEM_PHOTOS + " ảnh");
+                }
+                all.addAll(photos);
+            }
+        }
+        return requirePhotos(all, Integer.MAX_VALUE);
+    }
+
     private String[] requirePhotos(List<UUID> ids, int max) {
         List<UUID> list = ids == null ? List.of() : ids;
         if (list.size() > max) {
@@ -148,6 +170,11 @@ public class FileStorage {
                     "Mỗi biên bản tối đa " + max + " ảnh");
         }
         String[] paths = list.stream().map(UUID::toString).toArray(String[]::new);
+        // Lát 26 dòng 42: a second record taking the same photos waits here, then sees them taken (previews only read).
+        if (!TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            jdbc.sql("SELECT id FROM uploaded_files WHERE id::text = ANY (CAST(? AS text[])) ORDER BY id FOR UPDATE").param(paths)
+                    .query().listOfRows();
+        }
         boolean ok = new HashSet<>(list).size() == list.size()
                 && jdbc.sql("SELECT count(*) FROM uploaded_files WHERE id::text = ANY (CAST(? AS text[]))").param(paths).query(Long.class).single() == list.size()
                 && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM inspection_records WHERE photo_paths && CAST(? AS text[]))").param(paths)

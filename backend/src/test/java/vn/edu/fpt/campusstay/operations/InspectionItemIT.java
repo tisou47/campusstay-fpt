@@ -71,4 +71,22 @@ class InspectionItemIT extends OperationsTestBase {
                 .query(String.class).single();
         assertThat(stored).isEqualTo("400000");
     }
+
+    @Test
+    void changeCodeOfUsedItem_returns409() throws Exception {
+        long s = student("SE180001", Gender.MALE);
+        long b = booking(s, bed(room(r4, "101", Gender.MALE), "B1"), fall, "CHECKED_IN");
+        jdbc.sql("""
+                INSERT INTO inspection_records (booking_id, kind, items, created_at)
+                VALUES (?, 'CHECK_IN', '[{"code":"CURTAIN","name":"Rèm","condition":"OK","damagePrice":400000}]', now())""")
+                .param(b).update();
+        long curtain = jdbc.sql("SELECT id FROM inspection_items WHERE code = 'CURTAIN'").query(Long.class).single();
+
+        call(manager, "PUT", ITEMS + "/" + curtain, """
+                {"code":"CURTAIN2","name":"Rèm","sortOrder":6,"damagePrice":400000,"active":true,"scope":"SHARED","category":"Thiết bị"}""")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CODE_IN_USE"));
+        call(manager, "PUT", ITEMS + "/" + curtain, """
+                {"code":"CURTAIN","name":"Rèm cửa","sortOrder":6,"damagePrice":500000,"active":true,"scope":"SHARED","category":"Thiết bị"}""")
+                .andExpect(status().isOk());
+    }
 }

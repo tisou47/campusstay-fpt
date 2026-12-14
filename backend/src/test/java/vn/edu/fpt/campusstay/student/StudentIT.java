@@ -22,6 +22,20 @@ class StudentIT extends StudentTestBase {
     @Autowired AcademicSystemPort academicSystem;
 
     @Test
+    void search_percentIsLiteral() throws Exception {
+        for (String code : new String[]{"SE180001", "SE18_002"}) {
+            jdbc.sql("""
+                            INSERT INTO students (student_code, email, full_name, gender, cohort, major)
+                            VALUES (?, ?, 'Sinh viên', 'MALE', 'K18', 'SE')""")
+                    .params(code, "sv" + code.substring(6) + "@fpt.edu.vn").update();
+        }
+        call(manager, "GET", "/admin/students?q=_", null)
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].studentCode").value("SE18_002"));
+        call(manager, "GET", "/admin/students?q=%25", null).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
     void create_derivesCohortMajor_andCreatesStudentAccount() throws Exception {
         long id = id(call(manager, "POST", "/admin/students", studentJson(" se180123 ", " An@FPT.edu.vn ", "ACTIVE"))
                 .andExpect(status().isCreated())

@@ -12,6 +12,7 @@ import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.MaxChars;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -40,7 +41,7 @@ public class InspectionService {
 
     public enum Condition { OK, DAMAGED, MISSING }
 
-    public record ItemInput(@NotBlank String code, @NotNull Condition condition, @Size(max = 500) String note) {}
+    public record ItemInput(@NotBlank String code, @NotNull Condition condition, @MaxChars(500) String note) {}
 
     public record RecordInput(@NotNull List<@Valid @NotNull ItemInput> items, List<UUID> photoIds,
                               @Size(max = 1000) String note) {}
@@ -52,7 +53,7 @@ public class InspectionService {
                              Map<String, List<String>> itemPhotos) {}
 
     /** Slice 13 spec 5.2: one item of a record the student makes in the app, with its photos. */
-    public record StudentItemInput(@NotBlank String code, @NotNull Condition condition, @Size(max = 500) String note,
+    public record StudentItemInput(@NotBlank String code, @NotNull Condition condition, @MaxChars(500) String note,
                                    List<UUID> photoIds) {}
 
     public record StudentRecordInput(@NotNull List<@Valid @NotNull StudentItemInput> items, List<UUID> overviewPhotoIds,

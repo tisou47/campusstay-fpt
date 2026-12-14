@@ -134,7 +134,7 @@ public class UtilityService {
                         JOIN rooms r ON r.id = sh.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE sh.run_id = ?
                         GROUP BY sh.student_id, s.id, rr.id, r.id, bu.id
-                        ORDER BY sh.student_id, bu.code, r.floor, r.room_number""")
+                        ORDER BY sh.student_id, bu.code, r.floor, length(r.room_number), r.room_number""")
                 .param(run.id()).query(Part.class).list();
         Instant now = clock.instant();
         Instant due = now.plus(Duration.ofDays(settings.getInt(SettingKey.UTILITY_DUE_DAYS)));
@@ -185,7 +185,7 @@ public class UtilityService {
                                rr.water_price, rr.elec_amount, rr.water_amount, rr.total
                         FROM utility_room_results rr JOIN rooms r ON r.id = rr.room_id
                         JOIN buildings bu ON bu.id = r.building_id
-                        WHERE rr.run_id = ? ORDER BY bu.code, r.floor, r.room_number""")
+                        WHERE rr.run_id = ? ORDER BY bu.code, r.floor, length(r.room_number), r.room_number""")
                 .param(runId).query(RoomResultView.class).list();
     }
 

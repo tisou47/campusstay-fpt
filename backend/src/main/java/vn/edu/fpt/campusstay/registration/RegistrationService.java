@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.edu.fpt.campusstay.common.LikePattern;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.credit.CreditService;
@@ -30,7 +31,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -186,7 +186,7 @@ public class RegistrationService {
                         rs.getBigDecimal("price"), left.getOrDefault(rs.getLong("id"), 0L)))
                 .list();
         ApplicationView current = views("a.student_id = :student AND a.term_id = :term AND " + EFFECTIVE_STATUS
-                        + " IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD')",
+                        + " IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED')",
                 Map.of("student", studentId, "term", t.id()), now).stream().findFirst()
                 .map(v -> withGroup(v, studentId, now)).orElse(null);
         return new RegistrationView(now, t, phase, closesAt, nextOpensAt, eligible, renewalInfo(s, t, now), roomTypes,
@@ -227,7 +227,7 @@ public class RegistrationService {
         }
         if (jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
-                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
+                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED'))""")
                 .params(studentId, term.id()).query(Boolean.class).single()) {
             throw new BusinessException(HttpStatus.CONFLICT, "ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này");
         }
@@ -354,7 +354,7 @@ public class RegistrationService {
         quota.lock(app.termId(), app.roomTypeId(), app.gender());
         boolean otherActive = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ? AND id <> ?
-                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
+                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED'))""")
                 .params(app.studentId(), app.termId(), app.id()).query(Boolean.class).single();
         if (otherActive) {
             jdbc.sql("UPDATE room_applications SET status = 'EXPIRED', expired_at = coalesce(expired_at, ?), updated_at = now() WHERE id = ?")
@@ -466,7 +466,7 @@ public class RegistrationService {
         }
         if (StringUtils.hasText(q)) {
             where.append(" AND (lower(s.student_code) LIKE :q OR lower(s.full_name) LIKE :q)");
-            params.put("q", "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
+            params.put("q", LikePattern.contains(q));
         }
         Instant now = clock.instant();
         params.put("now", Timestamp.from(now));

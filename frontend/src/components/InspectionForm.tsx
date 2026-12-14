@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input, Radio, Space, Table, Tag, Typography, Upload } from 'antd'
-import type { UploadFile } from 'antd'
+import type { UploadFile, UploadProps } from 'antd'
 import { api } from '../api/client'
 import { CONDITION, type Condition, type InspectionItem, type RecordItem } from '../api/types'
 import { changedSince, groupItems } from '../lib/inspection'
@@ -10,6 +10,8 @@ export interface InspectionValue {
   conditions: Partial<Record<string, Condition>>
   notes: Record<string, string>
   photos: UploadFile[]
+  /** Staff photos per item code (lát 26 dòng 67); only RoomCheckDrawer uses them. */
+  itemPhotos?: Record<string, UploadFile[]>
 }
 
 export const emptyInspection: InspectionValue = { conditions: {}, notes: {}, photos: [] }
@@ -22,14 +24,31 @@ export function recordBody(v: InspectionValue) {
   }
 }
 
+const doneIds = (files: UploadFile[]) => files.filter((p) => p.status === 'done').map((p) => (p.response as { id: string }).id)
+
+/** Photos of each item not marked OK, for the clerk's review. */
+export function itemPhotoIds(v: InspectionValue): Record<string, string[]> {
+  return Object.fromEntries(Object.entries(v.itemPhotos ?? {})
+    .filter(([code]) => v.conditions[code] && v.conditions[code] !== 'OK')
+    .map(([code, files]) => [code, doneIds(files)]))
+}
+
+const uploadPhoto: UploadProps['customRequest'] = ({ file, onSuccess, onError }) => {
+  const body = new FormData()
+  body.append('file', file)
+  api<{ id: string }>('/admin/files', { method: 'POST', body }).then((r) => onSuccess?.(r)).catch((e) => onError?.(e))
+}
+
 /**
  * One row per active catalog item with OK / Hỏng / Mất, and up to 10 photos (JPEG/PNG/WebP, ≤ 5 MB). With a
  * {@code baseline} (the check-in record) the items that went from OK to damaged or missing are highlighted.
  */
-export function InspectionForm({ value, onChange, baseline }: {
+export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
   value: InspectionValue
   onChange: (v: InspectionValue) => void
   baseline?: RecordItem[]
+  /** Show a photo upload on each item not marked OK. */
+  itemPhotos?: boolean
 }) {
   const { data: items, isLoading } = useQuery({
     queryKey: ['inspection-items'],
@@ -102,6 +121,29 @@ export function InspectionForm({ value, onChange, baseline }: {
               />
             ),
           },
+          ...(itemPhotos
+            ? [{
+                title: 'Ảnh món',
+                key: 'itemPhotos',
+                render: (_: unknown, i: InspectionItem) => {
+                  const c = value.conditions[i.code]
+                  if (!c || c === 'OK') return null
+                  const files = value.itemPhotos?.[i.code] ?? []
+                  return (
+                    <Upload
+                      listType="picture"
+                      accept="image/jpeg,image/png,image/webp"
+                      maxCount={3}
+                      fileList={files}
+                      onChange={({ fileList }) => onChange({ ...value, itemPhotos: { ...value.itemPhotos, [i.code]: fileList } })}
+                      customRequest={uploadPhoto}
+                    >
+                      {files.length < 3 && <Button size="small">Thêm ảnh</Button>}
+                    </Upload>
+                  )
+                },
+              }]
+            : []),
         ]}
       />
       </div>
@@ -114,11 +156,7 @@ export function InspectionForm({ value, onChange, baseline }: {
         maxCount={10}
         fileList={value.photos}
         onChange={({ fileList }) => onChange({ ...value, photos: fileList })}
-        customRequest={({ file, onSuccess, onError }) => {
-          const body = new FormData()
-          body.append('file', file)
-          api<{ id: string }>('/admin/files', { method: 'POST', body }).then((r) => onSuccess?.(r)).catch((e) => onError?.(e))
-        }}
+        customRequest={uploadPhoto}
       >
         {value.photos.length < 10 && '+ Thêm ảnh'}
       </Upload>

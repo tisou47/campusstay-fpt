@@ -25,6 +25,14 @@ class UtilityReadingIT extends UtilityTestBase {
     }
 
     @Test
+    void sheetListsRoomsByNumberValue() throws Exception {
+        room(r4, "1001", Gender.MALE);
+        long nov = period("2026-11", "OPEN");
+        call(staff, "GET", PERIODS + "/" + nov + "/readings?buildingId=" + buildingA, null)
+                .andExpect(jsonPath("$[*].roomNumber").value(contains("101", "102", "1001")));
+    }
+
+    @Test
     void openNovember_ok_openDecember_422MonthNotEnded() throws Exception {
         open(accountant, "2026-11").andExpect(status().isOk())
                 .andExpect(jsonPath("$.month").value("2026-11-01")).andExpect(jsonPath("$.status").value("OPEN"));

@@ -55,6 +55,19 @@ class SelfCheckOutIT extends SelfServiceTestBase {
                 .param(early).query(String.class).single()).isEqualTo("AUTO");
     }
 
+    /** Lát 26 dòng 75: 500 characters as app 1.2.1 counts them, 520 UTF-16 units. */
+    @Test
+    void noteOf500CharsWithEmoji_isAccepted() throws Exception {
+        clock.set(DEC_11);
+        String photo = photos(a, booking, "CHECK_OUT", 1).get(0);
+        String note = "a".repeat(480) + "😀".repeat(20);
+        String body = studentRecord(Map.of("DESK", "DAMAGED"), Map.of("DESK", photo), photos(a, booking, "CHECK_OUT", 2))
+                .replace("Hỏng/mất khi kiểm tra", note);
+        call(token(a), "POST", "/me/bookings/" + booking + "/check-out", body).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT items::text FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_OUT'").param(booking)
+                .query(String.class).single()).contains(note);
+    }
+
     @Test
     void checkOut() throws Exception {
         clock.set(DEC_11);

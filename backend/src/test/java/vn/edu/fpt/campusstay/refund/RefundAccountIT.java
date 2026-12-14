@@ -92,6 +92,74 @@ class RefundAccountIT extends OperationsTestBase {
         put(ACCOUNT);
     }
 
+    org.springframework.test.web.servlet.ResultActions bounce(String token, long id, String reason) throws Exception {
+        return call(token, "POST", "/admin/refunds/" + id + "/bounce", "{\"reason\":\"" + reason + "\"}");
+    }
+
+    /** Lát 26 dòng 82: the bank sent an exported refund back; the account opens again for the student to fix. */
+    @Test
+    void bouncedRefund_unlocksAccount() throws Exception {
+        put(ACCOUNT);
+        long r = refund(new BigDecimal(300_000));
+        exportCsv();
+        call(accountant, "GET", "/admin/refund-queue", null)
+                .andExpect(jsonPath("$[?(@.source == 'REFUND' && @.id == " + r + ")].exported").value(org.hamcrest.Matchers.contains(true)));
+        locked();
+
+        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        call(accountant, "GET", "/admin/refund-queue", null)
+                .andExpect(jsonPath("$[?(@.source == 'REFUND' && @.id == " + r + ")].exported").value(org.hamcrest.Matchers.contains(false)));
+        put(ACCOUNT);
+        assertThat(jdbc.sql("SELECT reason FROM audit_log WHERE action = 'REFUND_BOUNCED' AND target_id = ?").param(String.valueOf(r))
+                .query(String.class).list()).containsExactly("Sai số tài khoản người nhận");
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ? AND title = 'Chuyển tiền hoàn không thành công'")
+                .param(a).query(String.class).single()).contains("300.000");
+    }
+
+    /** Review finding: the next bank file skips a bounced refund until the student saves the account again. */
+    @Test
+    void bouncedRefund_leftOutOfNextCsvUntilAccountSaved() throws Exception {
+        put(ACCOUNT);
+        long r = refund(new BigDecimal(300_000));
+        exportCsv();
+        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        clock.set(NOW.plusSeconds(60));
+        String csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).doesNotContain("HOAN COC SE170001");
+        put(ACCOUNT); // not locked: the line was not stamped again
+        clock.set(NOW.plusSeconds(120));
+        csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).contains("HOAN COC SE170001");
+        locked();
+    }
+
+    @Test
+    void bounceTwice_orRefunded_returns409_andChangesNothing() throws Exception {
+        put(ACCOUNT);
+        long r = refund(new BigDecimal(300_000));
+        exportCsv();
+        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_EXPORTED"));
+        exportCsv();
+        call(accountant, "POST", "/admin/refunds/" + r + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
+                .andExpect(status().isOk());
+        bounce(manager, r, "Sai số tài khoản người nhận").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("NOT_EXPORTED"));
+        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'REFUND_BOUNCED'").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void bounceShortReason_returns400_staff403_unknown404() throws Exception {
+        put(ACCOUNT);
+        long r = refund(new BigDecimal(300_000));
+        exportCsv();
+        bounce(accountant, r, "  sai   ").andExpect(status().isBadRequest());
+        bounce(staff, r, "Sai số tài khoản người nhận").andExpect(status().isForbidden());
+        bounce(accountant, 999_999, "Sai số tài khoản người nhận").andExpect(status().isNotFound());
+        locked();
+    }
+
     @Test
     void notLockedBeforeExport() throws Exception {
         put(ACCOUNT);

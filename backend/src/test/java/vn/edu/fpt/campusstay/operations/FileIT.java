@@ -113,4 +113,39 @@ class FileIT extends OperationsTestBase {
         call(staff, "GET", "/files/" + UUID.randomUUID(), null).andExpect(status().isNotFound());
         call(staff, "GET", "/files/not-a-uuid", null).andExpect(status().isBadRequest());
     }
+
+    @org.springframework.beans.factory.annotation.Autowired FileStorage files;
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.transaction.support.TransactionTemplate tx;
+
+    /** Lát 26 dòng 42: two records taking the same draft photo at once; the second waits for the first, then is refused. */
+    @Test
+    void sameDraftPhotosInTwoRecordsAtOnce_onlyOneWins() throws Exception {
+        UUID photo = UUID.fromString(uploadId("a.jpg", JPEG));
+        long room = room(r4, "101", Gender.MALE);
+        long b1 = booking(student("SE180001", Gender.MALE), bed(room, "B1"), fall, "CHECKED_IN");
+        long b2 = booking(student("SE180002", Gender.MALE), bed(room, "B2"), fall, "CHECKED_IN");
+        java.util.concurrent.CountDownLatch checked = new java.util.concurrent.CountDownLatch(1);
+
+        java.util.function.LongFunction<Runnable> record = booking -> () -> tx.executeWithoutResult(s -> {
+            String[] paths = files.requirePhotos(List.of(photo));
+            checked.countDown();
+            try {
+                Thread.sleep(500); // the other one checks meanwhile
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            jdbc.sql("INSERT INTO inspection_records (booking_id, kind, items, photo_paths, created_at) VALUES (?, 'CHECK_IN', '[]', ?, now())")
+                    .params(booking, paths).update();
+        });
+        var first = java.util.concurrent.CompletableFuture.runAsync(record.apply(b1));
+        checked.await();
+        var second = java.util.concurrent.CompletableFuture.runAsync(record.apply(b2));
+
+        first.get();
+        assertThat(second).failsWithin(java.time.Duration.ofSeconds(10))
+                .withThrowableOfType(java.util.concurrent.ExecutionException.class)
+                .havingCause().isInstanceOf(vn.edu.fpt.campusstay.common.BusinessException.class)
+                .withMessageContaining("Ảnh không hợp lệ");
+        assertThat(count("SELECT count(*) FROM inspection_records")).isEqualTo(1);
+    }
 }

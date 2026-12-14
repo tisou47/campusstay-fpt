@@ -8,6 +8,7 @@ import vn.edu.fpt.campusstay.common.Gender;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
 
@@ -17,9 +18,15 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     List<Room> findByBuildingId(Long buildingId);
 
-    @Query("select r.roomNumber from Room r where r.buildingId = :buildingId and r.roomNumber in :numbers")
-    List<String> findExistingNumbers(Long buildingId, Collection<String> numbers);
+    @Query("select r.roomNumber from Room r where r.buildingId = :buildingId and lower(r.roomNumber) in :lowered")
+    List<String> findExistingLowered(Long buildingId, Collection<String> lowered);
 
+    /** Room numbers already in the building, ignoring case (lát 26 dòng 2). */
+    default List<String> findExistingNumbers(Long buildingId, Collection<String> numbers) {
+        return findExistingLowered(buildingId, numbers.stream().map(n -> n.toLowerCase(Locale.ROOT)).toList());
+    }
+
+    @Query("select count(r) > 0 from Room r where r.buildingId = :buildingId and lower(r.roomNumber) = lower(:roomNumber) and r.id <> :id")
     boolean existsByBuildingIdAndRoomNumberAndIdNot(Long buildingId, String roomNumber, Long id);
 
     @Query("select r.roomTypeId, count(r) from Room r group by r.roomTypeId")

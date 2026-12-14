@@ -9,7 +9,7 @@ import { bookingStatusLabel, vnTime } from '../lib/tasks'
 import { useApiError } from '../lib/useApiError'
 import { useDisputeHours } from '../lib/useDisputeHours'
 import { DoorCodeModal } from './DoorCodeModal'
-import { InspectionForm, emptyInspection, recordBody, type InspectionValue } from './InspectionForm'
+import { InspectionForm, emptyInspection, itemPhotoIds, recordBody, type InspectionValue } from './InspectionForm'
 import { PhotoThumbs } from './PhotoThumbs'
 import { LeaveReasonSelect, SettlementTable, bookingLabel } from './StayModals'
 
@@ -100,7 +100,8 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
   }
   // Lát 23: leaving before the term ends needs a reason; the leave day is the one the student checked out.
   const early = !!data?.booking.checkOutDate && data.booking.checkOutDate < data.booking.endDate
-  const body = () => ({ ...recordBody(value), note, damageAmount: damage ?? undefined, damageReason: reason || undefined,
+  const body = () => ({ ...recordBody(value), itemPhotoIds: itemPhotoIds(value), note, damageAmount: damage ?? undefined,
+    damageReason: reason || undefined,
     leaveReason: early ? leaveReason ?? undefined : undefined })
   const edit = (f: () => void) => {
     f()
@@ -122,7 +123,7 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
     onError,
   })
   const pending = data?.booking.status === 'CHECKOUT_PENDING'
-  const uploading = value.photos.some((p) => p.status === 'uploading')
+  const uploading = [...value.photos, ...Object.values(value.itemPhotos ?? {}).flat()].some((p) => p.status === 'uploading')
 
   return (
     <Drawer
@@ -156,9 +157,9 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
             <>
               <Typography.Title level={5}>Xác nhận kiểm tra</Typography.Title>
               <Typography.Paragraph type="secondary">
-                Đã điền sẵn theo biên bản của sinh viên. Mục hỏng hoặc mất nhân viên thêm phải kèm ảnh.
+                Đã điền sẵn theo biên bản của sinh viên. Mục hỏng hoặc mất nhân viên thêm phải kèm ảnh của chính mục đó.
               </Typography.Paragraph>
-              <InspectionForm value={value} baseline={data.checkIn?.items ?? []} onChange={(v) => edit(() => setValue(v))} />
+              <InspectionForm value={value} baseline={data.checkIn?.items ?? []} itemPhotos onChange={(v) => edit(() => setValue(v))} />
               <Input.TextArea style={{ marginTop: 12 }} rows={2} maxLength={1000} placeholder="Ghi chú kiểm tra" value={note}
                 onChange={(e) => edit(() => setNote(e.target.value))} />
               <Space wrap align="start" style={{ marginTop: 12 }}>

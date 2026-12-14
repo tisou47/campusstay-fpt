@@ -271,6 +271,63 @@ class StudentImportIT extends StudentTestBase {
         assertThat(minh.getCohort()).isEqualTo("K19");
     }
 
+    static String[] realRow(int i) {
+        return new String[]{"SE%06d".formatted(i), "Sinh viên " + i, "sv" + i + "@x.vn", "Nam", "", "", ""};
+    }
+
+    @Test
+    void xlsxWithManyFormattedBlankRows_isAccepted() throws Exception {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet();
+            String[][] rows = {HEADER, realRow(1), realRow(2)};
+            for (int r = 0; r < rows.length; r++) {
+                Row row = sheet.createRow(r);
+                for (int c = 0; c < rows[r].length; c++) {
+                    row.createCell(c).setCellValue(rows[r][c]);
+                }
+            }
+            var style = wb.createCellStyle();
+            style.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            for (int r = 3; r < 6003; r++) {
+                sheet.createRow(r).createCell(0).setCellStyle(style);
+            }
+            wb.write(out);
+            upload("ds.xlsx", out.toByteArray(), false)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.created").value(2));
+        }
+    }
+
+    @Test
+    void xlsx5001RealRows_isRejected() throws Exception {
+        String[][] rows = new String[5002][];
+        rows[0] = HEADER;
+        for (int i = 1; i <= 5001; i++) {
+            rows[i] = realRow(i);
+        }
+        upload("ds.xlsx", xlsx(rows), true)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("5001")));
+    }
+
+    @Test
+    void csvInWindows1258_namesEncoding() throws Exception {
+        String csv = String.join(",", HEADER) + "\r\nSE180127,Lê Văn Hà,ha@fpt.edu.vn,Nam,,,\r\n";
+        upload("ds.csv", csv.getBytes(java.nio.charset.Charset.forName("windows-1258")), true)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_FILE"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("UTF-8")));
+    }
+
+    @Test
+    void csvWithSemicolons_namesSeparator() throws Exception {
+        String csv = String.join(";", HEADER) + "\r\nSE180127;Lê Văn Hà;ha@fpt.edu.vn;Nam;;;\r\n";
+        upload("ds.csv", csv.getBytes(StandardCharsets.UTF_8), true)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INVALID_FILE"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("dấu chấm phẩy")));
+    }
+
     @Test
     void template_hasTheHeaderRow() throws Exception {
         byte[] body = mvc.perform(get(API + "/admin/students/import-template").header("Authorization", manager))

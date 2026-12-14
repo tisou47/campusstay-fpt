@@ -59,6 +59,9 @@ public class InspectionItemService {
     @Transactional
     public ItemView update(long id, InspectionItemController.ItemRequest r) {
         ItemView before = lock(id);
+        if (!before.code().equals(r.code()) && used(before.code())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "CODE_IN_USE", "Mục này đã có trong biên bản nên không đổi mã được");
+        }
         try {
             jdbc.sql("""
                             UPDATE inspection_items SET code = ?, name = ?, sort_order = ?, active = ?, damage_price = ?, scope = ?,
@@ -77,16 +80,20 @@ public class InspectionItemService {
     @Transactional
     public void delete(long id) {
         ItemView item = lock(id);
-        boolean used = jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM inspection_records r, jsonb_array_elements(r.items) e
-                                       WHERE e->>'code' = ?)""")
-                .param(item.code()).query(Boolean.class).single();
-        if (used) {
+        if (used(item.code())) {
             throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
                     "Mục này đã có trong biên bản nên không xóa được; hãy chuyển sang vô hiệu hóa");
         }
         jdbc.sql("DELETE FROM inspection_items WHERE id = ?").param(id).update();
         audit.record("INSPECTION_ITEM_DELETE", AuditTarget.inspectionItem(id), item, null, null);
+    }
+
+    /** Some record already holds this code: renaming or deleting it would orphan the record's lines (lát 26 dòng 40). */
+    private boolean used(String code) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM inspection_records r, jsonb_array_elements(r.items) e
+                                       WHERE e->>'code' = ?)""")
+                .param(code).query(Boolean.class).single();
     }
 
     /** Locked, so the "before" in the audit log is what this change really replaced. */

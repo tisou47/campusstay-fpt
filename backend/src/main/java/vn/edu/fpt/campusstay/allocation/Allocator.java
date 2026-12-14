@@ -51,6 +51,7 @@ public final class Allocator {
 
     public static final String GROUP_TOO_LARGE = "GROUP_TOO_LARGE";
     public static final String NO_BED = "NO_BED";
+    public static final String ROOM_TYPE_INACTIVE = "ROOM_TYPE_INACTIVE";
 
     private static final Comparator<Applicant> PAID_ORDER =
             Comparator.comparing(Applicant::paidAt).thenComparingLong(a -> a.person().studentId());
@@ -129,7 +130,8 @@ public final class Allocator {
         apps.sort(PAID_ORDER);
         List<RoomState> rooms = in.rooms().stream()
                 .sorted(Comparator.comparing(Room::buildingCode).thenComparingInt(Room::floor)
-                        .thenComparing(Room::roomNumber).thenComparingLong(Room::roomId))
+                        .thenComparingInt(r -> r.roomNumber().length()).thenComparing(Room::roomNumber)
+                        .thenComparingLong(Room::roomId))
                 .map(r -> new RoomState(r, r.occupants().stream().map(p -> run.node(null, p)).toList()))
                 .toList();
         int freeBefore = rooms.stream().mapToInt(r -> r.free.size()).sum();

@@ -150,6 +150,36 @@ class PaymentIT extends PaymentTestBase {
     }
 
     @Test
+    void lateHold_fullyRefunded_studentCanApplyAgain() throws Exception {
+        long r1 = roomType("R1", 1);
+        room(buildingA, r1, "102", Gender.MALE);
+        price(spring, r1, 2_500_000);
+        String a = token(student("SE180001", Gender.MALE));
+        long first = id(applyNew(a, r1));
+        clock.set(NOW.plus(DAY.multipliedBy(2)));
+        long b = id(applyNew(token(student("SE180002", Gender.MALE)), r1).andExpect(status().isCreated()));
+
+        long paid = pay(code(first), 2_500_000);
+        assertThat(appStatus(first)).isEqualTo("LATE_PAYMENT_HOLD");
+        assertThat(invoiceOf(first)).containsEntry("status", "CANCELLED");
+        assertThat(money(tx(paid).get("refund_due"))).isEqualByComparingTo("2500000");
+        call(a, "GET", "/me/registration", null).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.current").doesNotExist());
+
+        call(token(jdbc.sql("SELECT student_id FROM room_applications WHERE id = ?").param(b).query(Long.class).single()),
+                "POST", "/me/applications/" + b + "/cancel", null).andExpect(status().isOk());
+        long second = id(applyNew(a, r1).andExpect(status().isCreated()));
+
+        clock.set(NOW.plus(DAY.multipliedBy(4)));
+        applyNew(token(student("SE180003", Gender.MALE)), r1).andExpect(status().isCreated()); // the slot is gone again
+        pay(code(second), 2_500_000);
+        assertThat(appStatus(second)).isEqualTo("LATE_PAYMENT_HOLD");
+
+        call(a, "GET", "/me/invoices", null).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[?(@.status == 'CANCELLED')].transactions[*].refundDue").value(
+                        org.hamcrest.Matchers.hasItem(2500000)));
+    }
+
+    @Test
     void lateRenewal_whenTheOldBedWasTakenMeanwhile_goesOnHold() throws Exception {
         long app = anRenews();
         clock.set(NOW.minus(DAY.multipliedBy(5)));
