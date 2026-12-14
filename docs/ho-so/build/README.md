@@ -33,7 +33,13 @@ npm test
 2. Sinh từng report có file Markdown, rồi ghép R7 từ các report đã có (report chưa viết thì bỏ qua và cảnh báo).
 3. In số chỗ `[[TEAM: …]]` và `[[PENDING lát N]]` theo từng report.
 
-Build lỗi khi có `[[TEAM]]` không có mã `Txx`, hoặc mã không có dòng trong `docs/ho-so/CAN-NHOM-DIEN.md`. Chạy lại khi nguồn không đổi thì file sinh ra giống từng byte, `git status` không đổi.
+Build lỗi khi:
+
+- có `[[TEAM]]` không có mã `Txx`, hoặc mã không có dòng trong `docs/ho-so/CAN-NHOM-DIEN.md`;
+- Markdown dẫn tới một ảnh không có (đường dẫn ảnh tính từ thư mục `docs/ho-so`);
+- Report 3 không khớp truy vết (`lib/lint.mjs`): mục 3 phải có đúng các mã BR của `docs/nghiep-vu/quy-tac.md`, mục 9 có đủ các BR đó, FR Must có UC và câu Given/When/Then, màn hình (UI) nào cũng gắn ít nhất một FR, mã FR/UC/UI được nhắc tới đều có dòng định nghĩa.
+
+ Chạy lại khi nguồn không đổi thì file sinh ra giống từng byte, `git status` không đổi.
 
 ## Quy ước Markdown
 

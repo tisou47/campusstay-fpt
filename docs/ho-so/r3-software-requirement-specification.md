@@ -470,7 +470,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-04 | The system shall store each student's answers to the lifestyle survey. | Student | UC-02 | BR-DK-08 | Should | Answers can be changed until allocation. |
 | FR-05 | The system shall show the registration phase of the next term and, when the student cannot apply, the reason. | Student | UC-03, UC-04 | BR-KY-04, BR-DK-01, BR-DK-02, BR-UT-05 | Must | Given a student with credit 45 and minimum 50, when registration is opened, then applying is refused with the score and the minimum shown. Given credit equal to the minimum, when the student applies, then it is accepted. |
 | FR-06 | The system shall let a student renew the current bed during the renewal window, and say why when the bed cannot be renewed. | Student | UC-03 | BR-DK-03 | Must | Given a bed under maintenance, when the student opens renewal, then renewal is refused with the reason and a new registration of the same room type is offered. Given a usable bed, when the renewal is paid, then the application is ALLOCATED on the same bed. |
-| FR-07 | The system shall create a new application only while quota remains for the room type and gender, never selling more than the quota. | Student | UC-04 | BR-DK-04 | Must | Given 5 places and 20 students applying at the same time, when they all apply, then exactly 5 applications are created. |
+| FR-07 | The system shall create a new application only while quota remains for the room type and gender, never selling more than the quota. | Student | UC-04 | BR-DK-04, BR-XP-07 | Must | Given 5 places and 20 students applying at the same time, when they all apply, then exactly 5 applications are created. |
 | FR-08 | The system shall let applicants form a roommate group with a 6-character code within the same term, room type and gender. | Student | UC-05 | BR-DK-07 | Should | A group never grows beyond the room's beds; 10 wrong codes in an hour block further tries. |
 | FR-09 | The system shall create the term fee invoice with each application and hold the place for `HOLD_HOURS`. | Student | UC-04 | BR-TT-01, BR-TT-03, BR-DK-05 | Must | Given a new application, when it is created, then one invoice for the term price exists with no deposit line, and the hold ends `HOLD_HOURS` later. |
 | FR-10 | The system shall show a VietQR code, the amount still owed and the transfer content for each unpaid invoice. | Student | UC-06 | BR-TT-04 | Must | Given a partly paid invoice, when it is opened, then the QR asks for the remaining amount and the content holds the invoice code. |
@@ -499,7 +499,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-33 | The system shall list overdue invoices with filters and export them as CSV. | Accountant | UC-26 | BR-BT-06 | Should | — |
 | FR-34 | The system shall let the accountant write off a debt with a reason of at least 20 characters. | Accountant | UC-26 | BR-BT-06 | Should | A partly paid invoice is lowered to the amount paid. |
 | FR-35 | The system shall let the manager record a violation and cancel one with a reason, and notify the student. | Dorm manager | UC-21 | BR-UT-02, BR-UT-03 | Should | A violation dated tomorrow or with 0 points is refused; a cancelled one stays visible. |
-| FR-36 | The system shall compute each student's credit score when needed and show it with the violations. | Student | UC-11 | BR-UT-01 | Should | Score = `CREDIT_START` minus the points of violations not cancelled. |
+| FR-36 | The system shall compute each student's credit score when needed and show it with the violations. | Student | UC-11 | BR-UT-01, BR-UT-04 | Should | Score = `CREDIT_START` minus the points of violations not cancelled. |
 | FR-37 | The system shall let the manager create a term with its dates and prices and open it only when all four registration dates are set. | Dorm manager | UC-12 | BR-KY-01, BR-KY-02, BR-KY-03, BR-KY-04 | Must | Given a term without the new registration close date, when it is opened, then it is refused. |
 | FR-38 | The system shall move a term only forward: the manager opens it, the scheduler makes it ACTIVE from the start date and CLOSED after the end date. | Dorm manager, Scheduler | UC-12, UC-31 | BR-KY-05 | Must | Given an ACTIVE term, when it is set back to OPEN, then it is refused. |
 | FR-39 | The system shall import students from a CSV or Excel file of at most 5,000 rows, checking the student code format. | Dorm manager | UC-13 | BR-TK-05, BR-TK-06 | Must | Given a file of 5,001 rows, when it is imported, then it is refused. Given code SE200035, when it is imported, then major and cohort are derived. |
@@ -507,7 +507,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-41 | The system shall let the manager and the accountant change business settings only within each setting's range. | Dorm manager, Accountant | UC-28 | BR-TK-07 | Should | A value outside the range is refused with the range. |
 | FR-42 | The system shall write a hash-chained audit entry for each sensitive action in the same transaction and check the chain and the photos daily and on demand. | Dorm manager, System administrator | UC-29 | BR-NK-01, BR-NK-02, BR-NK-03 | Must | Given an entry changed directly in the database, when the check runs, then it reports the changed entry. Given a deleted photo, when the check runs, then it reports the missing photo. |
 | FR-43 | The system shall open a room-check and door-code task after each check-out and close it when staff set a new code. | Dorm staff | UC-30 | BR-NP-06 | Should | The task is due `CHECKOUT_TASK_HOURS` after it opens. |
-| FR-44 | The system shall run the scheduled jobs of section 4.5 every minute on business time, each business day once. | Scheduler | UC-31 | BR-DK-05, BR-NP-02, BR-NP-04, BR-NP-07, BR-NP-08, BR-NP-10, BR-BT-06, BR-NK-03 | Must | Given business time moved forward 10 days, when the scheduler runs, then each of the 10 business days is processed once, and running the scheduler again changes nothing. |
+| FR-44 | The system shall run the scheduled jobs of section 4.5 every minute on business time, each business day once. | Scheduler | UC-31 | BR-DK-05, BR-NP-02, BR-HOAN-06, BR-NP-04, BR-NP-07, BR-NP-08, BR-NP-10, BR-BT-06, BR-NK-03 | Must | Given business time moved forward 10 days, when the scheduler runs, then each of the 10 business days is processed once, and running the scheduler again changes nothing. |
 | FR-45 | The system shall notify students in the app (and by push when enabled) of allocation, violations, statements, dispute decisions and reminders. | Student | UC-09, UC-11 | BR-UT-02, BR-BT-06 | Should | Without a push key every notice is still in the in-app list. |
 | FR-46 | The system shall show staff a dashboard of occupancy, applications, revenue, debts and today's tasks for a chosen term. | Dorm staff, Dorm manager, Accountant | UC-26 | BR-TK-01 | Could | Revenue and debts are shown to the manager and the accountant only. |
 | FR-47 | The demo build shall let the manager move business time forward and simulate a bank transfer; the production build shall not have these functions. | Dorm manager | UC-31 | BR-KY-06, BR-TT-10 | Could | Without the demo profile the demo endpoints do not exist. |
@@ -889,3 +889,153 @@ Table: Screens
 | UIR-07 | The demo build shows a demo clock bar; only the manager and the administrator can move it (BR-KY-06, BR-TT-10). | `DemoClockBar` |
 
 Table: General interface requirements
+
+## 6. External Interface Requirements
+
+Each row is one data flow between CampusStay and something outside it; they are the arrows of the context diagram in Report 1 `[[PENDING lát 20d]]`.
+<!-- src: backend/src/main/resources/application.yml (spring.mail, app.firebase.key, app.payment.sepay.webhook-key, app.upload-dir); WebhookController; SepayAdapter.verify; InvoiceService (VietQR URL); StudentImportService; RefundService.queueCsv; grep -rh "subject" backend/src/main/java -->
+
+| ID | Interface | Direction | Data and format | Rules |
+|---|---|---|---|---|
+| EI-01 | Email (SMTP; Mailpit on development machines) | Out | OTP code, temporary staff password, allocation result, check-in reminder, utility invoice, debt reminder; plain text in Vietnamese | Sender from `MAIL_FROM`. A mail failure is logged and does not undo the action; OTP and passwords use real time (BR-TK-02, BR-TK-04, BR-KY-06). |
+| EI-02 | Firebase Cloud Messaging (HTTP v1) | Out | Push title and text for a new in-app notice, to the device tokens of the student | Off when `FIREBASE_KEY` is empty; the in-app list still works. Never carries the door code (BR-NP-05). |
+| EI-03 | SePay bank transfer webhook | In | JSON of one transfer: transaction id, amount, content, time; header `Authorization: Apikey <key>` | Wrong or missing key → 401. Each transaction is recorded once; the content `SEVQR <invoice code>` finds the invoice (BR-TT-05, BR-TT-06). |
+| EI-04 | VietQR image service | Out (image link) | The server builds `https://img.vietqr.io/image/<bank>-<account>-compact2.png?amount=…&addInfo=…`; web and app load the image | Amount is the amount still owed; the content is the one the webhook matches (BR-TT-05). |
+| EI-05 | Inspection photos | In | JPEG or PNG from web or app, at most 5 MB a file, stored on the server disk (`UPLOAD_DIR`) under a random name | Photo hashes are part of the audit check (BR-NK-03). |
+| EI-06 | Student import | In | CSV or Excel file from the academic office, at most 5,000 rows, columns `MSSV, Họ tên, Email, Giới tính, Khóa, Ngành, Trạng thái` | Each row is checked (student code format, email, duplicates); valid rows are saved and rows with errors are listed with the reason; a dry run saves nothing (BR-TK-05, BR-TK-06). |
+| EI-07 | Meter readings | In | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
+| EI-08 | Refund list for the bank | Out | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Exported by the accountant; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
+| EI-09 | Debt list | Out | CSV of overdue invoices with the filters on screen | Manager and accountant only (BR-BT-06). |
+| EI-10 | AI explanation (Claude API) | Out and in | `[[PENDING lát 32]]` | `[[PENDING lát 32]]` |
+
+Table: External interfaces
+
+The academic system is not connected directly: its data arrives through EI-06 (`AcademicSystemPort` is served by `ImportedStudentAdapter`).
+
+## 7. Non-Functional Requirements
+
+Only qualities that were measured, or whose threshold was committed before measuring, are listed. Characteristics follow ISO/IEC 25010.
+<!-- src: docs/k6/BAO-CAO-DANG-KY.md mục 1, 2, 4 (bảng kết quả, số đo phía k6); docs/bao-mat/KET-QUA-KIEM-THU.md dòng tổng; backend/src/test/java/vn/edu/fpt/campusstay/audit/AuditCheckPerfIT.java; auth/OtpIT.java, OtpTimingIT.java, TokenVersionIT.java; application.yml app.otp, app.jwt; spec giai đoạn 3 mục lát 33 (chưa có ngưỡng) -->
+
+| ID | Characteristic | Metric and threshold | Condition and method | Result | Source |
+|---|---|---|---|---|---|
+| NFR-01 | Performance efficiency: time behaviour | Create-application step: p95 ≤ 1,000 ms and p99 ≤ 2,000 ms at 1,000 virtual students (threshold set after a 100-user trial, before the real run) | k6 from a home connection through Cloudflare to the production server (2 vCPU, 4 GB RAM); 1,000 students open registration together and apply within 10 seconds for 500 places | Not met: p95 1,658 ms, p99 2,163 ms. At 600 students p95 is 329 ms and p99 394 ms | `docs/k6/BAO-CAO-DANG-KY.md` |
+| NFR-02 | Functional suitability: correctness under load | No place sold beyond the quota; no server error | Same run as NFR-01, with database checks after each step | Met at every step up to 1,000: 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx | `docs/k6/BAO-CAO-DANG-KY.md` |
+| NFR-03 | Security: confidentiality and authenticity | Every case of the security test script returns the expected answer: sign-in (forged or expired token, `alg: none`, OTP guessing), role checks, access to other students' data, input checks, webhook key, server setup, audit log, accounts and sessions | Script run against a development backend and against the production server; cases that need secrets or Mailpit are skipped with a reason | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed because of the script's expectation, 15 skipped | `docs/bao-mat/KET-QUA-KIEM-THU.md` |
+| NFR-04 | Security: authenticity of student sign-in | OTP lives 5 minutes, at most 5 wrong tries, 60 seconds between codes, at most 5 codes an hour; the answer for an unknown student code looks the same as for a known one | Automated integration tests | Passing in the build | BR-TK-02; `OtpIT`, `OtpTimingIT` |
+| NFR-05 | Security: accountability of sessions | Staff web session 8 hours, student app session 30 days; locking an account or changing roles ends its sessions at once | Automated integration tests | Passing in the build | BR-TK-03; `TokenVersionIT` |
+| NFR-06 | Security: integrity of the audit log | Every edit, deletion or broken link in the hash chain and every changed or missing inspection photo is found; checking 50,000 entries takes less than 5 seconds | Automated integration test on a generated chain of 50,000 rows | Passing in the build | BR-NK-02, BR-NK-03; `AuditCheckIT`, `AuditCheckPerfIT` |
+| NFR-07 | Performance efficiency: capacity of student import | Time to import a file of 5,000 students; no threshold was committed before measuring | Production server | `[[PENDING lát 33]]` | BR-TK-06 |
+| NFR-08 | Performance efficiency: check-in day load | Response time of check-in at the front desk and in the app on the first day of a term; no threshold was committed before measuring | Production server | `[[PENDING lát 33]]` | Phase 3 design, slice 33 |
+
+Table: Non-functional requirements
+
+## 8. Constraints
+
+| ID | Constraint | Source |
+|---|---|---|
+| C-01 | Business rules follow the FPT dormitory rules (Student Handbook) and the FPT tuition and fee decision 2022–2023; where they are silent, the rule was approved by the business analyst. | Source column of section 3; `docs/nghiep-vu/quy-tac.md` |
+| C-02 | The system is built for the dormitory of FPT University, Tan Uyen campus. | `docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md`, section 1 |
+| C-03 | The student mobile app is built for Android only. | `docs/BAN-GIAO-V2.md` (release 2.0.0 with Android app 1.2.1) |
+| C-04 | The API used by the released app may only gain fields; existing fields are not renamed or removed, because installed apps do not update themselves. | `docs/BAN-GIAO-V2.md`, notes for the next developer |
+| C-05 | Students pay only by bank transfer with VietQR to the dormitory account, confirmed through SePay; there is no card or cash payment in the system. | BR-TT-04, BR-TT-05 |
+| C-06 | Business time can be moved for demonstration, but sign-in, OTP and the audit log always use real time; the demo controls do not exist in the production build. | BR-KY-06, BR-TT-10 |
+| C-07 | Production runs on one server with 2 vCPU and 4 GB RAM behind Cloudflare, with nightly backups. | `docs/k6/BAO-CAO-DANG-KY.md` (test machine); `docs/BAN-GIAO-V2.md` |
+| C-08 | The academic system is not connected; student data enters by file import of at most 5,000 rows. | BR-TK-06; section 6 (EI-06) |
+
+Table: Constraints
+
+## 9. Requirement Traceability
+
+Each business rule is traced to the use cases, functional requirements and screens that carry it. The table is built from the BR column of the functional requirements (section 4.3) and the linked FR column of the screens (section 5); the build checks that every rule of section 3 appears here.
+<!-- src: bảng sinh từ cột BR của bảng FR và cột Linked FR của bảng UI; lint `lib/lint.mjs` kiểm đủ 85 BR -->
+
+| BR | UC | FR | UI |
+|---|---|---|---|
+| BR-KY-01 | UC-12 | FR-37 | UI-11, UI-12 |
+| BR-KY-02 | UC-12 | FR-37 | UI-11, UI-12 |
+| BR-KY-03 | UC-12 | FR-37 | UI-11, UI-12 |
+| BR-KY-04 | UC-03, UC-04, UC-12 | FR-05, FR-37 | UI-11, UI-12, UI-22, UI-23, UI-29, UI-30 |
+| BR-KY-05 | UC-12, UC-31 | FR-38 | UI-11, UI-12 |
+| BR-KY-06 | UC-31 | FR-47 | UI-03 |
+| BR-DK-01 | UC-03, UC-04 | FR-05 | UI-22, UI-23, UI-29, UI-30 |
+| BR-DK-02 | UC-03, UC-04 | FR-05 | UI-22, UI-23, UI-29, UI-30 |
+| BR-DK-03 | UC-03 | FR-06 | UI-23, UI-30 |
+| BR-DK-04 | UC-04 | FR-07, FR-48 | UI-08, UI-09, UI-10, UI-17, UI-18, UI-23, UI-30 |
+| BR-DK-05 | UC-04, UC-31 | FR-09, FR-44 | UI-23, UI-30 |
+| BR-DK-06 | UC-07 | FR-13 | UI-12, UI-23 |
+| BR-DK-07 | UC-05 | FR-08 | UI-23, UI-30 |
+| BR-DK-08 | UC-02 | FR-04 | UI-27, UI-39 |
+| BR-TT-01 | UC-04 | FR-09 | UI-23, UI-30 |
+| BR-TT-02 | —, withdrawn | —, withdrawn | —, withdrawn |
+| BR-TT-03 | UC-04 | FR-09 | UI-23, UI-30 |
+| BR-TT-04 | UC-06 | FR-10 | UI-25, UI-32, UI-33 |
+| BR-TT-05 | UC-06, UC-24 | FR-11, FR-30 | UI-13 |
+| BR-TT-06 | UC-06 | FR-11 | — (no screen: NS-10, section 4.5) |
+| BR-TT-07 | UC-06 | FR-12 | — (no screen: done by the server) |
+| BR-TT-08 | UC-25 | FR-29 | UI-13 |
+| BR-TT-09 | UC-17, UC-23 | FR-21, FR-32 | UI-09, UI-12, UI-16 |
+| BR-TT-10 | UC-31 | FR-47 | UI-03 |
+| BR-XP-01 | UC-14 | FR-14 | UI-12 |
+| BR-XP-02 | UC-14 | FR-14 | UI-12 |
+| BR-XP-03 | UC-14 | FR-15, FR-16 | UI-12 |
+| BR-XP-04 | UC-15 | FR-17 | UI-12 |
+| BR-XP-05 | UC-17 | FR-21 | UI-12 |
+| BR-XP-06 | UC-17 | FR-21 | UI-12 |
+| BR-XP-07 | UC-04 | FR-07 | UI-23, UI-30 |
+| BR-NP-01 | UC-16 | FR-18 | UI-04 |
+| BR-NP-02 | UC-31 | FR-44 | — (no screen: NS-03, section 4.5) |
+| BR-NP-03 | UC-16, UC-08 | FR-18, FR-19 | UI-04, UI-31, UI-34, UI-35 |
+| BR-NP-04 | UC-08, UC-31 | FR-19, FR-44 | UI-31, UI-34, UI-35 |
+| BR-NP-05 | UC-08, UC-30 | FR-20 | UI-24, UI-31 |
+| BR-NP-06 | UC-30 | FR-43 | UI-05 |
+| BR-NP-07 | UC-09, UC-31 | FR-23, FR-44 | UI-36 |
+| BR-NP-08 | UC-31 | FR-44 | — (no screen: NS-06, section 4.5) |
+| BR-NP-09 | UC-18 | FR-22 | UI-04, UI-18 |
+| BR-NP-10 | UC-31 | FR-44 | — (no screen: NS-04, section 4.5) |
+| BR-NP-11 | UC-19 | FR-26 | UI-04 |
+| BR-NP-12 | UC-18 | FR-24 | — (no screen: done by the server) |
+| BR-BT-01 | UC-18 | FR-22, FR-48 | UI-04, UI-08, UI-09, UI-10, UI-17, UI-18 |
+| BR-BT-02 | UC-18 | FR-22 | UI-04, UI-18 |
+| BR-BT-03 | UC-18 | FR-22 | UI-04, UI-18 |
+| BR-BT-04 | UC-09, UC-20 | FR-23, FR-25 | UI-04, UI-05, UI-36 |
+| BR-BT-05 | UC-20 | FR-25 | UI-04, UI-05 |
+| BR-BT-06 | UC-26, UC-31, UC-09, UC-11 | FR-33, FR-34, FR-44, FR-45 | UI-14, UI-29, UI-40 |
+| BR-HOAN-01 | UC-18 | FR-24 | — (no screen: done by the server) |
+| BR-HOAN-02 | —, withdrawn | —, withdrawn | —, withdrawn |
+| BR-HOAN-03 | UC-18, UC-19 | FR-24, FR-26 | UI-04 |
+| BR-HOAN-04 | UC-18 | FR-24 | — (no screen: done by the server) |
+| BR-HOAN-05 | UC-18 | FR-24 | — (no screen: done by the server) |
+| BR-HOAN-06 | UC-31 | FR-44 | — (no screen: NS-03, section 4.5) |
+| BR-HOAN-07 | UC-18 | FR-22 | UI-04, UI-18 |
+| BR-HOAN-08 | —, withdrawn | —, withdrawn | —, withdrawn |
+| BR-HOAN-09 | UC-10, UC-25 | FR-27, FR-29 | UI-13, UI-26, UI-37, UI-38 |
+| BR-HOAN-10 | UC-10 | FR-28 | UI-36 |
+| BR-HOAN-11 | UC-25 | FR-29 | UI-13 |
+| BR-HOAN-12 | UC-25 | FR-29 | UI-13 |
+| BR-DN-01 | UC-22 | FR-31 | UI-15 |
+| BR-DN-02 | UC-23 | FR-32 | UI-09, UI-16 |
+| BR-DN-03 | UC-23 | FR-32 | UI-09, UI-16 |
+| BR-DN-04 | UC-23 | FR-32 | UI-09, UI-16 |
+| BR-DN-05 | UC-23 | FR-32 | UI-09, UI-16 |
+| BR-DN-06 | UC-23 | FR-32 | UI-09, UI-16 |
+| BR-DN-07 | UC-22 | FR-31 | UI-15 |
+| BR-DN-08 | UC-22 | FR-31 | UI-15 |
+| BR-UT-01 | UC-11 | FR-36 | UI-07, UI-22, UI-29 |
+| BR-UT-02 | UC-21, UC-09, UC-11 | FR-35, FR-45 | UI-07, UI-29, UI-40 |
+| BR-UT-03 | UC-21 | FR-35 | UI-07 |
+| BR-UT-04 | UC-11 | FR-36 | UI-07, UI-22, UI-29 |
+| BR-UT-05 | UC-03, UC-04 | FR-05 | UI-22, UI-23, UI-29, UI-30 |
+| BR-TK-01 | UC-01, UC-27, UC-26 | FR-03, FR-46 | UI-03 |
+| BR-TK-02 | UC-01 | FR-01 | UI-01, UI-28 |
+| BR-TK-03 | UC-27 | FR-02, FR-40 | UI-01, UI-02, UI-21 |
+| BR-TK-04 | UC-27 | FR-02, FR-40 | UI-01, UI-02, UI-21 |
+| BR-TK-05 | UC-13 | FR-39 | UI-06 |
+| BR-TK-06 | UC-13 | FR-39 | UI-06 |
+| BR-TK-07 | UC-28 | FR-41 | UI-19 |
+| BR-NK-01 | UC-29 | FR-42 | UI-20 |
+| BR-NK-02 | UC-29 | FR-42 | UI-20 |
+| BR-NK-03 | UC-29, UC-31 | FR-42, FR-44 | UI-20 |
+| BR-NK-04 | UC-08, UC-30, UC-10 | FR-20, FR-27 | UI-24, UI-26, UI-31, UI-37, UI-38 |
+
+Table: Traceability of business rules

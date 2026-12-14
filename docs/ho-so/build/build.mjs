@@ -7,6 +7,7 @@ import { checkTeamList, parseReport, scanMarkers, toPandoc } from './lib/markdow
 import { renderDocx } from './lib/docx.mjs'
 import { assembleR7, R7_FILE } from './lib/r7.mjs'
 import { renderDiagrams } from './lib/diagrams.mjs'
+import { lintR3 } from './lib/lint.mjs'
 
 export const REPORTS = [
   { n: 1, file: 'r1-project-introduction.md', tpl: 'SEP490_Report1_Project_Introduction_v2.docx', roman: 'I', r7Title: 'Project Introduction' },
@@ -39,6 +40,14 @@ export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
     errors.push(...checkTeamList(m.team, listText))
   }
   if (errors.length) throw new Error('Chỗ [[TEAM]] chưa có trong CAN-NHOM-DIEN.md:\n' + errors.join('\n'))
+
+  // Kiểm truy vết R3 khi có quy tắc nghiệp vụ cạnh thư mục hồ sơ (bộ test dùng thư mục tạm, không có).
+  const quyTacPath = join(hoSo, '..', 'nghiep-vu', 'quy-tac.md')
+  const r3 = present.find((r) => r.n === 3)
+  if (r3 && existsSync(quyTacPath)) {
+    const lint = lintR3(r3.text, readFileSync(quyTacPath, 'utf8'))
+    if (lint.length) throw new Error('Report 3 chưa khớp truy vết:\n' + lint.join('\n'))
+  }
 
   mkdirSync(out, { recursive: true })
   const outputs = []
