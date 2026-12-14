@@ -121,7 +121,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final error = _error;
     final making = _draft != null;
     return Scaffold(
-      appBar: AppBar(title: Text(making ? labelOf(recordKind, widget.make!) : 'Biên bản')),
+      appBar: AppBar(title: ScreenTitle(making ? labelOf(recordKind, widget.make!) : 'Biên bản')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

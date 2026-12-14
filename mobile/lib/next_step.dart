@@ -51,7 +51,7 @@ NextStep nextStep(
   final renewal = registration.renewal;
   final open = renewing
       ? renewal != null && (renewal.eligible || registration.oldTypeOpen)
-      : registration.phase == 'REGISTRATION';
+      : registration.phase == 'REGISTRATION' && registration.roomTypes.isNotEmpty;
   if (open && registration.eligible && !registration.lowCredit && current == null) {
     final closesAt = registration.phaseClosesAt;
     return (

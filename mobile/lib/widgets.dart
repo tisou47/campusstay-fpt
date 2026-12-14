@@ -144,6 +144,16 @@ class StoreList extends StatelessWidget {
   }
 }
 
+/// The title of a screen opened over the tabs: shrinks to fit, so large text never cuts off the room number.
+class ScreenTitle extends StatelessWidget {
+  const ScreenTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text));
+}
+
 /// Grey cards in the place of the ones being loaded.
 class Skeleton extends StatelessWidget {
   const Skeleton({super.key});

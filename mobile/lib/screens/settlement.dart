@@ -98,7 +98,7 @@ class _SettlementScreenState extends State<SettlementScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('Trả phòng ${widget.stay.room}')),
+    appBar: AppBar(title: ScreenTitle('Trả phòng ${widget.stay.room}')),
     body: ListenableBuilder(
       listenable: _store,
       builder: (context, _) {
@@ -277,8 +277,10 @@ class _Statement extends StatelessWidget {
       InfoRow('Tiền ở quá hạn${_days(current)}', formatVnd(current.overstay)),
       if (current.invoiced > 0)
         Notice(
-          NoticeKind.warning,
-          'Bạn cần trả ${formatVnd(current.invoiced)}, ${settled ? 'đã' : 'sẽ'} thành hóa đơn riêng',
+          settled ? NoticeKind.info : NoticeKind.warning,
+          settled
+              ? '${formatVnd(current.invoiced)} đã thành hóa đơn, xem ở mục Hóa đơn'
+              : 'Bạn cần trả ${formatVnd(current.invoiced)}, sẽ thành hóa đơn riêng',
         ),
     ],
   );
@@ -378,7 +380,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Khiếu nại')),
+    appBar: AppBar(title: const ScreenTitle('Khiếu nại')),
     body: ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {

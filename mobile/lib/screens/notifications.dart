@@ -18,7 +18,7 @@ class NotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Thông báo')),
+    appBar: AppBar(title: const ScreenTitle('Thông báo')),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) {
@@ -29,16 +29,18 @@ class NotificationsScreen extends StatelessWidget {
           children: () => [
             if (notifications!.isEmpty) const Notice(NoticeKind.info, 'Chưa có thông báo nào'),
             for (final n in notifications)
-              InkWell(
+              MergeSemantics(
                 key: ValueKey(n.id),
-                onTap: n.read ? null : () => _read(context, n),
-                child: Section(
-                  title: n.title,
-                  trailing: n.read ? null : const StatusTag('Chưa đọc', 'UNPAID'),
-                  children: [
-                    Text(n.body),
-                    Text(formatVn(n.createdAt), style: Theme.of(context).textTheme.bodySmall),
-                  ],
+                child: InkWell(
+                  onTap: n.read ? null : () => _read(context, n),
+                  child: Section(
+                    title: n.title,
+                    trailing: n.read ? null : const StatusTag('Chưa đọc', 'UNPAID'),
+                    children: [
+                      Text(n.body),
+                      Text(formatVn(n.createdAt), style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
                 ),
               ),
           ],

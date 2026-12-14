@@ -45,7 +45,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Hóa đơn')),
+    appBar: AppBar(title: const ScreenTitle('Hóa đơn')),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) {

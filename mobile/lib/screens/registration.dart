@@ -65,6 +65,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   List<Widget> _newApplication(Registration reg) {
     final renewal = reg.renewal;
     final renewing = reg.phase == 'RENEWAL';
+    final mayApply = reg.eligible && !reg.lowCredit;
     // In the renewal window only a renewer whose old bed cannot be kept may hold a slot, of that same room type.
     final roomTypes = reg.phase == 'REGISTRATION'
         ? reg.roomTypes
@@ -78,10 +79,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             : Notice(
                 NoticeKind.warning,
                 'Không gia hạn được giường ${renewal.bedLabel}: ${renewal.reason}.',
-                description: reg.oldTypeOpen
+                description: !mayApply
+                    ? null
+                    : reg.oldTypeOpen
                     ? 'Bạn vẫn được đăng ký mới cùng loại phòng ngay trong đợt gia hạn.'
                     : 'Loại phòng cũ chưa mở ở kỳ này. Đăng ký mới mở lúc ${formatVn(reg.term!.registrationOpenAt!)}.',
-                action: reg.oldTypeOpen
+                action: mayApply && reg.oldTypeOpen
                     ? TextButton(
                         onPressed: () => setState(() => _showOtherType = true),
                         child: const Text('Đăng ký loại phòng khác'),
@@ -286,8 +289,12 @@ class _CurrentApplication extends StatelessWidget {
               store.serverClock!,
               target: app.holdExpiresAt,
               onExpire: store.refreshAll,
-              builder: (now) =>
-                  Text('còn ${formatCountdown(app.holdExpiresAt.difference(now))} (${formatVn(app.holdExpiresAt)})'),
+              builder: (now) {
+                final left = app.holdExpiresAt.difference(now);
+                return Text(
+                  '${left > Duration.zero ? 'còn ${formatCountdown(left)}' : 'đã hết hạn'} (${formatVn(app.holdExpiresAt)})',
+                );
+              },
             ),
           ),
         ?_payment(),
@@ -312,7 +319,11 @@ class _CurrentApplication extends StatelessWidget {
     switch (app.status) {
       case 'PENDING_PAYMENT':
         final invoice = store.invoices?.where((i) => i.applicationId == app.id).firstOrNull;
-        if (invoice == null) return LoadError(store, 'hóa đơn để thanh toán');
+        if (invoice == null) {
+          return store.invoices == null && store.error == null
+              ? const SkeletonBox(height: 120)
+              : LoadError(store, 'hóa đơn để thanh toán');
+        }
         return Section(
           title: 'Hóa đơn ${invoice.code}',
           trailing: StatusTag(invoiceStatusLabel(invoice.status, invoice.paidAmount), invoice.status),

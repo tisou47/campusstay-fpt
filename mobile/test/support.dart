@@ -95,12 +95,16 @@ class FakeServer {
   });
 }
 
+/// How long the phone slept: the boot clock counts it, timers do not.
+Duration slept = Duration.zero;
+
 /// Countdowns follow the test's fake time.
 void useFakeStopwatch(WidgetTester tester) {
   startTimer = () {
     final watch = tester.binding.clock.stopwatch()..start();
-    return () => watch.elapsed;
+    return () => watch.elapsed + slept;
   };
+  slept = Duration.zero;
   addTearDown(() => startTimer = startBootTimer);
 }
 

@@ -253,7 +253,7 @@ class _CameraScreenState extends State<_CameraScreen> with WidgetsBindingObserve
         if (didPop) _close();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(widget.itemCode == null ? 'Chụp toàn cảnh phòng' : 'Chụp ảnh mục hỏng')),
+        appBar: AppBar(title: ScreenTitle(widget.itemCode == null ? 'Chụp toàn cảnh phòng' : 'Chụp ảnh mục hỏng')),
         body: SafeArea(
           child: Column(
             children: [

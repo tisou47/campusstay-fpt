@@ -34,7 +34,7 @@ class RefundAccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Số tài khoản nhận hoàn')),
+    appBar: AppBar(title: const ScreenTitle('Số tài khoản nhận hoàn')),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) => StoreList(
@@ -130,7 +130,7 @@ class _BankPickerState extends State<_BankPicker> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ngân hàng')),
+    appBar: AppBar(title: const ScreenTitle('Ngân hàng')),
     body: Column(
       children: [
         Padding(

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +126,24 @@ void main() {
       expect(row('Tiền bồi thường', '75.000 ₫'), findsOneWidget);
       expect(row('Tiền ở quá hạn (2 ngày)', '63.000 ₫'), findsOneWidget);
       expect(find.text('Bạn cần trả 138.000 ₫, sẽ thành hóa đơn riêng'), findsOneWidget);
+    });
+
+    testWidgets('không có cọc, đã quyết toán: chỉ sang mục Hóa đơn, không đòi trả lại lần nữa', (tester) async {
+      final done = server.data['/me/bookings/5/settlement'] = fixture('settlement_final');
+      done['finalSettlement'].addAll({'depositAmount': 0, 'refundAmount': 0, 'damageInvoiceAmount': 75000});
+      await open(tester);
+      expect(find.text('75.000 ₫ đã thành hóa đơn, xem ở mục Hóa đơn'), findsOneWidget);
+      expect(find.textContaining('Bạn cần trả'), findsNothing);
+    });
+
+    testWidgets('tên màn vừa khung khi chữ to, không mất số phòng', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openApp(tester, server, size: const Size(360, 800), tab: 'Phòng');
+      await tapText(tester, 'Xem bảng kê');
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text('Trả phòng DOM_B-102'));
+      expect(tester.renderObject<RenderParagraph>(title).didExceedMaxLines, isFalse);
+      expect(tester.getRect(title).right, lessThanOrEqualTo(360));
     });
 
     testWidgets('bảng kê cũ không có trường quá hạn', (tester) async {

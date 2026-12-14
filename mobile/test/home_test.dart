@@ -105,6 +105,20 @@ void main() {
     expect(find.byType(Skeleton), findsNothing);
   });
 
+  testWidgets('đang tải dở mà đổi tab thì không báo lỗi', (tester) async {
+    final slow = Completer<dynamic>();
+    server.data['/me/registration'] = fixture('registration_pending_group');
+    server.data['/me/invoices'] = slow.future;
+    await openApp(tester, server);
+    for (final tab in ['Đăng ký', 'Phòng', 'Trang chủ']) {
+      await openTab(tester, tab);
+      expect(find.textContaining('Không tải được'), findsNothing, reason: tab);
+    }
+    slow.complete([]);
+    await tester.pumpAndSettle();
+    expect(find.text('Thanh toán trước 07/11/2026 08:00'), findsOneWidget);
+  });
+
   testWidgets('hồ sơ', (tester) async {
     await openApp(tester, server);
     await tester.tap(find.byTooltip('Tài khoản'));

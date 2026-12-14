@@ -100,6 +100,29 @@ void main() {
     expect(enabled(tester, 'Gia hạn'), isFalse);
   });
 
+  testWidgets('điểm thấp mà giường cũ cũng mất: không mời đăng ký loại khác', (tester) async {
+    server.data['/me/registration'] = fixture('registration_renewal')
+      ..['creditScore'] = 45
+      ..['renewal']['eligible'] = false
+      ..['renewal']['reason'] = 'giường đang bảo trì';
+    await open(tester);
+    expect(find.text('Không gia hạn được giường DOM_A-101 / B2: giường đang bảo trì.'), findsOneWidget);
+    expect(find.textContaining('Bạn vẫn được đăng ký'), findsNothing);
+    expect(find.text('Đăng ký loại phòng khác'), findsNothing);
+  });
+
+  testWidgets('máy ngủ quá hạn giữ chỗ lúc mất mạng: mở lại thấy hết hạn (dòng 77)', (tester) async {
+    await open(tester, 'registration_pending_group');
+    expect(find.textContaining('còn 23:59:5'), findsOneWidget);
+    server.down = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    slept = const Duration(hours: 25); // the boot clock ran on, no timer fired
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('còn đã hết'), findsNothing);
+    expect(find.text('đã hết hạn (07/11/2026 08:00)'), findsOneWidget);
+  });
+
   testWidgets('đã có đơn thì không nhắc điểm thấp', (tester) async {
     server.data['/me/registration'] = fixture('registration_pending_group')..['creditScore'] = 45;
     await open(tester);

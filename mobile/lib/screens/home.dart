@@ -23,6 +23,7 @@ class HomeScreen extends StatelessWidget {
       loaded: profile != null,
       children: () => [
         Section(title: 'Xin chào, ${profile!.fullName}', children: [Text('MSSV ${profile.studentCode}')]),
+        // The parts arrive one by one: missing without an error is still on its way.
         if (registration != null && invoices != null && room != null && stays != null)
           _NextStepCard(
             nextStep(registration, invoices, room, stays, accountNeeded: store.accountNeeded),
@@ -30,7 +31,7 @@ class HomeScreen extends StatelessWidget {
             onRefundAccount: () => openRefundAccount(context, store),
           )
         else
-          LoadError(store, 'việc tiếp theo'),
+          store.error == null ? const SkeletonBox(height: 120) : LoadError(store, 'việc tiếp theo'),
         if (credit != null) _CreditCard(credit),
         if (survey != null) _SurveyCard(store, survey),
       ],

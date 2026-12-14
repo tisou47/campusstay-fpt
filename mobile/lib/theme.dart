@@ -104,6 +104,7 @@ ThemeData appTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(minimumSize: buttonSize, shape: buttonShape, textStyle: buttonText),
     ),
+    segmentedButtonTheme: SegmentedButtonThemeData(style: ButtonStyle(shape: WidgetStatePropertyAll(buttonShape))),
     inputDecorationTheme: InputDecorationThemeData(border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,

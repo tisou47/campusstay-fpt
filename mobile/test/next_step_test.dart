@@ -124,6 +124,7 @@ void main() {
     const nothing = 'Hiện không có việc cần làm';
     expect(title(fixture('registration_open')..['creditScore'] = 45), nothing);
     expect(title(fixture('registration_renewal')..['creditScore'] = 45), nothing);
+    expect(title(fixture('registration_open')..['roomTypes'] = []), nothing);
     final lostBed = fixture('registration_renewal')..['renewal']['eligible'] = false;
     lostBed['roomTypes'].removeAt(0);
     expect(title(lostBed), nothing);
