@@ -2,10 +2,18 @@
 # Không dịch vụ nào mở cổng ra máy chủ: người dùng vào qua Cloudflare Tunnel → nginx.
 name: campusstay
 
+# H1: xoay vòng log để log Docker không đầy đĩa VPS (tối đa 5 × 10 MB mỗi dịch vụ).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     mem_limit: 768m
     environment:
       POSTGRES_DB: campusstay_fpt
@@ -22,6 +30,7 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    logging: *logging
     mem_limit: 1536m
     depends_on:
       postgres:
@@ -51,6 +60,7 @@ services:
   nginx:
     build: ./frontend
     restart: unless-stopped
+    logging: *logging
     mem_limit: 128m
     depends_on:
       - backend
@@ -63,6 +73,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
+    logging: *logging
     mem_limit: 128m
     depends_on:
       - nginx

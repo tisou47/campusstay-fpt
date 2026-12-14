@@ -8,5 +8,5 @@ COPY . .
 RUN npm run build
 
 # Tầng chạy: nginx phục vụ file tĩnh; cấu hình thật mount từ deploy/nginx/default.conf.
-FROM nginx:1.27-alpine
+FROM nginx:stable-alpine
 COPY --from=build /src/dist /usr/share/nginx/html
