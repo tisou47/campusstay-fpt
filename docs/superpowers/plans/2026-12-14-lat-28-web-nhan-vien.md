@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Áp bộ thiết kế lát 27 lên mọi màn nhân viên, bảng vừa khổ 1366px, trang không cuộn ngang ở 375px, xử lý 11 dòng tồn đọng (64 phần màn, 3, 6, 13, 15, 41, 71, 72, 51, 31, C5).
+**Goal:** Áp bộ thiết kế lát 27 lên mọi màn nhân viên, bảng vừa khổ 1366px, trang không cuộn ngang ở 375px, xử lý 10 dòng tồn đọng (64 phần màn, 3, 6, 13, 15, 41, 71, 72, 51, C5); dòng 31 chuyển sang lát 29 (Quyết định 10).
 
 **Architecture:** Hai PR nối tiếp. PR 1 (Task 1–10): menu chia nhóm, một bảng dùng chung `DataTable`, các màn demo dùng nhiều (Tổng quan, Sinh viên, Quầy KTX, Việc cần làm, Thanh toán, Tài khoản). PR 2 (Task 11–18) cắt nhánh mới từ `origin/main` **sau khi BA merge PR 1**, làm các màn còn lại. Chỉ sửa web; không đổi backend, route, quyền, quy tắc nghiệp vụ.
 
@@ -41,6 +41,7 @@
 7. **Dòng 13:** `StudentFormModal` thêm `onDeleted?: () => void`; trang chi tiết truyền hàm điều hướng về `/students` và bỏ truy vấn `['student', id]` khỏi cache.
 8. **Kiểm tràn ngang tự động:** một đoạn JS `docs/thiet-ke/kiem-tran-ngang.js`, dán vào trình duyệt khi đã đăng nhập. Nó mở từng route trong một `iframe` cùng nguồn ở rộng 1366 và 375, chờ tải xong, rồi báo: ở 1366 mọi `.ant-table-content`, `.ant-table-body` có `scrollWidth > clientWidth + 1` (bỏ qua phần tử nằm trong `[data-allow-scroll-x]`, đặt cho sơ đồ tầng); ở 375 `documentElement.scrollWidth > 376`. Lát 29 dùng lại được.
 9. **Lỗi nhỏ lát 27 sửa luôn (đặc tả mục 6):** Esc đóng ngăn menu thì trả focus về nút menu; tôn trọng `prefers-reduced-motion`; tên kỳ trên thẻ tiền thu khi đang tải lấy từ danh sách kỳ.
+10. **Dòng 31 chuyển sang lát 29** (người điều phối chốt 14/12/2026). Dòng này có từ lát 5: các cột `updated_at` dùng giờ thật của database, nên chỉ màn nào hiện giá trị đó mới mắc lỗi. Mình đã kiểm ba chỗ màn nhân viên có hiện thời điểm: mã cửa (`DoorCodeService`), khảo sát ở chi tiết sinh viên (`SurveyService`) và "Nhập từ file lúc" (`StudentImportService`). Cả ba đều ghi bằng `clock.instant()`, tức giờ nghiệp vụ, nên không màn nhân viên nào mắc. Chỗ duy nhất còn hiện giờ thật là trang chủ sinh viên (`StudentHomePage.tsx:32`), thuộc lát 29. Không thêm dòng "sửa lần cuối" vào màn Cấu hình, vì như vậy là thêm tính năng.
 
 ## Review Focus
 
@@ -188,7 +189,7 @@ Nhánh: `claude/lat-28-web-nhan-vien-a2fb45` (đang đứng).
 ### Task 10: Tài liệu, test đủ, mở PR 1
 
 **Files:**
-- Modify: `docs/nghiep-vu/xep-loai-ton-dong.md` (dòng 64, 51, 13, 15, 71, 72: cột cuối "Đã sửa ở lát 28"; 64 giữ ghi chú API ở lát 27), `docs/demo/kich-ban-demo.md`
+- Modify: `docs/nghiep-vu/xep-loai-ton-dong.md` (dòng 64, 51, 13, 15, 71, 72: cột cuối "Đã sửa ở lát 28"; 64 giữ ghi chú API ở lát 27; dòng 31 ghi "Chuyển lát 29: không màn nhân viên nào hiện giờ thật, chỉ còn trang chủ sinh viên", theo Quyết định 10), `docs/demo/kich-ban-demo.md`
 
 - [ ] **Step 1:** Kịch bản demo: bước 1 "Lướt menu **Phòng và kỳ** → **Tòa nhà**, **Loại phòng**, **Kỳ học** …"; bước 2b "Menu **Vận hành → Sinh viên**"; bước 12 "Menu **Hệ thống → Nhật ký kiểm toán**"; sửa chữ ở cột "Khán giả cần thấy" nếu màn đổi (ví dụ thẻ điểm uy tín). Thứ tự bước giữ nguyên.
 - [ ] **Step 2:** Chạy đủ: backend `./mvnw -q verify`, web `npm test && npm run lint && npm run build`, app `flutter test`. Ghi số test.
@@ -222,7 +223,7 @@ Nhánh: `claude/lat-28-web-nhan-vien-a2fb45` (đang đứng).
 - [ ] **Step 2:** `TermDetailPage.test.tsx`, `UtilityPeriodsPage.test.tsx` đạt (sửa chữ có chủ ý nếu cần, không xóa phép kiểm).
 - [ ] **Step 3: Commit** `feat(lat-28): Kỳ học và điện nước theo thiết kế`
 
-### Task 13: Cấu hình — dòng 6, 31
+### Task 13: Cấu hình — dòng 6
 
 **Files:**
 - Modify: `frontend/src/pages/SettingsPage.tsx`
@@ -230,11 +231,10 @@ Nhánh: `claude/lat-28-web-nhan-vien-a2fb45` (đang đứng).
 
 - [ ] **Step 1: Viết test hỏng.**
   - `lỗi cấu hình hiện nhãn, không hiện tên khóa gốc (dòng 6)`: `/admin/settings` trả một setting `HOLD_HOURS`; `PUT` ném `new ApiErrorResponse(...)` với `details: { HOLD_HOURS: '<câu lỗi>' }` (đọc đúng dạng trong `SettingsService.update`). Bấm "Lưu cấu hình". Trang không chứa `HOLD_HOURS`; câu lỗi nằm trong `.ant-form-item` có nhãn `SETTING_LABELS.HOLD_HOURS`.
-  - `ghi rõ giờ thật cho lần sửa cuối (dòng 31)`: setting có `updatedAt` → có chữ "(giờ thật)".
 - [ ] **Step 2: Chạy, thấy hỏng.**
-- [ ] **Step 3: Sửa.** `onError` của `save`: lỗi có `details` thì `form.setFields` từng khóa thành lỗi của ô, thông báo chỉ còn tiêu đề; khóa lạ không có ô thì dùng `SETTING_LABELS[k] ?? k`. Mỗi ô có `updatedAt`: thêm vào `extra` "Sửa lần cuối dd/MM/yyyy HH:mm (giờ thật)" (`formatZoned`). Bố cục theo thiết kế.
+- [ ] **Step 3: Sửa.** `onError` của `save`: lỗi có `details` thì `form.setFields` từng khóa thành lỗi của ô, thông báo chỉ còn tiêu đề; khóa lạ không có ô thì dùng `SETTING_LABELS[k] ?? k`. Bố cục theo thiết kế.
 - [ ] **Step 4: Chạy đạt.**
-- [ ] **Step 5: Commit** `fix(lat-28): lỗi cấu hình hiện nhãn, thời điểm sửa ghi giờ thật (dòng 6, 31)`
+- [ ] **Step 5: Commit** `fix(lat-28): lỗi cấu hình hiện nhãn, không hiện tên khóa gốc (dòng 6)`
 
 ### Task 14: Câu hỏi khảo sát, Danh mục tài sản, Nhật ký, Công nợ, Đổi mật khẩu, Đăng nhập
 
@@ -270,7 +270,7 @@ Nhánh: `claude/lat-28-web-nhan-vien-a2fb45` (đang đứng).
 
 ### Task 18: Tài liệu, test đủ, mở PR 2
 
-- [ ] **Step 1:** Bảng xếp loại: dòng 3, 6, 31, 41, C5 "Đã sửa ở lát 28". Kịch bản demo: sửa chữ nếu màn PR 2 đổi.
+- [ ] **Step 1:** Bảng xếp loại: dòng 3, 6, 41, C5 "Đã sửa ở lát 28". Kịch bản demo: sửa chữ nếu màn PR 2 đổi.
 - [ ] **Step 2:** Chạy đủ test ba phần, ghi số.
 - [ ] **Step 3: Commit** `docs(lat-28): bảng xếp loại và kịch bản demo theo PR 2`
 - [ ] **Step 4:** Push, mở PR vào `main`, tiêu đề `Lát 28 (PR 2): các màn nhân viên còn lại`. Không merge. Báo lại.
