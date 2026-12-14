@@ -59,7 +59,7 @@ function RoomCard({ room }: { room: MyRoom }) {
       </Card>
     )
   return (
-    <>
+    <Space orientation="vertical" size={20} style={{ width: '100%' }}>
       <Card title={`Kỳ ${room.termName}`}>
         <Descriptions column={1} size="small">
           <Descriptions.Item label="Tòa">{room.buildingName}</Descriptions.Item>
@@ -89,7 +89,7 @@ function RoomCard({ room }: { room: MyRoom }) {
           ))}
         </Row>
       </Card>
-    </>
+    </Space>
   )
 }
 

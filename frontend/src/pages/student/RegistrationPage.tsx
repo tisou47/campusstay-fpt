@@ -157,7 +157,7 @@ function RenewalCard({ reg, canOtherType, onOtherType }: { reg: Registration; ca
         <Descriptions.Item label="Loại phòng">{r.roomTypeName}</Descriptions.Item>
         <Descriptions.Item label="Giá cả kỳ">{r.price != null ? formatVnd(r.price) : '—'}</Descriptions.Item>
       </Descriptions>
-      <Button type="primary" loading={renew.isPending} disabled={!reg.eligible || reg.creditScore < reg.creditMinToRegister} onClick={() => renew.mutate()}>
+      <Button type="primary" block style={{ marginTop: 8 }} loading={renew.isPending} disabled={!reg.eligible || reg.creditScore < reg.creditMinToRegister} onClick={() => renew.mutate()}>
         Gia hạn
       </Button>
     </Card>
@@ -249,7 +249,8 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
   const canGroup = app.type === 'NEW' && (pending || app.status === 'PAID_WAITING_ALLOCATION')
 
   return (
-    <Card title="Đơn đăng ký của bạn" extra={<StatusTag tone={toneFor(APPLICATION_STATUS[app.status].color)}>{APPLICATION_STATUS[app.status].label}</StatusTag>}>
+    <Card title="Đơn đăng ký của bạn">
+      <div style={{ marginBottom: 12 }}><StatusTag tone={toneFor(APPLICATION_STATUS[app.status].color)}>{APPLICATION_STATUS[app.status].label}</StatusTag></div>
       <Descriptions size="small" column={1}>
         <Descriptions.Item label="Loại đơn">{APPLICATION_TYPE[app.type]}</Descriptions.Item>
         <Descriptions.Item label="Loại phòng">{app.roomTypeName}</Descriptions.Item>
@@ -257,7 +258,7 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
         <Descriptions.Item label="Giá cả kỳ">{app.price != null ? formatVnd(app.price) : '—'}</Descriptions.Item>
         {pending && (
           <Descriptions.Item label="Hạn giữ chỗ">
-            {'còn '}<Typography.Text strong>{formatCountdown(left)}</Typography.Text> ({fmtDateTime(app.holdExpiresAt)})
+            <span>còn <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>{formatCountdown(left)}</Typography.Text> <span style={{ whiteSpace: 'nowrap' }}>({fmtDateTime(app.holdExpiresAt)})</span></span>
           </Descriptions.Item>
         )}
       </Descriptions>

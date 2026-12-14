@@ -188,6 +188,22 @@ body {
   .cs-student .ant-radio-button-wrapper {
     min-height: 44px;
   }
+  .cs-student .ant-input-number-input {
+    height: 42px;
+  }
+  .cs-student .ant-collapse-header {
+    min-height: 44px;
+    align-items: center !important;
+  }
+  /* The copy icon stays 16px to look at; an invisible 44px square around it takes the tap. */
+  .cs-student .ant-typography-copy {
+    position: relative;
+  }
+  .cs-student .ant-typography-copy::after {
+    content: '';
+    position: absolute;
+    inset: -14px -16px;
+  }
   .cs-student .ant-radio-button-wrapper {
     display: inline-flex;
     align-items: center;

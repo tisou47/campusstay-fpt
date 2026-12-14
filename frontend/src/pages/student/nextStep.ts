@@ -22,7 +22,7 @@ export function nextStep(reg: Registration, invoices: Invoice[], surveyDone: boo
   const open = reg.phase === 'RENEWAL' ? reg.renewal !== null : reg.phase === 'REGISTRATION'
   if (open && reg.eligible && !current && reg.phaseClosesAt) {
     const verb = reg.phase === 'RENEWAL' ? 'Gia hạn' : 'Đăng ký phòng'
-    return { title: `${verb} trước ${fmtDateTime(reg.phaseClosesAt)}`, to: '/student/registration', action: 'Đăng ký phòng' }
+    return { title: `${verb} trước ${fmtDateTime(reg.phaseClosesAt)}`, to: '/student/registration', action: verb }
   }
   if (!surveyDone) return { title: 'Làm khảo sát thói quen sinh hoạt', to: '/student/survey', action: 'Làm khảo sát' }
   return null

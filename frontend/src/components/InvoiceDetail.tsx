@@ -5,6 +5,9 @@ import { api } from '../api/client'
 import { INVOICE_STATUS, invoiceStatusLabel, TRANSACTION_RESULT, json, type Invoice, type PaymentTransaction, type UtilityDetail } from '../api/types'
 import { formatCountdown, useCountdown, type ServerTime } from '../lib/countdown'
 import { formatVnd, moneyInput } from '../lib/format'
+
+// Lát 29: "2.500.000 ₫" stays on one line in a narrow phone column (the browser broke it before "₫").
+const money = (v: number) => <span style={{ whiteSpace: 'nowrap' }}>{formatVnd(v)}</span>
 import { shareLabels } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from '../pages/TermsPage'
@@ -29,21 +32,21 @@ export function InvoiceDetail({ invoice, server, showTransactions, viewer = 'stu
         dataSource={invoice.lines}
         columns={[
           { title: 'Khoản', dataIndex: 'description' },
-          { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: formatVnd },
+          { title: 'Số tiền', dataIndex: 'amount', align: 'right', render: money },
         ]}
         summary={() => (
           <>
             <Table.Summary.Row>
               <Table.Summary.Cell index={0}><Typography.Text strong>Tổng cộng</Typography.Text></Table.Summary.Cell>
-              <Table.Summary.Cell index={1} align="right"><Typography.Text strong>{formatVnd(invoice.amount)}</Typography.Text></Table.Summary.Cell>
+              <Table.Summary.Cell index={1} align="right"><Typography.Text strong>{money(invoice.amount)}</Typography.Text></Table.Summary.Cell>
             </Table.Summary.Row>
             <Table.Summary.Row>
               <Table.Summary.Cell index={0}>Đã trả</Table.Summary.Cell>
-              <Table.Summary.Cell index={1} align="right">{formatVnd(invoice.paidAmount)}</Table.Summary.Cell>
+              <Table.Summary.Cell index={1} align="right">{money(invoice.paidAmount)}</Table.Summary.Cell>
             </Table.Summary.Row>
             <Table.Summary.Row>
               <Table.Summary.Cell index={0}>Còn lại</Table.Summary.Cell>
-              <Table.Summary.Cell index={1} align="right"><Typography.Text strong type={invoice.remaining > 0 ? 'danger' : undefined}>{formatVnd(invoice.remaining)}</Typography.Text></Table.Summary.Cell>
+              <Table.Summary.Cell index={1} align="right"><Typography.Text strong type={invoice.remaining > 0 ? 'danger' : undefined}>{money(invoice.remaining)}</Typography.Text></Table.Summary.Cell>
             </Table.Summary.Row>
           </>
         )}
@@ -71,12 +74,13 @@ export function InvoiceDetail({ invoice, server, showTransactions, viewer = 'stu
   )
 }
 
+/** One span: a Descriptions cell lays out its children as flex items, which stacked "còn" letter by letter on a phone. */
 function Deadline({ dueAt, server }: { dueAt: string; server: ServerTime }) {
   const left = useCountdown(dueAt, server)
   return (
-    <>
+    <span>
       còn <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>{formatCountdown(left)}</Typography.Text> <span style={{ whiteSpace: 'nowrap' }}>({fmtDateTime(dueAt)})</span>
-    </>
+    </span>
   )
 }
 

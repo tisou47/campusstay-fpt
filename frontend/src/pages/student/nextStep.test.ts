@@ -39,8 +39,8 @@ test('4. đợt đăng ký đang mở, chưa có đơn', () => {
 test('4. đợt gia hạn chỉ là việc của người có thông tin gia hạn', () => {
   const reg = { ...REG, phase: 'RENEWAL', phaseClosesAt: '2026-11-05T10:00:00Z' } as Registration
   expect(nextStep(reg, [], true)).toBeNull()
-  expect(nextStep({ ...reg, renewal: { eligible: true } } as Registration, [], true)?.title)
-    .toBe(`Gia hạn trước ${fmtDateTime('2026-11-05T10:00:00Z')}`)
+  expect(nextStep({ ...reg, renewal: { eligible: true } } as Registration, [], true))
+    .toEqual({ title: `Gia hạn trước ${fmtDateTime('2026-11-05T10:00:00Z')}`, to: '/student/registration', action: 'Gia hạn' })
 })
 
 test('4. không đủ điều kiện học tập thì không nhắc đăng ký', () => {
