@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, DatePicker, Modal, Popconfirm, Row, Select, Space, Statistic, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, DatePicker, Modal, Popconfirm, Row, Select, Space, Statistic, Table, Tabs, Typography } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import type { Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { api, ApiErrorResponse } from '../api/client'
@@ -19,12 +22,15 @@ type Missing = { buildingCode: string; roomNumber: string; month: string }
  */
 export function UtilityPeriodsPage() {
   return (
-    <Tabs
-      items={[
-        { key: 'months', label: 'Tháng nhập chỉ số', children: <MonthsTab /> },
-        { key: 'runs', label: 'Điện nước theo kỳ', children: <RunsTab /> },
-      ]}
-    />
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Chốt điện nước" />
+      <Tabs
+        items={[
+          { key: 'months', label: 'Tháng nhập chỉ số', children: <MonthsTab /> },
+          { key: 'runs', label: 'Điện nước theo kỳ', children: <RunsTab /> },
+        ]}
+      />
+    </Space>
   )
 }
 
@@ -46,13 +52,13 @@ function MonthsTab() {
     <Card
       title="Tháng nhập chỉ số"
       extra={canOpen && (
-        <Space>
-          <DatePicker picker="month" format="MM/YYYY" placeholder="Chọn tháng" value={month} onChange={setMonth} />
+        <Space wrap>
+          <DatePicker aria-label="Tháng" picker="month" format="MM/YYYY" placeholder="Chọn tháng" value={month} onChange={setMonth} />
           <Button type="primary" disabled={!month} loading={open.isPending} onClick={() => month && open.mutate(month)}>Mở tháng</Button>
         </Space>
       )}
     >
-      <Table
+      <DataTable
         rowKey="id"
         size="small"
         loading={periods.isLoading}
@@ -61,7 +67,7 @@ function MonthsTab() {
         columns={[
           { title: 'Tháng', dataIndex: 'month', render: monthLabel },
           { title: 'Kỳ', dataIndex: 'termName', render: (t: string | null) => t ?? '—' },
-          { title: 'Trạng thái', dataIndex: 'locked', render: (l: boolean) => (l ? <Tag color="green">Đã khóa</Tag> : <Tag color="blue">Đang nhập</Tag>) },
+          { title: 'Trạng thái', dataIndex: 'locked', render: (l: boolean) => (l ? <StatusTag tone="success">Đã khóa</StatusTag> : <StatusTag tone="info">Đang nhập</StatusTag>) },
         ]}
       />
     </Card>
@@ -129,8 +135,8 @@ function RunsTab() {
       <Card
         title="Điện nước theo kỳ"
         extra={canOpen && (
-          <Space>
-            <Select style={{ width: 180 }} placeholder="Chọn kỳ" value={termId} onChange={setTermId}
+          <Space wrap>
+            <Select aria-label="Kỳ" style={{ width: 180 }} placeholder="Chọn kỳ" value={termId} onChange={setTermId}
               options={terms.data?.map((t) => ({ value: t.id, label: t.name }))} />
             <Button type="primary" disabled={termId == null} loading={open.isPending} onClick={() => termId != null && open.mutate(termId)}>
               Mở đợt tính
@@ -138,7 +144,7 @@ function RunsTab() {
           </Space>
         )}
       >
-        <Table
+        <DataTable
           rowKey="id"
           size="small"
           loading={runs.isLoading}
@@ -149,7 +155,7 @@ function RunsTab() {
           columns={[
             { title: 'Kỳ', dataIndex: 'termName' },
             { title: 'Các tháng', dataIndex: 'months', render: (m: string[]) => m.map(monthLabel).join(', ') },
-            { title: 'Trạng thái', dataIndex: 'status', render: (s: UtilityRun['status']) => <Tag color={UTILITY_RUN_STATUS[s].color}>{UTILITY_RUN_STATUS[s].label}</Tag> },
+            { title: 'Trạng thái', dataIndex: 'status', render: (s: UtilityRun['status']) => <StatusTag tone={toneFor(UTILITY_RUN_STATUS[s].color)}>{UTILITY_RUN_STATUS[s].label}</StatusTag> },
             { title: 'Tổng tiền', dataIndex: 'totalAmount', align: 'right', render: formatVnd },
             { title: 'Phòng vượt định mức', dataIndex: 'roomsOver', align: 'right' },
             { title: 'Hóa đơn', dataIndex: 'invoiceCount', align: 'right' },
@@ -204,7 +210,7 @@ function RunsTab() {
               </Typography.Text>
             )}
             {run.status !== 'OPEN' && (
-              <Table
+              <DataTable
                 rowKey="roomId"
                 size="small"
                 loading={rooms.isLoading}
@@ -229,7 +235,7 @@ function RunsTab() {
 
       <Modal open={room != null} title={room && `Chia tiền phòng ${room.buildingCode}-${room.roomNumber}: ${formatVnd(room.total)}`}
         footer={null} onCancel={() => setRoom(null)} width={640}>
-        <Table
+        <DataTable
           rowKey="bookingId"
           size="small"
           pagination={false}

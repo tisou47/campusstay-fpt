@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Checkbox, Input, Modal, Select, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Checkbox, Input, Modal, Select, Space, Typography } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { BOOKING_STATUS, json, type Booking, type BookingStatus, type TransferResult, type TransferTarget } from '../api/types'
@@ -24,13 +26,13 @@ export function OccupancyTab({ termId }: { termId: number }) {
   return (
     <>
       <Select allowClear placeholder="Lọc trạng thái" style={{ width: 240, marginBottom: 16 }} options={statusOptions} value={status} onChange={setStatus} />
-      <Table rowKey="id" size="small" loading={isLoading} dataSource={data} pagination={{ pageSize: 50, showSizeChanger: false }}
+      <DataTable rowKey="id" size="small" loading={isLoading} dataSource={data} pagination={{ pageSize: 50, showSizeChanger: false }}
         columns={[
           { title: 'MSSV', dataIndex: 'studentCode' },
           { title: 'Họ tên', dataIndex: 'fullName' },
           { title: 'Phòng / giường', key: 'bed', render: (_: unknown, b: Booking) => `${b.buildingCode}-${b.roomNumber} / ${b.bedLabel}` },
           { title: 'Loại phòng', dataIndex: 'roomTypeName' },
-          { title: 'Trạng thái', dataIndex: 'status', render: (s: BookingStatus) => <Tag color={BOOKING_STATUS[s].color}>{BOOKING_STATUS[s].label}</Tag> },
+          { title: 'Trạng thái', dataIndex: 'status', render: (s: BookingStatus) => <StatusTag tone={toneFor(BOOKING_STATUS[s].color)}>{BOOKING_STATUS[s].label}</StatusTag> },
           { title: 'Ngày vào', dataIndex: 'checkInDate', render: fmtDate },
           { title: 'Ngày ra', dataIndex: 'checkOutDate', render: fmtDate },
           { title: 'Ghi chú', dataIndex: 'note', ellipsis: true },

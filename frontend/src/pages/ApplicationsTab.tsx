@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Descriptions, Drawer, Form, Input, Modal, Select, Space, Table, Tag } from 'antd'
+import { Alert, App, Button, Descriptions, Drawer, Form, Input, Modal, Select, Space } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import { useState } from 'react'
 import { api } from '../api/client'
 import {
@@ -53,7 +55,7 @@ export function ApplicationsTab({ termId }: { termId: number }) {
         <Select allowClear placeholder="Loại phòng" style={{ width: 140 }} options={roomTypeOptions} onChange={(v) => set({ roomTypeId: v })} />
         <Select allowClear placeholder="Giới tính" style={{ width: 120 }} options={genderOptions} onChange={(v) => set({ gender: v })} />
       </Space>
-      <Table
+      <DataTable
         rowKey="id"
         size="small"
         loading={isLoading}
@@ -68,7 +70,7 @@ export function ApplicationsTab({ termId }: { termId: number }) {
           { title: 'Loại phòng', dataIndex: 'roomTypeCode' },
           { title: 'Giường cũ', dataIndex: 'bedLabel', render: (b: string | null) => b ?? '—' },
           { title: 'Nhóm', dataIndex: 'groupCode', render: (c: string | null) => c ?? '—' },
-          { title: 'Trạng thái', dataIndex: 'status', render: (s: Application['status']) => <Tag color={APPLICATION_STATUS[s].color}>{APPLICATION_STATUS[s].label}</Tag> },
+          { title: 'Trạng thái', dataIndex: 'status', render: (s: Application['status']) => <StatusTag tone={toneFor(APPLICATION_STATUS[s].color)}>{APPLICATION_STATUS[s].label}</StatusTag> },
           { title: 'Hạn giữ chỗ', dataIndex: 'holdExpiresAt', render: fmtDateTime },
           ...(canCancel
             ? [{
@@ -93,7 +95,7 @@ export function ApplicationsTab({ termId }: { termId: number }) {
             <Descriptions.Item label="Giá">{open.price != null ? formatVnd(open.price) : '—'}</Descriptions.Item>
             <Descriptions.Item label="Giường cũ">{open.bedLabel ?? '—'}</Descriptions.Item>
             <Descriptions.Item label="Mã nhóm">{open.groupCode ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label="Trạng thái"><Tag color={APPLICATION_STATUS[open.status].color}>{APPLICATION_STATUS[open.status].label}</Tag></Descriptions.Item>
+            <Descriptions.Item label="Trạng thái"><StatusTag tone={toneFor(APPLICATION_STATUS[open.status].color)}>{APPLICATION_STATUS[open.status].label}</StatusTag></Descriptions.Item>
             <Descriptions.Item label="Tạo lúc">{fmtDateTime(open.createdAt)}</Descriptions.Item>
             <Descriptions.Item label="Hạn giữ chỗ">{fmtDateTime(open.holdExpiresAt)}</Descriptions.Item>
             <Descriptions.Item label="Thanh toán lúc">{fmtDateTime(open.paidAt)}</Descriptions.Item>

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Col, Descriptions, Drawer, Empty, Modal, Row, Select, Space, Statistic, Switch, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, Descriptions, Drawer, Empty, Modal, Row, Select, Space, Statistic, Switch, Typography } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import { useState } from 'react'
 import { ApiErrorResponse, api } from '../api/client'
 import {
@@ -129,7 +131,7 @@ export function AllocationTab({ termId, renewalCloseAt }: { termId: number; rene
           title={
             <Space wrap>
               Bản #{batch.id}
-              <Tag color={BATCH_STATUS[batch.status].color}>{BATCH_STATUS[batch.status].label}</Tag>
+              <StatusTag tone={toneFor(BATCH_STATUS[batch.status].color)}>{BATCH_STATUS[batch.status].label}</StatusTag>
               <Typography.Text type="secondary">
                 {fmtDateTime(batch.createdAt)} · {batch.bookingCount} sẽ xếp · {batch.exceptionCount} ngoại lệ
                 {batch.options.splitOversizedGroups && ' · cho phép tách nhóm'}
@@ -184,7 +186,7 @@ export function AllocationTab({ termId, renewalCloseAt }: { termId: number; rene
       )}
 
       <Card size="small" title="Lịch sử các bản">
-        <Table
+        <DataTable
           rowKey="id"
           size="small"
           loading={batches.isLoading}
@@ -193,7 +195,7 @@ export function AllocationTab({ termId, renewalCloseAt }: { termId: number; rene
           onRow={(b) => ({ onClick: () => setSelected(b.id), style: { cursor: 'pointer', fontWeight: b.id === batchId ? 600 : undefined } })}
           columns={[
             { title: 'Bản', dataIndex: 'id', render: (id: number) => `#${id}` },
-            { title: 'Trạng thái', dataIndex: 'status', render: (s: AllocationBatch['status']) => <Tag color={BATCH_STATUS[s].color}>{BATCH_STATUS[s].label}</Tag> },
+            { title: 'Trạng thái', dataIndex: 'status', render: (s: AllocationBatch['status']) => <StatusTag tone={toneFor(BATCH_STATUS[s].color)}>{BATCH_STATUS[s].label}</StatusTag> },
             { title: 'Người tạo', dataIndex: 'createdBy' },
             { title: 'Lúc tạo', dataIndex: 'createdAt', render: fmtDateTime },
             { title: 'Xếp / ngoại lệ', render: (_: unknown, b: AllocationBatch) => `${b.bookingCount} / ${b.exceptionCount}` },
@@ -226,7 +228,7 @@ function ClusterCard({ cluster: c, canAssign, onAssigned }: { cluster: Allocatio
         Giường trống trước khi xếp: {r.freeBedsBefore} · Phòng còn lẻ chỗ: {r.partialRooms} · Nhóm giữ nguyên {r.groupsKept}, bị tách{' '}
         {r.groupsSplit}, ngoại lệ {r.groupsException}. Bấm vào một phòng để xem lý do ghép.
       </Typography.Paragraph>
-      <Table
+      <DataTable
         rowKey="roomId"
         size="small"
         dataSource={c.rooms}
@@ -235,27 +237,27 @@ function ClusterCard({ cluster: c, canAssign, onAssigned }: { cluster: Allocatio
         columns={[
           { title: 'Phòng', dataIndex: 'label' },
           { title: 'Đang ở sẵn', render: (_: unknown, x: AllocationRoom) => x.occupantIds.length },
-          { title: 'Người mới', render: (_: unknown, x: AllocationRoom) => <Tag color="orange">+{x.newcomerIds.length}</Tag> },
+          { title: 'Người mới', render: (_: unknown, x: AllocationRoom) => <StatusTag tone="warning">+{x.newcomerIds.length}</StatusTag> },
           { title: 'Điểm TB phòng', dataIndex: 'avgScore', align: 'right', render: score },
         ]}
       />
       {c.exceptions.length > 0 && (
         <>
           <Typography.Title level={5}>Ngoại lệ</Typography.Title>
-          <Table
+          <DataTable
             rowKey="applicationId"
             size="small"
             dataSource={c.exceptions}
             pagination={false}
             columns={[
               { title: 'Sinh viên', render: (_: unknown, e: Unplaced) => name(e.studentId) },
-              { title: 'Mã', dataIndex: 'code', render: (code: string) => <Tag color="red">{code}</Tag> },
+              { title: 'Mã', dataIndex: 'code', render: (code: string) => <StatusTag tone="error">{code}</StatusTag> },
               { title: 'Lý do', dataIndex: 'message' },
               {
                 title: '',
                 render: (_: unknown, e: Unplaced) =>
                   assigned.includes(e.applicationId) ? (
-                    <Tag color="green">Đã xếp tay</Tag>
+                    <StatusTag tone="success">Đã xếp tay</StatusTag>
                   ) : (
                     canAssign && <Button size="small" onClick={() => setAssigning(e)}>Xếp tay</Button>
                   ),
@@ -297,7 +299,7 @@ function RoomDrawer({ cluster: c, room, name, onClose }: { cluster: AllocationCl
         ))}
         {placements.map((p) => (
           <Descriptions.Item key={p.studentId} label={name(p.studentId)}>
-            <Tag color="orange">Mới</Tag> {c.bedLabels[p.bedSpaceId]} — {p.reason}
+            <StatusTag tone="warning">Mới</StatusTag> {c.bedLabels[p.bedSpaceId]} — {p.reason}
             {p.score != null && ` · điểm TB với bạn cùng phòng ${score(p.score)}`}
           </Descriptions.Item>
         ))}
@@ -305,7 +307,7 @@ function RoomDrawer({ cluster: c, room, name, onClose }: { cluster: AllocationCl
       <Typography.Title level={5} style={{ marginTop: 16 }}>
         Điểm từng cặp
       </Typography.Title>
-      <Table
+      <DataTable
         rowKey={(x) => `${x.a}-${x.otherStudentId}`}
         size="small"
         pagination={false}
