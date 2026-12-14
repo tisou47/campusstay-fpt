@@ -16,6 +16,7 @@ import 'screens/registration.dart';
 import 'screens/room.dart';
 import 'session.dart';
 import 'student_store.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
@@ -31,7 +32,7 @@ Future<void> main() async {
   runApp(CampusStayApp(session: session, push: push));
 }
 
-const _orange = Color(0xFFF37021);
+final _theme = appTheme();
 
 class CampusStayApp extends StatelessWidget {
   const CampusStayApp({super.key, required this.session, this.push});
@@ -43,7 +44,6 @@ class CampusStayApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ColorScheme.fromSeed(seedColor: _orange);
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) => MaterialApp(
@@ -54,14 +54,7 @@ class CampusStayApp extends StatelessWidget {
         locale: const Locale('vi'),
         supportedLocales: const [Locale('vi')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          colorScheme: colors.copyWith(primary: _orange),
-          // Orange text on white is too faint to read; text buttons use the darker tone.
-          textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: colors.primary)),
-          outlinedButtonTheme: OutlinedButtonThemeData(
-            style: OutlinedButton.styleFrom(foregroundColor: colors.primary),
-          ),
-        ),
+        theme: _theme,
         home: session.token == null ? LoginScreen(session: session) : HomeShell(session: session, push: push),
       ),
     );
@@ -94,10 +87,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _follow(Push push) async {
-    _pushes = [
-      push.received.listen((_) => _store.refreshAll()),
-      push.opened.listen((_) => _openNotifications()),
-    ];
+    _pushes = [push.received.listen((_) => _store.refreshAll()), push.opened.listen((_) => _openNotifications())];
     push.ask().ignore(); // refused: the bell still works
     if (await push.openedApp() && mounted) await _openNotifications();
   }
@@ -187,8 +177,11 @@ class _DemoClock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    color: const Color(0xFFFFE7BA),
+    color: AppColors.infoBg,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-    child: Countdown(clock, builder: (now) => Text('Giờ demo: ${formatVn(now)}')),
+    child: Countdown(
+      clock,
+      builder: (now) => Text('Giờ demo: ${formatVn(now)}', style: const TextStyle(color: AppColors.info)),
+    ),
   );
 }

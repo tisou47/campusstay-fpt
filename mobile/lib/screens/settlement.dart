@@ -385,7 +385,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
               minLines: 4,
               maxLines: 10,
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
                 labelText: 'Vì sao bạn không đồng ý?',
                 helperText: '$length ký tự (ít nhất $_minReason, nhiều nhất ${formatNumber(_maxReason)})',
                 helperMaxLines: 2,

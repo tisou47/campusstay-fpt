@@ -144,7 +144,7 @@ class _PhaseCard extends StatelessWidget {
     final nextOpensAt = reg.nextOpensAt;
     return Section(
       title: 'Đăng ký phòng kỳ ${reg.term!.name}',
-      trailing: label == null ? null : StatusTag(label, ''),
+      trailing: label == null ? null : StatusTag(label, 'INFO'),
       children: [
         if (label != null && closesAt != null)
           Countdown(
@@ -238,7 +238,7 @@ class _GroupCodeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
-    decoration: const InputDecoration(labelText: 'Mã nhóm', hintText: 'Mã 6 ký tự', border: OutlineInputBorder()),
+    decoration: const InputDecoration(labelText: 'Mã nhóm', hintText: 'Mã 6 ký tự'),
     textCapitalization: TextCapitalization.characters,
     autocorrect: false,
     inputFormatters: [
@@ -349,7 +349,7 @@ class _GroupCard extends StatelessWidget {
           runSpacing: 4,
           children: [
             Text('${m.fullName} (${m.studentCode})'),
-            if (m.leader) const StatusTag('Trưởng nhóm', ''),
+            if (m.leader) const StatusTag('Trưởng nhóm', 'RESERVED'),
             StatusTag(
               m.status == 'PENDING_PAYMENT' ? 'Chưa thanh toán' : labelOf(applicationStatus, m.status),
               m.status,

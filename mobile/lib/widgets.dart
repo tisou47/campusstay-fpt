@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'api_client.dart';
 import 'format.dart';
 import 'student_store.dart';
+import 'theme.dart';
 
 enum NoticeKind {
-  info(Icons.info_outline, Color(0xFFE6F4FF), Color(0xFF0958D9)),
-  success(Icons.check_circle_outline, Color(0xFFF6FFED), Color(0xFF237804)),
-  warning(Icons.warning_amber, Color(0xFFFFFBE6), Color(0xFF874D00)),
-  error(Icons.error_outline, Color(0xFFFFF2F0), Color(0xFFA8071A));
+  info(Icons.info_outline, AppColors.infoBg, AppColors.info),
+  success(Icons.check_circle_outline, AppColors.successBg, AppColors.success),
+  warning(Icons.warning_amber, AppColors.warningBg, AppColors.warning),
+  error(Icons.error_outline, AppColors.errorBg, AppColors.error),
+  neutral(Icons.info_outline, AppColors.neutralBg, AppColors.neutral);
 
   const NoticeKind(this.icon, this.background, this.foreground);
 
@@ -124,7 +126,6 @@ class Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -171,23 +172,28 @@ class InfoRow extends StatelessWidget {
   );
 }
 
+/// The same tones as the web; a code left out here is neutral.
 const _tones = {
+  'INFO': NoticeKind.info,
   'PENDING_PAYMENT': NoticeKind.warning,
   'PAID_WAITING_ALLOCATION': NoticeKind.info,
   'ALLOCATED': NoticeKind.success,
-  'LATE_PAYMENT_HOLD': NoticeKind.warning,
-  'CANCELLED': NoticeKind.error,
+  'LATE_PAYMENT_HOLD': NoticeKind.info,
   'UNPAID': NoticeKind.warning,
   'PARTIALLY_PAID': NoticeKind.warning,
   'PAID': NoticeKind.success,
   'MATCHED': NoticeKind.success,
   'UNDERPAID': NoticeKind.warning,
+  'OVERPAID': NoticeKind.info,
+  'LATE': NoticeKind.info,
   'UNMATCHED': NoticeKind.error,
+  'ASSIGNED': NoticeKind.info,
   'CHECKED_IN': NoticeKind.success,
   'OVERSTAY': NoticeKind.error,
   'CHECKOUT_PENDING': NoticeKind.warning,
   'CHECKOUT_REVIEW': NoticeKind.warning,
-  'NO_SHOW': NoticeKind.error,
+  'TRANSFERRED': NoticeKind.info,
+  'NO_SHOW': NoticeKind.warning,
   'ACTIVE': NoticeKind.success,
   'RESERVED': NoticeKind.warning,
   'DROPPED': NoticeKind.error,
@@ -202,11 +208,14 @@ class StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _tones[code] ?? NoticeKind.info;
+    final tone = _tones[code] ?? NoticeKind.neutral;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(4)),
-      child: Text(text, style: TextStyle(color: tone.foreground)),
+      child: Text(
+        text,
+        style: TextStyle(color: tone.foreground, fontWeight: FontWeight.w500),
+      ),
     );
   }
 }
