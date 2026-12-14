@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Form, Input, Modal, Popconfirm, Space, Switch, Table, Tag } from 'antd'
+import { Button, Form, Input, Modal, Popconfirm, Space, Switch } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type Building } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatusTag } from '../components/ui/StatusTag'
 import { useApiError } from '../lib/useApiError'
 
 const CODE_RULE = { pattern: /^[A-Z0-9_-]{1,30}$/, message: 'Chữ HOA không dấu, số, _ và -' }
@@ -14,7 +18,7 @@ export function BuildingsPage() {
   const onError = useApiError()
   const [editing, setEditing] = useState<Partial<Building> | null>(null)
   const [form] = Form.useForm()
-  const { data, isLoading } = useQuery({ queryKey: ['buildings'], queryFn: () => api<Building[]>('/admin/buildings') })
+  const buildings = useQuery({ queryKey: ['buildings'], queryFn: () => api<Building[]>('/admin/buildings') })
 
   const save = useMutation({
     mutationFn: (values: Partial<Building>) =>
@@ -39,29 +43,30 @@ export function BuildingsPage() {
   }
 
   return (
-    <Card
-      title="Tòa nhà"
-      extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm tòa</Button>}
-    >
-      <Table
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Tòa nhà" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm tòa</Button>} />
+      <QueryState query={buildings} errorText="Không tải được danh sách tòa nhà." isEmpty={(d) => d.length === 0} empty="Chưa có tòa nào. Bấm Thêm tòa để bắt đầu.">
+        {(data) => (
+      <DataTable<Building>
         rowKey="id"
-        loading={isLoading}
         dataSource={data}
         pagination={false}
         columns={[
-          { title: 'Mã', dataIndex: 'code' },
-          { title: 'Tên', dataIndex: 'name' },
-          { title: 'Ghi chú', dataIndex: 'note' },
+          { title: 'Mã', dataIndex: 'code', width: 140 },
+          { title: 'Tên', dataIndex: 'name', ellipsis: true },
+          { title: 'Ghi chú', dataIndex: 'note', ellipsis: true },
           {
             title: 'Trạng thái',
             dataIndex: 'active',
-            render: (a: boolean) => (a ? <Tag color="green">Hoạt động</Tag> : <Tag>Vô hiệu hóa</Tag>),
+            width: 130,
+            render: (a: boolean) => (a ? <StatusTag tone="success">Hoạt động</StatusTag> : <StatusTag tone="neutral">Vô hiệu hóa</StatusTag>),
           },
           ...(canEdit
             ? [
                 {
                   title: '',
                   key: 'actions',
+                  width: 130,
                   render: (_: unknown, b: Building) => (
                     <Space>
                       <Button size="small" onClick={() => open(b)}>Sửa</Button>
@@ -75,6 +80,8 @@ export function BuildingsPage() {
             : []),
         ]}
       />
+        )}
+      </QueryState>
       <Modal
         title={editing?.id ? 'Sửa tòa nhà' : 'Thêm tòa nhà'}
         open={editing !== null}
@@ -99,7 +106,7 @@ export function BuildingsPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </Card>
+    </Space>
   )
 }
 

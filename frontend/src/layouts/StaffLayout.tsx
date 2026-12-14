@@ -1,5 +1,5 @@
 import { App, Button, Drawer, Dropdown, Layout, Menu, Space } from 'antd'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { MenuOutlined } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth, type Role } from '../auth/AuthContext'
@@ -12,26 +12,58 @@ interface NavItem {
   roles: Role[] // empty = every logged-in staff member
 }
 
-// Later slices add their screens here.
-const NAV: NavItem[] = [
-  { key: '/', label: 'Tổng quan', roles: [] },
-  { key: '/buildings', label: 'Tòa nhà', roles: [] },
-  { key: '/room-types', label: 'Loại phòng', roles: [] },
-  { key: '/rooms', label: 'Phòng', roles: [] },
-  { key: '/terms', label: 'Kỳ học', roles: [] },
-  { key: '/front-desk', label: 'Quầy KTX', roles: [] },
-  { key: '/tasks', label: 'Việc cần làm', roles: ['DORM_STAFF', 'DORM_MANAGER'] },
-  { key: '/students', label: 'Sinh viên', roles: [] },
-  { key: '/payments', label: 'Thanh toán', roles: [] },
-  { key: '/debts', label: 'Công nợ', roles: ['DORM_MANAGER', 'ACCOUNTANT'] },
-  { key: '/utility-readings', label: 'Chỉ số điện nước', roles: [] },
-  { key: '/utility-periods', label: 'Chốt điện nước', roles: [] },
-  { key: '/survey-questions', label: 'Câu hỏi khảo sát', roles: [] },
-  { key: '/inspection-items', label: 'Danh mục tài sản', roles: [] },
-  { key: '/settings', label: 'Cấu hình', roles: [] },
-  { key: '/audit-log', label: 'Nhật ký kiểm toán', roles: ['DORM_MANAGER', 'SUPER_ADMIN'] },
-  { key: '/accounts', label: 'Tài khoản', roles: ['SUPER_ADMIN'] },
+export interface NavGroup {
+  label: string | null // null = items shown without a heading
+  items: NavItem[]
+}
+
+// Lát 28: grouped by job, always open so a demo never needs an extra click. Names, routes and roles unchanged.
+const NAV: NavGroup[] = [
+  { label: null, items: [{ key: '/', label: 'Tổng quan', roles: [] }] },
+  {
+    label: 'Vận hành',
+    items: [
+      { key: '/front-desk', label: 'Quầy KTX', roles: [] },
+      { key: '/tasks', label: 'Việc cần làm', roles: ['DORM_STAFF', 'DORM_MANAGER'] },
+      { key: '/students', label: 'Sinh viên', roles: [] },
+    ],
+  },
+  {
+    label: 'Phòng và kỳ',
+    items: [
+      { key: '/buildings', label: 'Tòa nhà', roles: [] },
+      { key: '/room-types', label: 'Loại phòng', roles: [] },
+      { key: '/rooms', label: 'Phòng', roles: [] },
+      { key: '/terms', label: 'Kỳ học', roles: [] },
+    ],
+  },
+  {
+    label: 'Tiền',
+    items: [
+      { key: '/payments', label: 'Thanh toán', roles: [] },
+      { key: '/debts', label: 'Công nợ', roles: ['DORM_MANAGER', 'ACCOUNTANT'] },
+      { key: '/utility-readings', label: 'Chỉ số điện nước', roles: [] },
+      { key: '/utility-periods', label: 'Chốt điện nước', roles: [] },
+    ],
+  },
+  {
+    label: 'Hệ thống',
+    items: [
+      { key: '/survey-questions', label: 'Câu hỏi khảo sát', roles: [] },
+      { key: '/inspection-items', label: 'Danh mục tài sản', roles: [] },
+      { key: '/settings', label: 'Cấu hình', roles: [] },
+      { key: '/audit-log', label: 'Nhật ký kiểm toán', roles: ['DORM_MANAGER', 'SUPER_ADMIN'] },
+      { key: '/accounts', label: 'Tài khoản', roles: ['SUPER_ADMIN'] },
+    ],
+  },
 ]
+
+/** The groups a user may see; a group left with no item loses its heading too. */
+export function visibleGroups(roles: Role[], groups: NavGroup[] = NAV): NavGroup[] {
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((n) => n.roles.length === 0 || n.roles.some((r) => roles.includes(r))) }))
+    .filter((g) => g.items.length > 0)
+}
 
 export function StaffLayout() {
   const { user, logout, logoutAll } = useAuth()
@@ -39,18 +71,22 @@ export function StaffLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // /terms/5 highlights "Kỳ học".
-  const selected = NAV.map((n) => n.key).filter((k) => pathname === k || pathname.startsWith(k + '/')).pop() ?? '/'
+  const selected = NAV.flatMap((g) => g.items.map((n) => n.key)).filter((k) => pathname === k || pathname.startsWith(k + '/')).pop() ?? '/'
   // Below md the menu folds away so a phone never scrolls sideways (spec gđ2 5.3).
   const [narrow, setNarrow] = useState(false)
   const [open, setOpen] = useState(false)
-  const items = NAV.filter((n) => n.roles.length === 0 || n.roles.some((r) => user?.roles.includes(r)))
+  const groups = visibleGroups(user?.roles ?? [])
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const nav = (
     <nav id="menu-chinh" aria-label="Menu chính">
       <Logo />
       <Menu
         mode="inline"
         selectedKeys={[selected]}
-        items={items.map((n) => ({ key: n.key, label: n.label }))}
+        items={groups.flatMap((g) => {
+          const items = g.items.map((n) => ({ key: n.key, label: n.label }))
+          return g.label ? [{ type: 'group' as const, key: g.label, label: g.label, children: items }] : items
+        })}
         onClick={(e) => { navigate(e.key); setOpen(false) }}
       />
     </nav>
@@ -67,6 +103,7 @@ export function StaffLayout() {
       </Layout.Sider>
       {narrow && (
         <Drawer placement="left" size={240} open={open} onClose={() => setOpen(false)} closable={false}
+          afterOpenChange={(o) => { if (!o) buttonRef.current?.focus() }}
           styles={{ body: { padding: 0 } }}>
           {nav}
         </Drawer>
@@ -75,7 +112,7 @@ export function StaffLayout() {
         <DemoClockBar editable={!!user?.roles.some((r) => r === 'DORM_MANAGER' || r === 'SUPER_ADMIN')} />
         <Layout.Header className="cs-top">
           {narrow && (
-            <Button type="text" icon={<MenuOutlined />} aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            <Button ref={buttonRef} type="text" icon={<MenuOutlined />} aria-label={open ? 'Đóng menu' : 'Mở menu'}
               aria-expanded={open} aria-controls="menu-chinh" onClick={() => setOpen(!open)} style={{ marginRight: 'auto', flex: 'none' }} />
           )}
           <Space style={{ minWidth: 0 }} classNames={{ item: 'cs-top-item' }}>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, DatePicker, Empty, Form, Input, InputNumber, Modal, Table, Tag, Typography } from 'antd'
+import { App, Button, Card, DatePicker, Empty, Flex, Form, Input, InputNumber, Modal, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api/client'
@@ -7,6 +7,10 @@ import { json, type Credit, type Violation } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from '../pages/student/format'
+import { colors } from '../theme'
+import { DataTable } from './ui/DataTable'
+import { QueryState } from './ui/QueryState'
+import { StatusTag } from './ui/StatusTag'
 
 const day = (iso: string) => dayjs(iso).format('DD/MM/YYYY')
 
@@ -14,37 +18,38 @@ const day = (iso: string) => dayjs(iso).format('DD/MM/YYYY')
 export function CreditCard({ path, studentId }: { path: string; studentId?: number }) {
   const isManager = useHasRole('DORM_MANAGER')
   const manage = studentId !== undefined && isManager
-  const { data: c, isLoading } = useQuery({ queryKey: ['credit', path], queryFn: () => api<Credit>(path) })
+  const credit = useQuery({ queryKey: ['credit', path], queryFn: () => api<Credit>(path) })
   const [recording, setRecording] = useState(false)
   const [cancelling, setCancelling] = useState<Violation | null>(null)
 
   return (
     <Card
       title="Điểm uy tín"
-      loading={isLoading}
       extra={manage && <Button type="primary" onClick={() => setRecording(true)}>Ghi vi phạm</Button>}
     >
-      {c && (
+      <QueryState query={credit} errorText="Không tải được điểm uy tín.">
+        {(c) => (
         <>
-          <Typography.Paragraph>
-            <Typography.Text strong style={{ fontSize: 20 }} type={c.score < c.minToRegister ? 'danger' : undefined}>
+          {/* DESIGN.md 3: the score is a figure like a stat card's: 26px, tabular digits, its standing as a labelled tag. */}
+          <Flex align="center" gap={12} wrap style={{ marginBottom: 16 }}>
+            <span style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', color: c.score < c.minToRegister ? colors.error : undefined }}>
               {c.score} / {c.start}
-            </Typography.Text>
-            {c.score < c.minToRegister && (
-              <Typography.Text type="danger"> — dưới mức tối thiểu {c.minToRegister} để đăng ký</Typography.Text>
-            )}
-          </Typography.Paragraph>
+            </span>
+            {c.score < c.minToRegister
+              ? <StatusTag tone="error">Điểm dưới mức tối thiểu {c.minToRegister} để đăng ký</StatusTag>
+              : <StatusTag tone="success">Đủ điểm đăng ký (tối thiểu {c.minToRegister})</StatusTag>}
+          </Flex>
           {c.violations.length === 0 ? (
-            <Empty description="Chưa có vi phạm nào" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có vi phạm nào." />
           ) : (
-            <Table
+            <DataTable<Violation>
               rowKey="id"
               size="small"
               pagination={false}
               dataSource={c.violations}
               columns={[
                 { title: 'Ngày', dataIndex: 'occurredOn', render: day },
-                { title: 'Nội dung', dataIndex: 'content' },
+                { title: 'Nội dung', dataIndex: 'content', ellipsis: true },
                 { title: 'Điểm trừ', dataIndex: 'points', align: 'right' },
                 { title: 'Người ghi', dataIndex: 'recordedBy' },
                 {
@@ -53,13 +58,13 @@ export function CreditCard({ path, studentId }: { path: string; studentId?: numb
                   render: (_: unknown, v: Violation) =>
                     v.cancelled ? (
                       <>
-                        <Tag>Đã hủy</Tag>
+                        <StatusTag tone="neutral">Đã hủy</StatusTag>
                         <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
                           {v.cancelledBy} hủy lúc {fmtDateTime(v.cancelledAt!)}: {v.cancelReason}
                         </Typography.Text>
                       </>
                     ) : (
-                      <Tag color="red">Đang tính</Tag>
+                      <StatusTag tone="warning">Đang tính</StatusTag>
                     ),
                 },
                 ...(manage
@@ -74,7 +79,8 @@ export function CreditCard({ path, studentId }: { path: string; studentId?: numb
             />
           )}
         </>
-      )}
+        )}
+      </QueryState>
       {manage && (
         <>
           <RecordModal open={recording} studentId={studentId} path={path} onClose={() => setRecording(false)} />

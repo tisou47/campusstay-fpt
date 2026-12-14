@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Input, Select, Skeleton, Space, Table, Typography } from 'antd'
+import { Alert, Button, DatePicker, Input, Select, Skeleton, Space, Typography } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -58,7 +59,7 @@ export function AuditLogPage() {
         </Space>
       )}
       {log.isError ? <LoadError text="Không tải được nhật ký." onRetry={() => log.refetch()} retrying={log.isFetching} />
-        : log.data === undefined ? <Skeleton active title={false} paragraph={{ rows: 8 }} /> : <Table
+        : log.data === undefined ? <Skeleton active title={false} paragraph={{ rows: 8 }} /> : <DataTable
         scroll={{ x: 'max-content' }}
         rowKey="id"
         size="small"

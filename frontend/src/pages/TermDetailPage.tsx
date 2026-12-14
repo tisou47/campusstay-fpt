@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Descriptions, InputNumber, Popconfirm, Select, Space, Table, Tabs, Tag } from 'antd'
+import { App, Button, Descriptions, InputNumber, Popconfirm, Select, Space, Tabs } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -25,7 +29,7 @@ export function TermDetailPage() {
   const onError = useApiError()
   const { message } = App.useApp()
   const [editing, setEditing] = useState<Term | null>(null)
-  const { data: term } = useQuery({ queryKey: ['terms', id], queryFn: () => api<Term>(`/admin/terms/${id}`) })
+  const termQuery = useQuery({ queryKey: ['terms', id], queryFn: () => api<Term>(`/admin/terms/${id}`) })
 
   const changeStatus = useMutation({
     mutationFn: (status: TermStatus) => api(`/admin/terms/${id}/status`, json('POST', { status })),
@@ -44,21 +48,23 @@ export function TermDetailPage() {
     onError,
   })
 
-  if (!term) return <Card loading />
+  const term = termQuery.data
+  if (!term) return <QueryState query={termQuery} errorText="Không tải được kỳ học.">{() => null}</QueryState>
   const next = NEXT[term.status]
   const editable = term.status === 'DRAFT' || term.status === 'OPEN'
 
   return (
-    <Card
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader
       title={
-        <Space>
+        <Space wrap>
           Kỳ {term.name}
-          <Tag color={TERM_STATUS[term.status].color}>{TERM_STATUS[term.status].label}</Tag>
+          <StatusTag tone={toneFor(TERM_STATUS[term.status].color)}>{TERM_STATUS[term.status].label}</StatusTag>
         </Space>
       }
       extra={
         canEdit && (
-          <Space>
+          <Space wrap>
             {editable && <Button onClick={() => setEditing(term)}>Sửa</Button>}
             {term.status === 'DRAFT' && (
               <Popconfirm title={`Xóa kỳ ${term.name}?`} onConfirm={() => remove.mutate()}>
@@ -73,7 +79,7 @@ export function TermDetailPage() {
           </Space>
         )
       }
-    >
+      />
       <Tabs
         defaultActiveKey={params.get('tab') ?? undefined}
         items={[
@@ -81,7 +87,7 @@ export function TermDetailPage() {
             key: 'info',
             label: 'Thông tin',
             children: (
-              <Descriptions column={2} bordered size="small">
+              <Descriptions column={{ xs: 1, md: 2 }} bordered size="small">
                 <Descriptions.Item label="Mã">{term.code}</Descriptions.Item>
                 <Descriptions.Item label="Thời gian">{fmtDate(term.startDate)} – {fmtDate(term.endDate)}</Descriptions.Item>
                 <Descriptions.Item label="Mở gia hạn">{fmtDateTime(term.renewalOpenAt)}</Descriptions.Item>
@@ -99,7 +105,7 @@ export function TermDetailPage() {
         ]}
       />
       <TermFormModal term={editing} onClose={() => setEditing(null)} />
-    </Card>
+    </Space>
   )
 }
 
@@ -157,7 +163,7 @@ export function PricesTab({ term, canEdit }: { term: Term; canEdit: boolean }) {
           <Button type="primary" onClick={() => save.mutate()} loading={save.isPending}>Lưu giá</Button>
         </Space>
       )}
-      <Table
+      <DataTable
         rowKey="roomTypeId"
         loading={isLoading}
         dataSource={prices}
@@ -165,7 +171,7 @@ export function PricesTab({ term, canEdit }: { term: Term; canEdit: boolean }) {
         columns={[
           { title: 'Loại phòng', dataIndex: 'roomTypeCode' },
           { title: 'Tên', dataIndex: 'roomTypeName' },
-          { title: '', dataIndex: 'roomTypeActive', render: (a: boolean) => !a && <Tag>Vô hiệu hóa</Tag> },
+          { title: '', dataIndex: 'roomTypeActive', render: (a: boolean) => !a && <StatusTag tone="neutral">Vô hiệu hóa</StatusTag> },
           {
             title: 'Giá cả kỳ',
             key: 'price',
@@ -181,7 +187,7 @@ export function PricesTab({ term, canEdit }: { term: Term; canEdit: boolean }) {
                   placeholder="Chưa có giá"
                 />
               ) : p.price == null ? (
-                <Tag color="red">Chưa có giá</Tag>
+                <StatusTag tone="error">Chưa có giá</StatusTag>
               ) : (
                 formatVnd(p.price)
               ),

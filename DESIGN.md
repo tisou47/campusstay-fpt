@@ -79,6 +79,7 @@ Số tiền và số đếm trong bảng căn phải, dùng chữ số đều.
 | `StatCard` | thẻ một con số (lấp đầy, công nợ…), tự lo ba trạng thái |
 | `StatusTag` | nhãn trạng thái, chọn `tone`: `success`, `warning`, `error`, `info`, `neutral` |
 | `QueryState` | bọc phần nội dung lấy từ API: đang tải, trống, lỗi |
+| `DataTable` | mọi bảng (lát 28): từ 768px bảng vừa khung, chữ dài cắt bằng "…" và hiện đủ khi rê chuột; dưới 768px bảng cuộn trong khung của nó, không làm trang cuộn ngang. Cột ít quan trọng chuyển vào trang chi tiết hoặc gộp cột |
 
 ## 7. Ba trạng thái
 

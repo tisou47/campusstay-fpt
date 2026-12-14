@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Table, Tag, Typography } from 'antd'
+import { Typography } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { StatusTag } from '../components/ui/StatusTag'
 import { api } from '../api/client'
 import { GENDER_LABEL, type QuotaRow } from '../api/types'
 
@@ -15,7 +17,7 @@ export function QuotaTab({ termId }: { termId: number }) {
       <Typography.Paragraph type="secondary">
         Sức chứa = giường sẵn sàng của phòng đang hoạt động. Còn lại = sức chứa − booking − đang giữ chỗ − đã trả chờ xếp. Tự làm mới mỗi 10 giây.
       </Typography.Paragraph>
-      <Table
+      <DataTable
         rowKey={(r) => `${r.roomTypeId}-${r.gender}`}
         loading={isLoading}
         dataSource={data}
@@ -32,7 +34,7 @@ export function QuotaTab({ termId }: { termId: number }) {
             title: 'Còn lại',
             dataIndex: 'remaining',
             align: 'right',
-            render: (n: number) => <Tag color={n > 0 ? 'green' : 'red'}>{n}</Tag>,
+            render: (n: number) => <StatusTag tone={n > 0 ? 'success' : 'error'}>{n}</StatusTag>,
           },
         ]}
       />

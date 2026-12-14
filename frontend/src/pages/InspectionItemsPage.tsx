@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd'
+import { Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { StatusTag } from '../components/ui/StatusTag'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type InspectionItem } from '../api/types'
@@ -38,8 +41,9 @@ export function InspectionItemsPage() {
     form.setFieldsValue({ code: '', name: '', sortOrder: (data?.length ?? 0) + 1, damagePrice: 0, active: true, scope: 'PERSONAL', category: '', ...i })
   }
   return (
-    <Card title="Danh mục tài sản" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm mục</Button>}>
-      <Table rowKey="id" loading={isLoading} dataSource={data} pagination={false}
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Danh mục tài sản" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm mục</Button>} />
+      <DataTable rowKey="id" loading={isLoading} dataSource={data} pagination={false}
         columns={[
           { title: 'Thứ tự', dataIndex: 'sortOrder' },
           { title: 'Mã', dataIndex: 'code' },
@@ -47,7 +51,7 @@ export function InspectionItemsPage() {
           { title: 'Nhóm', dataIndex: 'category' },
           { title: 'Phạm vi', dataIndex: 'scope', render: (s: string) => SCOPES.find((x) => x.value === s)?.label },
           { title: 'Giá bồi thường', dataIndex: 'damagePrice', align: 'right', render: formatVnd },
-          { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <Tag color="green">Đang dùng</Tag> : <Tag>Vô hiệu hóa</Tag>) },
+          { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <StatusTag tone="success">Đang dùng</StatusTag> : <StatusTag tone="neutral">Vô hiệu hóa</StatusTag>) },
           ...(canEdit
             ? [{
                 title: '',
@@ -77,6 +81,6 @@ export function InspectionItemsPage() {
           <Form.Item name="active" label="Đang dùng" valuePropName="checked"><Switch /></Form.Item>
         </Form>
       </Modal>
-    </Card>
+    </Space>
   )
 }
