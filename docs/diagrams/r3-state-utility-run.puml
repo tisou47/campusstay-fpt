@@ -1,0 +1,11 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+hide empty description
+title Utility run (utility_runs.status)
+[*] --> OPEN : accountant or manager opens [term ended, one run per term] (BR-DN-06)
+OPEN --> PREVIEWED : accountant previews [all readings present] (BR-DN-02..05)
+PREVIEWED --> PREVIEWED : accountant previews again
+PREVIEWED --> ISSUED : accountant issues [preview unchanged] / invoices created (BR-TT-09)
+ISSUED --> [*]
+@enduml

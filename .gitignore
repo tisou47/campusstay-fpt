@@ -20,3 +20,7 @@ backend/data/
 deploy/demo-reset.log
 .claude/skills/
 skills-lock.json
+# Mẫu SEP490 (có phiếu chứa email, MSSV): không commit
+docs/SEP490_template/
+# Công cụ sinh hồ sơ tải về máy
+docs/ho-so/build/.tools/

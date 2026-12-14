@@ -1,0 +1,24 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+title Screen flow: student web
+left to right direction
+circle " " as start #black
+rectangle "UI-01 Đăng nhập (Sinh viên)" as L
+rectangle "UI-22 Trang chủ" as H
+rectangle "UI-23 Đăng ký phòng" as REG
+rectangle "UI-24 Phòng của tôi" as ROOM
+rectangle "UI-25 Hóa đơn" as INV
+rectangle "UI-26 Hồ sơ" as PRO
+rectangle "UI-27 Khảo sát" as SUR
+rectangle "Hóa đơn chi tiết (QR)" as DLG #line.dashed
+start --> L
+L --> H : sign in with OTP
+H --> REG
+H --> ROOM
+H --> INV
+H --> PRO
+H --> SUR
+REG --> DLG : hold a place
+INV --> DLG : open an invoice
+@enduml

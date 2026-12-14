@@ -1,0 +1,14 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+hide empty description
+title Damage charge (damage_charges.status)
+[*] --> PENDING : statement sent with a damaged or missing item (BR-BT-01, BR-BT-03)
+PENDING --> DISPUTED : student or roommate disputes (BR-BT-04)
+DISPUTED --> DECIDED : manager keeps or reduces (BR-BT-04)
+DISPUTED --> WAIVED : manager waives (BR-BT-04)
+PENDING --> ISSUED : settlement creates the invoice (BR-NP-12)
+DECIDED --> ISSUED : settlement creates the invoice (BR-NP-12)
+ISSUED --> [*]
+WAIVED --> [*]
+@enduml

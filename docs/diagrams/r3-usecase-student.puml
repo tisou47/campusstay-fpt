@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+title Use cases of the student
+left to right direction
+actor "Student" as S
+actor "Email service" <<external system>> as E
+actor "SePay" <<external system>> as P
+rectangle CampusStay {
+  usecase "UC-01 Sign in with OTP" as UC01
+  usecase "UC-02 Complete lifestyle survey" as UC02
+  usecase "UC-03 Renew the current bed" as UC03
+  usecase "UC-04 Register for a new bed" as UC04
+  usecase "UC-05 Form a roommate group" as UC05
+  usecase "UC-06 Pay an invoice by VietQR" as UC06
+  usecase "UC-07 Cancel an unpaid application" as UC07
+  usecase "UC-08 Check in and out with own inspection record" as UC08
+  usecase "UC-09 Review the checkout statement and dispute" as UC09
+  usecase "UC-10 Provide a refund account and track refunds" as UC10
+  usecase "UC-11 View credit score and violations" as UC11
+}
+S -- UC01
+S -- UC02
+S -- UC03
+S -- UC04
+S -- UC06
+S -- UC07
+S -- UC08
+S -- UC09
+S -- UC10
+S -- UC11
+UC05 .> UC04 : <<extend>>
+UC01 -- E
+UC06 -- P
+@enduml

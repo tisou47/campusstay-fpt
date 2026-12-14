@@ -1,0 +1,29 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 110
+skinparam dpi 160
+title WF-01 (2/4) Hold the place
+|Student|
+|CampusStay|
+|Scheduler|
+|CampusStay|
+(A)
+if (Quota left for room type and gender? (BR-DK-04)) then ([no])
+  :Refuse: quota exhausted;
+  stop
+else ([yes])
+endif
+:Create application PENDING_PAYMENT and term fee invoice (BR-TT-01, BR-TT-03);
+:Start hold of HOLD_HOURS (BR-DK-05);
+|Student|
+if (Transfers money at all, even after the hold? (BR-DK-05, BR-TT-07)) then ([no])
+  |Scheduler|
+  :Expire the application when the hold ends, return the place to the quota (BR-DK-05);
+  stop
+else ([yes])
+  |Student|
+endif
+:Pay the invoice;
+(B)
+detach
+@enduml

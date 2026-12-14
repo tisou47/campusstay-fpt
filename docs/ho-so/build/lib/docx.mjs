@@ -1,0 +1,138 @@
+// Ghép phần đầu của mẫu v2 (bìa, mục lục, Record of Changes) với thân bài pandoc sinh, nén lại cố định.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
+
+// Thời điểm cố định cho mọi file sinh ra (pandoc đọc SOURCE_DATE_EPOCH; zip dùng mtime này).
+export const FIXED_DATE = new Date(Date.UTC(2026, 11, 15))
+const MARKER = /(\[\[(?:TEAM:|PENDING)[^\]]*\]\])/
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const run = (text) => text.split(MARKER).filter(Boolean).map((part) =>
+  MARKER.test(part)
+    ? `<w:r><w:rPr><w:rStyle w:val="Marker"/></w:rPr><w:t xml:space="preserve">${esc(part)}</w:t></w:r>`
+    : `<w:r><w:t xml:space="preserve">${esc(part)}</w:t></w:r>`).join('')
+
+/** Phần thân mẫu từ đầu tới hết đoạn Heading1 thứ `cut` (cut = 0: tới trước Heading1 đầu tiên). */
+export function templatePrefix(docXml, cut) {
+  const start = docXml.indexOf('>', docXml.indexOf('<w:body')) + 1
+  let seen = 0
+  for (const m of docXml.slice(start).matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)) {
+    if (!/<w:pStyle w:val="Heading1"\/>/.test(m[0])) continue
+    if (seen === cut) return docXml.slice(start, start + m.index)
+    if (++seen === cut) return docXml.slice(start, start + m.index + m[0].length)
+  }
+  throw new Error(`Mẫu không có đủ ${cut} đoạn Heading1`)
+}
+
+/** Điền bảng Record of Changes: giữ dòng tiêu đề, mỗi thay đổi một dòng nhân từ dòng trống đầu tiên. */
+export function fillChanges(prefix, changes) {
+  const i = prefix.indexOf('Record of Changes')
+  if (i < 0) return prefix
+  const t0 = prefix.indexOf('<w:tbl>', i)
+  const t1 = prefix.indexOf('</w:tbl>', t0)
+  const tbl = prefix.slice(t0, t1)
+  const rows = tbl.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g)
+  const blank = rows[1]
+  const filled = (changes.length ? changes : [[]]).map((cells) => {
+    let k = 0
+    return blank.replace(/(<w:p[ >][\s\S]*?)(<\/w:p>)/g, (_, p, end) => p + run(cells[k++] ?? '') + end)
+  })
+  const head = tbl.slice(0, tbl.indexOf(rows[1]))
+  return prefix.slice(0, t0) + head + filled.join('') + prefix.slice(t1)
+}
+
+function fillCover(prefix, meta) {
+  return prefix
+    .replace('&lt;Campus&gt;', esc(meta.campus ?? '&lt;Campus&gt;'))
+    .replace('&lt;Month&gt; &lt;Year&gt;', esc(meta.date ?? '&lt;Month&gt; &lt;Year&gt;'))
+}
+
+/** Bảng của pandoc: viền như bảng của mẫu, dòng tiêu đề in đậm, nền hồng nhạt FFE8E1 như mẫu. */
+function styleTables(xml) {
+  return xml
+    .replace(/<w:tblStyle w:val="Table" \/>/g, '<w:tblStyle w:val="TableGrid"/>')
+    .replace(/<w:tblW w:type="auto" w:w="0" \/>/g, '<w:tblW w:type="pct" w:w="5000"/>')
+    .replace(/<w:tr><w:trPr><w:tblHeader w:val="on" \/><\/w:trPr>[\s\S]*?<\/w:tr>/g, (row) => row
+      .replace(/<w:tcPr \/>/g, '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FFE8E1"/></w:tcPr>')
+      .replace(/<w:r><w:t/g, '<w:r><w:rPr><w:b/></w:rPr><w:t')
+      .replace(/<w:r><w:rPr>(?!<w:b\/>)/g, '<w:r><w:rPr><w:b/>'))
+    // Chữ trong bảng theo kiểu "Bang" của mẫu (Tahoma 9pt) thay vì Normal 11pt.
+    .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/>'))
+}
+
+const MARKER_STYLE = '<w:style w:type="character" w:customStyle="1" w:styleId="Marker"><w:name w:val="Marker"/><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="FFFF00"/></w:rPr></w:style>'
+
+
+// Vùng in của mẫu A4 lề 1 inch là 16 × 24,7 cm; chừa chỗ cho chú thích nên ảnh cao tối đa 22 cm (EMU: 1 cm = 360000).
+const MAX_W = 5760000, MAX_H = 7920000
+
+/** Thu nhỏ ảnh của thân bài cho vừa trang; pandoc chỉ thu theo chiều ngang. */
+export function fitImages(xml) {
+  return xml.replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g, (dr) => {
+    const [, cx, cy] = dr.match(/<wp:extent cx="(\d+)" cy="(\d+)"\s*\/>/) ?? []
+    if (!cx) return dr
+    const k = Math.min(1, MAX_W / cx, MAX_H / cy)
+    if (k === 1) return dr
+    const w = Math.round(cx * k), h = Math.round(cy * k)
+    return dr.replace(/(<wp:extent|<a:ext) cx="\d+" cy="\d+"/g, `$1 cx="${w}" cy="${h}"`)
+  })
+}
+
+export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, changes, markdown, outPath, resourcePath }) {
+  const tmp = mkdtempSync(join(tmpdir(), 'hoso-pandoc-'))
+  try {
+    writeFileSync(join(tmp, 'in.md'), markdown)
+    // Ảnh thiếu chỉ là cảnh báo của pandoc (Word mất hình mà build vẫn qua), nên coi mọi cảnh báo là lỗi.
+    try {
+      execFileSync(pandoc, [join(tmp, 'in.md'), '-f', 'markdown', '-t', 'docx', '--reference-doc', resolve(templatePath),
+        '--resource-path', resourcePath, '--fail-if-warnings', '-o', join(tmp, 'out.docx')],
+      { cwd: resourcePath, env: { ...process.env, SOURCE_DATE_EPOCH: String(FIXED_DATE.getTime() / 1000) }, stdio: ['ignore', 'ignore', 'pipe'] })
+    } catch (e) {
+      throw new Error(`pandoc lỗi khi sinh ${outPath}:\n${String(e.stderr ?? e.message).trim()}`)
+    }
+    const files = unzipSync(new Uint8Array(readFileSync(join(tmp, 'out.docx'))))
+    const tpl = unzipSync(new Uint8Array(readFileSync(templatePath)))
+    const tplDoc = strFromU8(tpl['word/document.xml'])
+    const prefix = fillChanges(fillCover(templatePrefix(tplDoc, cutAfterHeading1), meta), changes)
+
+    // Phần đầu dùng quan hệ (ảnh logo, header) của mẫu: pandoc giữ quan hệ của reference doc, kiểm cho chắc.
+    const rels = strFromU8(files['word/_rels/document.xml.rels'])
+    const tplRels = strFromU8(tpl['word/_rels/document.xml.rels'])
+    const target = (xml, id) => (xml.match(new RegExp(`<Relationship [^>]*Id="${id}"[^>]*>`)) || [''])[0].match(/Target="([^"]+)"/)?.[1]
+    for (const [, id] of prefix.matchAll(/r:(?:embed|id|link)="([^"]+)"/g)) {
+      if (target(rels, id) !== target(tplRels, id)) throw new Error(`${templatePath}: quan hệ ${id} của phần bìa không có trong file pandoc sinh`)
+    }
+
+    let doc = strFromU8(files['word/document.xml'])
+    // Phần đầu của mẫu dùng w14:, mc:… nên gốc tài liệu lấy của mẫu, cộng các namespace pandoc khai mà mẫu không có.
+    const tplRoot = tplDoc.match(/<w:document[^>]*>/)[0]
+    const extra = [...doc.match(/<w:document[^>]*>/)[0].matchAll(/\sxmlns:(\w+)="[^"]*"/g)]
+      .filter((m) => !tplRoot.includes(`xmlns:${m[1]}=`)).map((m) => m[0]).join('')
+    doc = doc.replace(/<w:document[^>]*>/, tplRoot.replace(/>$/, extra + '>'))
+    const bodyAt = doc.indexOf('>', doc.indexOf('<w:body')) + 1
+    // Thân bài của mẫu dùng Normal; Body Text của mẫu là Times New Roman nên bỏ kiểu pandoc gán cho các đoạn sau đoạn đầu.
+    doc = doc.slice(0, bodyAt) + prefix + fitImages(styleTables(doc.slice(bodyAt))).replace(/<w:pStyle w:val="BodyText" \/>/g, '')
+    files['word/document.xml'] = strToU8(doc)
+
+    let styles = strFromU8(files['word/styles.xml'])
+    styles = styles.replace(/<w:style w:type="character" w:customStyle="1" w:styleId="Marker">[\s\S]*?<\/w:style>/, '')
+    files['word/styles.xml'] = strToU8(styles.replace('</w:styles>', MARKER_STYLE + '</w:styles>'))
+
+    // Word hỏi cập nhật mục lục khi mở file.
+    let settings = strFromU8(files['word/settings.xml'])
+    if (!settings.includes('w:updateFields')) settings = settings.replace(/(<w:settings[^>]*>)/, '$1<w:updateFields w:val="true"/>')
+    files['word/settings.xml'] = strToU8(settings)
+
+    const names = Object.keys(files).sort((a, b) => (a === '[Content_Types].xml' ? -1 : b === '[Content_Types].xml' ? 1 : a < b ? -1 : 1))
+    const zip = zipSync(Object.fromEntries(names.map((n) => [n, [files[n], { mtime: FIXED_DATE }]])), { level: 6 })
+    writeFileSync(outPath, zip)
+  } catch (e) {
+    if (e.stderr) e.message += '\n' + e.stderr.toString()
+    throw e
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}

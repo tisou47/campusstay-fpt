@@ -226,3 +226,14 @@ Không còn câu hỏi mở.
 | C4 | Trên A12: mở lại camera sau khi khóa máy, cầm máy xoay ngang | Chấp nhận | PR | Cần máy thật. Đi thử khi thiết kế lại app | Đạt trên Samsung A12 ngày 15/12/2026: [danh sách thử](../demo/thu-app-1.3.0.md) |
 | C5 | Biên bản trên 10 ảnh xem trên web; web nhân viên trên điện thoại | Giao diện | Code | Thuộc thiết kế lại web | Đã sửa ở lát 28: biên bản trên 10 ảnh hiện đủ (test chốt 13 ảnh); mọi màn nhân viên đạt kiểm tràn ngang ở 375px |
 | C6 | Dựng hệ thống từ đầu trên một máy sạch theo hướng dẫn | Chấp nhận | Code | Report 6 bắt buộc có. Làm cùng hồ sơ | GĐ3 |
+
+### Hồ sơ lát 20a: code làm khác quy tắc
+
+Tìm thấy khi viết Report 3 (lát 20a), lúc đối chiếu từng dòng của [danh mục quy tắc](quy-tac.md) với code. Không thuộc 93 mục ở trên nên không cộng vào số đếm mục 1. Lát 20a không sửa code sản phẩm. Kết luận thêm một loại: **Tài liệu sai** là code làm đúng đặc tả lát, chỉ câu chữ ở `quy-tac.md` sai hoặc dễ hiểu sai.
+
+| Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
+|---|---|---|---|---|---|
+| A1 | BR-BT-04 ghi "lý do ít nhất 20 ký tự" ngay sau việc quản lý quyết, đọc như lý do của quản lý. Code chỉ đòi 20 ký tự ở lý do khiếu nại của sinh viên (`DisputeService.MIN_REASON`); lý do quyết của quản lý chỉ cần không rỗng, tối đa 500 ký tự (`DisputeService.ChargeDecision`), đúng đặc tả lát 14 §4 | Tài liệu sai | Code | Đã sửa tài liệu (BA đồng ý 15/12/2026, PR #51): `quy-tac.md` và Report 3 ghi 20 ký tự là lý do khiếu nại của sinh viên | 20a |
+| A2 | BR-TT-09 ghi hóa đơn chênh lệch giá khi đổi phòng hạn 14 ngày. Code cho hạn 7 ngày (`StayService.transfer`, `Duration.ofDays(7)`), màn Đang ở cũng ghi "hóa đơn hạn 7 ngày", đúng đặc tả lát 7 §7.2. Bồi thường và quá hạn đúng 14 ngày | Tài liệu sai | Code | Đã sửa tài liệu (BA đồng ý 15/12/2026, PR #51): `quy-tac.md` và Report 3 ghi hạn 7 ngày cho chênh lệch giá | 20a |
+| A3 | BR-XP-01 ghi "nhóm lớn hơn phòng thì không xếp", không nhắc tùy chọn **Cho phép tách nhóm quá lớn** mà code có (`AllocationService.Options.splitOversizedGroups`, `Allocator`) và kịch bản demo bước 5 dùng | Tài liệu sai | Code | Đã sửa tài liệu (BA đồng ý 15/12/2026, PR #51): `quy-tac.md` thêm tùy chọn, Report 3 ghi ở cột Exceptions | 20a |
+| A4 | BR-KY-05 ghi hai bước Mở → Đang diễn ra → Đã đóng do tác vụ hằng ngày làm theo ngày. Code cho quản lý tự bấm chuyển bước kế tiếp bất kỳ lúc nào (`TermService.changeStatus` chỉ kiểm ngày khi mở kỳ; màn Chi tiết kỳ có nút chuyển), nên có thể đóng kỳ trước ngày kết thúc | Tài liệu sai (BA chốt 15/12/2026) | Code | Đã sửa tài liệu (BA 15/12/2026, PR #51): giữ code; BR-KY-05 ghi tác vụ nền chuyển kỳ theo ngày, quản lý được chuyển sớm bằng tay; Report 3 cập nhật BR, FR-38 và bảng chuyển trạng thái kỳ | 20a |

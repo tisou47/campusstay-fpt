@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+hide empty description
+title Booking (bookings.status)
+[*] --> ASSIGNED : allocation, manual assignment or paid renewal (BR-XP-03, BR-XP-04, BR-DK-03)
+ASSIGNED --> CHECKED_IN : check-in [within window] (BR-NP-01)
+ASSIGNED --> CHECKED_IN : new term starts [renewed on same bed] (BR-NP-10)
+ASSIGNED --> NO_SHOW : NO_SHOW_DAYS pass without check-in (BR-NP-02)
+ASSIGNED --> CANCELLED : forced leave [reserved or dropped] (BR-NP-11)
+ASSIGNED --> TRANSFERRED : transfer (BR-XP-05)
+CHECKED_IN --> TRANSFERRED : transfer (BR-XP-05)
+CHECKED_IN --> OVERSTAY : grace after term end passes (BR-NP-08)
+CHECKED_IN --> CHECKED_OUT : new term starts [renewed on same bed] (BR-NP-10)
+CHECKED_IN --> CHECKOUT_PENDING : student checks out in app (BR-NP-03)
+OVERSTAY --> CHECKOUT_PENDING : student checks out in app (BR-NP-03)
+CHECKED_IN --> CHECKOUT_REVIEW : staff check out, statement sent (BR-NP-07)
+OVERSTAY --> CHECKOUT_REVIEW : staff check out [photo, reason] (BR-NP-07)
+CHECKOUT_PENDING --> CHECKOUT_REVIEW : staff review, statement sent (BR-NP-07)
+CHECKOUT_REVIEW --> CHECKED_OUT : accepted, deadline passed or dispute decided (BR-NP-07, BR-BT-04)
+CHECKED_OUT --> [*]
+TRANSFERRED --> [*]
+CANCELLED --> [*]
+NO_SHOW --> [*]
+@enduml

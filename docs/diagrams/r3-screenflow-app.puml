@@ -1,0 +1,41 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+title Screen flow: Android app
+left to right direction
+circle " " as start #black
+circle " " as push #black
+rectangle "UI-28 Đăng nhập" as L
+rectangle "UI-29 Trang chủ" as H
+rectangle "UI-30 Đăng ký" as REG
+rectangle "UI-31 Phòng" as ROOM
+rectangle "UI-32 Hóa đơn" as INV
+rectangle "UI-33 Hóa đơn chi tiết" as INVD
+rectangle "UI-34 Biên bản" as REC
+rectangle "UI-35 Trả phòng" as CO
+rectangle "UI-36 Bảng kê trả phòng" as SET
+rectangle "UI-37 Số tài khoản nhận hoàn" as ACC
+rectangle "UI-38 Hồ sơ của tôi" as PRO
+rectangle "UI-39 Khảo sát" as SUR
+rectangle "UI-40 Thông báo" as NOT
+rectangle "Giữ chỗ" as HOLD #line.dashed
+start --> L
+L --> H : sign in with OTP
+push --> NOT : tap a push notification
+H --> REG
+H --> ROOM
+H --> INV
+H --> PRO
+H --> NOT
+H --> SUR
+H --> SET : next step: statement
+REG --> HOLD : hold a place
+HOLD --> INVD : pay
+INV --> INVD
+ROOM --> REC : check in, send record
+ROOM --> CO : check out
+CO --> REC : check-out record
+CO --> SET : statement sent
+SET --> ACC : no refund account
+PRO --> ACC
+@enduml
