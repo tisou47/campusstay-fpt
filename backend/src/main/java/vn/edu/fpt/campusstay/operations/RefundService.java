@@ -38,11 +38,11 @@ public class RefundService {
     /** One line of "Cần hoàn": {@code source} TRANSACTION (id = payment transaction) or REFUND (id = refunds row). */
     public record QueueItem(String source, long id, String studentCode, String fullName, String kind, BigDecimal amount,
                             String reason, Instant createdAt, String bankBin, String accountNo, String holderName,
-                            boolean missingAccount, boolean exported) {
+                            boolean missingAccount, boolean exported, BigDecimal refundDue, BigDecimal refundedAmount) {
 
         QueueItem masked() {
             return new QueueItem(source, id, studentCode, fullName, kind, amount, reason, createdAt, bankBin,
-                    AccountMask.mask(accountNo), holderName, missingAccount, exported);
+                    AccountMask.mask(accountNo), holderName, missingAccount, exported, refundDue, refundedAmount);
         }
     }
 
@@ -81,13 +81,14 @@ public class RefundService {
                         SELECT q.*, ra.bank_bin, ra.account_no, ra.holder_name, ra.student_id IS NULL AS missing_account
                         FROM (SELECT 'TRANSACTION' AS source, t.id, s.id AS student_id, s.student_code, s.full_name,
                                      'TRANSFER' AS kind, t.refund_due - t.refunded_amount AS amount,
-                                     coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at, FALSE AS exported
+                                     coalesce(t.note, 'Tiền chuyển khoản cần hoàn') AS reason, t.created_at, FALSE AS exported,
+                                     t.refund_due, t.refunded_amount
                               FROM payment_transactions t LEFT JOIN invoices i ON i.id = t.invoice_id
                               LEFT JOIN students s ON s.id = i.student_id
                               WHERE t.refund_due > t.refunded_amount
                               UNION ALL
                               SELECT 'REFUND', f.id, s.id, s.student_code, s.full_name, f.kind, f.amount, f.reason, f.created_at,
-                                     f.exported_at IS NOT NULL
+                                     f.exported_at IS NOT NULL, f.amount, 0
                               FROM refunds f JOIN students s ON s.id = f.student_id WHERE f.refunded_at IS NULL) q
                         LEFT JOIN refund_accounts ra ON ra.student_id = q.student_id
                         WHERE NOT :missing OR ra.student_id IS NULL
