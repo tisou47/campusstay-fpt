@@ -16,7 +16,7 @@ vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
 const line = (id: number, exported: boolean): RefundQueueItem => ({
   source: 'REFUND', id, studentCode: `SE18000${id}`, fullName: 'An', kind: 'ROOM_FEE', amount: 300000, reason: 'Hoàn tiền phòng',
   createdAt: '2026-12-09T03:00:00Z', bankBin: '970436', accountNo: '0123456789', holderName: 'NGUYEN VAN A',
-  missingAccount: false, exported,
+  missingAccount: false, exported, refundDue: 300000, refundedAmount: 0,
 })
 
 let root: Root

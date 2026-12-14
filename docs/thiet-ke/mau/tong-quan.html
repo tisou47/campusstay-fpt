@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu Tổng quan CampusStay</title>
+<meta name="claude:search" content="Ba mẫu màn Tổng quan của web quản lý ký túc xá, để chọn một hướng thiết kế. Bấm A, B, C ở thanh trên cùng để đổi hướng: khác font, màu nền, thanh menu bên trái và độ dày thông tin. Màu nhấn cam, có thẻ số liệu, bảng lấp đầy, việc hôm nay và bảng công nợ.">
+
+<!-- Font lấy từ gói @fontsource (bản tiếng Việt, latin), đặt cạnh trang, không tải CDN. -->
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+:root {
+  /* Chung cho cả ba hướng: màu trạng thái, chữ trung tính (đều đạt AA trên nền trắng). */
+  --brand: #F37021;          /* cam FPT: dải nhấn, biểu tượng, thanh tiến độ, viền chọn */
+  --brand-strong: #C2500A;   /* cam đậm: chữ và nền nút có chữ trắng (4,7:1) */
+  --text: #1F2328; --text-2: #5B636E; --line: #E6E8EB;
+  --ok: #1E7A3C; --ok-bg: #E8F5EC; --warn: #9A5B00; --warn-bg: #FFF4DB;
+  --err: #B42318; --err-bg: #FDECEA; --info: #1D5FA8; --info-bg: #E8F1FB; --mute-bg: #F1F2F4;
+}
+body[data-huong="a"] {
+  --font: 'Be Vietnam Pro', system-ui, sans-serif; --fs: 14px; --bg: #FAFAFA; --card: #fff; --r: 10px; --pad: 20px; --gap: 20px;
+  --side-bg: #fff; --side-text: #3A4048; --side-line: var(--line); --sel-bg: #FFF1E8; --sel-text: var(--brand-strong); --sel-bar: var(--brand);
+  --btn-bg: var(--brand-strong); --btn-text: #fff; --shadow: none; --card-line: var(--line); --kpi: 26px; --row: 40px;
+}
+body[data-huong="b"] {
+  --font: 'Inter', system-ui, sans-serif; --fs: 13px; --bg: #F3F4F6; --card: #fff; --r: 6px; --pad: 14px; --gap: 12px;
+  --side-bg: #1C1F24; --side-text: #C9CDD3; --side-line: #2A2E35; --sel-bg: #2A2E35; --sel-text: #fff; --sel-bar: var(--brand);
+  --btn-bg: var(--brand); --btn-text: #1A1A1A; --shadow: 0 1px 2px rgba(16,24,40,.06); --card-line: #E4E6EA; --kpi: 22px; --row: 32px;
+}
+body[data-huong="c"] {
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif; --fs: 14px; --bg: #FAF7F4; --card: #fff; --r: 14px; --pad: 22px; --gap: 20px;
+  --side-bg: #FFFCF9; --side-text: #3A4048; --side-line: #EFE8E1; --sel-bg: #FDE3D1; --sel-text: #1A1A1A; --sel-bar: transparent;
+  --btn-bg: var(--brand-strong); --btn-text: #fff; --shadow: 0 2px 8px rgba(120,72,30,.06); --card-line: #EFE8E1; --kpi: 32px; --row: 40px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); font-size: var(--fs); color: var(--text); background: var(--bg); line-height: 1.5; }
+.chon { position: sticky; top: 0; z-index: 9; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; background: #111; color: #eee; font: 13px system-ui; }
+.chon button { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid #555; background: #222; color: #eee; cursor: pointer; }
+.chon button[aria-pressed="true"] { background: #F37021; color: #111; border-color: #F37021; font-weight: 600; }
+.chon span { color: #aaa; }
+.app { display: flex; min-height: calc(100vh - 40px); }
+.side { width: 220px; flex: none; background: var(--side-bg); border-right: 1px solid var(--side-line); color: var(--side-text); }
+.logo { display: flex; align-items: center; gap: 10px; padding: 18px 20px; font-weight: 700; font-size: 17px; color: inherit; }
+body[data-huong="b"] .logo { color: #fff; }
+.logo i { width: 26px; height: 26px; border-radius: 7px; background: var(--brand); display: inline-block; position: relative; }
+.logo i::after { content: ''; position: absolute; inset: 7px 6px 6px; border: 2px solid #fff; border-top-width: 5px; border-radius: 2px; }
+.side a { display: block; padding: 0 20px; line-height: var(--row); color: inherit; text-decoration: none; border-left: 3px solid transparent; }
+.side a.on { background: var(--sel-bg); color: var(--sel-text); border-left-color: var(--sel-bar); font-weight: 600; }
+body[data-huong="c"] .side a { margin: 2px 10px; border-radius: 999px; padding: 0 14px; border: 0; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.clock { background: var(--info-bg); color: var(--info); padding: 6px 24px; font-size: 13px; }
+.top { height: 56px; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+.content { padding: 24px; display: grid; gap: var(--gap); }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.sel { border: 1px solid #C9CDD3; border-radius: var(--r); padding: 6px 12px; min-width: 180px; background: #fff; }
+.btn { font: inherit; border-radius: var(--r); padding: 5px 14px; border: 1px solid #C9CDD3; background: #fff; color: var(--text); cursor: pointer; }
+.btn.pri { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); font-weight: 600; }
+.btn.link { border: 0; background: none; color: var(--brand-strong); padding: 2px 6px; font-weight: 600; }
+.btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.grid { display: grid; gap: var(--gap); }
+.g4 { grid-template-columns: repeat(4, 1fr); } .g2 { grid-template-columns: 14fr 10fr; } .g2r { grid-template-columns: 10fr 14fr; }
+.card { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); padding: var(--pad); box-shadow: var(--shadow); min-width: 0; }
+.card h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kpi .t { color: var(--text-2); font-size: 13px; }
+.kpi .v { font-size: var(--kpi); font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 4px; letter-spacing: -.02em; }
+.kpi .s { color: var(--text-2); font-size: 13px; }
+body[data-huong="c"] .kpi.hero { border-top: 4px solid var(--brand); }
+body[data-huong="a"] .kpi .v { color: var(--text); }
+.danger { color: var(--err); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--text-2); font-size: 12.5px; background: var(--mute-bg); }
+body[data-huong="a"] th { background: none; }
+td.r, th.r { text-align: right; }
+.bar { height: 6px; background: var(--mute-bg); border-radius: 3px; overflow: hidden; min-width: 80px; }
+.bar b { display: block; height: 100%; background: var(--brand); }
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.todo li:last-child { border: 0; }
+.todo .n { min-width: 30px; text-align: center; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; background: var(--brand); color: #1A1A1A; }
+.todo .n.z { background: var(--mute-bg); color: var(--text-2); }
+.todo .l { flex: 1; } .todo .l.z { color: var(--text-2); }
+.tag { display: inline-block; border-radius: 4px; padding: 1px 8px; font-size: 12.5px; font-weight: 500; margin: 0 6px 6px 0; }
+body[data-huong="c"] .tag { border-radius: 999px; }
+.t-ok { background: var(--ok-bg); color: var(--ok); } .t-warn { background: var(--warn-bg); color: var(--warn); }
+.t-err { background: var(--err-bg); color: var(--err); } .t-info { background: var(--info-bg); color: var(--info); } .t-mute { background: var(--mute-bg); color: #4B5563; }
+.loi { display: flex; gap: 10px; align-items: flex-start; background: var(--err-bg); color: var(--err); border-radius: calc(var(--r) - 2px); padding: 10px 12px; }
+.loi p { margin: 0 0 6px; } .loi .btn { padding: 2px 10px; }
+.sk { background: linear-gradient(90deg, #EEF0F2 25%, #F6F7F8 50%, #EEF0F2 75%); background-size: 200% 100%; animation: sk 1.4s infinite; border-radius: 4px; height: 12px; margin: 10px 0; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.chu { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.note { margin: 0 24px 24px; padding: 12px 16px; border: 1px dashed #C9CDD3; border-radius: 8px; color: var(--text-2); background: #fff; font-size: 13px; }
+</style>
+</head>
+<body data-huong="a">
+<div class="chon" role="toolbar" aria-label="Chọn hướng thiết kế">
+  <span>Mẫu Tổng quan, số liệu bản demo Fall2026:</span>
+  <button data-h="a">A. Sáng, thoáng · Be Vietnam Pro</button>
+  <button data-h="b">B. Gọn, thanh bên tối · Inter</button>
+  <button data-h="c">C. Ấm, số lớn · Plus Jakarta Sans</button>
+</div>
+<div class="app">
+  <nav class="side" aria-label="Menu chính">
+    <div class="logo"><i aria-hidden="true"></i>CampusStay</div>
+    <div id="nav"></div>
+  </nav>
+  <div class="main">
+    <div class="clock">Giờ demo: 08/01/2027 10:38 (đã chỉnh +24 ngày)</div>
+    <header class="top"><button class="btn link" style="color:var(--text)">manager.tanuyen@fpt.edu.vn ▾</button><button class="btn">Đăng xuất</button></header>
+    <main class="content">
+      <div class="head"><h1>Tổng quan</h1><div>Kỳ&nbsp; <span class="sel">Fall2026 ▾</span></div></div>
+      <section class="grid g4">
+        <div class="card kpi hero"><div class="t">Tỷ lệ lấp đầy</div><div class="v">15,0%</div><div class="s">30 đang ở · 0 đã xếp chờ nhận · 170 trống / 200 giường dùng được · 14 giường bảo trì</div></div>
+        <div class="card kpi"><div class="t">Tiền thu kỳ Fall2026</div>
+          <div class="loi" role="alert" style="margin-top:8px"><span aria-hidden="true">⚠</span><div><p>Không tải được tiền thu.</p><button class="btn">Thử lại</button></div></div>
+        </div>
+        <div class="card kpi"><div class="t">Công nợ</div><div class="v">728.000 ₫</div><div class="s danger">Quá hạn: 728.000 ₫</div></div>
+        <div class="card kpi"><div class="t">Cần hoàn</div><div class="v">37.500.000 ₫</div><div class="s">75 khoản chờ chuyển trả</div></div>
+      </section>
+      <section class="grid g2">
+        <div class="card"><h2>Lấp đầy theo tòa và loại phòng</h2><table id="occ"></table></div>
+        <div class="grid" style="gap:var(--gap);align-content:start">
+          <div class="card"><h2>Việc hôm nay</h2><ul class="todo" id="todo"></ul></div>
+          <div class="card"><h2>Đơn đăng ký của kỳ</h2>
+            <span class="tag t-warn">Chờ thanh toán: 0</span><span class="tag t-info">Đã trả, chờ xếp: 0</span><span class="tag t-ok">Đã xếp phòng: 0</span><span class="tag t-err">Giữ do trả trễ: 0</span><span class="tag t-mute">Hết hạn: 0</span><span class="tag t-mute">Đã hủy: 0</span>
+            <div class="chu">Suất còn trống: Phòng 4 người có điều hòa Nam 17 · Nữ 16 · Phòng 6 người có điều hòa Nam 26 · Nữ 28 · Phòng 8 người quạt Nam 36 · Nữ 47</div>
+          </div>
+        </div>
+      </section>
+      <section class="grid g2r">
+        <div class="card"><h2>Tiền thu 6 tháng gần nhất (mọi kỳ)</h2><div aria-busy="true" aria-label="Đang tải"><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:55%"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div></div><div class="chu">(Khung xám: trạng thái đang tải)</div></div>
+        <div class="card"><h2>Sinh viên nợ nhiều nhất <span><button class="btn">Xem tất cả</button> <button class="btn pri">Xuất CSV</button></span></h2><table id="debt"></table></div>
+      </section>
+    </main>
+    <div class="note">Mẫu tĩnh để chọn hướng. Thẻ "Tiền thu" đang ở trạng thái lỗi, biểu đồ tiền thu đang ở trạng thái đang tải, để bạn thấy ba trạng thái. Nút "Xuất CSV" để kiểu nút chính chỉ để bạn xem màu nút chính. Số liệu lấy từ bản demo trên máy lúc 14/12/2026, giờ demo 08/01/2027.</div>
+  </div>
+</div>
+<script>
+const NAV = ['Tổng quan','Tòa nhà','Loại phòng','Phòng','Kỳ học','Quầy KTX','Việc cần làm','Sinh viên','Thanh toán','Công nợ','Chỉ số điện nước','Chốt điện nước','Câu hỏi khảo sát','Danh mục tài sản','Cấu hình','Nhật ký kiểm toán','Tài khoản'];
+document.getElementById('nav').innerHTML = NAV.map((n, i) => `<a href="#" class="${i ? '' : 'on'}"${i ? '' : ' aria-current="page"'}>${n}</a>`).join('');
+const pct = (r) => r.toFixed(1).replace('.', ',') + '%';
+const occ = [['Tòa A',15,0,79,94,16.0],['Tòa B',15,0,91,106,14.2],null,['Phòng 4 người có điều hòa · Nam',6,0,17,23,26.1],['Phòng 6 người có điều hòa · Nam',9,0,26,35,25.7],['Phòng 8 người quạt · Nam',0,0,36,36,0],['Phòng 4 người có điều hòa · Nữ',8,0,16,24,33.3],['Phòng 6 người có điều hòa · Nữ',7,0,28,35,20.0],['Phòng 8 người quạt · Nữ',0,0,47,47,0]];
+const hd = (f) => `<tr><th>${f}</th><th class="r">Đang ở</th><th class="r">Đã xếp</th><th class="r">Trống</th><th class="r">Giường</th><th style="width:170px">Lấp đầy</th></tr>`;
+document.getElementById('occ').innerHTML = hd('Tòa') + occ.map((r) => r ? `<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td class="r">${r[2]}</td><td class="r">${r[3]}</td><td class="r">${r[4]}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><b style="width:${r[5]}%"></b></div><span style="width:44px;text-align:right">${pct(r[5])}</span></div></td></tr>` : hd('Loại phòng')).join('');
+const todo = [['Sắp no-show (chưa nhận phòng)',44],['Cần check-out bắt buộc',0],['Chờ nhận phòng hôm nay',44],['Kỳ chốt điện nước tháng 12/2026 chưa phát hành',1],['Đơn đã trả tiền chờ xếp phòng (đợt gia hạn đã đóng)',0],['Quá hạn trả phòng',30],['Giường kỳ sau còn người quá hạn',18],['Hóa đơn quá hạn',9],['Việc quá hạn',0]];
+document.getElementById('todo').innerHTML = todo.map(([l, n]) => `<li><span class="n${n ? '' : ' z'}">${n}</span><span class="l${n ? '' : ' z'}">${l}</span><button class="btn link">Mở</button></li>`).join('');
+const debt = [['AI190006','Phan Thu Lan'],['AI200011','Trần Đức Khoa'],['GD170008','Võ Thị Mai'],['GD180013','Phạm Minh Long'],['IA190002','Lê Thu Chi'],['IA200007','Vũ Đức Dũng']];
+document.getElementById('debt').innerHTML = '<tr><th>MSSV</th><th>Họ tên</th><th class="r">Số HĐ</th><th class="r">Tổng nợ</th><th>Quá hạn lâu nhất</th><th>Tình trạng</th></tr>' + debt.map(([c, n]) => `<tr><td>${c}</td><td>${n}</td><td class="r">1</td><td class="r">82.250 ₫</td><td class="danger">28 ngày</td><td><span class="tag t-ok" style="margin:0">Đang ở</span></td></tr>`).join('');
+const set = (h) => { document.body.dataset.huong = h; document.querySelectorAll('.chon button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.h === h)); };
+document.querySelectorAll('.chon button').forEach((b) => b.onclick = () => { set(b.dataset.h); location.hash = 'huong-' + b.dataset.h; });
+set(location.hash.replace('#huong-', '') || new URLSearchParams(location.search).get('huong') || 'a');
+</script>
+</body>
+</html>

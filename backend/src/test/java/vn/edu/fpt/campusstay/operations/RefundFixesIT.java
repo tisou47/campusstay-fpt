@@ -57,6 +57,28 @@ class RefundFixesIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM payment_transactions WHERE refunded_at IS NOT NULL")).isZero();
     }
 
+    /** Lát 27, dòng 64: hàng chờ thêm số phải hoàn gốc và số đã hoàn; {@code amount} vẫn là phần còn lại. */
+    @Test
+    void queue_partlyRefundedTransaction_showsDueAndRefunded() throws Exception {
+        long id = transaction(100_000);
+        call(accountant, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-01", "REF1"))
+                .andExpect(status().isOk());
+        jdbc.sql("UPDATE payment_transactions SET refund_due = refund_due + 50000 WHERE id = ?").param(id).update();
+        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].amount").value(50000))
+                .andExpect(jsonPath("$[0].refundDue").value(150000))
+                .andExpect(jsonPath("$[0].refundedAmount").value(100000));
+    }
+
+    @Test
+    void queue_refundRow_dueIsAmount() throws Exception {
+        refund();
+        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].amount").value(500000))
+                .andExpect(jsonPath("$[0].refundDue").value(500000))
+                .andExpect(jsonPath("$[0].refundedAmount").value(0));
+    }
+
     @Test
     void transaction_secondRefund_keepsFirstReference() throws Exception {
         long id = transaction(100_000);

@@ -6,3 +6,99 @@ body {
 .inspection-changed td {
   background: #fff1f0 !important;
 }
+
+/* Lát 27: page frame, values from DESIGN.md 4 and 5. */
+.cs-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1f2328;
+  white-space: nowrap;
+}
+.cs-logo-mark {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #f37021;
+}
+.cs-logo-mark::after {
+  content: '';
+  position: absolute;
+  inset: 7px 6px 6px;
+  border: 2px solid #fff;
+  border-top-width: 5px;
+  border-radius: 2px;
+}
+.cs-top .cs-logo {
+  padding: 0 4px;
+}
+.cs-side {
+  border-right: 1px solid #e6e8eb;
+}
+/* The sider stays in view and scrolls on its own when the 17-item menu is taller than the screen. */
+.cs-side > .ant-layout-sider-children {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+.cs-side .ant-menu-inline {
+  border-inline-end: none !important;
+}
+.cs-side .ant-menu-item-selected {
+  box-shadow: inset 3px 0 0 #f37021;
+  font-weight: 600;
+}
+.cs-top {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  border-bottom: 1px solid #e6e8eb;
+}
+.cs-content {
+  padding: 24px;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .cs-content {
+    padding: 16px;
+  }
+  .cs-top {
+    padding: 0 16px;
+  }
+}
+/* antd's preset green and orange tags are 3.3:1; DESIGN.md 2 status text colours bring them to AA on every screen.
+   antd reads the text colour from these palette variables, so set them on the tag itself.
+   Depends on antd's CSS-variable mode and the 'ant' prefix; the contrast sweep in Task 7 is what catches a regression. */
+.ant-tag.ant-tag-green {
+  --ant-green-7: #1e7a3c;
+}
+.ant-tag.ant-tag-orange {
+  --ant-orange-7: #9a5b00;
+}
+.ant-tag.ant-tag-gold {
+  --ant-gold-7: #9a5b00;
+}
+/* "Không đến" (NO_SHOW): volcano is 4.37:1. */
+.ant-tag.ant-tag-volcano {
+  --ant-volcano-7: #b5340b;
+}
+:focus-visible {
+  outline: 2px solid #b04709;
+  outline-offset: 2px;
+}
+.cs-top-item {
+  min-width: 0;
+}
+.cs-email {
+  max-width: 100%;
+}
+.cs-email > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

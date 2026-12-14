@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "D:/Projects/CampusStay FPT/.claude/worktrees/lat-27-nen-thiet-ke-83ee4e/docs/thiet-ke/mau",
+  "configFile": null,
+  "mode": "development",
+  "pid": 16448,
+  "startTime": "win32:639328331413995158",
+  "urls": {
+    "local": [
+      "http://localhost:5180/"
+    ],
+    "network": []
+  }
+}

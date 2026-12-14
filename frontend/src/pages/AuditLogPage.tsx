@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Input, Select, Space, Table, Typography } from 'antd'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, Button, DatePicker, Input, Select, Skeleton, Space, Table, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -8,6 +8,8 @@ import type { AuditCheck, AuditEntry, PageResult } from '../api/types'
 import { AUDIT_ACTION_LABELS, AUDIT_TARGET_LABELS, ROLE_LABELS, checkSummary } from '../lib/auditLabels'
 import { formatZoned } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
+import { PageHeader } from '../components/ui/PageHeader'
+import { LoadError } from '../components/ui/QueryState'
 
 const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 const vnTime = (iso: string) => formatZoned(iso, 'Asia/Ho_Chi_Minh')
@@ -24,15 +26,16 @@ export function AuditLogPage() {
   }
   const params = new URLSearchParams(id ? { id } : { page: String(page), size: '50' })
   if (!id) Object.entries(filters).forEach(([k, v]) => v && params.set(k, v))
-  const { data, isLoading } = useQuery({
+  const log = useQuery({
     queryKey: ['audit-log', params.toString()],
     queryFn: () => api<PageResult<AuditEntry>>(`/admin/audit-log?${params}`),
+    placeholderData: keepPreviousData, // a new filter or page keeps the table, which shows its own spinner
   })
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <div>
-        <Typography.Title level={3} style={{ marginTop: 0 }}>Nhật ký kiểm toán</Typography.Title>
+        <PageHeader title="Nhật ký kiểm toán" />
         <Typography.Text type="secondary">Giờ thật, không theo đồng hồ demo. Nhật ký chỉ được thêm, không ai sửa hoặc xóa được trên web.</Typography.Text>
       </div>
       <CheckBanner />
@@ -54,13 +57,15 @@ export function AuditLogPage() {
             onChange={(r) => set({ from: r?.[0]?.format('YYYY-MM-DD'), to: r?.[1]?.format('YYYY-MM-DD') })} />
         </Space>
       )}
-      <Table
+      {log.isError ? <LoadError text="Không tải được nhật ký." onRetry={() => log.refetch()} retrying={log.isFetching} />
+        : log.data === undefined ? <Skeleton active title={false} paragraph={{ rows: 8 }} /> : <Table
         scroll={{ x: 'max-content' }}
         rowKey="id"
         size="small"
-        loading={isLoading}
-        dataSource={data?.items}
-        pagination={id ? false : { current: page + 1, pageSize: 50, total: data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
+        loading={log.isFetching}
+        locale={{ emptyText: 'Không có dòng nhật ký nào khớp bộ lọc.' }}
+        dataSource={log.data?.items}
+        pagination={id ? false : { current: page + 1, pageSize: 50, total: log.data?.total, onChange: (p) => setPage(p - 1), showSizeChanger: false }}
         expandable={{
           expandedRowRender: (e) => <States entry={e} />,
           rowExpandable: (e) => e.before !== null || e.after !== null,
@@ -79,7 +84,7 @@ export function AuditLogPage() {
           { title: 'Đối tượng', dataIndex: 'targetType', render: (t: string, e) => `${AUDIT_TARGET_LABELS[t] ?? t} ${e.targetId}` },
           { title: 'Lý do', dataIndex: 'reason', render: (r: string | null) => r ?? '—' },
         ]}
-      />
+      />}
     </Space>
   )
 }
@@ -101,7 +106,7 @@ function CheckBanner() {
   const qc = useQueryClient()
   const onError = useApiError()
   // null: no check ran yet (the API answers 204).
-  const { data: check, isLoading } = useQuery({
+  const { data: check, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['audit-check'],
     queryFn: async () => (await api<AuditCheck | undefined>('/admin/audit-log/check')) ?? null,
   })
@@ -115,7 +120,14 @@ function CheckBanner() {
     onError,
   })
   const button = <Button loading={run.isPending} onClick={() => run.mutate()}>Kiểm tra toàn vẹn</Button>
-  if (isLoading) return null
+  if (isLoading) return <Skeleton active title={false} paragraph={{ rows: 1 }} />
+  // Lát 27, dòng 62: an error is not "never checked" (204).
+  if (isError) {
+    return (
+      <Alert type="error" showIcon role="alert" title="Không tải được kết quả kiểm tra."
+        action={<Space><Button loading={isFetching} onClick={() => refetch()}>Thử lại</Button>{button}</Space>} />
+    )
+  }
   if (!check) return <Alert type="info" showIcon title="Chưa kiểm tra lần nào" action={button} />
   return (
     <Alert

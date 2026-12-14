@@ -1,7 +1,8 @@
-import { Button, Layout, Menu, Typography } from 'antd'
+import { Button, Layout, Menu } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { DemoClockBar } from '../components/DemoClockBar'
+import { Logo } from '../components/ui/Logo'
 
 const NAV = [
   { key: '/student', label: 'Trang chủ' },
@@ -21,11 +22,10 @@ export function StudentLayout() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <DemoClockBar editable={false} />
-      <Layout.Header style={{ background: '#fff', display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px' }}>
-        <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
-          CampusStay
-        </Typography.Text>
+      <Layout.Header className="cs-top" style={{ gap: 8, padding: '0 12px' }}>
+        <Logo />
         <Menu
+          aria-label="Menu chính"
           mode="horizontal"
           selectedKeys={[pathname]}
           items={NAV}
@@ -36,7 +36,7 @@ export function StudentLayout() {
           Đăng xuất
         </Button>
       </Layout.Header>
-      <Layout.Content style={{ padding: 16, maxWidth: 720, width: '100%', margin: '0 auto' }}>
+      <Layout.Content className="cs-content" style={{ maxWidth: 720, width: '100%', margin: '0 auto' }}>
         <Outlet />
       </Layout.Content>
     </Layout>

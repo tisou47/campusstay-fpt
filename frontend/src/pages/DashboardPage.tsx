@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, Card, Col, List, Progress, Row, Select, Space, Statistic, Table, Tag, Typography } from 'antd'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { Badge, Button, Card, Col, List, Progress, Row, Select, Skeleton, Space, Table, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, download } from '../api/client'
@@ -11,6 +11,11 @@ import {
 import { useHasRole } from '../auth/useHasRole'
 import { barPercents, monthLabel, percent } from '../lib/dashboard'
 import { formatVnd } from '../lib/format'
+import { colors } from '../theme'
+import { PageHeader } from '../components/ui/PageHeader'
+import { QueryState } from '../components/ui/QueryState'
+import { StatCard } from '../components/ui/StatCard'
+import { StatusTag } from '../components/ui/StatusTag'
 import { HomePage } from './HomePage'
 
 const GENDER_LABEL = { MALE: 'Nam', FEMALE: 'Nữ' } as const
@@ -44,102 +49,115 @@ function Dashboard() {
   })
   const refunds = useQuery({ queryKey: ['payments', 'refund-queue'], queryFn: () => api<RefundQueueItem[]>('/admin/refund-queue'), enabled: money })
   const term = occupancy.data?.term
-  const total = occupancy.data?.total
 
   return (
     <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-      <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-        <Typography.Title level={3} style={{ margin: 0 }}>Tổng quan</Typography.Title>
+      <PageHeader title="Tổng quan" extra={
         <Space>
           <Typography.Text>Kỳ</Typography.Text>
-          <Select style={{ width: 200 }} value={termId ?? term?.id} placeholder="Chưa có kỳ"
+          <Select style={{ width: 200 }} value={termId ?? term?.id} placeholder="Chưa có kỳ" aria-label="Kỳ"
             options={(terms.data ?? []).map((t) => ({ value: t.id, label: t.name }))} onChange={setTermId} />
         </Space>
-      </Space>
+      } />
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[20, 20]}>
         <Col xs={24} md={money ? 6 : 24}>
-          <Card loading={occupancy.isLoading}>
-            <Statistic title="Tỷ lệ lấp đầy" value={total ? percent(total.rate) : '—'} />
-            {total && (
+          <StatCard title="Tỷ lệ lấp đầy" query={occupancy} errorText="Không tải được tỷ lệ lấp đầy."
+            value={(d) => percent(d.total.rate)}
+            footer={({ total }) => (
               <Typography.Text type="secondary">
                 {total.checkedIn} đang ở · {total.assigned} đã xếp chờ nhận · {total.vacant} trống / {total.usableBeds} giường dùng được
                 {total.maintenanceBeds > 0 && ` · ${total.maintenanceBeds} giường bảo trì`}
               </Typography.Text>
-            )}
-          </Card>
+            )} />
         </Col>
         {money && (
           <>
             <Col xs={24} md={6}>
-              <Card loading={revenue.isLoading}>
-                <Statistic title={`Tiền thu kỳ ${revenue.data?.term?.name ?? ''}`} value={formatVnd(revenue.data?.total ?? 0)} />
-                <Typography.Text type="secondary">
-                  Tiền thực nhận, đã trừ khoản đã hoàn.
-                </Typography.Text>
-              </Card>
+              <StatCard title={`Tiền thu kỳ ${revenue.data?.term?.name ?? term?.name ?? ''}`} query={revenue} errorText="Không tải được tiền thu."
+                value={(d) => formatVnd(d.total)}
+                footer={() => <Typography.Text type="secondary">Tiền thực nhận, đã trừ khoản đã hoàn.</Typography.Text>} />
             </Col>
             <Col xs={24} md={6}>
-              <Card loading={debts.isLoading}>
-                <Statistic title="Công nợ" value={formatVnd(debts.data?.total ?? 0)} />
-                <Typography.Text type="danger">Quá hạn: {formatVnd(debts.data?.overdue ?? 0)}</Typography.Text>
-              </Card>
+              <StatCard title="Công nợ" query={debts} errorText="Không tải được công nợ."
+                value={(d) => formatVnd(d.total)}
+                footer={(d) => <Typography.Text type="danger">Quá hạn: {formatVnd(d.overdue)}</Typography.Text>} />
             </Col>
             <Col xs={24} md={6}>
-              <Card loading={refunds.isLoading}>
-                <Statistic title="Cần hoàn" value={formatVnd((refunds.data ?? []).reduce((s, r) => s + Number(r.amount), 0))} />
-                <Typography.Text type="secondary">{refunds.data?.length ?? 0} khoản chờ chuyển trả</Typography.Text>
-              </Card>
+              <StatCard title="Cần hoàn" query={refunds} errorText="Không tải được khoản cần hoàn."
+                value={(d) => formatVnd(d.reduce((s, r) => s + Number(r.amount), 0))}
+                footer={(d) => <Typography.Text type="secondary">{d.length} khoản chờ chuyển trả</Typography.Text>} />
             </Col>
           </>
         )}
       </Row>
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[20, 20]}>
         <Col xs={24} lg={14}>
-          <Card title="Lấp đầy theo tòa và loại phòng" loading={occupancy.isLoading}>
-            <OccupancyTable rows={occupancy.data?.buildings ?? []} first="Tòa" />
-            <OccupancyTable rows={occupancy.data?.roomTypes ?? []} first="Loại phòng" />
+          <Card title="Lấp đầy theo tòa và loại phòng">
+            <QueryState query={occupancy} errorText="Không tải được số lấp đầy."
+              isEmpty={(d) => d.buildings.length === 0 && d.roomTypes.length === 0} empty="Chưa có tòa nhà hay loại phòng nào." skeleton={<Skeleton active paragraph={{ rows: 8 }} />}>
+              {(d) => (
+                <>
+                  <OccupancyTable rows={d.buildings} first="Tòa" />
+                  <OccupancyTable rows={d.roomTypes} first="Loại phòng" />
+                </>
+              )}
+            </QueryState>
           </Card>
         </Col>
         <Col xs={24} lg={10}>
-          <Card title="Việc hôm nay" loading={todo.isLoading}>
-            <TodoList items={todo.data ?? []} />
+          <Card title="Việc hôm nay">
+            <QueryState query={todo} errorText="Không tải được việc hôm nay." isEmpty={(d) => d.length === 0}
+              empty="Không có việc nào cần làm hôm nay." skeleton={<Skeleton active paragraph={{ rows: 6 }} />}>
+              {(d) => <TodoList items={d} />}
+            </QueryState>
           </Card>
-          <Card title="Đơn đăng ký của kỳ" style={{ marginTop: 16 }} loading={applications.isLoading}>
-            <Space wrap>
-              {Object.entries(applications.data?.byStatus ?? {}).map(([s, n]) => (
-                <Tag key={s} color={APPLICATION_STATUS[s as ApplicationStatus]?.color}>
-                  {APPLICATION_STATUS[s as ApplicationStatus]?.label ?? s}: {n}
-                </Tag>
-              ))}
-            </Space>
-            <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
-              Suất còn trống:{' '}
-              {(applications.data?.quota ?? []).filter((r) => r.capacity > 0)
-                .map((r) => `${r.roomTypeName} ${GENDER_LABEL[r.gender]} ${r.remaining}`).join(' · ') || '—'}
-            </Typography.Paragraph>
+          <Card title="Đơn đăng ký của kỳ" style={{ marginTop: 20 }}>
+            <QueryState query={applications} errorText="Không tải được đơn đăng ký."
+              isEmpty={(d) => d.term === null} empty="Chưa có kỳ nào để xem đơn đăng ký.">
+              {(d) => (
+                <>
+                  <Space wrap>
+                    {Object.entries(d.byStatus).map(([s, n]) => (
+                      <Tag key={s} color={APPLICATION_STATUS[s as ApplicationStatus]?.color}>
+                        {APPLICATION_STATUS[s as ApplicationStatus]?.label ?? s}: {n}
+                      </Tag>
+                    ))}
+                  </Space>
+                  <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
+                    Suất còn trống:{' '}
+                    {d.quota.filter((r) => r.capacity > 0)
+                      .map((r) => `${r.roomTypeName} ${GENDER_LABEL[r.gender]} ${r.remaining}`).join(' · ') || '—'}
+                  </Typography.Paragraph>
+                </>
+              )}
+            </QueryState>
           </Card>
         </Col>
       </Row>
 
       {money && (
-        <Row gutter={[16, 16]}>
+        <Row gutter={[20, 20]}>
           <Col xs={24} lg={10}>
-            <Card title="Tiền thu 6 tháng gần nhất (mọi kỳ)" loading={revenue.isLoading}>
-              {revenue.data && <MonthBars months={revenue.data.months} />}
-              {revenue.data && (
-                <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-                  Kỳ {revenue.data.term?.name}:{' '}
-                  {(Object.keys(REVENUE_KIND) as RevenueKind[]).map((k) => `${REVENUE_KIND[k]} ${formatVnd(revenue.data!.byKind[k])}`).join(' · ')}
-                  <br />
-                  Chờ hoàn (đang giữ hộ, chưa chuyển trả): {formatVnd(revenue.data.pendingRefund)}
-                </Typography.Paragraph>
-              )}
+            <Card title="Tiền thu 6 tháng gần nhất (mọi kỳ)">
+              <QueryState query={revenue} errorText="Không tải được tiền thu." skeleton={<Skeleton active paragraph={{ rows: 6 }} />}>
+                {(d) => (
+                  <>
+                    <MonthBars months={d.months} />
+                    <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+                      Kỳ {d.term?.name}:{' '}
+                      {(Object.keys(REVENUE_KIND) as RevenueKind[]).map((k) => `${REVENUE_KIND[k]} ${formatVnd(d.byKind[k])}`).join(' · ')}
+                      <br />
+                      Chờ hoàn (đang giữ hộ, chưa chuyển trả): {formatVnd(d.pendingRefund)}
+                    </Typography.Paragraph>
+                  </>
+                )}
+              </QueryState>
             </Card>
           </Col>
           <Col xs={24} lg={14}>
-            <TopDebtors data={debts.data} loading={debts.isLoading} termId={termId} />
+            <TopDebtors query={debts} termId={termId} />
           </Col>
         </Row>
       )}
@@ -149,7 +167,8 @@ function Dashboard() {
 
 function OccupancyTable({ rows, first }: { rows: OccupancyBucket[]; first: string }) {
   return (
-    <Table<OccupancyBucket> size="small" rowKey="key" pagination={false} dataSource={rows} style={{ marginBottom: 16 }}
+    // Wide screens: the table fits; narrow ones scroll inside this box, not the page (a scroll prop would stretch the bars).
+    <div style={{ overflowX: 'auto' }}><Table<OccupancyBucket> size="small" rowKey="key" pagination={false} dataSource={rows} style={{ marginBottom: 16, minWidth: 560 }}
       columns={[
         { title: first, render: (_, r) => (r.gender ? `${r.label} · ${GENDER_LABEL[r.gender]}` : r.label) },
         { title: 'Đang ở', dataIndex: 'checkedIn', align: 'right' },
@@ -157,7 +176,7 @@ function OccupancyTable({ rows, first }: { rows: OccupancyBucket[]; first: strin
         { title: 'Trống', dataIndex: 'vacant', align: 'right' },
         { title: 'Giường', dataIndex: 'usableBeds', align: 'right' },
         { title: 'Lấp đầy', width: 180, render: (_, r) => <Progress percent={r.rate} format={() => percent(r.rate)} size="small" /> },
-      ]} />
+      ]} /></div>
   )
 }
 
@@ -167,7 +186,8 @@ function TodoList({ items }: { items: TodoItem[] }) {
     <List size="small" dataSource={items} renderItem={(t) => (
       <List.Item actions={[<Button key="open" type="link" size="small" onClick={() => navigate(t.link)}>Mở</Button>]}>
         <Space>
-          <Badge count={t.count} showZero color={t.count > 0 ? '#F37021' : '#d9d9d9'} overflowCount={999} />
+          <Badge count={t.count} showZero overflowCount={999}
+            style={t.count > 0 ? { background: colors.brand, color: '#1A1A1A' } : { background: colors.muted, color: colors.textSecondary }} />
           <Typography.Text type={t.count > 0 ? undefined : 'secondary'}>{t.label}</Typography.Text>
         </Space>
       </List.Item>
@@ -183,7 +203,7 @@ function MonthBars({ months }: { months: Revenue['months'] }) {
       {months.map((m, i) => (
         <Row key={m.month} gutter={8} align="middle" wrap={false}>
           <Col flex="72px"><Typography.Text>{monthLabel(m.month)}</Typography.Text></Col>
-          <Col flex="auto"><Progress percent={heights[i]} showInfo={false} strokeColor="#F37021" /></Col>
+          <Col flex="auto"><Progress percent={heights[i]} showInfo={false} strokeColor={colors.brand} /></Col>
           <Col flex="130px" style={{ textAlign: 'right' }}><Typography.Text>{formatVnd(m.amount)}</Typography.Text></Col>
         </Row>
       ))}
@@ -201,19 +221,24 @@ export const debtorColumns = [
     render: (d: number | null) => (d === null ? <Typography.Text type="secondary">Chưa tới hạn</Typography.Text>
       : <Typography.Text type="danger">{d} ngày</Typography.Text>),
   },
-  { title: 'Tình trạng', dataIndex: 'staying', render: (s: boolean) => (s ? <Tag color="green">Đang ở</Tag> : <Tag>Đã rời</Tag>) },
+  { title: 'Tình trạng', dataIndex: 'staying', render: (s: boolean) => (s ? <StatusTag tone="success">Đang ở</StatusTag> : <StatusTag tone="neutral">Đã rời</StatusTag>) },
 ]
 
-function TopDebtors({ data, loading, termId }: { data?: DebtSummary; loading: boolean; termId?: number }) {
+function TopDebtors({ query, termId }: { query: UseQueryResult<DebtSummary>; termId?: number }) {
   const navigate = useNavigate()
   return (
-    <Card title="Sinh viên nợ nhiều nhất" loading={loading} extra={
+    <Card title="Sinh viên nợ nhiều nhất" extra={
       <Space>
         <Button onClick={() => navigate('/debts')}>Xem tất cả</Button>
         <Button onClick={() => download(`/dashboard/debts.csv${termId ? `?termId=${termId}` : ''}`, 'cong-no.csv')}>Xuất CSV</Button>
       </Space>
     }>
-      <Table<Debtor> size="small" rowKey="studentId" pagination={false} dataSource={data?.debtors.items ?? []} columns={debtorColumns} />
+      <QueryState query={query} errorText="Không tải được danh sách nợ." skeleton={<Skeleton active paragraph={{ rows: 6 }} />}>
+        {(d) => (
+          <Table<Debtor> size="small" scroll={{ x: 'max-content' }} rowKey="studentId" pagination={false} dataSource={d.debtors.items} columns={debtorColumns}
+            locale={{ emptyText: 'Không sinh viên nào còn nợ ở kỳ này.' }} />
+        )}
+      </QueryState>
     </Card>
   )
 }
