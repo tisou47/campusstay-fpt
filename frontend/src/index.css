@@ -71,6 +71,15 @@ body {
   .cs-top {
     padding: 0 16px;
   }
+  /* Lát 28 (spec gđ2 5.3): rows of buttons and filters wrap on a phone instead of widening the page. */
+  .cs-content .ant-space-horizontal {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .cs-content .ant-space-item {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 /* antd's preset green and orange tags are 3.3:1; DESIGN.md 2 status text colours bring them to AA on every screen.
    antd reads the text colour from these palette variables, so set them on the tag itself.
@@ -120,4 +129,8 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* Lát 28 (dòng 15): a column heading stays on one line; long cells wrap or cut, never the heading. */
+.cs-table .ant-table-thead > tr > th {
+  white-space: nowrap;
 }

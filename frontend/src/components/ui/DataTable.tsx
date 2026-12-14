@@ -6,5 +6,5 @@ import { Grid, Table, type TableProps } from 'antd'
  */
 export function DataTable<T extends object>(props: TableProps<T>) {
   const { md } = Grid.useBreakpoint()
-  return <Table<T> size="middle" {...props} scroll={md ? props.scroll : { x: 'max-content', ...props.scroll }} />
+  return <Table<T> size="middle" {...props} className={['cs-table', props.className].filter(Boolean).join(' ')} scroll={md ? props.scroll : { x: 'max-content', ...props.scroll }} />
 }

@@ -39,7 +39,11 @@ const baseColumns = [
   // Room, bed and room type in one cell so the table fits a 1366px laptop (DESIGN.md 6).
   {
     title: 'Phòng / giường', key: 'bed', ellipsis: true,
-    render: (_: unknown, b: Booking) => <>{b.buildingCode}-{b.roomNumber} / {b.bedLabel}<Typography.Text type="secondary"> · {b.roomTypeName}</Typography.Text></>,
+    render: (_: unknown, b: Booking) => (
+      <span title={`${b.buildingCode}-${b.roomNumber} / ${b.bedLabel} · ${b.roomTypeName}`}>
+        {b.buildingCode}-{b.roomNumber} / {b.bedLabel}<Typography.Text type="secondary"> · {b.roomTypeName}</Typography.Text>
+      </span>
+    ),
   },
   { title: 'Trạng thái', dataIndex: 'status', render: (s: BookingStatus) => <StatusTag tone={bookingStatusTone(s)}>{BOOKING_STATUS[s].label}</StatusTag> },
 ]
