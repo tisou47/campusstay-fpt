@@ -60,6 +60,25 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 .andExpect(jsonPath("$.review.itemPhotos.CEILING_LIGHT[0]").value(p1));
     }
 
+    /** Review finding: item photos have their own limit (3 each), not the 10 general photos' limit. */
+    @Test
+    void itemPhotosDoNotCountAgainstTheTenGeneralPhotos() throws Exception {
+        selfCheckOut();
+        List<String> general = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            general.add("\"" + staffPhoto() + "\"");
+        }
+        String l1 = staffPhoto(), l2 = staffPhoto(), d1 = staffPhoto(), d2 = staffPhoto();
+        String items = items(Map.of("CEILING_LIGHT", "MISSING", "DESK", "DAMAGED"));
+        String url = "/admin/bookings/" + booking + "/checkout-review";
+        String tooMany = "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[],\"itemPhotoIds\":{\"CEILING_LIGHT\":[\"%s\",\"%s\",\"%s\",\"%s\"],\"DESK\":[\"%s\"]}}"
+                .formatted(items, l1, l2, d1, d2, staffPhoto());
+        call(staff, "POST", url, tooMany).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_PHOTOS"));
+        call(staff, "POST", url, "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[%s],\"itemPhotoIds\":{\"CEILING_LIGHT\":[\"%s\",\"%s\"],\"DESK\":[\"%s\",\"%s\"]}}"
+                .formatted(items, String.join(",", general), l1, l2, d1, d2)).andExpect(status().isOk());
+    }
+
     @Test
     void damageTheStudentAlreadyReported_needsNoStaffPhoto() throws Exception {
         clock.set(DEC_11);

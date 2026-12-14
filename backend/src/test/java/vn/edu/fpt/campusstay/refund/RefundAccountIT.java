@@ -116,6 +116,23 @@ class RefundAccountIT extends OperationsTestBase {
                 .param(a).query(String.class).single()).contains("300.000");
     }
 
+    /** Review finding: the next bank file skips a bounced refund until the student saves the account again. */
+    @Test
+    void bouncedRefund_leftOutOfNextCsvUntilAccountSaved() throws Exception {
+        put(ACCOUNT);
+        long r = refund(new BigDecimal(300_000));
+        exportCsv();
+        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        clock.set(NOW.plusSeconds(60));
+        String csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).doesNotContain("HOAN COC SE170001");
+        put(ACCOUNT); // not locked: the line was not stamped again
+        clock.set(NOW.plusSeconds(120));
+        csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).contains("HOAN COC SE170001");
+        locked();
+    }
+
     @Test
     void bounceTwice_orRefunded_returns409_andChangesNothing() throws Exception {
         put(ACCOUNT);

@@ -64,15 +64,6 @@ public class CheckoutReviewService {
         List<UUID> photosOf(String code) {
             return itemPhotoIds == null ? List.of() : itemPhotoIds.getOrDefault(code, List.of());
         }
-
-        /** General and per-item photos together, for one validity check. */
-        List<UUID> allPhotos() {
-            List<UUID> all = new ArrayList<>(photoIds == null ? List.of() : photoIds);
-            if (itemPhotoIds != null) {
-                itemPhotoIds.values().forEach(all::addAll);
-            }
-            return all;
-        }
     }
 
     public record ReviewView(List<InspectionService.Item> items, List<String> photoIds, BigDecimal damageAmount,
@@ -147,7 +138,7 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
-        files.requirePhotos(in.allPhotos());
+        files.requireReviewPhotos(in.photoIds(), in.itemPhotoIds());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
         return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()),
                         leaveDate(bookingId), false)
@@ -161,7 +152,7 @@ public class CheckoutReviewService {
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
-        String[] photos = files.requirePhotos(in.allPhotos()); // every staff photo, so the student and app 1.2.1 see them
+        String[] photos = files.requireReviewPhotos(in.photoIds(), in.itemPhotoIds()); // every staff photo, so the student and app 1.2.1 see them
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
                 in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), leaveDate(bookingId), false).settlement(),

@@ -102,7 +102,13 @@ public class RefundService {
         StringBuilder out = new StringBuilder("\uFEFF");
         out.append(CsvCells.row(List.of("Họ tên", "MSSV", "Số tiền", "Ngân hàng", "Số tài khoản", "Tên chủ tài khoản",
                 "Nội dung chuyển khoản"))).append("\r\n");
-        List<QueueItem> items = queue(false);
+        // Lát 26: a line the bank sent back stays out until the student saves the account after the bounce.
+        List<Long> waiting = jdbc.sql("""
+                        SELECT f.id FROM refunds f JOIN refund_accounts ra ON ra.student_id = f.student_id
+                        WHERE f.refunded_at IS NULL AND f.bounced_at IS NOT NULL AND ra.updated_at <= f.bounced_at""")
+                .query(Long.class).list();
+        List<QueueItem> items = queue(false).stream()
+                .filter(q -> !("REFUND".equals(q.source()) && waiting.contains(q.id()))).toList();
         Long[] exported = items.stream().filter(q -> "REFUND".equals(q.source()) && !q.missingAccount())
                 .map(QueueItem::id).toArray(Long[]::new);
         jdbc.sql("UPDATE refunds SET exported_at = ? WHERE id = ANY(?)").params(Timestamp.from(clock.instant()), exported)
@@ -157,7 +163,7 @@ public class RefundService {
         if (line.refundedAt() != null || line.exportedAt() == null) {
             throw new BusinessException(HttpStatus.CONFLICT, "NOT_EXPORTED", "Khoản này không ở trạng thái đã xuất file mà chưa hoàn");
         }
-        jdbc.sql("UPDATE refunds SET exported_at = NULL WHERE id = ?").param(id).update();
+        jdbc.sql("UPDATE refunds SET exported_at = NULL, bounced_at = ? WHERE id = ?").params(Timestamp.from(clock.instant()), id).update();
         audit.record("REFUND_BOUNCED", AuditTarget.refund(id), Map.of("exportedAt", line.exportedAt().toString()),
                 java.util.Collections.singletonMap("exportedAt", null), why);
         RefundView refund = jdbc.sql(SELECT + " WHERE f.id = ?").param(id).query(RefundView.class).single();

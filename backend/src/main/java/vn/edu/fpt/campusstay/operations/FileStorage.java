@@ -40,6 +40,9 @@ public class FileStorage {
     /** A student's record: one photo for each of the 17 catalog items, plus the overview photos (slice 17). */
     public static final int MAX_STUDENT_PHOTOS = 25;
 
+    /** Lát 26: photos of one damaged item on a staff checkout review, on top of the general photos. */
+    public static final int MAX_ITEM_PHOTOS = 3;
+
     public record StoredFile(String contentType, byte[] bytes) {}
 
     private final JdbcClient jdbc;
@@ -140,6 +143,24 @@ public class FileStorage {
     /** Photos for a new record: at most {@link #MAX_PHOTOS}, distinct, uploaded, and not already on another record. */
     public String[] requirePhotos(List<UUID> ids) {
         return requirePhotos(ids, MAX_PHOTOS);
+    }
+
+    /** A staff checkout review: at most {@link #MAX_PHOTOS} general photos and {@link #MAX_ITEM_PHOTOS} per item, all checked together. */
+    public String[] requireReviewPhotos(List<UUID> general, Map<String, List<UUID>> perItem) {
+        List<UUID> all = new java.util.ArrayList<>(general == null ? List.of() : general);
+        if (all.size() > MAX_PHOTOS) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_MANY_PHOTOS", "Mỗi biên bản tối đa " + MAX_PHOTOS + " ảnh");
+        }
+        if (perItem != null) {
+            for (List<UUID> photos : perItem.values()) {
+                if (photos.size() > MAX_ITEM_PHOTOS) {
+                    throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_MANY_PHOTOS",
+                            "Mỗi món tối đa " + MAX_ITEM_PHOTOS + " ảnh");
+                }
+                all.addAll(photos);
+            }
+        }
+        return requirePhotos(all, Integer.MAX_VALUE);
     }
 
     private String[] requirePhotos(List<UUID> ids, int max) {
