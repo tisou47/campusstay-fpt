@@ -1,6 +1,6 @@
 # Lát 28: web nhân viên
 
-**Trạng thái:** Nháp, chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026.
 
 **Nguồn:** [đặc tả giai đoạn 2](2026-12-14-phien-ban-3-giai-doan-2-design.md) mục 5, 5.1, 5.3; `DESIGN.md` (lát 27); [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) dòng 64 (phần màn), 3, 6, 13, 15, 41, 71, 72, 51, 31, C5.
 
