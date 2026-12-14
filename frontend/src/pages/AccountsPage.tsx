@@ -82,6 +82,7 @@ export function AccountsPage() {
           {
             title: '',
             key: 'actions',
+            width: 250, // Sửa, Khóa and Đặt lại mật khẩu on one line at 1366px
             render: (_: unknown, a: Account) => (
               <Space size={4} wrap>
                 <Button size="small" onClick={() => setEditing(a)}>Sửa</Button>

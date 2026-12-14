@@ -12,19 +12,10 @@ await kiemTranNgang(['/', '/students', '/front-desk'])
 
 Script mở từng màn trong khung ẩn ở 1366px và 375px. Ở 1366px, màn đạt khi không bảng nào phải cuộn ngang. Ở 375px, màn đạt khi trang không rộng quá màn hình (bảng được cuộn trong khung của nó).
 
-Kết quả ngày 14/12/2026, 20 màn:
+Kết quả PR 1 (14/12/2026, 20 màn): các màn của PR 1 đều đạt cả hai khổ. 7 màn khi đó chưa đạt đều thuộc PR 2: Tòa nhà, Loại phòng, Phòng, Kỳ học, Câu hỏi khảo sát, Danh mục tài sản (tràn ở 375px) và Chỉ số điện nước (bảng cuộn ở 1366px).
 
-- Các màn của PR 1 đạt cả hai khổ: Tổng quan, Quầy KTX, Việc cần làm, Sinh viên, chi tiết sinh viên, Thanh toán, Tài khoản. Công nợ, Nhật ký kiểm toán, chi tiết kỳ, Chốt điện nước, Cấu hình và Đổi mật khẩu cũng đạt.
-- Các màn chưa đạt đều thuộc PR 2:
+Kết quả PR 2 (14/12/2026, 25 màn gồm 5 tab của chi tiết kỳ): **mọi màn đạt cả hai khổ**. Tab Sơ đồ ở màn Phòng không dùng bảng nên được đo riêng: ở 375px trang không tràn.
 
-| Màn | Khổ | Lỗi |
-|---|---|---|
-| Tòa nhà `/buildings` | 375 | Trang rộng quá màn hình |
-| Loại phòng `/room-types` | 375 | Trang rộng quá màn hình |
-| Phòng `/rooms` | 375 | Trang rộng quá màn hình |
-| Kỳ học `/terms` | 375 | Trang rộng quá màn hình |
-| Chỉ số điện nước `/utility-readings` | 1366 | Bảng "Chỉ số điện nước" phải cuộn ngang |
-| Câu hỏi khảo sát `/survey-questions` | 375 | Trang rộng quá màn hình |
-| Danh mục tài sản `/inspection-items` | 375 | Trang rộng quá màn hình |
+## Ảnh của PR 2
 
-Sơ đồ tầng ở màn Phòng không dùng bảng của Ant Design nên script không đo nó.
+Tòa nhà, Loại phòng, Phòng, Kỳ học, chi tiết kỳ, Chỉ số điện nước, Chốt điện nước, Câu hỏi khảo sát, Danh mục tài sản, Cấu hình, Công nợ, Nhật ký, Đổi mật khẩu và Đăng nhập, mỗi màn ở hai khổ. `tai-khoan-*.png` và `quay-ktx-tra-cuu-1366.png` được chụp lại sau khi sửa độ rộng cột theo review PR 1.
