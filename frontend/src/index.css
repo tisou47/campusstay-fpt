@@ -102,3 +102,22 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Lát 28: menu group headings in secondary text (6.1:1), 13px per DESIGN.md 3. */
+.cs-side .ant-menu-item-group-title,
+.ant-drawer .ant-menu-item-group-title {
+  color: #5b636e;
+  font-size: 13px;
+  font-weight: 600;
+  padding-top: 12px;
+}
+/* DESIGN.md 8: no motion for people who asked for none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -5,18 +5,20 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { StaffLayout } from './StaffLayout'
+import { StaffLayout, visibleGroups } from './StaffLayout'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ user: { email: 'manager@fpt.edu.vn', roles: ['DORM_MANAGER'] }, logout: vi.fn(), logoutAll: vi.fn() }),
+  useAuth: () => ({ user: { email: 'manager@fpt.edu.vn', roles }, logout: vi.fn(), logoutAll: vi.fn() }),
 }))
 vi.mock('../components/DemoClockBar', () => ({ DemoClockBar: () => null }))
 
 let narrow: boolean
+let roles: string[] = ['DORM_MANAGER']
 let root: Root
 beforeEach(() => {
   narrow = false
+  roles = ['DORM_MANAGER']
   vi.stubGlobal('matchMedia', () => ({ matches: narrow, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   root = createRoot(document.body.appendChild(document.createElement('div')))
@@ -62,4 +64,42 @@ test('menu tài khoản mở được bằng Enter (bấm), không chỉ rê chu
   const account = Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'manager@fpt.edu.vn')!
   await act(async () => account.click())
   await vi.waitFor(() => expect(document.body.textContent).toContain('Đổi mật khẩu'))
+})
+
+const items = () => Array.from(nav().querySelectorAll('li.ant-menu-item')).map((li) => li.textContent)
+const groupTitles = () => Array.from(nav().querySelectorAll('.ant-menu-item-group-title')).map((g) => g.textContent)
+
+test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
+  roles = ['SUPER_ADMIN', 'DORM_MANAGER']
+  await render()
+  expect(groupTitles()).toEqual(['Vận hành', 'Phòng và kỳ', 'Tiền', 'Hệ thống'])
+  expect(items()).toEqual([
+    'Tổng quan',
+    'Quầy KTX', 'Việc cần làm', 'Sinh viên',
+    'Tòa nhà', 'Loại phòng', 'Phòng', 'Kỳ học',
+    'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
+    'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
+  ])
+})
+
+test('kế toán không thấy mục ngoài quyền, nhóm vẫn còn mục thì giữ', async () => {
+  roles = ['ACCOUNTANT']
+  await render()
+  expect(items()).not.toContain('Việc cần làm')
+  expect(items()).not.toContain('Tài khoản')
+  expect(groupTitles()).toContain('Vận hành')
+})
+
+test('nhóm không còn mục nào thì bỏ cả tiêu đề', () => {
+  const groups = visibleGroups([], [{ label: 'Rỗng', items: [{ key: '/x', label: 'X', roles: ['SUPER_ADMIN'] }] }])
+  expect(groups).toEqual([])
+})
+
+test('màn hẹp: Esc đóng menu thì focus về nút menu', async () => {
+  narrow = true
+  await render()
+  await act(async () => menuButton()!.click())
+  const drawer = nav().closest('.ant-drawer') as HTMLElement
+  await act(async () => drawer.querySelector<HTMLElement>('.ant-drawer-section, .ant-drawer-content')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+  await vi.waitFor(() => expect(document.activeElement).toBe(menuButton()))
 })
