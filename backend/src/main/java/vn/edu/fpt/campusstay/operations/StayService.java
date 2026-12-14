@@ -128,7 +128,7 @@ public class StayService {
     @Transactional(readOnly = true)
     public List<BookingView> termBookings(long termId, String status) {
         return jdbc.sql(BOOKING_SELECT + " WHERE bk.term_id = :term AND (CAST(:status AS text) IS NULL OR bk.status = :status)"
-                        + " ORDER BY bu.code, r.room_number, bs.label, bk.id")
+                        + " ORDER BY bu.code, length(r.room_number), r.room_number, bs.label, bk.id")
                 .param("term", termId).param("status", status).query(BookingView.class).list();
     }
 
@@ -585,7 +585,7 @@ public class StayService {
                         LEFT JOIN term_room_prices p ON p.term_id = :term AND p.room_type_id = r.room_type_id
                         WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active
                           AND r.gender = (SELECT gender FROM students WHERE id = :student) AND NOT %s
-                        ORDER BY bu.code, r.floor, r.room_number, bs.label, bs.id""".formatted(AllocationService.BED_TAKEN))
+                        ORDER BY bu.code, r.floor, length(r.room_number), r.room_number, bs.label, bs.id""".formatted(AllocationService.BED_TAKEN))
                 .param("term", b.termId()).param("student", b.studentId()).param("now", Timestamp.from(clock.instant()))
                 .param("self", -1L)
                 .query((rs, i) -> new TransferTarget(rs.getLong("id"), rs.getString("label"), rs.getLong("room_type_id"),

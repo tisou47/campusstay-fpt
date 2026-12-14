@@ -129,7 +129,8 @@ public final class Allocator {
         apps.sort(PAID_ORDER);
         List<RoomState> rooms = in.rooms().stream()
                 .sorted(Comparator.comparing(Room::buildingCode).thenComparingInt(Room::floor)
-                        .thenComparing(Room::roomNumber).thenComparingLong(Room::roomId))
+                        .thenComparingInt(r -> r.roomNumber().length()).thenComparing(Room::roomNumber)
+                        .thenComparingLong(Room::roomId))
                 .map(r -> new RoomState(r, r.occupants().stream().map(p -> run.node(null, p)).toList()))
                 .toList();
         int freeBefore = rooms.stream().mapToInt(r -> r.free.size()).sum();

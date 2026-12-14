@@ -177,7 +177,7 @@ public class InvoiceService {
                         JOIN rooms r ON r.id = sh.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE sh.invoice_id = ?
                         GROUP BY rr.id, r.id, bu.id HAVING sum(sh.amount) > 0
-                        ORDER BY bu.code, r.floor, r.room_number""")
+                        ORDER BY bu.code, r.floor, length(r.room_number), r.room_number""")
                 .param(invoiceId).query(UtilityDetail.class).list();
     }
 

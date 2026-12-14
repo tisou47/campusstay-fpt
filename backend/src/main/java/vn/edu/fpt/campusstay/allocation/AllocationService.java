@@ -241,7 +241,7 @@ public class AllocationService {
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND bu.active AND r.room_type_id = :type
                           AND r.gender = :gender AND NOT %s
-                        ORDER BY bu.code, r.floor, r.room_number, bs.label, bs.id""".formatted(AllocationLoader.TAKEN))
+                        ORDER BY bu.code, r.floor, length(r.room_number), r.room_number, bs.label, bs.id""".formatted(AllocationLoader.TAKEN))
                 .param("term", app.termId()).param("type", app.roomTypeId()).param("gender", app.gender().name())
                 .param("now", Timestamp.from(clock.instant())).param("self", applicationId)
                 .query((rs, i) -> new AssignableBed(rs.getLong("id"), rs.getString("label"), rs.getLong("room_id"), rs.getInt("occupants")))

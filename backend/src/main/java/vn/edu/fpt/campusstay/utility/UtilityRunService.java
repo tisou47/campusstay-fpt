@@ -143,7 +143,7 @@ public class UtilityRunService {
                         SELECT rr.room_id, bu.code AS building_code, r.room_number FROM utility_room_results rr
                         JOIN rooms r ON r.id = rr.room_id JOIN buildings bu ON bu.id = r.building_id
                         WHERE rr.run_id = ? AND rr.total_nights = 0 AND (rr.elec_used > 0 OR rr.water_used > 0)
-                        ORDER BY bu.code, r.room_number""").param(id).query(UtilityPeriodService.RoomRef.class).list();
+                        ORDER BY bu.code, length(r.room_number), r.room_number""").param(id).query(UtilityPeriodService.RoomRef.class).list();
         return new RunView(h.id(), h.termId(), h.termName(), months(h.termId()).stream().map(m -> m.atDay(1)).toList(),
                 h.status(), h.splitMode(), h.elecPrice(), h.waterPrice(),
                 h.previewedAt() == null ? null : h.previewedAt().toInstant(),

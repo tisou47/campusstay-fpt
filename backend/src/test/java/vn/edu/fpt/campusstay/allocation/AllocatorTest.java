@@ -191,6 +191,16 @@ class AllocatorTest {
         assertThat(r.placements()).extracting(Placement::roomId).containsOnly(2L);
     }
 
+    @Test
+    void roomsOrderedByNumberValue() {
+        List<Applicant> apps = List.of(single(1, 1, null), single(2, 2, null), single(3, 3, null));
+        Room r1001 = room(1, "1001", 1, 1);
+        Room r101 = room(2, "101", 1, 1);
+        Room r102 = room(3, "102", 1, 1);
+        ClusterResult r = Allocator.allocate(new ClusterInput(apps, List.of(r1001, r101, r102), W), KEEP);
+        assertThat(roomOf(r)).containsEntry(1L, 2L).containsEntry(2L, 3L).containsEntry(3L, 1L);
+    }
+
     // ---------------------------------------------------------------- 4. property
 
     @Test

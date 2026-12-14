@@ -120,6 +120,29 @@ class RoomIT extends InventoryTestBase {
     }
 
     @Test
+    void createRoom_sameNumberOtherCase_returns409() throws Exception {
+        long building = createBuilding("DOM_A");
+        long type = createRoomType("R4", 4);
+        createRoom(building, type, 1, "A101");
+        long other = createRoom(building, type, 1, "A105");
+
+        postJson("/rooms", """
+                {"buildingId":%d,"roomTypeId":%d,"floor":1,"roomNumber":"a101","gender":"MALE"}"""
+                .formatted(building, type))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_ROOM_NUMBER"));
+        postJson("/rooms/bulk", """
+                {"buildingId":%d,"floor":1,"from":101,"to":102,"roomTypeId":%d,"gender":"MALE","prefix":"a"}"""
+                .formatted(building, type))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_ROOM_NUMBER"));
+        putJson("/rooms/" + other, roomJson(type, 1, "a101"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_ROOM_NUMBER"));
+        assertThat(jdbc.sql("SELECT count(*) FROM rooms").query(Long.class).single()).isEqualTo(2);
+    }
+
+    @Test
     void floorPlan_groupsByFloorWithBedCounts() throws Exception {
         long building = createBuilding("DOM_A");
         long type = createRoomType("R4", 4);
