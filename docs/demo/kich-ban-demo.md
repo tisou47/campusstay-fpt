@@ -1,22 +1,36 @@
-# Kịch bản demo CampusStay FPT (~18,5 phút)
+# Kịch bản demo CampusStay FPT (~18 phút)
 
 Kịch bản đi được **từ dữ liệu mẫu mới nạp**, không phải sửa ngày bằng tay. Toàn bộ các bước 2–10 cũng được chạy tự động
-bằng API trong test `DemoScriptIT` (mỗi lần build), nên nếu test xanh thì kịch bản đi được.
+bằng API trong test `DemoScriptIT` (mỗi lần build), nên nếu test xanh thì kịch bản đi được. Lần chạy thử bằng tay gần
+nhất trên màn hình thật: `docs/demo/chay-thu-lat-31.md` (lát 31, 15/12/2026).
 
 ## Chuẩn bị (trước giờ demo, ~5 phút)
 
 1. Đặt lại dữ liệu: `.\scripts\demo-reset.ps1` (Windows) hoặc `./scripts/demo-reset.sh`. Script hỏi lại trước khi xóa
-   database; gõ `xoa` để đồng ý.
+   database; gõ `xoa` để đồng ý. Trên VPS: `deploy/demo-reset.sh` (`docs/TRIEN-KHAI.md` mục 4).
 2. Chạy backend với profile `demo` (script in sẵn lệnh), rồi `cd frontend && npm run dev`.
 3. Mở 2 tab: http://localhost:5173 (ứng dụng) và http://localhost:8025 (Mailpit, xem mã OTP).
 4. Đăng nhập quản lý: `manager.tanuyen@fpt.edu.vn` / mật khẩu đã đặt khi chạy backend. Tài khoản này có đủ vai trò
-   quản lý, nhân viên quầy và kế toán, nên một người demo được cả kịch bản.
+   quản trị, quản lý, nhân viên quầy và kế toán, nên một người demo được cả kịch bản. Dữ liệu mẫu còn ba tài khoản
+   **theo vai trò**: `quanly@campusstay.test` (Quản lý KTX), `quay@campusstay.test` (Nhân viên KTX), `ketoan@campusstay.test`
+   (Kế toán), chưa có mật khẩu. Muốn cho hội đồng thấy phân quyền: menu **Hệ thống → Tài khoản** → dòng tài khoản →
+   **Đặt lại mật khẩu** → **Đồng ý** → lấy mật khẩu tạm trong email "Tài khoản CampusStay của bạn" ở Mailpit → đăng nhập
+   ở một trình duyệt khác (lần đầu phải đổi mật khẩu). Nhân viên KTX không thấy tiền. Trên VPS email `.test` không tới
+   được: tạo tài khoản bằng email thật ở **Tạo tài khoản**.
 5. Kiểm tra thanh giờ demo (dải xanh nhạt) trên cùng ghi **"Giờ demo: 03/11/2026 08:0x"**. Chữ "lệch -N ngày" là bình thường: dữ liệu mẫu
    ghim giờ demo về ngày 03/11/2026 dù hôm nay là ngày nào.
    Theo cẩm nang, đợt gia hạn đóng ngày 20 tháng cuối kỳ. Dữ liệu mẫu rút ngắn đợt gia hạn còn 01/11–05/11 để trình diễn
    gia hạn, đăng ký mới và xếp phòng liền nhau trong một buổi.
+   **Đặt lại từ hôm trước** thì giờ demo đã trôi theo giờ thật (đặt lại trước 2 ngày thì thanh giờ ghi 05/11). Chưa ai bấm
+   Tua thì đưa giờ về mốc mà không xóa dữ liệu, rồi chờ khoảng 30 giây cho backend bật lại:
+   - VPS, trong `/opt/campusstay`: `deploy/demo-mark.sh` (mốc khác: `deploy/demo-mark.sh --moc "2026-11-03 08:00"`).
+   - Máy dev (PowerShell, thư mục gốc repo): `docker compose cp deploy/dat-moc-gio-demo.sql postgres:/tmp/; docker compose exec postgres psql -v ON_ERROR_STOP=1 -U campusstay -d campusstay_fpt -f /tmp/dat-moc-gio-demo.sql`, rồi tắt và chạy lại backend.
+
+   Đã có người bấm Tua thì lệnh từ chối ("dùng demo-reset"): khi đó phải đặt lại demo.
 6. File chỉ số điện nước tháng 11 để nhập ở bước 9: `docs/demo/chi-so-dien-nuoc-thang-11-2026.csv`; file tháng 12 để
    nhập ở bước 6b: `docs/demo/chi-so-dien-nuoc-thang-12-2026.csv`.
+7. Muốn làm bước 2, 3 và 10 bằng điện thoại: cài app **1.3.0** (mục "Làm bước 2 và 3 bằng app Android" bên dưới). App
+   1.2.1 vẫn chạy được nhưng không hiện điểm uy tín.
 
 Sinh viên dùng trong kịch bản (đều là dữ liệu **giả lập**):
 
@@ -37,25 +51,27 @@ bước 6.
 |---|---|---|---|---|---|
 | 1 | Quản lý | **Tổng quan** (trang chủ) | Chọn kỳ Fall2026 rồi Spring2027 ở ô "Kỳ". Lướt nhóm menu **Phòng và kỳ** → **Tòa nhà**, **Loại phòng**, **Kỳ học → Spring2027 → tab Giá** | Fall2026: lấp đầy **15,0%** (30 đang ở / 200 giường), 14 giường bảo trì. Việc hôm nay có số và nút "Mở". Spring2027: thẻ **Tiền thu kỳ Spring2027** **84.300.000 ₫**, ghi "Chỉ tính kỳ đang chọn"; biểu đồ ghi "của cả KTX (mọi kỳ)" | 1,5 |
 | 2 | Sinh viên A | Đăng nhập tab **Sinh viên** → **Đăng ký phòng** | Nhập `AI180001` → **Gửi mã** → lấy mã ở Mailpit → **Gia hạn** → **Giả lập đã chuyển khoản** | Đợt gia hạn đóng 17:00 05/11. Sau khi trả: "Đã thanh toán — Bạn giữ giường DOM_A-101 / B2" | 1 |
-| 2b | Quản lý → Sinh viên D | Menu **Vận hành → Sinh viên** → tìm `IA190002` → mở → khung **Điểm uy tín** → **Ghi vi phạm**: ngày 02/11/2026, nội dung "Phơi quần áo ở hành lang sau khi đã được nhắc", 10 điểm → **Ghi**. Tab sinh viên: đăng xuất A, đăng nhập `IA170012` (mã ở Mailpit) → **Trang chủ** → **Đăng ký phòng** | Giờ demo vẫn 03/11. Điểm `IA190002`: **100 / 100** → **90 / 100**, nhãn xanh "Đủ điểm đăng ký (tối thiểu 50)", một dòng "Đang tính"; sinh viên nhận thông báo trong app. `IA170012`: trang chủ **45 / 100**, nhãn "Điểm của bạn dưới mức tối thiểu 50 nên chưa đăng ký được KTX", 2 vi phạm; màn đăng ký có dải đỏ "Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX.", nút **Gia hạn** mờ | 1 |
+| 2b | Quản lý → Sinh viên D | Menu **Vận hành → Sinh viên** → tìm `IA190002` → mở → khung **Điểm uy tín** → **Ghi vi phạm**: ngày 02/11/2026 (bấm ô ngày, chọn ngày 2 trên lịch), nội dung "Phơi quần áo ở hành lang sau khi đã được nhắc", 10 điểm → **Ghi**. Tab sinh viên: đăng xuất A, đăng nhập `IA170012` (mã ở Mailpit) → bấm **Trang chủ** (web mở lại trang lần trước) → **Đăng ký phòng** | Giờ demo vẫn 03/11. Điểm `IA190002`: **100 / 100** → **90 / 100**, nhãn xanh "Đủ điểm đăng ký (tối thiểu 50)", một dòng "Đang tính"; sinh viên có app thì nhận thông báo trong app (chỉ thấy khi có điện thoại cài app, xem `dien-tap-vps.md`). `IA170012`: trang chủ **45 / 100**, nhãn "Điểm của bạn dưới mức tối thiểu 50 nên chưa đăng ký được KTX", 2 vi phạm; màn đăng ký có dải đỏ "Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX.", nút **Gia hạn** mờ | 1 |
 | 3 | Quản lý → Sinh viên B | Thanh giờ demo → **Tùy chọn…** 3 ngày → **Tua**. Rồi đăng nhập `SE200035` → **Đăng ký phòng** | Phòng 6 người có điều hòa → **Giữ chỗ** → **Giữ chỗ** (không theo nhóm) → xem QR → **Giả lập đã chuyển khoản** | Giờ demo 06/11, "Đợt đăng ký mới". Có mã QR, nội dung chuyển khoản, đếm ngược hạn giữ chỗ. Trả xong: "Đã thanh toán, chờ xếp phòng" | 1,5 |
 | 4 | Người trình bày | (nói) | — | Chống bán vượt suất: 20 sinh viên giành 5 suất cùng lúc thì đúng 5 người được. Test `ConcurrencyIT.twentyStudents_fiveSlots_exactlyFiveWin` | 1 |
-| 5 | Quản lý | **Kỳ học → Spring2027 → tab Xếp phòng** | **Xem trước** → bấm vào một phòng xem điểm hợp nhau → **Bỏ bản này** → bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | Lần 1: 34 sẽ xếp, **7 ngoại lệ** (nhóm 7 nam GRP7MX không vừa phòng nào). Lần 2: **41 sẽ xếp, 0 ngoại lệ**. Sau xác nhận: "Đã xác nhận", sinh viên nhận email | 2,5 |
-| 9 | Quản lý | Thanh giờ demo → **Tùy chọn…** 25 ngày. **Chốt điện nước** → thẻ **Tháng nhập chỉ số** → chọn tháng `11/2026` → **Mở tháng**. **Chỉ số điện nước** → **Tải file CSV** (file tháng 11) | Giờ demo 01/12. Nhập CSV: "Đã nhập 4/4 phòng" mỗi tòa. Chưa tính tiền: điện nước tính khi hết kỳ (bước 6b) | 1 |
-| 6 | Quản lý | Thanh giờ demo → **Tùy chọn…** 34 ngày. **Quầy KTX** → tìm `SE200035` → **Check-in** | Báo cáo tác vụ: Fall2026 **CLOSED**, Spring2027 **ACTIVE**, "1 sinh viên ở lại đúng giường cũ được chuyển kỳ tự động" (sinh viên A). Biên bản: **Tất cả OK**, thêm 1 ảnh, **Xác nhận nhận phòng** → "Đang ở" | 1,5 |
-| 6b | Quản lý | **Tổng quan** → Việc hôm nay "Điện nước kỳ Fall2026 chưa phát hành" → **Mở**. Thẻ **Tháng nhập chỉ số** → `12/2026` → **Mở tháng** → **Chỉ số điện nước** → **Tải file CSV** (file tháng 12). Thẻ **Điện nước theo kỳ** → chọn **Fall2026** → **Mở đợt tính** → **Xem trước** → bấm phòng DOM_A-101 → **Phát hành** → **Đồng ý** | Giờ demo 04/01. Nhập 8 phòng. Xem trước: tổng **12.382.000 ₫**, **8 phòng vượt định mức**, 30 hóa đơn; DOM_A-101: sinh viên đổi phòng giữa kỳ (sv003) **38 đêm**, **92.044 ₫**. Phát hành: 30 hóa đơn, email "Hóa đơn điện nước kỳ Fall2026" | 1,5 |
-| 7 | Quản lý | **Kỳ học → Spring2027 → tab Đang ở** → lọc "Đang ở" → dòng `SE200035` → **Đổi phòng** | Chọn giường phòng 4 người (gõ "4 người" để lọc, vd. DOM_A-202 / B1). Hiện "**Chênh lệch giá: Thu thêm 500.000 ₫** (hóa đơn hạn 7 ngày)". Nhập lý do, tick **Lập biên bản nhận phòng ở phòng mới**, **Tất cả OK**, **Đổi phòng** | 1 |
+| 5 | Quản lý | **Kỳ học → Spring2027 → tab Xếp phòng** | **Xem trước** → bấm vào một phòng (vd. DOM_A-102) xem điểm hợp nhau → **[Phần AI, lát 32 điền]**: chỗ bấm Giải thích và câu khán giả cần thấy → đóng ngăn chi tiết (nút X hoặc Esc) → **Bỏ bản này** → bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | Lần 1: 34 sẽ xếp, **7 ngoại lệ** (nhóm 7 nam GRP7MX không vừa phòng nào). Ngăn chi tiết ghi "Phòng DOM_A-102 · điểm TB 46.5" và bảng "Điểm từng cặp". Lần 2: **41 sẽ xếp, 0 ngoại lệ**. Sau xác nhận: "Đã xác nhận: tạo 41 booking, đã gửi email cho sinh viên" | 2,5 |
+| 9 | Quản lý | Thanh giờ demo → **Tùy chọn…** 25 ngày. **Chốt điện nước** → thẻ **Tháng nhập chỉ số** → chọn tháng `11/2026` → **Mở tháng**. **Chỉ số điện nước** → **Tải file CSV** (file tháng 11) | Giờ demo 01/12. Nhập CSV: hộp kết quả "Đã ghi 8/8 phòng"; mỗi tòa ghi "Đã nhập 4/4 phòng có người ở". Chưa tính tiền: điện nước tính khi hết kỳ (bước 6b) | 1 |
+| 6 | Quản lý | Thanh giờ demo → **Tùy chọn…** 34 ngày. **Quầy KTX** → tìm `SE200035` → **Check-in** | Báo cáo tác vụ: Fall2026 **CLOSED**, Spring2027 **ACTIVE**, "1 sinh viên ở lại đúng giường cũ được chuyển kỳ tự động" (sinh viên A), và "OVERSTAY: 29 đơn quá hạn trả phòng" (sinh viên Fall chưa trả phòng, gồm C). `SE200035` ở DOM_A-303 / B4, "Đã xếp, chưa nhận phòng". Biên bản: **Tất cả Tốt**, thêm 1 ảnh, **Xác nhận nhận phòng** → "Đang ở" | 1,5 |
+| 6b | Quản lý | **Tổng quan** → Việc hôm nay "Điện nước kỳ Fall2026 chưa phát hành" → **Mở**. Thẻ **Tháng nhập chỉ số** → `12/2026` → **Mở tháng** → **Chỉ số điện nước** → **Tải file CSV** (file tháng 12). Thẻ **Điện nước theo kỳ** → chọn **Fall2026** → **Mở đợt tính** → **Xem trước** → bấm phòng DOM_A-101 → **Phát hành** → **Đồng ý** | Giờ demo 04/01. Nhập 8 phòng. Xem trước: tổng **12.382.000 ₫**, **8 phòng vượt định mức**, 30 hóa đơn; DOM_A-101 (bấm xong đóng hộp chia tiền): sinh viên đổi phòng giữa kỳ `GD200003` **38 đêm**, **92.044 ₫**. Phát hành: 30 hóa đơn, email "Hóa đơn điện nước kỳ Fall2026" | 1,5 |
+| 7 | Quản lý | **Kỳ học → Spring2027 → tab Đang ở** → lọc "Đang ở" → dòng `SE200035` → **Đổi phòng** | Chọn giường phòng 4 người: gõ `A-202` để lọc, chọn **DOM_A-202 / B1** (gõ "4 người" thì ra lẫn phòng 8 người "đang có 4 người"). Hiện "**Chênh lệch giá: Thu thêm 500.000 ₫** (hóa đơn hạn 7 ngày)". Nhập lý do, tick **Lập biên bản nhận phòng ở phòng mới**, **Tất cả Tốt**, **Đổi phòng** → "Đã chuyển sang DOM_A-202 / B1" | 1 |
 | 8 | Quản lý | Thanh giờ demo → **Tùy chọn…** 15 ngày | Báo cáo: "Spring2027: **44 booking không đến nhận phòng**, giường được trả lại" (4 sinh viên có giường sẵn trong dữ liệu mẫu + 40 sinh viên vừa xếp ở bước 5 mà chưa ai đến). Không đến nhận phòng hoàn 0% tiền phòng (`REFUND_PERCENT_NO_SHOW`), KTX không thu cọc (lát 23), nên **Cần hoàn** không có khoản mới | 1 |
 | 10 | Quản lý (quầy) → Sinh viên C | **Quầy KTX** → tìm `MC170004` (trạng thái "Quá hạn trả phòng") → **Check-out** | **Tất cả Tốt**, dòng **Đèn trần** chọn **Mất**; vì đơn quá hạn nên bắt buộc tải **một ảnh** và ghi **lý do** (≥ 20 ký tự) → **Tính quyết toán** → **Lập biên bản và gửi bảng kê**. Sinh viên trả lời bằng **một trong hai cách**. **(a)** Trên app Android: đăng nhập `MC170004` → **Việc tiếp theo** → **Mở** → **Xem bảng kê** → **Đồng ý** (web của sinh viên không có nút này). **(b)** Không có app: thanh giờ demo → **Tùy chọn…** 3 ngày → **Tua**, báo cáo ghi "1 lượt trả phòng được tự quyết toán". Cả hai cách ra cùng số tiền, không còn cọc (lát 23): **hóa đơn bồi thường đèn 75.000 ₫** (đèn trần là đồ dùng chung, 300.000 chia 4 người; 3 bạn cùng phòng nhận hóa đơn phần mình) và **hóa đơn quá hạn 567.000 ₫** (18 ngày 01/01–18/01 × 21.000 × 1,5); hoàn 0, hóa đơn điện nước kỳ Fall2026 **691.500 ₫** vẫn còn nợ | 1,5 |
 | 11 | Quản lý | **Tổng quan**, kỳ Spring2027 | — | Lấp đầy **2 đang ở**. Tiền thu **88.800.000 ₫** (= 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A). Công nợ có **SE200035 500.000 ₫ quá hạn 8 ngày** (chênh lệch đổi phòng chưa trả); bước 10 làm theo cách b thì là **11 ngày**, các số khác ở dòng này không đổi. Việc hôm nay: không còn dòng điện nước; **31 hóa đơn quá hạn** (30 điện nước kỳ Fall2026 hạn 14/01, quá hạn 5 ngày; 1 của SE200035); làm theo cách b thì điện nước quá hạn 8 ngày. **Xem tất cả** → trang Công nợ → **Xuất CSV** mở được bằng Excel, đúng tiếng Việt | 0,5 |
 | 12 | Quản lý + người trình bày | Menu **Hệ thống → Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. Chạy lệnh sửa lén (mục dưới) → **Kiểm tra toàn vẹn** → **Xem dòng …**. Chạy lệnh khôi phục → **Kiểm tra toàn vẹn** | Lần 1 dải xanh "Đạt". Sau khi sửa lén: dải đỏ "nội dung bị sửa ở dòng …", đúng dòng "Tải ảnh lên" đầu tiên; **Tổng quan** có việc "Nhật ký kiểm toán bị sửa". Sau khi khôi phục: xanh lại | 1,5 |
 
-Tổng ≈ 17–18 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây.
+Tổng ≈ 18 phút (cộng cột phút), dưới giới hạn 20 phút. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây. Đo lại
+bằng đồng hồ ở buổi diễn tập trên VPS (`dien-tap-vps.md`).
 
 ### Làm bước 2 và 3 bằng app Android
 
-Thay tab Sinh viên trên web bằng app CampusStay; các bước khác giữ nguyên. Cài app trước giờ demo (cách tải ở
-`docs/TRIEN-KHAI.md` mục 8) và kiểm tra dải vàng đầu màn hình ghi đúng giờ demo.
+Thay tab Sinh viên trên web bằng app CampusStay **1.3.0**; các bước khác giữ nguyên. Cài app trước giờ demo (cách tải ở
+`docs/TRIEN-KHAI.md` mục 8) và kiểm tra dải vàng đầu màn hình ghi đúng giờ demo. App gọi tới VPS, nên mã OTP đi qua email
+thật: sinh viên mẫu có email giả, phải đổi email của A, B, C, D sang hộp thư thật trước (cách làm ở `dien-tap-vps.md`).
 
 App **không có** nút giả lập chuyển khoản. Quản lý bấm thay trên web: **Thanh toán** → tab **Hóa đơn** → mở hóa đơn của
 sinh viên → **Giả lập đã chuyển khoản**. App đang mở thì tự đổi sang "Đã thanh toán" trong khoảng 5 giây.
@@ -95,6 +111,9 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 - **Bước 12 quên khôi phục**: chạy lại lệnh khôi phục rồi bấm **Kiểm tra toàn vẹn**. Cả hai lệnh chạy lại nhiều lần vẫn
   đúng. Nhật ký báo đỏ không chặn nghiệp vụ nào, các bước khác vẫn đi được.
 
+- **Thanh giờ demo không ghi 03/11 lúc chuẩn bị** (đặt lại từ hôm trước): chạy lệnh đưa giờ về mốc ở mục Chuẩn bị, bước 5.
+  Lệnh báo "Giờ demo đã được tua" thì đặt lại demo.
+- **Bước 10 không có điện thoại**: làm theo cách (b), tua 3 ngày. Số tiền giống cách (a); bước 11 dùng số của cách (b).
 - **Quên mật khẩu quản lý / không đăng nhập được**: chạy lại backend với `--app.bootstrap-admin.password=...` chỉ có tác
   dụng khi database trống. Cách nhanh nhất: đặt lại demo (script) rồi chạy lại.
 - **Không thấy email OTP**: kiểm tra Mailpit chạy (`docker compose ps`). Mã có hạn 5 phút, bấm **Gửi mã** lại.
@@ -133,7 +152,10 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | Nhiều người thao tác cùng lúc thì chuỗi có bị rẽ nhánh? | Không: 20 giao dịch ghi cùng lúc cho một chuỗi thẳng, không khóa chết | `audit/AuditChainIT.twentyWritersOneChain`, `auditThenRowLockDoesNotDeadlock` |
 | Tua giờ có làm sai hạn đăng nhập/OTP? | Không, hạn đăng nhập và OTP theo giờ thật | `jobs/DemoClockIT`, `common/RealTimeGuardTest` |
 | Điểm uy tín tính thế nào, có lệch không? | Không lưu điểm: mỗi lần cần thì lấy điểm ban đầu (100) trừ điểm của các vi phạm chưa hủy; hủy vi phạm thì điểm trở lại ngay. Đúng 50 vẫn đăng ký được, 49 thì không | `registration/CreditIT.cancel_restoresScore_keepsRow`, `registration/CreditGateIT.scoreEqualMin_allowed` |
-| Kịch bản này có chắc chạy được? | Có, cả kịch bản được chạy tự động bằng API mỗi lần build | `DemoScriptIT` |
+| Mỗi người một tài khoản theo vai trò được không? | Được. Quản trị tạo tài khoản, gán vai trò, khóa, đặt lại mật khẩu; mật khẩu tạm gửi qua email, lần đầu đăng nhập phải đổi. Đổi vai trò hay khóa có hiệu lực ngay | `auth/AccountAdminIT.create_mailsTempPassword_andForcesChange`, `roleChange_takesEffectImmediately`, `lock_revokesTokens_unlock_doesNotReviveThem` |
+| Đặt lại demo từ hôm trước thì giờ demo có trôi? | Có trôi theo giờ thật, nhưng một lệnh đưa giờ về 03/11 08:00 mà không xóa dữ liệu; tác vụ đã chạy cho ngày sau sẽ chạy lại đúng. Đã có người bấm Tua thì lệnh từ chối | `jobs/DemoMarkSqlIT`, `deploy/test/demo-mark-test.sh` |
+| Phục hồi bản sao lưu thì giờ demo có đổi? | Không: giờ demo về đúng như lúc tạo bản sao lưu. Máy thật (không lệch giờ) không bị đổi gì | `jobs/DemoMarkSqlIT.restore_keepsDemoTime`, `restore_realServer_offsetStaysZero` |
+| Kịch bản này có chắc chạy được? | Có, cả kịch bản được chạy tự động bằng API mỗi lần build, và được chạy bằng tay trên màn hình ở lát 31 | `DemoScriptIT`, `docs/demo/chay-thu-lat-31.md` |
 
 ## Hạn chế đã biết
 
@@ -157,5 +179,8 @@ Các lỗi nhỏ đã biết, chưa sửa, không gặp trong kịch bản trên
 - File CSV công nợ chặn ô bắt đầu bằng `= + - @`, nhưng chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng.
 - App Android hiện điểm uy tín từ bản 1.3.0. Bản 1.2.1 không hiện; sinh viên điểm thấp bấm gia hạn trên bản đó vẫn
   nhận đúng câu từ chối của máy chủ.
-- Đặt lại demo nên làm ngay trước buổi demo: giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì
-  bắt đầu ở 05/11, sát giờ đóng gia hạn).
+- Giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì bắt đầu ở 05/11, sát giờ đóng gia hạn). Đưa
+  về mốc bằng lệnh ở mục Chuẩn bị; lệnh này không làm được sau khi đã bấm Tua.
+- Vài mốc thời gian trong dữ liệu mẫu nằm sau giờ demo 03/11: hồ sơ sinh viên ghi "Nhập từ file lúc 15/11/2026", khảo sát
+  ghi "cập nhật lúc 20/11/2026". Chỉ là chữ hiển thị, không ảnh hưởng số nào trong kịch bản.
+- Quầy KTX: nhãn trạng thái dài ("Quá hạn trả phòng", "Chờ sinh viên xác nhận") đè lên cột "Bắt đầu kỳ".

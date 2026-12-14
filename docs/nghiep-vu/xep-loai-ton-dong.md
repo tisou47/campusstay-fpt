@@ -94,7 +94,7 @@ Không còn câu hỏi mở.
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
 | T1 | Không có màn hay API tạo tài khoản nhân viên, đổi mật khẩu | Lỗi thật | Code | Vi phạm BR-TK-04: chỉ có `BootstrapAdmin`. Làm màn Tài khoản cho quản trị và đổi mật khẩu cho từng người | 22 |
-| T2 | Giờ demo trôi theo giờ thật, kể cả khi phục hồi bản sao lưu | Lỗi thật | Code | Không BR. `demo_clock` chỉ lưu độ lệch. Viết `demo-mark.sh` lưu giờ demo cùng mốc, phục hồi thì tính lại độ lệch | GĐ3 |
+| T2 | Giờ demo trôi theo giờ thật, kể cả khi phục hồi bản sao lưu | Lỗi thật | Code | Không BR. `demo_clock` chỉ lưu độ lệch. `deploy/demo-mark.sh` đưa giờ demo về mốc (mặc định 03/11/2026 08:00) mà không xóa dữ liệu, từ chối khi đã bấm Tua; `restore.sh` đọc giờ tạo bản dump và giữ đúng giờ demo lúc sao lưu. Test `DemoMarkSqlIT`, `deploy/test/demo-mark-test.sh` | Đã sửa ở lát 31 |
 | T3 | Lỗi treo khi nhiều người mở phòng cùng lúc | Đã hết | Code | Sửa ở commit `67f3e9a` (PR #30): `MyRoomService.myRoom` chạy trong một transaction. VPS chạy `e44712b` có bản sửa. Kiểm đông người cùng lúc với T5 | — |
 | T4 | Chưa kiểm thử bảo mật trên site thật | Lỗi thật | PR | Việc chưa làm trên VPS, không có gì trong code để kiểm. Thiếu bằng chứng theo thiết kế gđ1 §2 mục tiêu 4. Chạy danh sách ở đặc tả lát 19 mục 4, lỗi tìm được sửa trong lát | 22 |
 | T5 | Chưa đo tải ngày nhận phòng trên VPS | Chấp nhận | Code | BA dời đo tải sang giai đoạn 3. `loadtest/run-checkin.sh` đã có | GĐ3 |
@@ -182,7 +182,7 @@ Không còn câu hỏi mở.
 | 29 | Database mới tua một bước lớn trước lượt chạy đầu có thể lỡ cảnh báo mở gia hạn | Chấp nhận | Code | Chỉ một cảnh báo, chỉ khi database mới; `TermStatusJob` không mở kỳ thay người. Quy trình demo đã chạy tác vụ trước khi tua | — |
 | 30 | Tua giờ xong mà tác vụ lỗi: báo 500 nhưng giờ đã tiến | Chấp nhận | Code | Giờ tiến là đúng ý người bấm; `JobRunner` chạy bù các ngày ở lượt sau. Chỉ có ở bản demo | — |
 | 31 | Cột "cập nhật lúc" theo giờ thật, không theo giờ demo | Giao diện | Code | Đúng BR-KY-06: dấu vết kỹ thuật dùng giờ thật. Màn phải ghi rõ "giờ thật" | Đã kiểm ở lát 29: không còn màn web nào hiện `updated_at` giờ thật. Trang chủ sinh viên "cập nhật lúc" lấy `lifestyle_updated_at`, ghi bằng giờ nghiệp vụ (`SurveyIT.updatedAt_isBusinessTime`). Các giờ khác trên màn sinh viên: biên bản, hủy vi phạm, hạn giữ chỗ, hạn hóa đơn, mốc đợt đều là giờ nghiệp vụ; ngày hoàn tiền do kế toán nhập; giờ giao dịch do ngân hàng báo. Đã kiểm ở lát 30: app cũng chỉ hiện giờ nghiệp vụ |
-| 32 | Giờ demo trôi theo giờ thật | Lỗi thật | Code | Trùng T2 | GĐ3 |
+| 32 | Giờ demo trôi theo giờ thật | Lỗi thật | Code | Trùng T2 | Đã sửa ở lát 31 |
 | 36 | Nạp lại dữ liệu mẫu đặt lại trạng thái bảo trì của một số giường | Lỗi thật | Code | Không BR. `db/demo/R__demo_data.sql` có lệnh `UPDATE bed_spaces … 'MAINTENANCE'` chạy lại mỗi khi file đổi. Chỉ đặt khi giường chưa có thay đổi nào. Làm cùng mốc kỳ BR-KY-02 | Đã sửa ở lát 26 (`DemoSeedIT.reseed_keepsBedChangedByStaff`) |
 
 ### 7.6 App Android
@@ -220,7 +220,7 @@ Không còn câu hỏi mở.
 
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
-| C1 | Trên VPS: tự nhận phòng và khiếu nại bằng app | Chấp nhận | PR | Cần VPS và điện thoại; đã đạt ở máy dev. Đi thử khi diễn tập demo | GĐ3 |
+| C1 | Trên VPS: tự nhận phòng và khiếu nại bằng app | Chấp nhận | PR | Cần VPS và điện thoại; đã đạt ở máy dev. Đi thử khi diễn tập demo | Chờ diễn tập trên VPS: [danh sách](../demo/dien-tap-vps.md) việc 10 và 14 |
 | C2 | Hộp xin quyền thông báo trên Android 13+; quyền lưu ảnh trên Android 9 trở xuống | Chấp nhận | PR | Cần máy đúng phiên bản. Code có: `push.dart` xin quyền, manifest khai `WRITE_EXTERNAL_STORAGE` tới SDK 29 | Vẫn chờ máy Android 13 trở lên và máy Android 9 trở xuống: [danh sách thử](../demo/thu-app-1.3.0.md) |
 | C3 | Đổi sang sinh viên khác trên cùng điện thoại; dòng "Được miễn, không tính tiền" | Chấp nhận | Code | Đã có test tự động. Đi thử tay khi thiết kế lại app | Đạt trên Samsung A12 ngày 15/12/2026: [danh sách thử](../demo/thu-app-1.3.0.md) |
 | C4 | Trên A12: mở lại camera sau khi khóa máy, cầm máy xoay ngang | Chấp nhận | PR | Cần máy thật. Đi thử khi thiết kế lại app | Đạt trên Samsung A12 ngày 15/12/2026: [danh sách thử](../demo/thu-app-1.3.0.md) |
