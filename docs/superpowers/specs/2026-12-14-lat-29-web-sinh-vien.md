@@ -1,6 +1,6 @@
 # Lát 29: web sinh viên
 
-**Trạng thái:** Nháp, chờ BA duyệt.
+**Trạng thái:** BA duyệt 14/12/2026.
 
 **Nguồn:** [đặc tả giai đoạn 2](2026-12-14-phien-ban-3-giai-doan-2-design.md) mục 5, 5.1, 5.2; `DESIGN.md` (lát 27); [bảng xếp loại](../../nghiep-vu/xep-loai-ton-dong.md) dòng 19, 20, 31; góp ý còn để lại từ PR #44 của lát 28.
 
