@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Card, Descriptions, Tag } from 'antd'
+import { Card, Descriptions, Tag, Typography } from 'antd'
 import { api } from '../../api/client'
 import { ACADEMIC_STATUS, GENDER_LABEL, type Student } from '../../api/types'
 
@@ -20,7 +20,7 @@ export function StudentProfilePage() {
           </Descriptions.Item>
         </Descriptions>
       )}
-      <p style={{ marginTop: 16, color: '#888' }}>Thông tin sai? Hãy liên hệ Ban quản lý KTX để được sửa.</p>
+      <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>Thông tin sai? Hãy liên hệ Ban quản lý KTX để được sửa.</Typography.Paragraph>
     </Card>
   )
 }
