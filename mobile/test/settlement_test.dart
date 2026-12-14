@@ -64,7 +64,7 @@ void main() {
       expect(find.text('Được miễn, không tính tiền'), findsOneWidget);
     });
 
-    testWidgets('đủ dòng, số thực nhận, mục bị tính và ảnh nhân viên', (tester) async {
+    testWidgets('bảng kê cũ có cọc: đủ dòng, số thực nhận, mục bị tính và ảnh nhân viên', (tester) async {
       await open(tester);
       expect(row('Tiền cọc', '500.000 ₫'), findsOneWidget);
       expect(row('Trừ bồi thường', '-75.000 ₫'), findsOneWidget);
@@ -83,7 +83,7 @@ void main() {
       expect(find.textContaining('hệ thống tự quyết toán'), findsOneWidget);
     });
 
-    testWidgets('cọc không đủ: phần thiếu thành hóa đơn', (tester) async {
+    testWidgets('bảng kê cũ, cọc không đủ: phần thiếu thành hóa đơn', (tester) async {
       statement['statement'].addAll({
         'damageAmount': 600000,
         'refundAmount': 0,
@@ -99,13 +99,32 @@ void main() {
       expect(find.text('Còn thiếu 163.000 ₫, sẽ thành hóa đơn'), findsOneWidget);
     });
 
-    testWidgets('ở tiếp kỳ sau: giữ cọc, tiền bồi thường thành hóa đơn', (tester) async {
+    testWidgets('bảng kê cũ, ở tiếp kỳ sau: giữ cọc, tiền bồi thường thành hóa đơn', (tester) async {
       statement['statement'].addAll({'continuing': true, 'refundAmount': 0, 'damageInvoiceAmount': 75000});
       await open(tester);
       expect(row('Tiền cọc, giữ lại cho kỳ sau', '500.000 ₫'), findsOneWidget);
       expect(row('Tiền bồi thường', '75.000 ₫'), findsOneWidget);
       expect(row('Số thực nhận', '630.000 ₫'), findsOneWidget);
       expect(find.text('Còn thiếu 75.000 ₫, sẽ thành hóa đơn'), findsOneWidget);
+    });
+
+    testWidgets('không có cọc: khoản phải trả thành hóa đơn, không ghi "Trừ"', (tester) async {
+      statement['statement'].addAll({
+        'depositAmount': 0,
+        'refundAmount': 0,
+        'damageInvoiceAmount': 75000,
+        'overstayDays': 2,
+        'overstayAmount': 63000,
+        'overstayInvoiceAmount': 63000,
+      });
+      await open(tester);
+      expect(find.textContaining('cọc'), findsNothing);
+      expect(find.textContaining('Trừ'), findsNothing);
+      expect(row('Hoàn tiền phòng', '630.000 ₫'), findsOneWidget);
+      expect(row('Số thực nhận', '630.000 ₫'), findsOneWidget);
+      expect(row('Tiền bồi thường', '75.000 ₫'), findsOneWidget);
+      expect(row('Tiền ở quá hạn (2 ngày)', '63.000 ₫'), findsOneWidget);
+      expect(find.text('Bạn cần trả 138.000 ₫, sẽ thành hóa đơn riêng'), findsOneWidget);
     });
 
     testWidgets('bảng kê cũ không có trường quá hạn', (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app/format.dart';
 import 'package:app/screens/invoice_detail.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,30 @@ void main() {
   testWidgets('chưa có hóa đơn', (tester) async {
     await openApp(tester, server, tab: 'Hóa đơn');
     expect(find.text('Bạn chưa có hóa đơn nào.'), findsOneWidget);
+  });
+
+  testWidgets('danh sách: số còn phải trả và hạn đứng đầu; quá hạn thì nói quá hạn', (tester) async {
+    final invoices = server.data['/me/invoices'] = fixture('invoices_partial');
+    final due = DateTime.parse(invoices[0]['dueAt']);
+    server.data['/me/registration'] = fixture('registration_open')
+      ..['now'] = due.subtract(const Duration(hours: 1)).toIso8601String();
+    await openApp(tester, server, tab: 'Hóa đơn');
+    expect(find.text('Còn phải trả'), findsOneWidget);
+    expect(find.text(formatVnd(invoices[0]['remaining'])), findsOneWidget);
+    expect(find.text('Hạn ${formatVn(due)}'), findsOneWidget);
+
+    server.data['/me/registration']['now'] = due.add(const Duration(hours: 1)).toIso8601String();
+    await tester.drag(find.text('Còn phải trả'), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Quá hạn ${formatVn(due)}'), findsOneWidget);
+  });
+
+  testWidgets('danh sách: hóa đơn đã trả ghi tổng tiền, không ghi hạn', (tester) async {
+    final invoices = server.data['/me/invoices'] = fixture('invoices_paid');
+    await openApp(tester, server, tab: 'Hóa đơn');
+    expect(find.text('Số tiền'), findsOneWidget);
+    expect(find.text(formatVnd(invoices[0]['amount'])), findsOneWidget);
+    expect(find.textContaining('Hạn '), findsNothing);
   });
 
   testWidgets('còn nợ: từng khoản, thông tin chuyển khoản, ba nút sao chép', (tester) async {

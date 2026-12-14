@@ -1,13 +1,6 @@
+import 'package:app/boot_clock.dart';
 import 'package:app/format.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-class _Elapsed extends Fake implements Stopwatch {
-  @override
-  void start() {}
-
-  @override
-  Duration elapsed = Duration.zero;
-}
 
 void main() {
   test('tiền', () {
@@ -32,12 +25,13 @@ void main() {
   test('ngày', () => expect(formatDate('2026-11-03'), '03/11/2026'));
 
   test('giờ máy chủ trôi theo đồng hồ bấm giờ, không theo giờ điện thoại', () {
-    final watch = _Elapsed();
-    newStopwatch = () => watch;
-    addTearDown(() => newStopwatch = Stopwatch.new);
+    var elapsed = Duration.zero;
+    startTimer = () =>
+        () => elapsed;
+    addTearDown(() => startTimer = startBootTimer);
     final clock = ServerClock(DateTime.parse('2030-01-01T00:00:00Z'));
     expect(clock.now, DateTime.utc(2030));
-    watch.elapsed = const Duration(minutes: 5);
+    elapsed = const Duration(minutes: 5);
     expect(clock.now, DateTime.utc(2030, 1, 1, 0, 5));
   });
 }

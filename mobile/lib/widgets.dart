@@ -110,7 +110,8 @@ class StoreList extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Notice(
                       NoticeKind.error,
-                      error.message,
+                      'Không tải được ${store.failedParts}.',
+                      description: error.message,
                       action: TextButton(onPressed: store.refreshAll, child: const Text('Thử lại')),
                     ),
                   ),
@@ -123,7 +124,7 @@ class StoreList extends StatelessWidget {
                     children: children(),
                   )
                 else if (error == null)
-                  const Center(child: CircularProgressIndicator()),
+                  const Skeleton(),
               ],
             ),
           ),
@@ -131,6 +132,44 @@ class StoreList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Grey cards in the place of the ones being loaded.
+class Skeleton extends StatelessWidget {
+  const Skeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Đang tải',
+    child: Column(
+      spacing: 12,
+      children: [
+        for (final lines in const [1, 3, 2])
+          Section(
+            children: [
+              for (final width in [0.5, for (var i = 0; i < lines; i++) i.isEven ? 1.0 : 0.75])
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: width,
+                  child: const SkeletonBox(height: 16),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
+}
+
+class SkeletonBox extends StatelessWidget {
+  const SkeletonBox({super.key, this.height});
+
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    decoration: BoxDecoration(color: AppColors.neutralBg, borderRadius: BorderRadius.circular(4)),
+  );
 }
 
 /// A card with a title; [trailing] goes under the title when there is no room beside it.

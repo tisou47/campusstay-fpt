@@ -87,7 +87,7 @@ class _AccountFormState extends State<_AccountForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        const Text('Kế toán chuyển tiền cọc và tiền phòng được hoàn vào tài khoản này. Hãy kiểm tra kỹ trước khi lưu.'),
+        const Text('Kế toán chuyển tiền hoàn vào tài khoản này. Hãy kiểm tra kỹ trước khi lưu.'),
         OutlinedButton.icon(
           onPressed: _pickBank,
           icon: const Icon(Icons.account_balance_outlined),

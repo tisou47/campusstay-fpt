@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import 'boot_clock.dart';
+
 final _number = NumberFormat.decimalPattern('vi');
 final _dateTime = DateFormat('dd/MM/yyyy HH:mm');
 
@@ -25,16 +27,17 @@ String formatCountdown(Duration left) {
 }
 
 @visibleForTesting
-Stopwatch Function() newStopwatch = Stopwatch.new;
+Duration Function() Function() startTimer = startBootTimer;
 
-/// The server's (business) time, carried forward by a stopwatch, so changing the phone's clock changes nothing.
+/// The server's (business) time, carried forward by the time since the phone started: changing the phone's clock changes
+/// nothing, and the time the phone sleeps counts.
 class ServerClock {
-  ServerClock(this._serverNow) : _sinceThen = newStopwatch()..start();
+  ServerClock(this._serverNow) : _sinceThen = startTimer();
 
   final DateTime _serverNow;
-  final Stopwatch _sinceThen;
+  final Duration Function() _sinceThen;
 
-  DateTime get now => _serverNow.add(_sinceThen.elapsed);
+  DateTime get now => _serverNow.add(_sinceThen());
 }
 
 const _accents = {

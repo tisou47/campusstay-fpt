@@ -31,8 +31,8 @@ class HomeScreen extends StatelessWidget {
           )
         else
           LoadError(store, 'việc tiếp theo'),
-        credit == null ? LoadError(store, 'điểm uy tín') : _CreditCard(credit),
-        survey == null ? LoadError(store, 'khảo sát') : _SurveyCard(store, survey),
+        if (credit != null) _CreditCard(credit),
+        if (survey != null) _SurveyCard(store, survey),
       ],
     );
   }

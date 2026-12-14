@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:app/boot_clock.dart';
 import 'package:app/format.dart';
 import 'package:app/main.dart';
 import 'package:app/push.dart';
@@ -96,8 +97,11 @@ class FakeServer {
 
 /// Countdowns follow the test's fake time.
 void useFakeStopwatch(WidgetTester tester) {
-  newStopwatch = tester.binding.clock.stopwatch;
-  addTearDown(() => newStopwatch = Stopwatch.new);
+  startTimer = () {
+    final watch = tester.binding.clock.stopwatch()..start();
+    return () => watch.elapsed;
+  };
+  addTearDown(() => startTimer = startBootTimer);
 }
 
 /// The whole app, already logged in, on a phone-sized screen.

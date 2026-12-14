@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +70,39 @@ void main() {
     await tapText(tester, 'Thử lại');
     expect(find.text('Không kết nối được máy chủ'), findsNothing);
     expect(find.text('Xin chào, Trần Minh An'), findsOneWidget);
+  });
+
+  testWidgets('chỉ một phần lỗi: nói rõ phần nào, phần khác vẫn hiện', (tester) async {
+    server.data['/me/invoices'] = null;
+    server.data['/me/room'] = null;
+    await openApp(tester, server);
+    expect(find.text('Không tải được hóa đơn, phòng.'), findsOneWidget);
+    expect(find.text('Máy chủ đang bận, hãy thử lại'), findsOneWidget);
+    expect(find.text('Không tải được việc tiếp theo.'), findsOneWidget);
+    expect(find.text('90 / 100'), findsOneWidget);
+    await openTab(tester, 'Hóa đơn');
+    expect(find.text('Bạn chưa có hóa đơn nào.'), findsNothing);
+  });
+
+  testWidgets('tải lại lỗi thì dữ liệu cũ vẫn còn', (tester) async {
+    await openApp(tester, server);
+    server.down = true;
+    await tester.drag(find.text('Xin chào, Trần Minh An'), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Không tải được dữ liệu.'), findsOneWidget);
+    expect(find.text('90 / 100'), findsOneWidget);
+  });
+
+  testWidgets('đang tải: khung xám, không vòng xoay', (tester) async {
+    final slow = Completer<dynamic>();
+    server.data['/me/profile'] = slow.future;
+    await openApp(tester, server);
+    expect(find.byType(Skeleton), findsOneWidget);
+    expect(find.bySemanticsLabel('Đang tải'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    slow.complete(fixture('profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Skeleton), findsNothing);
   });
 
   testWidgets('hồ sơ', (tester) async {

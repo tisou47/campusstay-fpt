@@ -13,6 +13,19 @@ const _registration = '/me/registration';
 const _invoices = '/me/invoices';
 const _stays = '/me/stays';
 const _notifications = '/me/notifications';
+const _parts = {
+  _registration: 'đăng ký',
+  _invoices: 'hóa đơn',
+  '/me/room': 'phòng',
+  _stays: 'phòng',
+  _notifications: 'thông báo',
+  '/me/refund-account': 'số tài khoản nhận hoàn',
+  '/me/refunds': 'tiền hoàn',
+  '/me/survey': 'khảo sát',
+  '/me/credit': 'điểm uy tín',
+  '/me/profile': 'hồ sơ',
+  '/clock': 'giờ máy chủ',
+};
 const _pollEvery = Duration(seconds: 5);
 
 /// One photo may be sent with it, before [expiresAt] of the server's clock.
@@ -60,6 +73,12 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Why some data could not be (re)loaded, until it can.
   ApiException? get error => _failed.values.firstOrNull;
+
+  /// What [error] is about: "hóa đơn, phòng", or "dữ liệu" when it is most of it.
+  String get failedParts {
+    final parts = {for (final path in _failed.keys) _parts[path]!};
+    return parts.length > 3 ? 'dữ liệu' : parts.join(', ');
+  }
 
   final _failed = <String, ApiException>{};
   final _latest = <String, int>{};
