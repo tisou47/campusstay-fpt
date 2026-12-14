@@ -16,7 +16,7 @@ App luôn nối tới `https://campusstay.bid`. Nếu máy chủ chưa lên phi�
 | 5 | Vào đăng ký bằng sinh viên dưới 50 điểm | Câu báo đỏ nói rõ điểm, nút "Giữ chỗ" hoặc "Gia hạn" bị khóa | Điểm uy tín | Đạt với nút "Gia hạn"; chưa thử nút "Giữ chỗ" |
 | 6 | Cài đặt máy → tăng cỡ chữ lớn nhất, mở lại bốn tab | Vẫn đọc và bấm được | Truy cập | Đạt, đã thử tới cỡ chữ gấp đôi |
 | 7 | Bật chế độ máy bay, mở app rồi bấm "Thử lại" sau khi có mạng | Câu "Không tải được …", có mạng thì hiện lại đủ | Ba trạng thái | Đạt khi ngắt đường nối tới máy chủ; chưa thử chế độ máy bay |
-| 8 | Giữ một chỗ, ghi lại giờ đếm ngược. Bật chế độ máy bay, khóa máy ít nhất 30 phút, mở lại khi chưa có mạng | Đếm ngược đã trừ đủ thời gian khóa máy (lệch không quá vài giây) | Dòng 77 | Chưa thử được, cần người cầm máy |
+| 8 | Giữ một chỗ, ghi lại giờ đếm ngược. Bật chế độ máy bay, khóa máy ít nhất 30 phút, mở lại khi chưa có mạng | Đếm ngược đã trừ đủ thời gian khóa máy (lệch không quá vài giây) | Dòng 77 | Đạt với lần khóa khoảng 2 phút khi mất kết nối: máy ngủ thật khoảng 107 giây, đếm ngược trừ 414 giây, đúng 414 giây thực tế. Chưa thử đủ 30 phút |
 | 9 | **Android 13 trở lên:** gỡ app, cài mới, đăng nhập | Máy hỏi quyền thông báo. Cho phép thì nhận được thông báo; từ chối thì app vẫn chạy, chuông vẫn có thông báo | C2 | Chưa thử được (máy Android 10) |
 | 10 | **Android 9 trở xuống:** mở hóa đơn chưa trả → "Lưu mã QR vào máy" | Máy hỏi quyền lưu. Cho phép thì ảnh nằm trong thư viện; từ chối thì app nói cách cấp quyền | C2 | Chưa thử được (máy Android 10) |
 | 11 | Đăng xuất, đăng nhập sinh viên khác trên cùng máy | Không còn dữ liệu, thông báo hay biên bản nháp của người trước | C3 | Đạt với dữ liệu và thông báo; chưa thử biên bản nháp |
