@@ -305,12 +305,11 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
 /** The invoice and QR while the hold waits for money; afterwards, what was paid leads to. */
 function ApplicationPayment({ app, server }: { app: Application; server: ServerTime }) {
   const pending = app.status === 'PENDING_PAYMENT'
-  const { data: invoices } = useQuery({
+  const query = useQuery({
     queryKey: ['me', 'invoices'],
     queryFn: () => api<Invoice[]>('/me/invoices'),
     refetchInterval: pending ? 5000 : false,
   })
-  const invoice = invoices?.find((i) => i.applicationId === app.id)
   const box = { margin: '12px 0' }
   if (app.status === 'ALLOCATED') {
     return <Alert style={box} type="success" showIcon title="Đã thanh toán" description={app.bedLabel ? `Bạn giữ giường ${app.bedLabel}` : 'Bạn đã được xếp giường'} />
@@ -321,10 +320,17 @@ function ApplicationPayment({ app, server }: { app: Application; server: ServerT
   if (app.status === 'LATE_PAYMENT_HOLD') {
     return <Alert style={box} type="warning" showIcon title="Bạn đã trả sau hạn giữ chỗ và loại phòng này đã hết suất" description="Kế toán sẽ hoàn lại tiền cho bạn." />
   }
-  if (!pending || !invoice) return null
+  if (!pending) return null
   return (
-    <Card size="small" type="inner" style={box} title={`Hóa đơn ${invoice.code}`} extra={<InvoiceStatusTag status={invoice.status} paidAmount={invoice.paidAmount} />}>
-      <InvoiceDetail invoice={invoice} server={server} />
-    </Card>
+    <QueryState query={query} errorText="Không tải được hóa đơn.">
+      {(invoices) => {
+        const invoice = invoices.find((i) => i.applicationId === app.id)
+        return invoice && (
+          <Card size="small" type="inner" style={box} title={`Hóa đơn ${invoice.code}`} extra={<InvoiceStatusTag status={invoice.status} paidAmount={invoice.paidAmount} />}>
+            <InvoiceDetail invoice={invoice} server={server} />
+          </Card>
+        )
+      }}
+    </QueryState>
   )
 }

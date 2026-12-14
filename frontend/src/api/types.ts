@@ -522,6 +522,12 @@ export interface MyRoom {
   history: StayHistory[]
 }
 
+/** One booking of GET /me/stays: only what the student home page reads. */
+export interface MyStay {
+  status: BookingStatus
+  checkInAllowed: boolean
+}
+
 // ---- Slice 7: check-in/out, transfers, refunds ----
 
 export type BookingStatus = 'ASSIGNED' | 'CHECKED_IN' | 'OVERSTAY' | 'CHECKOUT_PENDING' | 'CHECKOUT_REVIEW' | 'CHECKED_OUT' | 'TRANSFERRED'

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Flex, Skeleton, Space, Typography } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/client'
-import type { Invoice, Registration, Student, SurveyView } from '../../api/types'
+import type { Invoice, MyStay, Registration, Student, SurveyView } from '../../api/types'
 import { CreditCard } from '../../components/CreditCard'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { QueryState } from '../../components/ui/QueryState'
@@ -16,6 +16,7 @@ export function StudentHomePage() {
   // Same keys as the registration and invoice pages, so the three never disagree.
   const reg = useQuery({ queryKey: ['me', 'registration'], queryFn: () => api<Registration>('/me/registration') })
   const invoices = useQuery({ queryKey: ['me', 'invoices'], queryFn: () => api<Invoice[]>('/me/invoices') })
+  const stays = useQuery({ queryKey: ['me', 'stays'], queryFn: () => api<MyStay[]>('/me/stays') })
 
   return (
     <Space orientation="vertical" size={20} style={{ width: '100%' }}>
@@ -32,16 +33,20 @@ export function StudentHomePage() {
         <QueryState query={reg} errorText="Không tải được việc tiếp theo.">
           {(r) => (
             <QueryState query={invoices} errorText="Không tải được việc tiếp theo.">
-              {(list) => {
-                const step = nextStep(r, list, r.surveyDone)
-                if (!step) return <Typography.Text type="secondary">Hiện bạn không có việc gì cần làm.</Typography.Text>
-                return (
-                  <Flex vertical gap={12}>
-                    <Typography.Text strong style={{ fontSize: 17 }}>{step.title}</Typography.Text>
-                    <Button type="primary" block onClick={() => navigate(step.to)}>{step.action}</Button>
-                  </Flex>
-                )
-              }}
+              {(list) => (
+                <QueryState query={stays} errorText="Không tải được việc tiếp theo.">
+                  {(bookings) => {
+                    const step = nextStep(r, list, bookings, r.surveyDone)
+                    if (!step) return <Typography.Text type="secondary">Hiện bạn không có việc gì cần làm.</Typography.Text>
+                    return (
+                      <Flex vertical gap={12}>
+                        <Typography.Text strong style={{ fontSize: 17 }}>{step.title}</Typography.Text>
+                        <Button type="primary" block onClick={() => navigate(step.to)}>{step.action}</Button>
+                      </Flex>
+                    )
+                  }}
+                </QueryState>
+              )}
             </QueryState>
           )}
         </QueryState>

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import { clearSession, getToken, saveSession } from './session'
@@ -35,6 +36,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => getToken() !== null)
   const [unreachable, setUnreachable] = useState(false)
@@ -76,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function logout() {
     clearSession()
     setUser(null)
+    // Keys like ['me', …] are the same for everyone: the next person on this tab must not see this one's data.
+    queryClient.clear()
   }
 
   return <AuthContext.Provider value={{ user, loading, unreachable, login, requestOtp, verifyOtp, changePassword, logoutAll, logout }}>{children}</AuthContext.Provider>

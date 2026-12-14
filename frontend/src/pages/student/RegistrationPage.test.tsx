@@ -125,3 +125,20 @@ test('chưa có kỳ mở: câu vì sao trống', async () => {
     <QueryClientProvider client={new QueryClient()}><App><MemoryRouter><RegistrationPage /></MemoryRouter></App></QueryClientProvider>))
   await vi.waitFor(() => expect(document.body.textContent).toContain('Hiện chưa có kỳ nào mở đăng ký ký túc xá.'))
 })
+
+test('đang giữ chỗ mà hóa đơn tải lỗi: báo lỗi và có Thử lại, không im lặng', async () => {
+  const current = {
+    id: 1, termId: 2, termName: 'Spring2027', type: 'NEW', roomTypeName: 'Phòng 4 người', price: 2500000, bedLabel: null,
+    status: 'PENDING_PAYMENT', holdExpiresAt: '2026-11-04T01:00:00Z', group: null,
+  } as unknown as Application
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/me/invoices') throw new Error('500')
+    return { ...REG, current }
+  })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <App><MemoryRouter><RegistrationPage /></MemoryRouter></App>
+    </QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được hóa đơn.'))
+  expect(button('Thử lại')).toBeDefined()
+})

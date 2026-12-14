@@ -22,6 +22,7 @@ const DATA: Record<string, unknown> = {
     current: { id: 1, status: 'PENDING_PAYMENT', holdExpiresAt: '2026-11-06T03:00:00Z' },
   },
   '/me/invoices': [],
+  '/me/stays': [],
 }
 
 let root: Root
@@ -80,4 +81,10 @@ test('việc tiếp theo tải lỗi: Thử lại, không nói "không có việ
   await render(['/me/registration'])
   await vi.waitFor(() => expect(text()).toContain('Không tải được việc tiếp theo'))
   expect(text()).not.toContain('không có việc gì')
+})
+
+test('thông tin ở tải lỗi: Thử lại, không đoán việc tiếp theo', async () => {
+  await render(['/me/stays'])
+  await vi.waitFor(() => expect(text()).toContain('Không tải được việc tiếp theo'))
+  expect(text()).not.toContain('Thanh toán trước')
 })
