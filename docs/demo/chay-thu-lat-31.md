@@ -36,6 +36,9 @@ Chạy trên cùng hệ thống, sau khi kịch bản đã chạy xong:
 | Đã có người bấm Tua (sau bước 12) | Từ chối: "Giờ demo đã được tua, dữ liệu đã đi tới ngày sau. Không đặt mốc được: dùng demo-reset." Không đổi gì |
 | Database mới nạp, giả lệch 2 ngày rồi bật backend (tác vụ đã chạy tới 05/11) | Lệnh in "Giờ demo: 03/11/2026 07:59". Bật lại backend, thanh giờ ghi 03/11/2026 08:01. Số đơn, booking, hóa đơn, ngày chạy tác vụ giống hệt lúc mới nạp. Tổng quan Fall2026 15,0% như bước 1 |
 
+Sau review, lệnh thêm hai điều kiện từ chối (giờ demo quá 2 ngày sau mốc; mốc nằm sau giờ demo) và dừng backend trong lúc đổi
+giờ. Lần thử trên đây (lệch đúng 2 ngày) vẫn nằm trong giới hạn; các điều kiện mới có test trong `DemoMarkSqlIT`.
+
 ## Lỗi hệ thống
 
 Không tìm thấy lỗi nghiệp vụ. Một lỗi hiển thị nhỏ không sửa ở lát này: ở Quầy KTX, nhãn trạng thái dài

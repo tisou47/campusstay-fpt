@@ -94,7 +94,7 @@ Không còn câu hỏi mở.
 | Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
 |---|---|---|---|---|---|
 | T1 | Không có màn hay API tạo tài khoản nhân viên, đổi mật khẩu | Lỗi thật | Code | Vi phạm BR-TK-04: chỉ có `BootstrapAdmin`. Làm màn Tài khoản cho quản trị và đổi mật khẩu cho từng người | 22 |
-| T2 | Giờ demo trôi theo giờ thật, kể cả khi phục hồi bản sao lưu | Lỗi thật | Code | Không BR. `demo_clock` chỉ lưu độ lệch. `deploy/demo-mark.sh` đưa giờ demo về mốc (mặc định 03/11/2026 08:00) mà không xóa dữ liệu, từ chối khi đã bấm Tua; `restore.sh` đọc giờ tạo bản dump và giữ đúng giờ demo lúc sao lưu. Test `DemoMarkSqlIT`, `deploy/test/demo-mark-test.sh` | Đã sửa ở lát 31 |
+| T2 | Giờ demo trôi theo giờ thật, kể cả khi phục hồi bản sao lưu | Lỗi thật | Code | Không BR. `demo_clock` chỉ lưu độ lệch. `deploy/demo-mark.sh` đưa giờ demo về mốc (mặc định 03/11/2026 08:00) mà không xóa dữ liệu, từ chối khi đã bấm Tua, khi giờ demo đã quá 2 ngày sau mốc hay khi mốc nằm sau giờ demo; `restore.sh` đọc giờ tạo bản dump và giữ đúng giờ demo lúc sao lưu. Test `DemoMarkSqlIT`, `deploy/test/demo-mark-test.sh` | Đã sửa ở lát 31 |
 | T3 | Lỗi treo khi nhiều người mở phòng cùng lúc | Đã hết | Code | Sửa ở commit `67f3e9a` (PR #30): `MyRoomService.myRoom` chạy trong một transaction. VPS chạy `e44712b` có bản sửa. Kiểm đông người cùng lúc với T5 | — |
 | T4 | Chưa kiểm thử bảo mật trên site thật | Lỗi thật | PR | Việc chưa làm trên VPS, không có gì trong code để kiểm. Thiếu bằng chứng theo thiết kế gđ1 §2 mục tiêu 4. Chạy danh sách ở đặc tả lát 19 mục 4, lỗi tìm được sửa trong lát | 22 |
 | T5 | Chưa đo tải ngày nhận phòng trên VPS | Chấp nhận | Code | BA dời đo tải sang giai đoạn 3. `loadtest/run-checkin.sh` đã có | GĐ3 |
