@@ -152,7 +152,10 @@ class _StayCard extends StatelessWidget {
         if (room != null) InfoRow('Tòa', '${room.buildingName}'),
         InfoRow('Phòng', room == null ? stay.room : '${room.roomNumber} (tầng ${room.floor}, ${room.roomTypeName})'),
         InfoRow('Giường', stay.bedLabel),
-        InfoRow.widget('Trạng thái', StatusTag(labelOf(bookingStatus, stay.status), stay.status)),
+        InfoRow.widget(
+          'Trạng thái',
+          Align(alignment: Alignment.centerLeft, child: StatusTag(labelOf(bookingStatus, stay.status), stay.status)),
+        ),
         ...switch (stay.status) {
           'ASSIGNED' when stay.rollsOver => const [Text('Bạn ở lại giường này, hệ thống tự chuyển kỳ.')],
           'ASSIGNED' when stay.checkInAllowed => [

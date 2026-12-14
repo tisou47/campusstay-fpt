@@ -100,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> with RestorationMixin {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 16,
                 children: [
-                  Text('CampusStay FPT', style: Theme.of(context).textTheme.headlineMedium),
+                  Text('CampusStay', style: Theme.of(context).textTheme.headlineMedium),
                   if (_error != null)
                     Notice(NoticeKind.error, _error!)
                   else if (notice != null && sentTo == null)

@@ -53,7 +53,17 @@ class Notice extends StatelessWidget {
                     style: TextStyle(color: kind.foreground, fontWeight: FontWeight.w600),
                   ),
                   if (description != null) Text(description!),
-                  ?action,
+                  if (action != null)
+                    // Its text starts where the words above start.
+                    TextButtonTheme(
+                      data: TextButtonThemeData(
+                        style: Theme.of(context).textButtonTheme.style?.copyWith(
+                          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                          alignment: Alignment.centerLeft,
+                        ),
+                      ),
+                      child: action!,
+                    ),
                 ],
               ),
             ),
