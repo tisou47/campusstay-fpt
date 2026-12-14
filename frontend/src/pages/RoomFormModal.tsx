@@ -22,7 +22,9 @@ export function RoomFormModal({ room, onClose }: { room: Partial<Room> | null; o
   const { buildings, roomTypes } = useCatalogs()
 
   useEffect(() => {
-    if (room) form.setFieldsValue({ floor: 1, gender: 'MALE', status: 'ACTIVE', note: '', ...room })
+    if (!room) return
+    form.resetFields() // dòng 3: the last room's number and note must not carry into "Thêm phòng"
+    form.setFieldsValue({ floor: 1, gender: 'MALE', status: 'ACTIVE', note: '', ...room })
   }, [room, form])
 
   const done = () => {
