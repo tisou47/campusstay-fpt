@@ -251,6 +251,12 @@ Lát 25 thêm V22 (bảng `credit_violations` cho điểm uy tín). V22 chỉ th
 - Màn **Cấu hình**, nhóm Đăng ký, có hai khóa mới: `CREDIT_START` = 100 (điểm ban đầu) và `CREDIT_MIN_TO_REGISTER` = 50 (dưới mức này thì không tạo được đơn gia hạn hay đơn mới). Mọi sinh viên bắt đầu ở 100.
 - Máy chạy profile `demo`: dữ liệu mẫu tự chạy lại khi cập nhật và thêm 2 vi phạm cho `IA170012` (điểm 45, dùng ở bước demo 2b) nếu bạn này chưa có vi phạm nào. Các bước demo khác chỉ đúng số trên dữ liệu vừa đặt lại; **hỏi BA trước khi đặt lại**.
 
+Lát 26 (PR 1) thêm V23, V24, V25. Không có khóa cấu hình mới.
+
+- **V23** cấm hai phòng cùng tòa có số chỉ khác hoa thường (`a101` và `A101`). Nếu dữ liệu đang có cặp như vậy, V23 dừng, backend không khởi động, log ghi "Số phòng trùng khi bỏ qua hoa thường: …" kèm mã tòa và các số phòng. Cách xử lý: đổi tên một trong hai phòng bằng SQL (`UPDATE rooms SET room_number = '…' WHERE id = …`), rồi khởi động lại backend. PostgreSQL hoàn tác toàn bộ V23 khi lỗi nên không cần sửa gì thêm. Kiểm trước khi cập nhật: `SELECT building_id, lower(room_number), count(*) FROM rooms GROUP BY 1, 2 HAVING count(*) > 1;` phải không ra dòng nào.
+- **V24** đổi chỉ mục duy nhất của đơn: đơn trả trễ (`LATE_PAYMENT_HOLD`) không còn chặn sinh viên đăng ký lại trong kỳ.
+- **V25** thêm cột ảnh cho từng món hỏng trong biên bản kiểm phòng (`checkout_reviews.item_photos`). Biên bản cũ có giá trị rỗng, vẫn quyết toán như trước.
+
 ## 3. Sao lưu và phục hồi
 
 - `deploy/backup.sh`: `pg_dump -Fc` + nén thư mục ảnh thành `backups/<bản>.db.dump` và `backups/<bản>.uploads.tar.gz` (bản = `YYYYMMDD-HHMM`), giữ 7 bản trên VPS, đẩy lên `R2_REMOTE`. Lỗi (kể cả R2) thì thoát mã khác 0 và ghi vào `backups/backup.log`.
