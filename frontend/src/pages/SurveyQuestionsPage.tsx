@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Table, Tag, Typography } from 'antd'
+import { Button, Form, Input, InputNumber, Modal, Popconfirm, Space, Switch, Typography } from 'antd'
+import { DataTable } from '../components/ui/DataTable'
+import { PageHeader } from '../components/ui/PageHeader'
+import { StatusTag } from '../components/ui/StatusTag'
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type SurveyQuestion } from '../api/types'
@@ -55,12 +58,13 @@ export function SurveyQuestionsPage() {
   }
 
   return (
-    <Card title="Câu hỏi khảo sát thói quen" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm câu hỏi</Button>}>
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader title="Câu hỏi khảo sát thói quen" extra={canEdit && <Button type="primary" onClick={() => open({})}>Thêm câu hỏi</Button>} />
       <Typography.Paragraph type="secondary">
         Mọi câu là thang 1–5. Trọng số (1–5) quyết định câu đó nặng bao nhiêu khi ghép phòng.
         {canEdit && ' Kéo một dòng để đổi thứ tự hiển thị.'} Câu đã có người trả lời không xóa được — hãy vô hiệu hóa để ẩn khỏi khảo sát.
       </Typography.Paragraph>
-      <Table
+      <DataTable
         rowKey="id"
         loading={isLoading || move.isPending}
         dataSource={data}
@@ -85,7 +89,7 @@ export function SurveyQuestionsPage() {
           { title: '1 =', dataIndex: 'lowLabel' },
           { title: '5 =', dataIndex: 'highLabel' },
           { title: 'Trọng số', dataIndex: 'weight' },
-          { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <Tag color="green">Đang dùng</Tag> : <Tag>Vô hiệu hóa</Tag>) },
+          { title: 'Trạng thái', dataIndex: 'active', render: (a: boolean) => (a ? <StatusTag tone="success">Đang dùng</StatusTag> : <StatusTag tone="neutral">Vô hiệu hóa</StatusTag>) },
           ...(canEdit
             ? [{
                 title: '',
@@ -138,6 +142,6 @@ export function SurveyQuestionsPage() {
           </Space>
         </Form>
       </Modal>
-    </Card>
+    </Space>
   )
 }

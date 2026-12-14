@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Form, Input, Space } from 'antd'
+import { Alert, Button, Card, Form, Input, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -33,8 +33,9 @@ export function ChangePasswordPage() {
   }
 
   return (
-    <Card title="Đổi mật khẩu" style={{ maxWidth: 440, margin: '64px auto' }}>
-      <Space direction="vertical" style={{ width: '100%' }}>
+    <Card style={{ maxWidth: 440, margin: '64px auto' }}>
+      <Typography.Title level={1} style={{ margin: '0 0 16px', fontSize: 22 }}>Đổi mật khẩu</Typography.Title>
+      <Space orientation="vertical" style={{ width: '100%' }}>
         {forced && <Alert type="info" showIcon title="Bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu mới để tiếp tục." />}
         {error && <Alert type="error" showIcon title={error} />}
         <Form<Values> layout="vertical" onFinish={submit} requiredMark={false}>
