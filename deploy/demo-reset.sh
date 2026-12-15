@@ -42,14 +42,18 @@ stopped=false
 trap 'if [ "$stopped" = true ]; then echo "Bật lại stack sau lỗi..."; compose up -d || true; fi' EXIT
 
 # Lát 32: giữ lời giải thích của AI đã bấm sẵn. Hỏng ở phần này chỉ cảnh báo, không chặn việc đặt lại.
-db_user=$(env_val DB_USER)
+db_user=$(env_val DB_USER | tr -d "\"' ") # bỏ nháy như compose
 if compose exec -T postgres pg_dump -U "$db_user" -d campusstay_fpt --data-only --inserts --on-conflict-do-nothing \
     --table=ai_explanations < /dev/null > "$AI_FILE.part"; then
-  if grep -q "^INSERT INTO" "$AI_FILE.part"; then mv "$AI_FILE.part" "$AI_FILE"; fi # bảng trống thì giữ file của lần trước
+  if grep -q "^INSERT INTO" "$AI_FILE.part"; then # bảng trống thì giữ file của lần trước
+    # Lần trước nạp hỏng thì lời cũ chỉ còn trong file: gộp vào, không ghi đè.
+    if [ -s "$AI_FILE" ]; then grep "^INSERT INTO" "$AI_FILE" | grep -vxFf "$AI_FILE.part" >> "$AI_FILE.part" || true; fi
+    mv -f "$AI_FILE.part" "$AI_FILE" || echo "CẢNH BÁO: không ghi được $AI_FILE, lời giải thích mới của AI sẽ mất."
+  fi
 else
-  echo "CẢNH BÁO: không xuất được lời giải thích của AI (bình thường ở lần đặt lại đầu tiên sau khi nâng cấp)."
+  echo "CẢNH BÁO: không xuất được lời giải thích của AI; lời chưa có trong $AI_FILE sẽ mất. Chỉ bỏ qua được nếu đây là lần đặt lại đầu tiên sau khi nâng cấp."
 fi
-rm -f "$AI_FILE.part"
+rm -f "$AI_FILE.part" || true
 
 stopped=true # trước down: down lỗi giữa chừng thì vẫn bật lại
 compose down -v

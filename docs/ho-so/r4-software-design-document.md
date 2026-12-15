@@ -243,7 +243,7 @@ Table: Logical data model
 
 ### 2.3 Physical Schema
 
-The physical schema was generated on 15/12/2026: the backend was started on an empty PostgreSQL 16 database, Flyway applied the 27 migrations, and `pg_dump --schema-only --no-owner --no-privileges` wrote `docs/ho-so/r4-sinh/schema.sql`. It matches the logical model table for table and column for column, because the ERD of section 2.2 was produced from the same database. The differences are what a diagram does not show:
+The physical schema was generated on 15/12/2026: the backend was started on an empty PostgreSQL 16 database, Flyway applied the 27 migrations, and `pg_dump --schema-only --no-owner --no-privileges` wrote `docs/ho-so/r4-sinh/schema.sql`. It matches the logical model table for table and column for column, because the ERD of section 2.2 was produced from the same schema; the table of migration 27 was added to the diagram from this file. The differences are what a diagram does not show:
 
 - `flyway_schema_history` is Flyway's own table, not part of the design.
 - Sequences and defaults: every `id` is a `bigint` filled by a sequence; most `created_at` columns default to `now()`.
@@ -530,7 +530,7 @@ The matrix extends the traceability of Report 3 section 9 from each functional r
 | FR-44 | None: scheduled jobs (NS-01 to NS-12 in Report 3) | `JobScheduler`, `JobRunner` and the 9 jobs | job_runs |
 | FR-45 | UI-29, UI-40 | `NotificationService`, `PushClient` | notifications, device_tokens |
 | FR-46 | UI-03 | `DashboardService` | None of its own: reads bookings, applications, invoices and staff_tasks |
-| FR-47 | UI-03 | `DemoClockService`, `DemoPaymentController` | demo_clock |
+| FR-47 | UI-03, UI-13, UI-23, UI-25 | `DemoClockService`, `DemoPaymentController` | demo_clock |
 | FR-48 | UI-08, UI-09, UI-10, UI-17, UI-18 | `BuildingService`, `RoomTypeService`, `RoomService`, `InspectionItemService`, `SurveyService` | buildings, room_types, rooms, bed_spaces, inspection_items, survey_questions |
 | FR-49 | UI-12 | `ExplanationService`, `ExplanationPrompt`, `ExplanationClient` | ai_explanations; reads allocation_batches, students (lifestyle), survey_questions |
 

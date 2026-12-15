@@ -330,7 +330,7 @@ Table: Must functional requirements and their test cases
 | BR-TT-07 | FR-12 | TC-158, TC-159, TC-023 | Passed |
 | BR-TT-08 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | BR-TT-09 | FR-21, FR-32 | TC-104, TC-207, TC-209 and 4 more | Passed |
-| BR-TT-10 | FR-47 | Outside the register: `WebhookIT`, `DemoSeedIT` (simulator absent outside demo) | Passed in RUN-01 |
+| BR-TT-10 | FR-47 | Outside the register: `WebhookIT`, `DemoSeedIT` (simulator absent outside demo; `demoSimulator_studentPaysOnlyOwnInvoice_staffPayAny`) | Passed in RUN-10 |
 | BR-XP-01 | FR-14 | TC-059, TC-192, TC-057 and 2 more | Passed |
 | BR-XP-02 | FR-14 | TC-058, TC-060, TC-061 and 4 more | Passed |
 | BR-XP-03 | FR-15, FR-16 | TC-160, TC-166, TC-193 and 2 more | Passed |

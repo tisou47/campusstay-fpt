@@ -50,10 +50,11 @@ check "up lỗi thì thoát khác 0" '[ "$code" != 0 ]'
 check "up lỗi thì trap gọi up -d lần nữa" '[ "$(grep -c "up -d" "$CMDS")" = 2 ]'
 
 # (d) profile viết có nháy và khoảng trắng (compose và Spring vẫn hiểu là demo): vẫn chạy.
-printf 'SPRING_PROFILES_ACTIVE="prod, demo"\n' > "$tmp/env-quoted"
+printf 'DB_USER="x"\nSPRING_PROFILES_ACTIVE="prod, demo"\n' > "$tmp/env-quoted"
 : > "$CMDS"
 ENV_FILE="$tmp/env-quoted" "$script" --force > /dev/null 2>&1
 check "profile có nháy, khoảng trắng vẫn nhận là demo" 'grep -q "up -d" "$CMDS"'
+check "DB_USER có nháy vẫn đúng tên" 'grep -q "pg_dump -U x " "$CMDS"'
 
 # Lát 32: lời giải thích của AI đi qua lần đặt lại; hỏng ở bước này thì chỉ cảnh báo.
 line() { grep -n -m1 -- "$1" "$CMDS" | cut -d: -f1; }
@@ -84,5 +85,16 @@ check "nạp hỏng thì cảnh báo kèm tên file" 'grep "CẢNH BÁO" "$tmp/o
 # (i) lần đầu sau nâng cấp: chưa có bảng, chưa có file.
 rm -f "$AI_FILE"; FAIL_DUMP=1 run
 check "chưa có gì để nạp thì không gọi psql" '[ "$code" = 0 ] && ! grep -q psql "$CMDS"'
+
+# (k) lần trước nạp hỏng rồi có lời mới: file giữ cả lời cũ lẫn lời mới, không lặp dòng.
+echo "INSERT INTO cu" > "$AI_FILE"; run; run
+check "xuất lời mới không làm mất lời cũ" '[ "$(grep -c "INSERT INTO cu" "$AI_FILE")" = 1 ] && [ "$(grep -c moi "$AI_FILE")" = 1 ]'
+
+# (l) không ghi được file: chỉ cảnh báo, vẫn đặt lại.
+printf '#!/bin/sh\nexit 1\n' | tee "$tmp/bin/mv" > "$tmp/bin/rm"; chmod +x "$tmp/bin/mv" "$tmp/bin/rm"
+: > "$CMDS"; ENV_FILE="$tmp/env-demo" "$script" --force > "$tmp/out" 2>&1; code=$?
+/usr/bin/rm -f "$tmp/bin/mv" "$tmp/bin/rm"; hash -r
+check "không ghi được file vẫn đặt lại xong" '[ "$code" = 0 ] && grep -q "up -d" "$CMDS"'
+check "không ghi được file thì cảnh báo" 'grep -q "CẢNH BÁO" "$tmp/out"'
 
 [ "$fails" = 0 ] && echo "Tất cả đạt." || { echo "$fails mục hỏng."; exit 1; }

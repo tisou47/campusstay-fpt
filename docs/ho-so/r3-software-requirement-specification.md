@@ -837,7 +837,7 @@ CampusStay has three user interfaces: the staff web, the student web and the And
 | UI-10 | Phòng (rooms, beds, floor plan) | Staff web | Dorm manager (others view) | FR-48 |
 | UI-11 | Kỳ học (terms) | Staff web | Dorm manager (others view) | FR-37, FR-38 |
 | UI-12 | Chi tiết kỳ (term detail: Thông tin, Giá, Đơn đăng ký, Suất, Xếp phòng, Đang ở) | Staff web | Dorm manager (others view) | FR-13, FR-14, FR-15, FR-17, FR-21, FR-37, FR-38, FR-49 |
-| UI-13 | Thanh toán (payments: Giao dịch, Cần hoàn, Hóa đơn) | Staff web | Accountant, Dorm manager | FR-29, FR-30 |
+| UI-13 | Thanh toán (payments: Giao dịch, Cần hoàn, Hóa đơn) | Staff web | Accountant, Dorm manager | FR-29, FR-30, FR-47 |
 | UI-14 | Công nợ (debts) | Staff web | Accountant, Dorm manager | FR-33, FR-34 |
 | UI-15 | Chỉ số điện nước (meter readings) | Staff web | Dorm staff, Dorm manager | FR-31 |
 | UI-16 | Chốt điện nước (reading months and utility runs) | Staff web | Accountant, Dorm manager | FR-32 |
@@ -847,9 +847,9 @@ CampusStay has three user interfaces: the staff web, the student web and the And
 | UI-20 | Nhật ký kiểm toán (audit log) | Staff web | Dorm manager, System administrator | FR-42 |
 | UI-21 | Tài khoản (staff accounts) | Staff web | System administrator | FR-40 |
 | UI-22 | Trang chủ (student home, credit score) | Student web | Student | FR-36, FR-05 |
-| UI-23 | Đăng ký phòng (registration, renewal, group, hold) | Student web | Student | FR-05, FR-06, FR-07, FR-08, FR-09, FR-13 |
+| UI-23 | Đăng ký phòng (registration, renewal, group, hold) | Student web | Student | FR-05, FR-06, FR-07, FR-08, FR-09, FR-13, FR-47 |
 | UI-24 | Phòng của tôi (my room, roommates, door code) | Student web | Student | FR-20 |
-| UI-25 | Hóa đơn (invoices with VietQR) | Student web | Student | FR-10 |
+| UI-25 | Hóa đơn (invoices with VietQR) | Student web | Student | FR-10, FR-47 |
 | UI-26 | Hồ sơ (profile, refund account) | Student web | Student | FR-27 |
 | UI-27 | Khảo sát (lifestyle survey) | Student web | Student | FR-04 |
 | UI-28 | Đăng nhập (sign-in) | App | Student | FR-01 |
@@ -999,7 +999,7 @@ Each business rule is traced to the use cases, functional requirements and scree
 | BR-TT-07 | UC-06 | FR-12 | — (no screen: done by the server) |
 | BR-TT-08 | UC-25 | FR-29 | UI-13 |
 | BR-TT-09 | UC-17, UC-23 | FR-21, FR-32 | UI-09, UI-12, UI-16 |
-| BR-TT-10 | UC-31 | FR-47 | UI-03 |
+| BR-TT-10 | UC-31 | FR-47 | UI-13, UI-23, UI-25 |
 | BR-XP-01 | UC-14 | FR-14 | UI-12 |
 | BR-XP-02 | UC-14 | FR-14 | UI-12 |
 | BR-XP-03 | UC-14 | FR-15, FR-16 | UI-12 |
