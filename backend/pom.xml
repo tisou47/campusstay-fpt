@@ -84,6 +84,13 @@
 			<version>1.60.0</version>
 		</dependency>
 
+		<!-- Lát 32: gọi Claude để giải thích ghép phòng. -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>3.22.0</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>

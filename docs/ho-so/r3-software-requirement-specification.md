@@ -13,6 +13,7 @@ date: December 2026
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0 and the business rule catalogue |
+| 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (AI-01, BR-XP-08, FR-49, EI-10); students may simulate a transfer only for their own invoice (BR-TT-10, FR-47) |
 
 ## 1. Introduction
 
@@ -81,7 +82,7 @@ Actors are roles, not people. The five human roles are the values of the `Role` 
 | Firebase Cloud Messaging | Secondary, external system | Delivers push notifications to the Android app (`PushClient`). Without a key push is off and the in-app list still has every notice. | Receive push messages from CampusStay. | On each notice to a student. |
 | SePay | Secondary, external system | Watches the dormitory bank account and calls the payment webhook with each incoming transfer, signed with a secret key (`SepayAdapter`). | Report incoming transfers. | On each bank transfer. |
 | VietQR image service | Secondary, external system | Draws the QR code for a transfer; the server builds the image address with bank, account, amount and transfer content. | Return a QR image. | Each time an unpaid invoice is shown. |
-<!-- | AI service (Claude API) | Secondary, external system | Explains why students were matched into a room. `[[PENDING lát 32]]` | Return an explanation. | `[[PENDING lát 32]]` | -->
+| AI service (Claude API) | Secondary, external system | Writes a short explanation of why the students of one room match, from anonymous survey answers and scores. Without a key the feature is off. | Return an explanation. | When the manager asks about a room that has no saved explanation. |
 | Scheduler (time) | Time actor | `JobScheduler` runs every 60 seconds. It runs the daily jobs once for each business day not yet done and the instant jobs on every run (section 4.5). | Expire holds, move term status, mark no-shows and overstays, send reminders, check the audit log. | Every minute. |
 
 Table: Actors
@@ -93,7 +94,7 @@ Student data comes from a CSV or Excel file imported by staff (BR-TK-06). The co
 ## 3. Business Rules
 
 The rules below come from the team's business rule catalogue (`docs/nghiep-vu/quy-tac.md`), in the same order and with the same codes. A code never changes; a withdrawn rule keeps its row. Values written as `NAME` are business settings that the manager or accountant can change on the Settings screen within allowed limits (BR-TK-07); the defaults in brackets are placeholders until the dormitory gives real values.
-<!-- src: grep -c '^| BR-' docs/nghiep-vu/quy-tac.md → 85 -->
+<!-- src: grep -c '^| BR-' docs/nghiep-vu/quy-tac.md → 86 -->
 
 Type follows Wiegers: **Fact** (a true statement about the business), **Constraint** (limits what may happen), **Action enabler** (a condition that triggers an action), **Inference** (new knowledge derived from facts), **Computation** (a formula). Enforcement is **hard** when the system blocks or performs the action, **soft** when it depends on a person following a procedure or only warns.
 
@@ -124,7 +125,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-TT-07 | A full payment after the hold ended restores the application as if paid on time while quota remains (for renewal, while the old bed is still free); otherwise the invoice is cancelled and the payment refunded in full. | Inference | CampusStay: slice 4 §5, slice 11 | hard | — |
 | BR-TT-08 | Money owed to students sits in the refund queue; the accountant transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | CampusStay: slice 4, slice 14 §6 | hard | — |
 | BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | CampusStay: slices 7, 8, 14 · BA decision 15/12/2026 | hard | — |
-| BR-TT-10 | The demo build has a button that simulates a bank transfer; the production build does not. | Constraint | CampusStay: slice 4 | hard | — |
+| BR-TT-10 | The demo build has a button that simulates a bank transfer: staff may use it for any invoice, a student only for their own. The production build does not have it. | Constraint | CampusStay: slice 4 | hard | — |
 | BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | CampusStay: slice 6 §4 · BA decision 15/12/2026 | hard | The manager may choose, for one preview, to split groups larger than the room. |
 | BR-XP-02 | Single applicants are matched by a compatibility score of lifestyle, cohort and major, weighted by three settings that add up to 100 (`MATCH_WEIGHT_LIFESTYLE` 60, `MATCH_WEIGHT_COHORT` 25, `MATCH_WEIGHT_MAJOR` 15). | Computation | CampusStay: slice 6 | hard | — |
 | BR-XP-03 | Allocation has two steps, preview then commit; if the data changes after the preview, the preview becomes stale and must be run again. | Constraint | CampusStay: slice 6 §5 | hard | — |
@@ -132,6 +133,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-XP-05 | Only staff transfer a student to another bed, with a reason, while the term is open or active; the new bed must be free and of the same gender. | Constraint | CampusStay: slice 7 §8.1 | hard | — |
 | BR-XP-06 | A transfer to a room type with a different price charges or refunds the difference for the remaining days when `ROOM_DIFF_MODE` is `PRORATA` (default) and nothing when it is `NONE`; money the dormitory owes the student is first set against the student's unpaid price-difference invoices. | Computation | CampusStay: slice 7 §7.2, slice 11 | hard | — |
 | BR-XP-07 | The booking statuses that hold a bed come from one shared list. | Fact | CampusStay: slice 13 | hard | — |
+| BR-XP-08 | The explanation of a room match written by AI is for information only and does not decide the allocation; the data sent has nothing that identifies a student. | Constraint | CampusStay: slice 32 | hard | — |
 | BR-NP-01 | A student may check in from `CHECKIN_EARLY_DAYS` days (default 3) before the term start, while the term is open or active. | Constraint | FPT: Dormitory Handbook · CampusStay: slice 7 | hard | — |
 | BR-NP-02 | A booking not checked in more than `NO_SHOW_DAYS` days (default 14) after the term start is a no-show, and its bed returns to the pool. | Action enabler | CampusStay: slice 7 §6 | hard | — |
 | BR-NP-03 | Check-in and check-out each have an inspection record of the room items; a record made by the student needs at least `MIN_OVERVIEW_PHOTOS` overview photos (default 2), taken in the app with a one-time capture token that expires after `CAPTURE_TOKEN_MINUTES` minutes (default 5). | Constraint | FPT: Dormitory Handbook · CampusStay: slices 13, 17 | hard | — |
@@ -369,11 +371,11 @@ Table: UC-09 specification
 
 | Field | UC-14 Run room allocation |
 |---|---|
-| Actor | Dorm manager; Email service |
+| Actor | Dorm manager; Email service; AI service |
 | Trigger | New registration closed and paid applications wait. |
 | Preconditions | The term is OPEN or ACTIVE and has paid applications waiting. |
 | Main flow | 1. The manager chooses room type and gender (or all) and whether to split oversized groups. 2. The system discards older previews of the term and places applicants: groups first, in paid order, then singles by compatibility score. 3. The manager reviews rooms, scores and exceptions. 4. The manager commits. 5. The system creates bookings, marks applications ALLOCATED and emails each student. |
-| Alternative flows | 3a. The manager discards the preview and runs it again with other options. |
+| Alternative flows | 3a. The manager discards the preview and runs it again with other options. 3b. The manager opens a room and asks for an AI explanation; the system shows a saved one or asks the AI service (BR-XP-08). If no explanation comes, the screen says so and the preview stays usable. |
 | Exceptions | Data changed since the preview: the preview is STALE and cannot be committed (BR-XP-03). A group larger than any free room is listed as an exception unless splitting is allowed (BR-XP-01). |
 | Postconditions | Students hold ASSIGNED bookings; exceptions wait for UC-15. |
 
@@ -478,7 +480,7 @@ Table: UC-26 specification
 ### 4.3 Functional Requirements
 
 Priority follows MoSCoW: **Must** is needed by a core workflow or by law and security; **Should** is expected by users but a workaround exists; **Could** helps the demo or reporting. Every Must requirement has acceptance criteria in Given/When/Then form, which Report 5 turns into test cases.
-<!-- src: grep -c '^| FR-' (bảng FR dưới) → 48; Must: grep '^| FR-' | grep -c '| Must |' → 28 -->
+<!-- src: grep -c '^| FR-' (bảng FR dưới) → 49; Must: grep '^| FR-' | grep -c '| Must |' → 28 -->
 
 | ID | Requirement | Actor | UC | BR | Priority | Acceptance criteria |
 |---|---|---|---|---|---|---|
@@ -528,8 +530,9 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-44 | The system shall run the scheduled jobs of section 4.5 every minute on business time, each business day once. | Scheduler | UC-31 | BR-DK-05, BR-NP-02, BR-HOAN-06, BR-NP-04, BR-NP-07, BR-NP-08, BR-NP-10, BR-BT-06, BR-NK-03 | Must | Given business time moved forward 10 days, when the scheduler runs, then each of the 10 business days is processed once, and running the scheduler again changes nothing. |
 | FR-45 | The system shall notify students in the app (and by push when enabled) of allocation, violations, statements, dispute decisions and reminders. | Student | UC-09, UC-11 | BR-UT-02, BR-BT-06 | Should | Without a push key every notice is still in the in-app list. |
 | FR-46 | The system shall show staff a dashboard of occupancy, applications, revenue, debts and today's tasks for a chosen term. | Dorm staff, Dorm manager, Accountant | UC-26 | BR-TK-01 | Could | Revenue and debts are shown to the manager and the accountant only. |
-| FR-47 | The demo build shall let the manager move business time forward and simulate a bank transfer; the production build shall not have these functions. | Dorm manager | UC-31 | BR-KY-06, BR-TT-10 | Could | Without the demo profile the demo endpoints do not exist. |
+| FR-47 | The demo build shall let the manager move business time forward and simulate a bank transfer, and let a student simulate a transfer for their own invoice; the production build shall not have these functions. | Dorm manager, Student | UC-31 | BR-KY-06, BR-TT-10 | Could | Without the demo profile the demo endpoints do not exist. A student who simulates a transfer for another student's invoice gets "not found". |
 | FR-48 | The system shall let the manager maintain buildings, room types, rooms, beds, the inventory item catalogue and the survey questions, and let other staff roles view them. | Dorm manager | — | BR-DK-04, BR-BT-01 | Should | — |
+| FR-49 | The system shall explain to the manager, in Vietnamese, why the students of one room in an allocation preview match and what to watch, without sending anything that identifies them; when the AI gives no answer it shall say so and everything else shall keep working. | Dorm manager | UC-14 | BR-XP-08 | Should | Given a room with at least two students who did the survey, when the manager asks, then a summary and at most 3 points of each kind are shown and saved for reuse. Given the AI service fails, when the manager asks, then "Chưa có giải thích của AI" is shown and the preview can still be committed. |
 
 Table: Functional requirements
 
@@ -543,7 +546,7 @@ Table: Functional requirements
 | View buildings, rooms, room types, terms, prices, students, applications, bookings, tasks | | ✓ | ✓ | ✓ | ✓ |
 | Manage buildings, room types, rooms, beds, terms, prices, survey questions, item catalogue | | | ✓ | | |
 | Create, edit, delete and import students | | | ✓ | | ✓ |
-| Run allocation, assign a bed, cancel a paid application | | | ✓ | | |
+| Run allocation, ask for an AI explanation, assign a bed, cancel a paid application | | | ✓ | | |
 | Check in, check out, review check-out, upload photos, set door code | | ✓ | ✓ | | |
 | Transfer a student | | | ✓ | | |
 | Decide a dispute, change a damage split | | | ✓ | | |
@@ -561,6 +564,7 @@ Table: Functional requirements
 | View and check the audit log | | | ✓ | | ✓ |
 | Manage staff accounts | | | | | ✓ |
 | Demo: move business time, run jobs (demo build only) | | | ✓ | | ✓ |
+| Demo: simulate a bank transfer (demo build only; students for their own invoices) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Table: Permission matrix
 
@@ -799,20 +803,20 @@ Table: Statuses without a diagram
 
 Table: Non-screen functions
 
-<!-- Lát 32 mở lại mục này.
 ### 4.6 AI Feature Requirements
+
+The product has one AI feature. It helps the manager read an allocation preview; the allocation itself is the fixed algorithm of BR-XP-01 and BR-XP-02.
 
 | Field | AI-01 Explain a room match |
 |---|---|
-| Purpose | `[[PENDING lát 32]]` |
-| Input | `[[PENDING lát 32]]` |
-| Output | `[[PENDING lát 32]]` |
-| Quality threshold | `[[PENDING lát 32]]` |
-| When the AI is wrong or does not answer | `[[PENDING lát 32]]` |
-| Related | UC-14, BR-XP-02 |
+| Purpose | Tell the dorm manager in plain Vietnamese why the students of one previewed room match, and what to watch, so that the manager does not have to read the pair scores. |
+| Input | The active survey questions with their labels and weights; the answers of each student in the room, or "survey not done"; the pair scores, and whether each pair shares cohort and major. Students are "Bạn 1", "Bạn 2"…; no name, student code, email, cohort, major, room or id is sent (BR-XP-08). At least two students must have done the survey. |
+| Output | A summary of 1 or 2 sentences, at most 3 points that match and at most 3 points to watch. The web shows which student "Bạn 1", "Bạn 2"… is, the label "AI viết" (written by AI), and a line saying that it is for information only. |
+| Quality threshold | On 10 rooms of the demonstration data: 10 of 10 explanations say nothing that contradicts the survey answers, and at least 9 of 10 arrive within 20 seconds. **Not measured yet**: it needs the real service. |
+| When the AI is wrong or does not answer | An answer that is cut off, refused, empty, too long or names a student not in the room is not shown or saved. The screen says "Chưa có giải thích của AI" with a button to try again; preview, commit and manual assignment do not depend on it. A wrong but well-formed answer cannot be detected by the system, so the pair scores stay on the same screen above the explanation. |
+| Related | UC-14, BR-XP-02, BR-XP-08, FR-49, EI-10 |
 
 Table: AI-01 specification
--->
 
 ## 5. User Interface Requirements
 
@@ -832,8 +836,8 @@ CampusStay has three user interfaces: the staff web, the student web and the And
 | UI-09 | Loại phòng (room types, utility allowance) | Staff web | Dorm manager (others view) | FR-32, FR-48 |
 | UI-10 | Phòng (rooms, beds, floor plan) | Staff web | Dorm manager (others view) | FR-48 |
 | UI-11 | Kỳ học (terms) | Staff web | Dorm manager (others view) | FR-37, FR-38 |
-| UI-12 | Chi tiết kỳ (term detail: Thông tin, Giá, Đơn đăng ký, Suất, Xếp phòng, Đang ở) | Staff web | Dorm manager (others view) | FR-13, FR-14, FR-15, FR-17, FR-21, FR-37, FR-38 |
-| UI-13 | Thanh toán (payments: Giao dịch, Cần hoàn, Hóa đơn) | Staff web | Accountant, Dorm manager | FR-29, FR-30 |
+| UI-12 | Chi tiết kỳ (term detail: Thông tin, Giá, Đơn đăng ký, Suất, Xếp phòng, Đang ở) | Staff web | Dorm manager (others view) | FR-13, FR-14, FR-15, FR-17, FR-21, FR-37, FR-38, FR-49 |
+| UI-13 | Thanh toán (payments: Giao dịch, Cần hoàn, Hóa đơn) | Staff web | Accountant, Dorm manager | FR-29, FR-30, FR-47 |
 | UI-14 | Công nợ (debts) | Staff web | Accountant, Dorm manager | FR-33, FR-34 |
 | UI-15 | Chỉ số điện nước (meter readings) | Staff web | Dorm staff, Dorm manager | FR-31 |
 | UI-16 | Chốt điện nước (reading months and utility runs) | Staff web | Accountant, Dorm manager | FR-32 |
@@ -843,9 +847,9 @@ CampusStay has three user interfaces: the staff web, the student web and the And
 | UI-20 | Nhật ký kiểm toán (audit log) | Staff web | Dorm manager, System administrator | FR-42 |
 | UI-21 | Tài khoản (staff accounts) | Staff web | System administrator | FR-40 |
 | UI-22 | Trang chủ (student home, credit score) | Student web | Student | FR-36, FR-05 |
-| UI-23 | Đăng ký phòng (registration, renewal, group, hold) | Student web | Student | FR-05, FR-06, FR-07, FR-08, FR-09, FR-13 |
+| UI-23 | Đăng ký phòng (registration, renewal, group, hold) | Student web | Student | FR-05, FR-06, FR-07, FR-08, FR-09, FR-13, FR-47 |
 | UI-24 | Phòng của tôi (my room, roommates, door code) | Student web | Student | FR-20 |
-| UI-25 | Hóa đơn (invoices with VietQR) | Student web | Student | FR-10 |
+| UI-25 | Hóa đơn (invoices with VietQR) | Student web | Student | FR-10, FR-47 |
 | UI-26 | Hồ sơ (profile, refund account) | Student web | Student | FR-27 |
 | UI-27 | Khảo sát (lifestyle survey) | Student web | Student | FR-04 |
 | UI-28 | Đăng nhập (sign-in) | App | Student | FR-01 |
@@ -926,7 +930,7 @@ Each row is one data flow between CampusStay and something outside it; they are 
 | EI-07 | Meter readings | In | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
 | EI-08 | Refund list for the bank | Out | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Exported by the accountant; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
 | EI-09 | Debt list | Out | CSV of overdue invoices with the filters on screen | Manager and accountant only (BR-BT-06). |
-<!-- | EI-10 | AI explanation (Claude API) | Out and in | `[[PENDING lát 32]]` | `[[PENDING lát 32]]` | -->
+| EI-10 | AI explanation (Claude API, HTTPS JSON) | Out and in | Out: survey questions, answers 1–5, pair scores, same cohort and same major as yes or no, for "Bạn 1", "Bạn 2"… In: a summary and at most 3 matching points and 3 points to watch, in Vietnamese | Off when `ANTHROPIC_API_KEY` is empty. No name, student code, email, cohort, major, room or id is sent; no answer within 20 seconds means no explanation, and allocation goes on (BR-XP-08). |
 
 Table: External interfaces
 
@@ -968,7 +972,7 @@ Table: Constraints
 ## 9. Requirement Traceability
 
 Each business rule is traced to the use cases, functional requirements and screens that carry it. The table is built from the BR column of the functional requirements (section 4.3) and the linked FR column of the screens (section 5); the build checks that every rule of section 3 appears here.
-<!-- src: bảng sinh từ cột BR của bảng FR và cột Linked FR của bảng UI; lint `lib/lint.mjs` kiểm đủ 85 BR -->
+<!-- src: bảng sinh từ cột BR của bảng FR và cột Linked FR của bảng UI; lint `lib/lint.mjs` kiểm đủ 86 BR -->
 
 | BR | UC | FR | UI |
 |---|---|---|---|
@@ -995,7 +999,7 @@ Each business rule is traced to the use cases, functional requirements and scree
 | BR-TT-07 | UC-06 | FR-12 | — (no screen: done by the server) |
 | BR-TT-08 | UC-25 | FR-29 | UI-13 |
 | BR-TT-09 | UC-17, UC-23 | FR-21, FR-32 | UI-09, UI-12, UI-16 |
-| BR-TT-10 | UC-31 | FR-47 | UI-03 |
+| BR-TT-10 | UC-31 | FR-47 | UI-13, UI-23, UI-25 |
 | BR-XP-01 | UC-14 | FR-14 | UI-12 |
 | BR-XP-02 | UC-14 | FR-14 | UI-12 |
 | BR-XP-03 | UC-14 | FR-15, FR-16 | UI-12 |
@@ -1003,6 +1007,7 @@ Each business rule is traced to the use cases, functional requirements and scree
 | BR-XP-05 | UC-17 | FR-21 | UI-12 |
 | BR-XP-06 | UC-17 | FR-21 | UI-12 |
 | BR-XP-07 | UC-04 | FR-07 | UI-23, UI-30 |
+| BR-XP-08 | UC-14 | FR-49 | UI-12 |
 | BR-NP-01 | UC-16 | FR-18 | UI-04 |
 | BR-NP-02 | UC-31 | FR-44 | — (no screen: NS-03, section 4.5) |
 | BR-NP-03 | UC-16, UC-08 | FR-18, FR-19 | UI-04, UI-31, UI-34, UI-35 |

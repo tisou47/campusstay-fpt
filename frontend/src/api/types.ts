@@ -462,6 +462,14 @@ export interface StudentInfo {
   fullName: string
   cohort: string
   major: string
+  /** Answered the survey; null in a preview saved before slice 32. */
+  surveyed?: boolean | null
+}
+
+/** `studentIds`: who "Bạn 1", "Bạn 2"… are. `explanation`: null when the AI gave none. */
+export interface RoomExplanationView {
+  studentIds: number[]
+  explanation: { tomTat: string; diemHop: string[]; canLuuY: string[] } | null
 }
 
 export interface AllocationCluster {

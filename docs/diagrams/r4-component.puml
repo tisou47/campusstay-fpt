@@ -9,7 +9,6 @@ skinparam ComponentBorderColor #333333
 skinparam DatabaseBackgroundColor #FFF4EC
 skinparam InterfaceBorderColor #333333
 title CampusStay components
-' Lát 32 thêm dịch vụ AI (Claude API) khi có trong code.
 
 actor "Staff\n(4 roles)" as staff
 actor "Student" as student
@@ -29,6 +28,7 @@ cloud "VietQR image" as vietqr
 cloud "SePay" as sepay
 cloud "Email (SMTP)" as smtp
 cloud "Firebase Cloud\nMessaging" as fcm
+cloud "Claude API" as ai
 cloud "Cloudflare R2" as r2
 
 staff --> web : HTTPS
@@ -43,6 +43,7 @@ sepay ..> hook : HTTPS POST, sync
 api ..> db : JDBC :5432, sync
 api ..> smtp : SMTP, async
 api ..> fcm : HTTPS, after commit
+api ..> ai : HTTPS, sync, 20 s
 app ..> vietqr : HTTPS image
 web ..> vietqr : HTTPS image
 backup .right.> db : pg_dump\nnightly

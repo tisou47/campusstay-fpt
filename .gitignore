@@ -18,6 +18,8 @@ backend/data/
 # Kết quả đo tải và token (lát 12): không commit
 /loadtest/out/
 deploy/demo-reset.log
+# Lời giải thích của AI giữ qua lần đặt lại demo (deploy/demo-reset.sh)
+/deploy/ai-explanations.sql*
 .claude/skills/
 skills-lock.json
 # Mẫu SEP490 (có phiếu chứa email, MSSV): không commit

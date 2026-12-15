@@ -10,7 +10,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.student.SurveyService;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -30,17 +33,22 @@ public class DemoPaymentController {
     private final PaymentService payments;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final SurveyService students;
 
-    public DemoPaymentController(PaymentService payments, JdbcClient jdbc, Clock clock) {
+    public DemoPaymentController(PaymentService payments, JdbcClient jdbc, Clock clock, SurveyService students) {
         this.payments = payments;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.students = students;
     }
 
     @PostMapping("/api/v1/demo/payments/simulate")
     InvoiceService.TransactionView simulate(@Valid @RequestBody SimulateRequest r) {
         String code = r.invoiceCode().trim().toUpperCase(Locale.ROOT);
-        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM invoices WHERE code = ?)").param(code).query(Boolean.class).single()) {
+        // B1: a student pays only their own invoice; someone else's answers like one that does not exist.
+        Long owner = CurrentUser.hasRole(Role.STUDENT) ? students.currentStudentId() : null;
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM invoices WHERE code = :code AND student_id = COALESCE(:owner, student_id))")
+                .param("code", code).param("owner", owner, java.sql.Types.BIGINT).query(Boolean.class).single()) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "INVOICE_NOT_FOUND", "Không tìm thấy hóa đơn " + code);
         }
         if (r.amount().stripTrailingZeros().scale() > 0) {

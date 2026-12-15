@@ -93,6 +93,20 @@ ALTER SEQUENCE public.academic_terms_id_seq OWNED BY public.academic_terms.id;
 
 
 --
+-- Name: ai_explanations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_explanations (
+    hash character(64) NOT NULL,
+    model character varying(100) NOT NULL,
+    result jsonb NOT NULL,
+    input_tokens bigint NOT NULL,
+    output_tokens bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: allocation_batches; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1884,6 +1898,14 @@ ALTER TABLE ONLY public.academic_terms
 
 ALTER TABLE ONLY public.academic_terms
     ADD CONSTRAINT academic_terms_season_year_key UNIQUE (season, year);
+
+
+--
+-- Name: ai_explanations ai_explanations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_explanations
+    ADD CONSTRAINT ai_explanations_pkey PRIMARY KEY (hash);
 
 
 --

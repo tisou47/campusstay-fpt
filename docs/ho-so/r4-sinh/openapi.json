@@ -3402,6 +3402,46 @@
         }
       }
     },
+    "/api/v1/admin/allocation-batches/{id}/rooms/{roomId}/explanation": {
+      "post": {
+        "tags": [
+          "allocation-controller"
+        ],
+        "operationId": "explain",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/View"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/allocation-batches/{id}/discard": {
       "post": {
         "tags": [
@@ -7679,6 +7719,9 @@
           },
           "major": {
             "type": "string"
+          },
+          "surveyed": {
+            "type": "boolean"
           }
         }
       },
@@ -8662,6 +8705,41 @@
         "required": [
           "bedSpaceId"
         ]
+      },
+      "Explanation": {
+        "type": "object",
+        "properties": {
+          "tomTat": {
+            "type": "string"
+          },
+          "diemHop": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canLuuY": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "View": {
+        "type": "object",
+        "properties": {
+          "studentIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/Explanation"
+          }
+        }
       },
       "CreateAccountRequest": {
         "type": "object",

@@ -42,11 +42,29 @@ class Compatibility <<utility>> {
 class AllocationMailer <<Component>> {
   ~sendResults(applicationIds)
 }
+class ExplanationService <<Service>> {
+  +explain(batchId, roomId): View
+  .. BR ..
+  BR-XP-08 (information only,
+  saved by content)
+}
+class ExplanationPrompt <<utility>> {
+  ~{static} build(...): Built
+  .. BR ..
+  BR-XP-08 (no identifying data)
+}
+class ExplanationClient <<Component>> {
+  +ask(system, data, people): Reply
+}
 class QuotaService <<Service>> {
   +lock(termId, roomTypeId, gender)
 }
 
 AllocationController -down-> AllocationService
+AllocationController -down-> ExplanationService
+ExplanationService -down-> ExplanationPrompt
+ExplanationService -down-> ExplanationClient
+ExplanationService -left-> AllocationService
 AllocationService -down--> AllocationLoader
 AllocationService -down-> Allocator
 Allocator -down-> Compatibility

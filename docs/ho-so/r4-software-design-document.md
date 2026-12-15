@@ -5,7 +5,7 @@ campus: Ho Chi Minh City
 date: December 2026
 ---
 
-<!-- Nguồn viết: code tại nhánh main (v3, sau PR #53), 26 migration Flyway, OpenAPI sinh từ backend, docker-compose.prod.yml, deploy/, DESIGN.md, Report 3. Đường dẫn class tính từ backend/src/main/java/vn/edu/fpt/campusstay/. -->
+<!-- Nguồn viết: code tại nhánh main (v3, sau PR #55) và lát 32, 27 migration Flyway, OpenAPI sinh từ backend, docker-compose.prod.yml, deploy/, DESIGN.md, Report 3. Đường dẫn class tính từ backend/src/main/java/vn/edu/fpt/campusstay/. -->
 <!-- Schema và OpenAPI sinh ngày 15/12/2026 trên một Postgres 16 docker riêng (cổng 5440, database r4schema), không phải database campusstay_fpt; kết quả ở docs/ho-so/r4-sinh/. -->
 
 ## Record of Changes
@@ -13,6 +13,7 @@ date: December 2026
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0, its 26 database migrations and the generated API description |
+| 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (section 3.6, table `ai_explanations`); schema and API description generated again; the simulated transfer now checks the owner of the invoice |
 
 ## 1. Architecture Design
 
@@ -20,7 +21,7 @@ This report describes the design of CampusStay as built. It is organised by the 
 
 ### 1.1 System Architecture
 
-CampusStay is a modular monolith: one Spring Boot application holds all business logic and talks to one PostgreSQL database. Two clients call its REST API, the web application for staff and students and the Android application for students. In production every request reaches the backend through a Cloudflare tunnel and an nginx proxy; nothing on the server is open to the Internet except SSH. Outside systems are the ones of the context diagram in Report 1 section 3 and of the external interfaces EI-01 to EI-09 in Report 3 section 6. Student files from the academic office arrive as an upload through the staff web (EI-06), so the academic system has no box of its own.
+CampusStay is a modular monolith: one Spring Boot application holds all business logic and talks to one PostgreSQL database. Two clients call its REST API, the web application for staff and students and the Android application for students. In production every request reaches the backend through a Cloudflare tunnel and an nginx proxy; nothing on the server is open to the Internet except SSH. Outside systems are the ones of the context diagram in Report 1 section 3 and of the external interfaces EI-01 to EI-10 in Report 3 section 6. Student files from the academic office arrive as an upload through the staff web (EI-06), so the academic system has no box of its own.
 
 ![Each box runs on its own; every arrow names its protocol and whether the caller waits for the answer.](../diagrams/r4-component.png)
 
@@ -29,22 +30,21 @@ CampusStay is a modular monolith: one Spring Boot application holds all business
 | Web application | Staff screens (UI-01 to UI-21) and student screens (UI-22 to UI-27); shows data, never decides a business rule | React 19, Ant Design 6, TanStack Query; static files served by nginx | Backend API over HTTPS REST/JSON, synchronous |
 | Android application | Student screens UI-28 to UI-40, camera for inspection photos, push notices | Flutter (app 1.3.0) | Backend API over HTTPS REST/JSON, synchronous; Firebase Cloud Messaging, asynchronous (receives) |
 | Edge proxy | Ends HTTPS at Cloudflare and carries it through an outbound tunnel; serves the web files, limits the sign-in and OTP rate, hides the API description in production | cloudflared, nginx (two containers) | Cloudflare edge (HTTP/2 tunnel); Backend API over HTTP inside the Docker network, synchronous |
-| Backend API | All business rules: registration, payment, allocation, stay, check-out, utilities, credit, audit log; runs the scheduled jobs every 60 s on business time | Spring Boot 4.2, Java 21 | PostgreSQL over JDBC, synchronous; SMTP and FCM, asynchronous (after the transaction); receives SePay webhooks, synchronous |
+| Backend API | All business rules: registration, payment, allocation, stay, check-out, utilities, credit, audit log; runs the scheduled jobs every 60 s on business time | Spring Boot 4.2, Java 21 | PostgreSQL over JDBC, synchronous; SMTP and FCM, asynchronous (after the transaction); Claude API, synchronous; receives SePay webhooks, synchronous |
 | PostgreSQL | Stores all data; locks that stop overselling; append-only hash-chained audit log | PostgreSQL 16 | Backend API (JDBC) |
 | Backup job | Nightly dump of the database and archive of the photo folder, 7 of each kept on the server, copies sent to Cloudflare R2 | `deploy/backup.sh`, cron 02:00, rclone | PostgreSQL (pg_dump), backend container (tar of `/data/uploads`), Cloudflare R2 (S3 API), asynchronous |
 | SePay (external) | Reports each bank transfer to the dormitory account (EI-03) | Webhook with `Authorization: Apikey` | Backend API, HTTPS POST, synchronous |
 | VietQR (external) | Draws the payment QR image from a URL the backend builds (EI-04) | Image service | Loaded by the web and app, HTTPS GET |
 | Email server (external) | Sends OTP, temporary passwords, allocation results and reminders (EI-01) | SMTP (Gmail in production, Mailpit on development machines) | Backend API, asynchronous on a background thread |
 | Firebase Cloud Messaging (external) | Push notices to the app (EI-02) | FCM HTTP v1 | Backend API, asynchronous after commit |
+| Claude API (external) | Writes the explanation of a room match from anonymous data (EI-10) | Anthropic Messages API | Backend API, HTTPS, synchronous, at most 20 s, outside any transaction |
 | Cloudflare R2 (external) | Off-site copy of the nightly backup | S3-compatible storage | Backup job |
 
 Table: Components of CampusStay
 
 <!-- src: docker-compose.prod.yml (services nginx, backend, postgres, cloudflared); deploy/nginx/default.conf; deploy/backup.sh; common/BackgroundMail.java; common/PushClient.java; jobs/JobScheduler.java (@Scheduled fixedDelay = 60_000) -->
 
-Two choices shape the communication. Email and push never run inside the business transaction: mail goes on a background thread (`BackgroundMail`) and push is sent after commit (`NotificationService`), so a slow mail server cannot block or roll back a payment. The only call from the outside that changes money, the SePay webhook, is synchronous and idempotent (section 3.2, sequence 2). The AI explanation of room matching (EI-10 in Report 3) will be a new outgoing interface; it is not in the code yet.
-
-<!-- [[PENDING lát 32]] Thêm khối "Claude API" vào component diagram, bảng trên và mục 3.6 khi lát 32 merge. -->
+Two choices shape the communication. Email and push never run inside the business transaction: mail goes on a background thread (`BackgroundMail`) and push is sent after commit (`NotificationService`), so a slow mail server cannot block or roll back a payment. The only call from the outside that changes money, the SePay webhook, is synchronous and idempotent (section 3.2, sequence 2). The AI explanation (EI-10) is the one slow call a user waits for; it runs without a transaction and holds no database connection, so a slow answer delays only the manager who asked (section 3.6).
 
 ### 1.2 Deployment View
 
@@ -74,12 +74,12 @@ The five decisions below were taken in the design notes kept with the code (`doc
 | ADR-01 Modular monolith built in vertical slices | One developer, a fixed semester, and the need for a demonstrable system after every slice | One Spring Boot application split into packages by business area, one React application; each slice goes from database to screen | Microservices with a gateway: effort goes into infrastructure, and the lock against overselling is hard across separate databases. A layered monolith built layer by layer: the flows run only at the end, so wrong business rules are found late | Simple to run on one small server and always demonstrable; module borders are kept by packages, not by the network, so they rely on discipline | Accepted 09/12/2026 |
 | ADR-02 PostgreSQL advisory lock per quota bucket | Many students apply at the same second for the last places of a room type (BR-DK-04) | Before creating an application, take `pg_advisory_xact_lock(term, room type × 2 + gender)`, count the places again inside the lock, then insert | Optimistic retry: wastes requests under load. A lock on the whole term: needlessly serialises other room types. A counter column: can drift from the real data | Exactly the quota is sold: in the k6 test 1,000 students competed for 500 places within 10 seconds and none was oversold. Only requests for the same bucket wait for each other; the lock ends with the transaction | Accepted 09/12/2026 |
 | ADR-03 Business clock separate from real time | Deadlines (hold, dispute, overstay) must be shown in a demo without waiting days (BR-KY-06) | The Spring `Clock` bean is a `BusinessClock` with an offset; every business time reads it; sign-in, OTP and the audit log use real time; jobs catch up each missed business day | A real system clock change: affects the whole server and the tokens. A fake clock in tests only: no demo | Earlier code needed no change because it already used `Clock`; every new query must take time from `Clock`, not `now()` | Accepted 09/12/2026 (slice 5) |
-| ADR-04 JdbcClient and Flyway for business data, JPA only for master data | Business operations are multi-table updates with locks and set-based SQL | Business services write SQL through Spring `JdbcClient`; schema changes only through numbered Flyway migrations; JPA entities are kept for master data: buildings, rooms, beds, room types, terms, students, survey questions and staff accounts | JPA everywhere: hides the locking and produces many queries for set operations. A query builder: one more dependency for little gain | The SQL that protects a rule is visible in the service; 56 files use `JdbcClient` and 8 classes are JPA entities; the database is the single source of the schema | Accepted 10/12/2026 |
+| ADR-04 JdbcClient and Flyway for business data, JPA only for master data | Business operations are multi-table updates with locks and set-based SQL | Business services write SQL through Spring `JdbcClient`; schema changes only through numbered Flyway migrations; JPA entities are kept for master data: buildings, rooms, beds, room types, terms, students, survey questions and staff accounts | JPA everywhere: hides the locking and produces many queries for set operations. A query builder: one more dependency for little gain | The SQL that protects a rule is visible in the service; 57 files use `JdbcClient` and 8 classes are JPA entities; the database is the single source of the schema | Accepted 10/12/2026 |
 | ADR-05 The API used by the released app may only gain fields | Installed Android apps do not update themselves (C-04) | Existing response fields are never renamed or removed; new needs get new fields or new endpoints; the app shows a fallback label for an unknown status | Versioned API paths: double maintenance for a small team. Forcing an update: students could not pay or check out in between | Old apps keep working through releases 2.0 and 3.0; some fields stay that are no longer used, such as the deposit fields of BR-TT-03 | Accepted 13/12/2026 |
 
 Table: Architecture decision records
 
-<!-- src: ADR-01 docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md mục 4 ("[BA chốt] Cách 1"); ADR-02 cùng file mục 6.3 và docs/k6/BAO-CAO-DANG-KY.md; ADR-03 docs/superpowers/specs/2026-12-09-lat-5-demo-clock-tac-vu.md; ADR-04 docs/superpowers/specs/2026-12-10-campusstay-v2-design.md dòng 57, grep -rl "JdbcClient" backend/src/main/java | wc -l → 56, grep -rl "^@Entity" backend/src/main/java | wc -l → 8; ADR-05 docs/BAN-GIAO-V2.md dòng 279, docs/superpowers/specs/2026-12-13-phien-ban-3-giai-doan-1-design.md dòng 164. Số ADR: 5. -->
+<!-- src: ADR-01 docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md mục 4 ("[BA chốt] Cách 1"); ADR-02 cùng file mục 6.3 và docs/k6/BAO-CAO-DANG-KY.md; ADR-03 docs/superpowers/specs/2026-12-09-lat-5-demo-clock-tac-vu.md; ADR-04 docs/superpowers/specs/2026-12-10-campusstay-v2-design.md dòng 57, grep -rl "JdbcClient" backend/src/main/java | wc -l → 57, grep -rl "^@Entity" backend/src/main/java | wc -l → 8; ADR-05 docs/BAN-GIAO-V2.md dòng 279, docs/superpowers/specs/2026-12-13-phien-ban-3-giai-doan-1-design.md dòng 164. Số ADR: 5. -->
 
 ### 1.4 Technology Stack
 
@@ -91,6 +91,7 @@ Table: Architecture decision records
 | Database | PostgreSQL 16, Flyway 12.11, PostgreSQL JDBC 42.7 | Storage, schema migrations | Advisory locks, partial unique indexes, JSONB; migrations versioned with the code |
 | Backend | springdoc-openapi 3.2.1 | Generated API description (section 3.4) | Always matches the code |
 | Backend | Apache POI 5.4, Google Auth Library 1.60 | Excel student import; FCM sign-in | EI-06, EI-02 |
+| Backend | Anthropic Java SDK 3.22 | Calls the Claude API (section 3.6) | Official client with typed structured output; EI-10 |
 | Web | React 19.3, Ant Design 6.7, React Router 7.18, TanStack Query 5.108, Be Vietnam Pro font | Staff and student web | Component library with Vietnamese-friendly tables and forms; server-state caching |
 | Web | TypeScript 7.0, Vite 8.4, Vitest 5.1, oxlint 1.97 | Build, tests, lint | Fast builds and tests |
 | Mobile | Flutter (SDK ≥ 3.47, Dart ^3.14), http 1.7, flutter_secure_storage 11.2, camera 0.12, firebase_messaging 17.1 | Android app for students | One code base, Android only (C-03) |
@@ -99,15 +100,15 @@ Table: Architecture decision records
 
 Table: Technology stack
 
-<!-- src: backend/pom.xml và mvnw dependency:list (spring-boot 4.2.0, spring-core 7.1.0, tomcat 11.0.27, hibernate 7.4.15.Final, flyway 12.11.0, postgresql 42.7.14, springdoc 3.2.1, poi 5.4.1, google-auth-library 1.60.0, nimbus-jose-jwt 10.9.1); frontend/package-lock.json; mobile/pubspec.yaml (version 1.3.0+5); backend/Dockerfile, frontend/Dockerfile, docker-compose.prod.yml -->
+<!-- src: backend/pom.xml và mvnw dependency:list (spring-boot 4.2.0, spring-core 7.1.0, tomcat 11.0.27, hibernate 7.4.15.Final, flyway 12.11.0, postgresql 42.7.14, springdoc 3.2.1, poi 5.4.1, google-auth-library 1.60.0, anthropic-java 3.22.0, nimbus-jose-jwt 10.9.1); frontend/package-lock.json; mobile/pubspec.yaml (version 1.3.0+5); backend/Dockerfile, frontend/Dockerfile, docker-compose.prod.yml -->
 
 ### 1.5 Package / Module Structure
 
-The backend is one Maven module whose packages follow the business areas of ADR-01. A package calls another only through its public services; controllers stay thin and hold no business rule. The table was produced on 15/12/2026 with `ls backend/src/main/java/vn/edu/fpt/campusstay/*/ | wc -l` for each package (180 Java files in all).
+The backend is one Maven module whose packages follow the business areas of ADR-01. A package calls another only through its public services; controllers stay thin and hold no business rule. The table was produced on 15/12/2026 with `ls backend/src/main/java/vn/edu/fpt/campusstay/*/ | wc -l` for each package (183 Java files in all).
 
 | Package/module | Responsibility |
 |---|---|
-| `allocation` (7 files) | Allocation preview and commit, the allocation algorithm (`Allocator`, `Compatibility`), manual assignment, "my room" view |
+| `allocation` (10 files) | Allocation preview and commit, the allocation algorithm (`Allocator`, `Compatibility`), manual assignment, AI explanation of a room, "my room" view |
 | `audit` (6) | Hash-chained audit log, integrity check and its daily job |
 | `auth` (14) | Staff and student sign-in, OTP, JWT, staff accounts, `SecurityConfig` |
 | `common` (17) | Business clock, error format, background mail, push client, shared helpers |
@@ -125,11 +126,11 @@ The backend is one Maven module whose packages follow the business areas of ADR-
 | `utility` (10) | Meter readings, utility runs and shares |
 | `frontend/src` | `pages` (48 files, one per screen or tab), `components` and `components/ui` (shared parts of DESIGN.md), `layouts` (staff and student menus), `api`, `auth`, `lib` |
 | `mobile/lib` | `screens` (14 screens), `widgets.dart` (shared states), `theme.dart`, `api_client.dart`, `student_store.dart`, `push.dart` |
-| `backend/src/main/resources/db/migration` | 26 Flyway migrations, `V1__init.sql` to `V26__refund_bounced_at.sql` |
+| `backend/src/main/resources/db/migration` | 27 Flyway migrations, `V1__init.sql` to `V27__ai_explanations.sql` |
 
 Table: Packages and modules
 
-<!-- src: for d in backend/src/main/java/vn/edu/fpt/campusstay/*/; do echo "$(basename $d) $(ls $d | wc -l)"; done; find backend/src/main/java -name "*.java" | wc -l → 180; ls frontend/src/pages | wc -l → 48; ls mobile/lib/screens | wc -l → 14; ls backend/src/main/resources/db/migration | wc -l → 26. Sinh ngày 15/12/2026. -->
+<!-- src: for d in backend/src/main/java/vn/edu/fpt/campusstay/*/; do echo "$(basename $d) $(ls $d | wc -l)"; done; find backend/src/main/java -name "*.java" | wc -l → 183; ls frontend/src/pages | wc -l → 48; ls mobile/lib/screens | wc -l → 14; ls backend/src/main/resources/db/migration | wc -l → 27. Sinh ngày 15/12/2026. -->
 
 ## 2. Data Design
 
@@ -166,9 +167,9 @@ Table: Conceptual entities
 
 ### 2.2 Logical Data Model
 
-The logical model is the schema built by the 26 Flyway migrations: 44 business tables. It is drawn in eight parts; a foreign key to a table drawn in another part is written as «FK» with that table's name. To fit the page, the columns `created_at`, `updated_at` and `updated_by`, which most tables have, are left out.
+The logical model is the schema built by the 27 Flyway migrations: 45 business tables. It is drawn in eight parts; a foreign key to a table drawn in another part is written as «FK» with that table's name. To fit the page, the columns `created_at`, `updated_at` and `updated_by`, which most tables have, are left out.
 
-<!-- src: ls backend/src/main/resources/db/migration | wc -l → 26; grep -c "^CREATE TABLE" docs/ho-so/r4-sinh/schema.sql → 45 (44 bảng nghiệp vụ + flyway_schema_history). Sơ đồ sinh bằng script đọc information_schema.columns, pg_constraint và pg_indexes của database dựng từ 26 migration. -->
+<!-- src: ls backend/src/main/resources/db/migration | wc -l → 27; grep -c "^CREATE TABLE" docs/ho-so/r4-sinh/schema.sql → 46 (45 bảng nghiệp vụ + flyway_schema_history). Sơ đồ sinh bằng script đọc information_schema.columns, pg_constraint và pg_indexes của database dựng từ 26 migration; bảng ai_explanations (V27) thêm tay theo schema.sql. -->
 
 ![Buildings hold rooms of one room type and gender, rooms hold beds, and each term sets a price per room type.](../diagrams/r4-erd-logical-a.png)
 
@@ -184,7 +185,7 @@ The logical model is the schema built by the 26 Flyway migrations: 44 business t
 
 ![A utility run bills one term: results per room, shares per booking, readings per room and month.](../diagrams/r4-erd-logical-g.png)
 
-![Allocation runs, the audit log and its checks, job progress and settings stand apart from the business tables.](../diagrams/r4-erd-logical-h.png)
+![Allocation runs, AI explanations, the audit log and its checks, job progress and settings stand apart from the business tables.](../diagrams/r4-erd-logical-h.png)
 
 Status columns hold exactly the states of the state machines in Report 3 section 4.4; a CHECK constraint lists them. The table gives the keys and the constraints that protect business rules.
 
@@ -229,6 +230,7 @@ Status columns hold exactly the states of the state machines in Report 3 section
 | utility_room_results | Usage and cost per room | id | run_id → utility_runs; room_id → rooms; period_id → utility_periods | `ux_utility_room_results_run`, `ux_utility_room_results_period`; CHECK amounts |
 | utility_shares | Share per booking by nights stayed (BR-DN-05) | id | run_id → utility_runs; room_id → rooms; booking_id → bookings; student_id → students; invoice_id → invoices; period_id → utility_periods | 2 CHECK |
 | allocation_batches | Allocation previews and commits (BR-XP-03) | id | term_id → academic_terms; room_type_id → room_types; created_by, committed_by → users | CHECK status of the allocation run state machine, gender |
+| ai_explanations | Saved AI explanations, found by the content sent (BR-XP-08); no student id | hash | — | — |
 | audit_log | Audit entries (BR-NK-01, BR-NK-02) | id | — | UNIQUE (hash); triggers refuse UPDATE, DELETE and TRUNCATE |
 | audit_checks | Results of integrity checks (BR-NK-03) | id | — | CHECK error kind (CONTENT, LINK, TAIL, PHOTO) |
 | job_runs | Last business day each daily job finished | job_name | — | — |
@@ -237,11 +239,11 @@ Status columns hold exactly the states of the state machines in Report 3 section
 
 Table: Logical data model
 
-<!-- src: bảng sinh từ pg_constraint (contype p, f, u, c) và pg_indexes (tên ux_*, uq_*) của database dựng từ 26 migration: 201 ràng buộc; trạng thái so với R3 mục 4.4 bằng grep "CHECK (((status)" docs/ho-so/r4-sinh/schema.sql -->
+<!-- src: bảng sinh từ pg_constraint (contype p, f, u, c) và pg_indexes (tên ux_*, uq_*) của database dựng từ 26 migration: 201 ràng buộc, thêm khóa chính của ai_explanations (V27): 202; trạng thái so với R3 mục 4.4 bằng grep "CHECK (((status)" docs/ho-so/r4-sinh/schema.sql -->
 
 ### 2.3 Physical Schema
 
-The physical schema was generated on 15/12/2026: the backend was started on an empty PostgreSQL 16 database, Flyway applied the 26 migrations, and `pg_dump --schema-only --no-owner --no-privileges` wrote `docs/ho-so/r4-sinh/schema.sql`. It matches the logical model table for table and column for column, because the ERD of section 2.2 was produced from the same database. The differences are what a diagram does not show:
+The physical schema was generated on 15/12/2026: the backend was started on an empty PostgreSQL 16 database, Flyway applied the 27 migrations, and `pg_dump --schema-only --no-owner --no-privileges` wrote `docs/ho-so/r4-sinh/schema.sql`. It matches the logical model table for table and column for column, because the ERD of section 2.2 was produced from the same schema; the table of migration 27 was added to the diagram from this file. The differences are what a diagram does not show:
 
 - `flyway_schema_history` is Flyway's own table, not part of the design.
 - Sequences and defaults: every `id` is a `bigint` filled by a sequence; most `created_at` columns default to `now()`.
@@ -249,7 +251,7 @@ The physical schema was generated on 15/12/2026: the backend was started on an e
 - 32 plain indexes support searches and are not drawn.
 - Two functions and two triggers protect the audit log: `audit_log_hash` computes an entry's hash from the previous one, and the triggers `audit_log_no_change` and `audit_log_no_truncate` call `audit_log_append_only`, which refuses any change.
 - Some columns are kept from earlier releases and are no longer written, because the released app may still read them (ADR-05): the table `deposits` (V20 retired deposits), the monthly per-bed allowances of `room_types` and `invoices.utility_period_id` (V21 moved utility billing to the term).
-- JSONB columns hold documents that are read whole: the lifestyle answers, the checkout statement, the allocation result and the audit before and after values.
+- JSONB columns hold documents that are read whole: the lifestyle answers, the checkout statement, the allocation result, the AI explanation and the audit before and after values.
 
 <!-- src: grep -c "CREATE UNIQUE INDEX ux_\|CREATE UNIQUE INDEX uq_" docs/ho-so/r4-sinh/schema.sql → 14; grep -c "CREATE INDEX" → 32; grep -n "CREATE TRIGGER\|CREATE FUNCTION" → 2 hàm, 2 trigger; migration V20__retire_deposits.sql, V21__utility_by_term.sql -->
 
@@ -281,6 +283,7 @@ The class diagrams show the classes that carry the core business rules, in five 
 | `AllocationService` | Service | Preview, commit, discard, manual assignment | BR-XP-03, BR-XP-04 |
 | `Allocator` | Utility (pure function) | The allocation algorithm of section 3.3 | BR-XP-01 |
 | `Compatibility` | Utility | Compatibility score of two students | BR-XP-02 |
+| `ExplanationService`, `ExplanationPrompt`, `ExplanationClient` | Service, utility, component | Explain one previewed room: build the anonymous text, reuse a saved answer or ask Claude, check the answer | BR-XP-08 |
 | `StayService` | Service | Check-in, check-out, transfer, settlement plan and apply | BR-NP-01, BR-NP-11, BR-NP-12, BR-XP-05, BR-XP-06, BR-HOAN-07 |
 | `MoneyPolicy` | Utility | Prorated refund, room price difference, overstay fee | BR-HOAN-01, BR-NP-09, BR-XP-06 |
 | `CheckoutReviewService` | Service | Send the statement, settle it on accept, decision or timeout | BR-NP-07 |
@@ -371,9 +374,9 @@ The flowchart below numbers each box with the line it implements.
 
 ### 3.4 Interface / API Contract
 
-The full contract is generated from the code by springdoc-openapi: on a development machine at `http://localhost:8080/v3/api-docs` (Swagger UI at `/swagger-ui.html`), and as a file in `docs/ho-so/r4-sinh/openapi.json`, generated on 15/12/2026. Production returns 404 for both paths. The backend has 164 handler methods; the OpenAPI file lists 161 operations on 128 paths, because the 3 demo endpoints exist only with the `demo` profile.
+The full contract is generated from the code by springdoc-openapi: on a development machine at `http://localhost:8080/v3/api-docs` (Swagger UI at `/swagger-ui.html`), and as a file in `docs/ho-so/r4-sinh/openapi.json`, generated on 15/12/2026. Production returns 404 for both paths. The backend has 165 handler methods; the OpenAPI file lists 162 operations on 129 paths, because the 3 demo endpoints exist only with the `demo` profile.
 
-<!-- src: grep -rhoE "@(Get|Post|Put|Patch|Delete)Mapping" backend/src/main/java | wc -l → 164; node -e "const o=require('./docs/ho-so/r4-sinh/openapi.json');let n=0;for(const p in o.paths)n+=Object.keys(o.paths[p]).length;console.log(Object.keys(o.paths).length,n)" → 128 161; 3 endpoint demo: DemoController.advance, DemoController.run, DemoPaymentController.simulate (@Profile("demo")) -->
+<!-- src: grep -rhoE "@(Get|Post|Put|Patch|Delete)Mapping" backend/src/main/java | wc -l → 165; node -e "const o=require('./docs/ho-so/r4-sinh/openapi.json');let n=0;for(const p in o.paths)n+=Object.keys(o.paths[p]).length;console.log(Object.keys(o.paths).length,n)" → 129 162; 3 endpoint demo: DemoController.advance, DemoController.run, DemoPaymentController.simulate (@Profile("demo")) -->
 
 Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**` for students, `/api/v1/admin/**` for the four staff roles, sign-in, OTP and the webhook open to all) and `@PreAuthorize` on each method that only some staff roles may call. All paths start with `/api/v1`. The table lists the endpoints of the core workflows; the role column names who may call it.
 
@@ -390,6 +393,7 @@ Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**`
 | POST | /admin/applications/{id}/cancel | Cancel a paid application | FR-13 | Dorm manager |
 | POST | /admin/terms/{id}/allocation-batches | Preview an allocation | FR-14 | Dorm manager |
 | POST | /admin/allocation-batches/{id}/commit | Commit a preview | FR-15, FR-16 | Dorm manager |
+| POST | /admin/allocation-batches/{id}/rooms/{roomId}/explanation | AI explanation of one previewed room | FR-49 | Dorm manager |
 | POST | /admin/applications/{id}/assign | Assign a bed by hand | FR-17 | Dorm manager |
 | POST | /admin/bookings/{id}/check-in | Check a student in | FR-18 | Dorm staff, Dorm manager |
 | POST | /me/bookings/{id}/check-in, /me/bookings/{id}/inspections | Self check-in with own record | FR-19 | Student |
@@ -412,13 +416,11 @@ Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**`
 | PUT | /admin/settings | Change business settings | FR-41 | Dorm manager, Accountant |
 | POST | /admin/audit-log/check | Check the audit log | FR-42 | Dorm manager, System administrator |
 | POST | /demo/clock/advance | Move business time (demo build) | FR-47 | Dorm manager, System administrator |
-| POST | /demo/payments/simulate | Simulate a transfer (demo build) | FR-47 | Any signed-in user, see the note below |
+| POST | /demo/payments/simulate | Simulate a transfer (demo build) | FR-47 | Staff for any invoice, Student for their own |
 
 Table: Main API endpoints
 
 Errors use one format, `{ code, message, details }`, with the HTTP status of the cause: 400 invalid input, 401 not signed in or bad webhook key, 403 role not allowed, 404 not found, 409 conflict with the current state (for example `QUOTA_EXHAUSTED`, `STALE_PREVIEW`, `DISPUTE_OPEN`), 422 a business rule refuses (for example `CREDIT_TOO_LOW`).
-
-**Difference from Report 3.** FR-47 lets the dorm manager simulate a bank transfer. In the code, `DemoPaymentController.simulate` has no `@PreAuthorize`, so in the demo build any signed-in user, students included, can call it. The production build does not have the endpoint, so production is not affected. The difference is recorded in `docs/nghiep-vu/xep-loai-ton-dong.md` (B1).
 
 ### 3.5 UI Design
 
@@ -453,16 +455,28 @@ All staff screens work from 1366 pixels down to 375 pixels wide without sideways
 
 ### 3.6 AI Component Design
 
-<!--
-[[PENDING lát 32]] Mục này viết khi lát 32 (AI giải thích ghép phòng qua Claude API) merge. Cần có:
-- Vai trò: giải thích cho quản lý vì sao hai sinh viên được ghép (AI-01 ở Report 3 mục 4.6), không quyết định xếp phòng.
-- Đầu vào, prompt, mô hình và phiên bản; dữ liệu cá nhân gửi đi và cách che.
-- Guardrail: giới hạn độ dài, kiểm đầu ra, timeout.
-- Fallback khi API lỗi hoặc chậm: màn hình vẫn hiện điểm S và các thành phần như hiện nay.
-- Giám sát: ghi log số lần gọi, lỗi, thời gian; chi phí.
--->
+**Role.** One AI feature (AI-01 in Report 3 section 4.6) explains to the dorm manager why the students of one previewed room match. Room matching stays the deterministic algorithm of section 3.3. The explanation is made from the finished result and nothing reads it back, so it cannot change who gets which bed (BR-XP-08).
 
-The current release has no AI component. Room matching is the deterministic algorithm of section 3.3, and its score is shown to the manager in the preview.
+**Flow.** The manager opens a room of the preview and presses "Giải thích bằng AI". `ExplanationService` takes the room and its pair scores from the saved preview, reads the current survey answers, and lets `ExplanationPrompt` build the text to send. It computes SHA-256 over the model name, the instructions and that text. A row of `ai_explanations` with the same hash is returned at once; otherwise `ExplanationClient` asks Claude, and a usable answer is saved and returned. No transaction is open and no database connection is held while waiting. If two managers ask at the same moment, the answer saved first is kept.
+
+| Item | Design |
+|---|---|
+| Model | `claude-haiku-5-5` through the official Java SDK; another model with `AI_MODEL`. Effort `low`, at most 4,000 output tokens, including the model's own thinking |
+| Data sent | Weights of the score; active survey questions with labels and weights; for each student "Bạn 1", "Bạn 2"…, whether they already live there and their answers 1 to 5, or "survey not done"; for each pair, the lifestyle and total scores and whether cohort and major are the same |
+| Data not sent | Name, student code, email, gender, cohort, major, room, building and every id. The order of "Bạn 1", "Bạn 2"… depends on the content, not on ids. The backend returns the list of students in that order and the web shows who is who |
+| Instructions | Fixed text in the system prompt: use only the given data, do not guess gender, character or circumstances, do not advise moving anyone, write short plain Vietnamese. Survey questions can be edited by the manager, so they travel as data in the user message, never in the instructions |
+| Answer format | Structured output with a JSON schema: `tomTat` (summary), `diemHop` (matching points), `canLuuY` (points to watch) |
+| Guardrails | 20-second limit and no automatic retry. An answer is dropped when it did not end normally (refused, cut off), the summary is empty or over 400 characters, a list has more than 3 points, a point is empty or over 160 characters, or it names a "Bạn" who is not in the room. The web shows plain text only |
+| Fallback | Every failure gives the same result, "no explanation": the drawer says "Chưa có giải thích của AI" with "Thử lại" (try again), nothing is saved, and preview, commit and manual assignment work as before. With an empty `ANTHROPIC_API_KEY` the backend never calls out. With fewer than two surveys in the room the button is disabled with the reason, and the API answers 422 |
+| Access | Dorm manager only, because each new call costs money |
+| Monitoring | One log line per call: model, tokens in and out, milliseconds, and the result or the kind of error. The key, the data and the answer are never logged |
+| Cost | Estimated at 1,500 tokens in and 1,000 out per room, under 0.001 USD with `claude-haiku-5-5` (0.10 and 0.50 USD per million tokens). Saved answers cost nothing; `deploy/demo-reset.sh` keeps them across a demonstration reset. The spending limit is set in the Claude account |
+
+Table: Design of the AI explanation
+
+The automated tests use a local stand-in for the service (`FakeClaude`), so they need no key and no network. The quality threshold of AI-01 needs the real service and is not measured yet.
+
+<!-- src: allocation/ExplanationClient.java (TIMEOUT 20 s, MAX_TOKENS 4000, MAX_SUMMARY 400, MAX_POINTS 3, MAX_POINT 160, maxRetries 0, Effort.LOW); ExplanationPrompt.java; ExplanationService.java; V27__ai_explanations.sql; application.yml app.ai; chi phí: đặc tả lát 32 mục 4.3 -->
 
 ## 4. Design Traceability
 
@@ -516,11 +530,12 @@ The matrix extends the traceability of Report 3 section 9 from each functional r
 | FR-44 | None: scheduled jobs (NS-01 to NS-12 in Report 3) | `JobScheduler`, `JobRunner` and the 9 jobs | job_runs |
 | FR-45 | UI-29, UI-40 | `NotificationService`, `PushClient` | notifications, device_tokens |
 | FR-46 | UI-03 | `DashboardService` | None of its own: reads bookings, applications, invoices and staff_tasks |
-| FR-47 | UI-03 | `DemoClockService`, `DemoPaymentController` | demo_clock |
+| FR-47 | UI-03, UI-13, UI-23, UI-25 | `DemoClockService`, `DemoPaymentController` | demo_clock |
 | FR-48 | UI-08, UI-09, UI-10, UI-17, UI-18 | `BuildingService`, `RoomTypeService`, `RoomService`, `InspectionItemService`, `SurveyService` | buildings, room_types, rooms, bed_spaces, inspection_items, survey_questions |
+| FR-49 | UI-12 | `ExplanationService`, `ExplanationPrompt`, `ExplanationClient` | ai_explanations; reads allocation_batches, students (lifestyle), survey_questions |
 
 Table: Design traceability
 
-<!-- src: grep -c '^| FR-' (bảng trên) → 48, khớp 48 FR của R3 mục 4.3; cột UI đảo từ cột "Linked FR" ở R3 mục 5; tên class kiểm bằng find backend/src/main/java -name "<Class>.java" -->
+<!-- src: grep -c '^| FR-' (bảng trên) → 49, khớp 49 FR của R3 mục 4.3; cột UI đảo từ cột "Linked FR" ở R3 mục 5; tên class kiểm bằng find backend/src/main/java -name "<Class>.java" -->
 
 Empty cells are explained in the cells themselves: FR-11, FR-12, FR-16, FR-24 and FR-44 have no screen because the server does the work on a webhook, inside another request, by email or on a schedule (Report 3 section 4.5); FR-03 is enforced on every request rather than on one screen; FR-46 has no table of its own because the dashboard only reads.

@@ -28,11 +28,14 @@ public class AllocationController {
     private final AllocationService service;
     private final MyRoomService myRoom;
     private final SurveyService survey;
+    private final ExplanationService explanations;
 
-    public AllocationController(AllocationService service, MyRoomService myRoom, SurveyService survey) {
+    public AllocationController(AllocationService service, MyRoomService myRoom, SurveyService survey,
+                                ExplanationService explanations) {
         this.service = service;
         this.myRoom = myRoom;
         this.survey = survey;
+        this.explanations = explanations;
     }
 
     @PostMapping("/admin/terms/{id}/allocation-batches")
@@ -62,6 +65,13 @@ public class AllocationController {
     @PreAuthorize("hasRole('DORM_MANAGER')")
     AllocationService.BatchView discard(@PathVariable long id) {
         return service.discard(id);
+    }
+
+    /** Manager only: a new answer costs money. {@code explanation} is null when the AI gave none. */
+    @PostMapping("/admin/allocation-batches/{id}/rooms/{roomId}/explanation")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    ExplanationService.View explain(@PathVariable long id, @PathVariable long roomId) {
+        return explanations.explain(id, roomId);
     }
 
     @PostMapping("/admin/applications/{id}/assign")

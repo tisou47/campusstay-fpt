@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Col, Descriptions, Drawer, Empty, Modal, Row, Select, Space, Statistic, Switch, Typography } from 'antd'
+import { RoomExplanation } from '../components/RoomExplanation'
 import { DataTable } from '../components/ui/DataTable'
 import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import { useState } from 'react'
@@ -180,7 +181,7 @@ export function AllocationTab({ termId, renewalCloseAt }: { termId: number; rene
           )}
           {batch.result?.clusters.length === 0 && <Empty description="Không có đơn nào chờ xếp phòng trong phạm vi này" />}
           {batch.result?.clusters.map((c) => (
-            <ClusterCard key={`${c.roomTypeId}-${c.gender}`} cluster={c} canAssign={canEdit} onAssigned={refresh} />
+            <ClusterCard key={`${c.roomTypeId}-${c.gender}`} batchId={batch.id} cluster={c} canAssign={canEdit} onAssigned={refresh} />
           ))}
         </Card>
       )}
@@ -207,7 +208,7 @@ export function AllocationTab({ termId, renewalCloseAt }: { termId: number; rene
   )
 }
 
-function ClusterCard({ cluster: c, canAssign, onAssigned }: { cluster: AllocationCluster; canAssign: boolean; onAssigned: () => void }) {
+function ClusterCard({ batchId, cluster: c, canAssign, onAssigned }: { batchId: number; cluster: AllocationCluster; canAssign: boolean; onAssigned: () => void }) {
   const [room, setRoom] = useState<AllocationRoom | null>(null)
   const [assigning, setAssigning] = useState<Unplaced | null>(null)
   const [assigned, setAssigned] = useState<number[]>([])
@@ -266,7 +267,7 @@ function ClusterCard({ cluster: c, canAssign, onAssigned }: { cluster: Allocatio
           />
         </>
       )}
-      <RoomDrawer cluster={c} room={room} name={name} onClose={() => setRoom(null)} />
+      <RoomDrawer batchId={batchId} canExplain={canAssign} cluster={c} room={room} name={name} onClose={() => setRoom(null)} />
       <AssignModal
         target={assigning}
         name={assigning ? name(assigning.studentId) : ''}
@@ -281,7 +282,7 @@ function ClusterCard({ cluster: c, canAssign, onAssigned }: { cluster: Allocatio
   )
 }
 
-function RoomDrawer({ cluster: c, room, name, onClose }: { cluster: AllocationCluster; room: AllocationRoom | null; name: (id: number) => string; onClose: () => void }) {
+function RoomDrawer({ batchId, canExplain, cluster: c, room, name, onClose }: { batchId: number; canExplain: boolean; cluster: AllocationCluster; room: AllocationRoom | null; name: (id: number) => string; onClose: () => void }) {
   if (!room) return null
   const placements = c.placements.filter((p) => p.roomId === room.roomId)
   const newcomers = new Set(room.newcomerIds)
@@ -325,6 +326,15 @@ function RoomDrawer({ cluster: c, room, name, onClose }: { cluster: AllocationCl
         Tổng = trọng số lối sống × điểm lối sống + trọng số khóa nếu cùng khóa + trọng số ngành nếu cùng ngành (Cấu hình → Ghép phòng).
         Lối sống 50 = một trong hai chưa làm khảo sát.
       </Typography.Paragraph>
+      {canExplain && (
+        <RoomExplanation
+          key={`${batchId}-${room.roomId}`} // another room starts afresh
+          batchId={batchId}
+          roomId={room.roomId}
+          surveyed={[...room.occupantIds, ...room.newcomerIds].filter((id) => c.students[id]?.surveyed !== false).length}
+          name={name}
+        />
+      )}
     </Drawer>
   )
 }

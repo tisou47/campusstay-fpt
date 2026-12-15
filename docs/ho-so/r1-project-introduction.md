@@ -12,6 +12,7 @@ date: December 2026
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the approved register and the system as built (CampusStay 3.0) |
+| 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation of room matches (EI-10) |
 
 ## 1. Project Information
 
@@ -21,13 +22,12 @@ date: December 2026
 | Project name (Vietnamese) | CampusStay FPT – Hệ thống quản lý đăng ký ký túc xá và sắp xếp phòng tại cơ sở Tân Uyên (Bình Dương) của Đại học FPT |
 | Project code | FA26SE260 |
 | Group name / Class / Semester | FA26SE260 / Software Engineering (SE) / Fall 2026, duration 09/2026 – 03/2027 as registered |
-| Software type (web, mobile, desktop, AI-enabled) | Web application for staff and students; Android application for students |
+| Software type (web, mobile, desktop, AI-enabled) | Web application for staff and students, AI-enabled (explains room matches to the manager); Android application for students |
 | Repository link | https://github.com/tisou47/campusstay-fpt (private repository) |
 | Running system link | https://campusstay.bid (demonstration data); Android installer at https://campusstay.bid/app/campusstay.apk |
 | Document folder link | https://github.com/tisou47/campusstay-fpt/tree/main/docs/ho-so (sources and generated Word files of the seven reports) |
 
 Table: Project information
-<!-- Software type: thêm "AI-enabled" khi lát 32 (AI giải thích ghép phòng) merge. [[PENDING lát 32]] -->
 
 ## 2. Project Team
 
@@ -59,7 +59,7 @@ Table: Problems
 
 The context diagram shows what CampusStay exchanges with the people and systems around it. Each arrow is one row of the external interfaces in Report 3 section 6, named by its identifier. Screen-level data of each role (applications, decisions, settings) is specified by screen in Report 3 section 5.
 
-![CampusStay receives students, readings, photos and bank transfers, and sends mail, push notices, QR requests and CSV lists; each arrow is one interface EI-01 to EI-09.](../diagrams/r1-context.png)
+![CampusStay receives students, readings, photos and bank transfers, and sends mail, push notices, QR requests, CSV lists and anonymous survey answers for an AI explanation; each arrow belongs to one interface EI-01 to EI-10.](../diagrams/r1-context.png)
 
 ## 4. Proposed Solution
 
@@ -78,7 +78,7 @@ Table: Solution for each problem
 
 ### 5.1 Functional Scope
 
-All groups below are part of the minimum viable product and are built. The core workflows WF-01 to WF-04 are defined in Report 3 section 4.1 and are the steps of the demonstration.
+All groups below are built; all but the AI explanation are part of the minimum viable product. The core workflows WF-01 to WF-04 are defined in Report 3 section 4.1 and are the steps of the demonstration.
 
 | Feature group | Actor | Core workflow | MVP / Extension |
 |---|---|---|---|
@@ -87,9 +87,9 @@ All groups below are part of the minimum viable product and are built. The core 
 | Check-in, room transfer, check-out, damage, disputes, overstay and refunds, in the web and the app | Dorm staff, Dorm manager, Student, Accountant | WF-03 Check in, change room, check out and settle | MVP |
 | Meter readings, term utility billing, debts and write-off | Dorm staff, Accountant | WF-04 Bill utilities and track debt | MVP |
 | Buildings, rooms, terms and prices; student import; credit score; staff accounts; settings; audit log; dashboard | Dorm manager, System administrator | — | MVP |
+| AI explanation of roommate matching | Dorm manager | WF-02 Allocate rooms for a term | Extension |
 
 Table: Functional scope
-<!-- | AI explanation of roommate matching | Dorm manager | WF-02 | Extension | [[PENDING lát 32]] -->
 
 ### 5.2 Quality Requirements Summary
 
