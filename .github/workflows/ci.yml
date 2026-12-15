@@ -1,8 +1,20 @@
 name: CI
 
+# Repo riêng tư có hạn mức phút CI: mỗi PR chạy một lần, bỏ qua thay đổi chỉ có tài liệu (test backend có đọc docs/demo).
 on:
   push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!docs/**'
+      - 'docs/demo/**'
   pull_request:
+    paths:
+      - '**'
+      - '!docs/**'
+      - 'docs/demo/**'
+  # chạy tay trên bản gắn tag, vì commit cuối có thể chỉ có tài liệu
+  workflow_dispatch:
 
 jobs:
   backend:
