@@ -95,3 +95,5 @@ NFR-03,NFR,"Every case of the security test script returns the expected answer",
 NFR-04,NFR,"OTP: 5 minutes, 5 wrong tries, 60 s between codes, 5 codes an hour, same answer for unknown codes",,Lê Thành Minh Trung
 NFR-05,NFR,"Sessions: staff 8 hours, app 30 days; locking or a role change ends sessions at once",,Lê Thành Minh Trung
 NFR-06,NFR,"Audit log: every tampering found; 50,000 entries checked in under 5 seconds",,Lê Thành Minh Trung
+NFR-07,NFR,"Import of 5,000 students: each dry run or real import ≤ 30 seconds on the server",,Lê Thành Minh Trung
+NFR-08,NFR,"Check-in day in the app, 300 students in 3 minutes: check-in, door code and record p95 ≤ 1,000 ms on the server, no server error, all finish",,Lê Thành Minh Trung

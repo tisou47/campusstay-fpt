@@ -1,0 +1,108 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/registration.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 600 max VUs, 5m30s max duration (incl. graceful stop):
+              * open: 1 iterations for each of 600 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m01.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m02.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m02.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m03.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m03.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m04.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m04.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m05.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m05.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m06.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m06.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m07.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m07.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m08.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m08.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m09.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m09.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m10.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m10.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m11.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m11.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m12.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m12.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m13.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m13.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m14.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m14.0s/5m0s  000/600 iters, 1 per VU
+
+running (0m15.0s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m15.0s/5m0s  000/600 iters, 1 per VU
+time="2026-12-15T23:16:19+07:00" level=warning msg="Request Failed" error="Get \"https://campusstay.bid/api/v1/me/registration\": unexpected EOF"
+time="2026-12-15T23:16:19+07:00" level=warning msg="/me/registration 0 1000" source=console
+time="2026-12-15T23:16:19+07:00" level=warning msg="Request Failed" error="Get \"https://campusstay.bid/api/v1/me/registration\": unexpected EOF"
+time="2026-12-15T23:16:19+07:00" level=warning msg="/me/registration 0 1000" source=console
+
+running (0m16.0s), 568/600 VUs, 32 complete and 0 interrupted iterations
+open   [   5% ] 600 VUs  0m16.0s/5m0s  032/600 iters, 1 per VU
+
+running (0m17.0s), 519/600 VUs, 81 complete and 0 interrupted iterations
+open   [  14% ] 600 VUs  0m17.0s/5m0s  081/600 iters, 1 per VU
+
+running (0m18.0s), 457/600 VUs, 143 complete and 0 interrupted iterations
+open   [  24% ] 600 VUs  0m18.0s/5m0s  143/600 iters, 1 per VU
+
+running (0m19.0s), 404/600 VUs, 196 complete and 0 interrupted iterations
+open   [  33% ] 600 VUs  0m19.0s/5m0s  196/600 iters, 1 per VU
+
+running (0m20.0s), 353/600 VUs, 247 complete and 0 interrupted iterations
+open   [  41% ] 600 VUs  0m20.0s/5m0s  247/600 iters, 1 per VU
+
+running (0m21.0s), 286/600 VUs, 314 complete and 0 interrupted iterations
+open   [  52% ] 600 VUs  0m21.0s/5m0s  314/600 iters, 1 per VU
+
+running (0m22.0s), 227/600 VUs, 373 complete and 0 interrupted iterations
+open   [  62% ] 600 VUs  0m22.0s/5m0s  373/600 iters, 1 per VU
+
+running (0m23.0s), 169/600 VUs, 431 complete and 0 interrupted iterations
+open   [  72% ] 600 VUs  0m23.0s/5m0s  431/600 iters, 1 per VU
+
+running (0m24.0s), 105/600 VUs, 495 complete and 0 interrupted iterations
+open   [  82% ] 600 VUs  0m24.0s/5m0s  495/600 iters, 1 per VU
+
+running (0m25.0s), 024/600 VUs, 576 complete and 0 interrupted iterations
+open   [  96% ] 600 VUs  0m25.0s/5m0s  576/600 iters, 1 per VU
+
+VU: 600   yêu cầu: 2459   yêu cầu/giây: 97.7
+5xx + lỗi mạng: 2 yêu cầu, trong đó 0 chưa kết nối được tới Cloudflare
+tạo đơn: 201=500  409 hết suất=100  khác=0
+trả tiền thành công: 259
+view    p50 147 ms  p95 405 ms  p99 477 ms  max 853 ms
+create  p50 137 ms  p95 332 ms  p99 464 ms  max 569 ms
+mine    p50 109 ms  p95 206 ms  p99 303 ms  max 724 ms
+pay     p50 116 ms  p95 213 ms  p99 296 ms  max 316 ms
+NGƯỠNG KHÔNG ĐẠT: read_valid, request_ok
+
+running (0m25.2s), 000/600 VUs, 600 complete and 0 interrupted iterations
+open ✓ [ 100% ] 600 VUs  0m25.2s/5m0s  600/600 iters, 1 per VU
+time="2026-12-15T23:16:29+07:00" level=error msg="thresholds on metrics 'read_valid, request_ok' have been crossed"

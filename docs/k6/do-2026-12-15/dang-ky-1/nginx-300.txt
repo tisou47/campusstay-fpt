@@ -1,0 +1,3 @@
+nginx tạo đơn      n=300   p50=26 ms p95=113 ms p99=238 ms max=269 ms
+nginx mọi yêu cầu n=1344  p50=19 ms p95=1386 ms p99=1613 ms max=1867 ms
+nginx 5xx: 0

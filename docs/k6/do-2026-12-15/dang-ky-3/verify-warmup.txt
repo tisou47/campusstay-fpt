@@ -1,0 +1,13 @@
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|23
+info: paid|27
+info: transactions|27
+info: held MALE / beds 250|25
+info: held FEMALE / beds 250|25
+info: beds|500

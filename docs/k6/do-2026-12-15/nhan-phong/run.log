@@ -1,0 +1,173 @@
+[20:12:10] Bắt đầu: bậc 50 100 200 300, 700 sinh viên ảo, kết quả ở loadtest/out/checkin-20261215-201210
+[20:12:14] 1. Sao lưu
+[20:12:21] 2. Nạp dữ liệu kiểm thử, ký token (hạn 1 giờ)
+[20:12:25] === Bậc warmup (50 sinh viên trong 30 giây) ===
+VU: 50   yêu cầu: 2063   yêu cầu/giây: 45.5
+nhận phòng xong: 50/50   lỗi: 0.00%
+cả hành trình  p50 9777 ms  p95 15911 ms  p99 23071 ms  max 23780 ms
+refresh   p50 299 ms  p95 516 ms  p99 643 ms  max 1616 ms
+checkin   p50 312 ms  p95 516 ms  p99 577 ms  max 594 ms
+doorcode  p50 291 ms  p95 485 ms  p99 580 ms  max 655 ms
+token     p50 307 ms  p95 519 ms  p99 1122 ms  max 1517 ms
+photo     p50 2526 ms  p95 6594 ms  p99 13269 ms  max 13378 ms
+submit    p50 331 ms  p95 506 ms  p99 592 ms  max 594 ms
+photo, không tính thời gian gửi  p50 707 ms  p95 1823 ms  p99 3068 ms  max 3865 ms
+Mọi ngưỡng đạt.
+checked_in_not_expected|0
+records_not_expected|0
+bed_two_stays|0
+student_two_records|0
+record_without_2_photos|0
+photo_on_two_records|0
+photo_of_other_booking|0
+used_token_not_one_photo|0
+photo_hash_not_in_audit|0
+door_code_views_not_expected|0
+submits_not_in_audit|0
+audit_content_broken|0
+audit_link_broken|0
+info: audit rows|251
+info: photos|100
+backend nhận phòng  n=50    p50=26 ms p95=64 ms p99=187 ms max=187 ms
+backend xem mã cửa  n=50    p50=21 ms p95=141 ms p99=171 ms max=171 ms
+backend lưu ảnh     n=100   p50=29 ms p95=115 ms p99=367 ms max=387 ms
+backend gửi biên bản n=50    p50=23 ms p95=80 ms p99=190 ms max=190 ms
+backend mọi lượt đọc n=1750  p50=21 ms p95=80 ms p99=167 ms max=317 ms
+nginx 5xx: 0
+[20:13:19] === Bậc 50 (50 sinh viên trong 180 giây) ===
+VU: 50   yêu cầu: 2062   yêu cầu/giây: 10.9
+nhận phòng xong: 50/50   lỗi: 0.00%
+cả hành trình  p50 5170 ms  p95 9289 ms  p99 9393 ms  max 9420 ms
+refresh   p50 189 ms  p95 455 ms  p99 669 ms  max 1478 ms
+checkin   p50 185 ms  p95 328 ms  p99 493 ms  max 555 ms
+doorcode  p50 185 ms  p95 346 ms  p99 528 ms  max 611 ms
+token     p50 177 ms  p95 388 ms  p99 719 ms  max 727 ms
+photo     p50 1266 ms  p95 2672 ms  p99 3567 ms  max 3862 ms
+submit    p50 188 ms  p95 385 ms  p99 594 ms  max 720 ms
+photo, không tính thời gian gửi  p50 481 ms  p95 995 ms  p99 1712 ms  max 2403 ms
+Mọi ngưỡng đạt.
+checked_in_not_expected|0
+records_not_expected|0
+bed_two_stays|0
+student_two_records|0
+record_without_2_photos|0
+photo_on_two_records|0
+photo_of_other_booking|0
+used_token_not_one_photo|0
+photo_hash_not_in_audit|0
+door_code_views_not_expected|0
+submits_not_in_audit|0
+audit_content_broken|0
+audit_link_broken|0
+info: audit rows|463
+info: photos|200
+backend nhận phòng  n=50    p50=13 ms p95=23 ms p99=27 ms max=27 ms
+backend xem mã cửa  n=50    p50=12 ms p95=18 ms p99=29 ms max=29 ms
+backend lưu ảnh     n=100   p50=25 ms p95=34 ms p99=43 ms max=44 ms
+backend gửi biên bản n=50    p50=18 ms p95=30 ms p99=34 ms max=34 ms
+backend mọi lượt đọc n=1750  p50=9 ms p95=21 ms p99=27 ms max=39 ms
+nginx 5xx: 0
+[20:16:35] === Bậc 100 (100 sinh viên trong 180 giây) ===
+VU: 100   yêu cầu: 4125   yêu cầu/giây: 20.7
+nhận phòng xong: 100/100   lỗi: 0.00%
+cả hành trình  p50 8954 ms  p95 18343 ms  p99 31980 ms  max 33883 ms
+refresh   p50 243 ms  p95 693 ms  p99 1009 ms  max 2095 ms
+checkin   p50 226 ms  p95 595 ms  p99 743 ms  max 1586 ms
+doorcode  p50 238 ms  p95 627 ms  p99 981 ms  max 983 ms
+token     p50 234 ms  p95 571 ms  p99 771 ms  max 929 ms
+photo     p50 2135 ms  p95 7451 ms  p99 13176 ms  max 13828 ms
+submit    p50 231 ms  p95 637 ms  p99 1160 ms  max 1267 ms
+photo, không tính thời gian gửi  p50 685 ms  p95 1745 ms  p99 3054 ms  max 4826 ms
+Mọi ngưỡng đạt.
+checked_in_not_expected|0
+records_not_expected|0
+bed_two_stays|0
+student_two_records|0
+record_without_2_photos|0
+photo_on_two_records|0
+photo_of_other_booking|0
+used_token_not_one_photo|0
+photo_hash_not_in_audit|0
+door_code_views_not_expected|0
+submits_not_in_audit|0
+audit_content_broken|0
+audit_link_broken|0
+info: audit rows|888
+info: photos|400
+backend nhận phòng  n=100   p50=11 ms p95=17 ms p99=22 ms max=30 ms
+backend xem mã cửa  n=100   p50=9 ms p95=19 ms p99=29 ms max=29 ms
+backend lưu ảnh     n=200   p50=24 ms p95=34 ms p99=39 ms max=72 ms
+backend gửi biên bản n=100   p50=17 ms p95=25 ms p99=28 ms max=30 ms
+backend mọi lượt đọc n=3500  p50=9 ms p95=20 ms p99=27 ms max=38 ms
+nginx 5xx: 0
+[20:20:03] === Bậc 200 (200 sinh viên trong 180 giây) ===
+VU: 200   yêu cầu: 8250   yêu cầu/giây: 42.7
+nhận phòng xong: 200/200   lỗi: 0.00%
+cả hành trình  p50 13218 ms  p95 28990 ms  p99 44763 ms  max 51923 ms
+refresh   p50 315 ms  p95 703 ms  p99 1007 ms  max 15038 ms
+checkin   p50 331 ms  p95 683 ms  p99 906 ms  max 12085 ms
+doorcode  p50 299 ms  p95 678 ms  p99 918 ms  max 17921 ms
+token     p50 318 ms  p95 691 ms  p99 932 ms  max 1184 ms
+photo     p50 3035 ms  p95 13274 ms  p99 21020 ms  max 27000 ms
+submit    p50 318 ms  p95 642 ms  p99 815 ms  max 1748 ms
+photo, không tính thời gian gửi  p50 664 ms  p95 2169 ms  p99 3042 ms  max 11282 ms
+Mọi ngưỡng đạt.
+checked_in_not_expected|0
+records_not_expected|0
+bed_two_stays|0
+student_two_records|0
+record_without_2_photos|0
+photo_on_two_records|0
+photo_of_other_booking|0
+used_token_not_one_photo|0
+photo_hash_not_in_audit|0
+door_code_views_not_expected|0
+submits_not_in_audit|0
+audit_content_broken|0
+audit_link_broken|0
+info: audit rows|1738
+info: photos|800
+backend nhận phòng  n=200   p50=11 ms p95=31 ms p99=47 ms max=53 ms
+backend xem mã cửa  n=200   p50=10 ms p95=25 ms p99=40 ms max=61 ms
+backend lưu ảnh     n=400   p50=22 ms p95=36 ms p99=58 ms max=89 ms
+backend gửi biên bản n=200   p50=17 ms p95=34 ms p99=48 ms max=63 ms
+backend mọi lượt đọc n=7000  p50=10 ms p95=30 ms p99=65 ms max=205 ms
+nginx 5xx: 0
+[20:23:25] === Bậc 300 (300 sinh viên trong 180 giây) ===
+VU: 300   yêu cầu: 12375   yêu cầu/giây: 55.3
+nhận phòng xong: 300/300   lỗi: 0.00%
+cả hành trình  p50 17359 ms  p95 39265 ms  p99 54744 ms  max 77869 ms
+refresh   p50 386 ms  p95 628 ms  p99 732 ms  max 1343 ms
+checkin   p50 386 ms  p95 633 ms  p99 717 ms  max 783 ms
+doorcode  p50 385 ms  p95 629 ms  p99 707 ms  max 1042 ms
+token     p50 392 ms  p95 630 ms  p99 747 ms  max 976 ms
+photo     p50 5500 ms  p95 16882 ms  p99 30127 ms  max 38907 ms
+submit    p50 380 ms  p95 626 ms  p99 715 ms  max 1808 ms
+photo, không tính thời gian gửi  p50 951 ms  p95 2945 ms  p99 4015 ms  max 8303 ms
+Mọi ngưỡng đạt.
+checked_in_not_expected|0
+records_not_expected|0
+bed_two_stays|0
+student_two_records|0
+record_without_2_photos|0
+photo_on_two_records|0
+photo_of_other_booking|0
+used_token_not_one_photo|0
+photo_hash_not_in_audit|0
+door_code_views_not_expected|0
+submits_not_in_audit|0
+audit_content_broken|0
+audit_link_broken|0
+info: audit rows|3013
+info: photos|1400
+backend nhận phòng  n=300   p50=11 ms p95=28 ms p99=50 ms max=69 ms
+backend xem mã cửa  n=300   p50=9 ms p95=23 ms p99=35 ms max=43 ms
+backend lưu ảnh     n=600   p50=22 ms p95=43 ms p99=62 ms max=100 ms
+backend gửi biên bản n=300   p50=17 ms p95=37 ms p99=52 ms max=90 ms
+backend mọi lượt đọc n=10500 p50=10 ms p95=28 ms p99=45 ms max=85 ms
+nginx 5xx: 0
+[20:27:17] 3. Băm lại từng ảnh trên đĩa, so với database
+[20:27:26] Ảnh trong database: 1403, thiếu hoặc sai băm trên đĩa: 0
+[20:27:26] Xong mọi bậc, kết quả ở loadtest/out/checkin-20261215-201210
+[20:27:27] Phục hồi bản 20261215-2012
+[20:27:36] Đã phục hồi và xóa campusstay_fpt_truoc_20261215202723, số dòng như trước khi đo

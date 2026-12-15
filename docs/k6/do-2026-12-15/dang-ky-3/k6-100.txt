@@ -1,0 +1,109 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/registration.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 5m30s max duration (incl. graceful stop):
+              * open: 1 iterations for each of 100 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m01.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m02.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m02.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m03.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m03.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m04.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m04.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m05.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m05.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m06.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m06.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m07.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m07.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m08.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m08.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m09.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m09.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m10.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m10.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m11.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m11.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m12.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m12.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m13.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m13.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m14.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m14.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m15.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m15.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m16.0s), 098/100 VUs, 2 complete and 0 interrupted iterations
+open   [   2% ] 100 VUs  0m16.0s/5m0s  002/100 iters, 1 per VU
+
+running (0m17.0s), 087/100 VUs, 13 complete and 0 interrupted iterations
+open   [  13% ] 100 VUs  0m17.0s/5m0s  013/100 iters, 1 per VU
+
+running (0m18.0s), 077/100 VUs, 23 complete and 0 interrupted iterations
+open   [  23% ] 100 VUs  0m18.0s/5m0s  023/100 iters, 1 per VU
+time="2026-12-15T20:50:08+07:00" level=warning msg="Request Failed" error="Post \"https://campusstay.bid/api/v1/me/applications\": read tcp <máy đo>->104.21.13.110:443: wsarecv: An existing connection was forcibly closed by the remote host."
+time="2026-12-15T20:50:08+07:00" level=warning msg="create 0: null" source=console
+
+running (0m19.0s), 072/100 VUs, 28 complete and 0 interrupted iterations
+open   [  28% ] 100 VUs  0m19.0s/5m0s  028/100 iters, 1 per VU
+
+running (0m20.0s), 061/100 VUs, 39 complete and 0 interrupted iterations
+open   [  39% ] 100 VUs  0m20.0s/5m0s  039/100 iters, 1 per VU
+
+running (0m21.0s), 046/100 VUs, 54 complete and 0 interrupted iterations
+open   [  54% ] 100 VUs  0m21.0s/5m0s  054/100 iters, 1 per VU
+
+running (0m22.0s), 033/100 VUs, 67 complete and 0 interrupted iterations
+open   [  67% ] 100 VUs  0m22.0s/5m0s  067/100 iters, 1 per VU
+
+running (0m23.0s), 023/100 VUs, 77 complete and 0 interrupted iterations
+open   [  77% ] 100 VUs  0m23.0s/5m0s  077/100 iters, 1 per VU
+
+running (0m24.0s), 013/100 VUs, 87 complete and 0 interrupted iterations
+open   [  87% ] 100 VUs  0m24.0s/5m0s  087/100 iters, 1 per VU
+
+running (0m25.0s), 005/100 VUs, 95 complete and 0 interrupted iterations
+open   [  95% ] 100 VUs  0m25.0s/5m0s  095/100 iters, 1 per VU
+
+running (0m26.0s), 001/100 VUs, 99 complete and 0 interrupted iterations
+open   [  99% ] 100 VUs  0m26.0s/5m0s  099/100 iters, 1 per VU
+
+VU: 100   yêu cầu: 447   yêu cầu/giây: 17.2
+5xx + lỗi mạng: 1 yêu cầu, trong đó 0 chưa kết nối được tới Cloudflare
+tạo đơn: 201=99  409 hết suất=0  khác=1
+trả tiền thành công: 49
+view    p50 374 ms  p95 593 ms  p99 609 ms  max 641 ms
+create  p50 186 ms  p95 234 ms  p99 494 ms  max 526 ms
+mine    p50 169 ms  p95 223 ms  p99 350 ms  max 635 ms
+pay     p50 179 ms  p95 214 ms  p99 229 ms  max 232 ms
+NGƯỠNG KHÔNG ĐẠT: request_ok, create_valid
+
+running (0m26.0s), 000/100 VUs, 100 complete and 0 interrupted iterations
+open ✓ [ 100% ] 100 VUs  0m26.0s/5m0s  100/100 iters, 1 per VU
+time="2026-12-15T20:50:16+07:00" level=error msg="thresholds on metrics 'create_valid, request_ok' have been crossed"
