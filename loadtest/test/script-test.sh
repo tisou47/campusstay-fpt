@@ -11,6 +11,9 @@ cat > "$tmp/bin/ssh" <<'FAKE'
 #!/usr/bin/env bash
 cmd=${!#}
 echo "$cmd" >> "$T/cmds"
+# DROP_AT: mất mạng ở lệnh khớp mẫu này và lệnh ngay sau nó, rồi có mạng lại.
+if [ -e "$T/dropped" ]; then rm "$T/dropped"; exit 255; fi
+if [ -n "${DROP_AT:-}" ] && [[ "$cmd" == *"$DROP_AT"* ]]; then touch "$T/dropped"; exit 255; fi
 case "$cmd" in
   *"while true"*) echo $$ >> "$T/stats.pids"; exec sleep 60 ;;
   *"df -Pk"*) echo "${DF_KB:-9000000}" ;;
@@ -26,6 +29,7 @@ case "$cmd" in
       *TERM_ID*) printf 'TERM_ID=1\nROOM_TYPE_ID=2\n' ;;
       *json_agg*) echo '[{"booking":1,"room":1}]' ;;
       *"student_code BETWEEN"*) echo 0 ;;
+      *"FROM users WHERE email LIKE '%@loadtest.invalid'"*) echo "${LEFTOVER:-0}" ;;
       *AS\ violations*) echo "kiem|0" ;;
     esac ;;
 esac
@@ -48,7 +52,7 @@ fails=0
 check() { if eval "$2"; then echo "ĐẠT: $1"; else echo "HỎNG: $1"; fails=$((fails + 1)); fi; }
 access='1.2.3.4 [2026-12-15T10:00:00+07:00] "POST /api/v1/me/applications HTTP/1.1" 201 0.100 0.090'
 run() { # run <script> [tham số]: chạy từ đầu, mã thoát ở $code, đầu ra ở $tmp/out
-  rm -rf "$tmp/cmds" "$tmp/stats.pids" "$tmp/restored" "$tmp/loadtest/out"; : > "$tmp/stats.pids"
+  rm -rf "$tmp/cmds" "$tmp/stats.pids" "$tmp/restored" "$tmp/dropped" "$tmp/loadtest/out"; : > "$tmp/stats.pids"
   bash "$tmp/loadtest/$1" "${@:2}" < /dev/null > "$tmp/out" 2>&1; code=$?
 }
 line() { grep -nF -m1 -- "$1" "$tmp/cmds" | cut -d: -f1; }
@@ -113,5 +117,33 @@ check "thoát khác 0" '[ "$code" != 0 ]'
 check "không phục hồi đè lên lượt đang chạy" '! grep -q "restore.sh" "$tmp/cmds"'
 check "in lệnh phục hồi tay" 'grep -q "deploy/restore.sh 20261215-1000" "$tmp/out"'
 check "xóa token" '! ls "$tmp"/loadtest/out/*token* 2>/dev/null'
+
+echo "(h) run.sh: mất mạng ngắn khi đang đo, lệnh dọn đầu tiên cũng có thể hỏng"
+DROP_AT="date -u" run run.sh 100
+check "thoát khác 0" '[ "$code" != 0 ]'
+check "trả khóa hỏng lần đầu thì thử lại" '[ "$(grep -cF "mv .env.before-loadtest .env" "$tmp/cmds")" -gt 1 ]'
+check "in lệnh phục hồi tay" 'grep -q "deploy/restore.sh 20261215-1000" "$tmp/out"'
+check "vẫn dừng vòng thu trên VPS" 'grep -q "pkill" "$tmp/cmds"'
+
+echo "(h2) run.sh: mất mạng đúng lúc dừng vòng thu ở cuối bậc"
+DROP_AT="pkill" run run.sh 100
+check "vẫn trả khóa thật" 'grep -qF "mv .env.before-loadtest .env" "$tmp/cmds"'
+
+echo "(h3) run.sh: cửa sổ nhận đầu ra bị đóng giữa chừng"
+rm -rf "$tmp/cmds" "$tmp/restored" "$tmp/dropped" "$tmp/loadtest/out"; : > "$tmp/stats.pids"
+bash "$tmp/loadtest/run.sh" 100 < /dev/null 2>&1 | head -3 > /dev/null
+check "vẫn trả khóa thật" '! grep -qF "cp -p .env .env.before-loadtest" "$tmp/cmds" || grep -qF "mv .env.before-loadtest .env" "$tmp/cmds"'
+check "có đổi khóa (ca này thật sự thử được)" 'grep -qF "cp -p .env .env.before-loadtest" "$tmp/cmds"'
+
+echo "(i) demo còn dữ liệu của lần đo hỏng trước"
+for s in run.sh run-checkin.sh run-import.sh; do
+  LEFTOVER=3000 run "$s"
+  check "$s thoát khác 0" '[ "$code" != 0 ]'
+  check "$s không sao lưu bản bẩn" '! grep -q "backup.sh" "$tmp/cmds"'
+done
+
+echo "(k) phục hồi không phụ thuộc kết nối SSH"
+run run.sh 100
+check "đầu ra của restore.sh ghi vào file trên VPS" 'grep -qE "restore.sh 20261215-1000 --force > [^ ]+ 2>&1 < /dev/null" "$tmp/cmds"'
 
 echo; [ "$fails" = 0 ] && echo "Tất cả đạt." || { echo "$fails kiểm tra hỏng."; exit 1; }

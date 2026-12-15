@@ -22,16 +22,19 @@ source loadtest/lib.sh
 
 key_swapped=false
 key_failed() {
-  log "KHÔNG trả được khóa webhook thật (xem $OUT/run.log). Làm tay ngay theo docs/TRIEN-KHAI.md mục 7."
+  log "KHÔNG trả được khóa webhook thật (xem $OUT/run.log). Làm tay ngay theo docs/TRIEN-KHAI.md mục 7, bản sao lưu: deploy/restore.sh $backup"
   exit 1
 }
+# Chạy lại được nhiều lần: lần trước có thể đã đổi file nhưng mất mạng trước khi bật lại backend.
+return_key() { vps "{ [ ! -e .env.before-loadtest ] || mv .env.before-loadtest .env; } && $COMPOSE up -d backend" >> "$OUT/run.log" 2>&1; }
 cleanup() {
   rm -f "$TOKENS"
-  stop_stats
+  # Khóa thật trước hết, không để bước nào đứng trước làm hỏng.
   if [ "$key_swapped" = true ]; then
     log "Trả khóa webhook thật"
-    vps "mv .env.before-loadtest .env && $COMPOSE up -d backend" >> "$OUT/run.log" 2>&1 || key_failed
+    return_key || { sleep 10; return_key; } || { sleep 30; return_key; } || key_failed
   fi
+  stop_stats
   restore_demo
 }
 trap cleanup EXIT

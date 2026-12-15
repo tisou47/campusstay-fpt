@@ -382,7 +382,7 @@ Giới hạn theo IP ở `deploy/nginx/default.conf`: xin mã OTP và nhập mã
 
 ## 7. Đo tải (k6)
 
-Kết quả lần đo đầu: [docs/k6/BAO-CAO-DANG-KY.md](k6/BAO-CAO-DANG-KY.md). Đo **từ máy đo** (máy dev), không chạy trên VPS. Cả ba script đều sao lưu ở đầu và **phục hồi bản đó** ở cuối, rồi so số dòng trước và sau. Ai thao tác trên demo trong lúc đo sẽ mất phần đó, nên không đo khi đang có người dùng. **Không sửa `.env` trên VPS trong lúc đo**: script trả lại bản chép lúc bắt đầu. Cần còn ít nhất 3 GB trên đĩa VPS. Giờ demo sau khi đo trở về lúc sao lưu.
+Kết quả lần đo đầu: [docs/k6/BAO-CAO-DANG-KY.md](k6/BAO-CAO-DANG-KY.md). Đo **từ máy đo** (máy dev), không chạy trên VPS. Cả ba script đều sao lưu ở đầu và **phục hồi bản đó** ở cuối, rồi so số dòng trước và sau. Ai thao tác trên demo trong lúc đo sẽ mất phần đó, nên không đo khi đang có người dùng. **Không sửa `.env` trên VPS trong lúc đo**: script trả lại bản chép lúc bắt đầu. Cần còn ít nhất 3 GB trên đĩa VPS. Script từ chối chạy khi demo còn dữ liệu của lần đo hỏng trước: phục hồi bản sao lưu của lần đó rồi chạy lại. Giờ demo sau khi đo trở về lúc sao lưu.
 
 Chuẩn bị trên máy đo (một lần): cài k6 (`winget install GrafanaLabs.k6`), có Git Bash, `openssl`, và khóa SSH `~/.ssh/campusstay_vps` vào user `deploy`.
 
@@ -406,7 +406,9 @@ Kết quả nằm ở `loadtest/out/<thời điểm>/` (không commit).
 **Nếu máy đo mất kết nối giữa chừng** (script không kịp dọn): trên VPS phải trả khóa thật bằng tay.
 
 ```bash
-cd /opt/campusstay && mv .env.before-loadtest .env && docker compose --env-file .env -f docker-compose.prod.yml up -d backend
+cd /opt/campusstay
+[ ! -e .env.before-loadtest ] || mv .env.before-loadtest .env
+docker compose --env-file .env -f docker-compose.prod.yml up -d backend
 pkill -u "$(id -u)" -f '[d]ocker stats --no-stream --format'   # vòng thu số liệu còn sót
 deploy/restore.sh <bản>   # tên bản nằm trong loadtest/out/…/backup.log trên máy đo
 ```

@@ -7,11 +7,15 @@ K6=${K6:-k6}
 ROOT=$(pwd -W 2>/dev/null || pwd) # k6.exe trên Windows cần đường dẫn D:/...
 COMPOSE='docker compose --env-file .env -f docker-compose.prod.yml'
 PSQL="$COMPOSE exec -T postgres psql -U \$(grep -E '^DB_USER=' .env | tail -1 | cut -d= -f2-) -d campusstay_fpt -qAt"
+# Mất mạng thì lệnh hỏng sau khoảng một phút thay vì treo.
+SSH_OPTS=(-i "$SSH_KEY" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15)
+RESTORE_LOG=/tmp/campusstay-restore-loadtest.log # trên VPS
 backup="" stats_pid="" ok=false
 mkdir -p "$OUT"
 
-vps() { ssh -i "$SSH_KEY" -o BatchMode=yes "$VPS" "cd /opt/campusstay && $1"; }
-log() { echo "[$(date +%T)] $*" | tee -a "$OUT/run.log"; }
+vps() { ssh "${SSH_OPTS[@]}" "$VPS" "cd /opt/campusstay && $1"; }
+# Không bao giờ hỏng: cửa sổ đã đóng thì phần dọn dẹp vẫn phải chạy tiếp.
+log() { echo "[$(date +%T)] $*" | tee -a "$OUT/run.log" || true; }
 
 # Trạng thái demo để so trước và sau. Dòng "info:" chỉ để đọc: phục hồi đưa giờ demo về lúc tạo bản sao lưu, nên
 # offset_seconds sau khi đo nhỏ hơn trước đúng bằng thời gian đã trôi.
@@ -31,9 +35,14 @@ SQL
 }
 
 backup_demo() {
-  local free
+  local free leftover
   free=$(vps "df -Pk . | awk 'NR == 2 {print \$4}'")
   [ "$free" -ge 3145728 ] || { log "VPS chỉ còn $((free / 1024)) MB, cần ít nhất 3 GB. Chưa đổi gì."; exit 1; }
+  leftover=$(vps "$PSQL" <<'SQL'
+SELECT count(*) FROM users WHERE email LIKE '%@loadtest.invalid';
+SQL
+)
+  [ "$leftover" = 0 ] || { log "Demo còn $leftover tài khoản của lần đo trước. Phục hồi bản sao lưu của lần đó (tên bản trong loadtest/out/…/backup.log) rồi chạy lại. Chưa đổi gì."; exit 1; }
   demo_state > "$OUT/truoc.txt"
   log "1. Sao lưu"
   vps "deploy/backup.sh" > "$OUT/backup.log" 2>&1
@@ -50,8 +59,9 @@ restore_demo() {
     return 0
   fi
   log "Phục hồi bản $backup"
-  vps "deploy/restore.sh $backup --force" > "$OUT/restore.log" 2>&1 || {
-    log "KHÔNG phục hồi được, xem $OUT/restore.log"; exit 1; }
+  # Ghi ra file trên VPS: mất SSH giữa chừng thì restore.sh vẫn chạy hết, không chết khi đang dừng web.
+  vps "deploy/restore.sh $backup --force > $RESTORE_LOG 2>&1 < /dev/null; rc=\$?; cat $RESTORE_LOG; exit \$rc" > "$OUT/restore.log" 2>&1 || {
+    log "KHÔNG xác nhận được phục hồi, web có thể đang dừng. Xem $RESTORE_LOG trên VPS: không còn chạy mà chưa có dòng 'Xong phục hồi' thì chạy deploy/restore.sh $backup"; exit 1; }
   # Bản vừa bị thay chỉ có thêm dữ liệu kiểm thử.
   old=$(grep -oE 'campusstay_fpt_truoc_[0-9]{14}' "$OUT/restore.log" | head -1)
   vps "$COMPOSE exec -T postgres dropdb -U \$(grep -E '^DB_USER=' .env | tail -1 | cut -d= -f2-) $old"
@@ -65,15 +75,16 @@ restore_demo() {
 # CPU/RAM từng container và số kết nối Postgres, mỗi 2 giây, cho tới stop_stats.
 # ssh chạy trực tiếp (không qua hàm vps) để $! là chính tiến trình ssh.
 start_stats() {
-  ssh -i "$SSH_KEY" -o BatchMode=yes "$VPS" "cd /opt/campusstay && while true; do date +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; \
+  ssh "${SSH_OPTS[@]}" "$VPS" "cd /opt/campusstay && while true; do date +%T; docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'; \
        echo pg_connections \$($PSQL -c 'SELECT count(*) FROM pg_stat_activity'); sleep 2; done" < /dev/null > "$1" 2>&1 &
   stats_pid=$!
 }
 stop_stats() {
   [ -n "$stats_pid" ] || return 0
   kill "$stats_pid" 2>/dev/null || true
-  stats_pid=""
-  vps "pkill -u \$(id -u) -f '[d]ocker stats --no-stream --format' || true" # vòng lặp trên VPS không tự dừng khi ssh bị ngắt
+  # Vòng lặp trên VPS không tự dừng khi ssh bị ngắt. Hỏng thì giữ stats_pid để lần dọn cuối thử lại.
+  if vps "pkill -u \$(id -u) -f '[d]ocker stats --no-stream --format' || true"; then stats_pid=""
+  else log "Không dừng được vòng thu số liệu trên VPS (docs/TRIEN-KHAI.md mục 7)"; fi
 }
 
 # fetch_nginx <từ lúc> <file>: chỉ dòng access log (IP rồi [giờ]); dòng error log bắt đầu bằng ngày nên bị loại.
