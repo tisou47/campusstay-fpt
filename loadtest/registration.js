@@ -21,6 +21,7 @@ const tokens = new SharedArray('tokens', () => JSON.parse(open(__ENV.TOKENS || '
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 499 }));
 
 const createValid = new Rate('create_valid');
+const readValid = new Rate('read_valid');
 const payValid = new Rate('pay_valid');
 const create201 = new Counter('create_201');
 const createQuota = new Counter('create_409_quota');
@@ -34,6 +35,7 @@ export const options = {
   thresholds: {
     http_req_failed: ['rate==0'],
     create_valid: ['rate==1'],
+    read_valid: ['rate==1'],
     pay_valid: ['rate==1'],
     // Chỉ để k6 tách số đo theo bước trong tóm tắt (luôn đạt).
     'http_req_duration{step:view}': ['max>=0'],
@@ -51,20 +53,37 @@ export function setup() {
   return { openAt: Date.now() + 15000 };
 }
 
+// Mã lỗi nghiệp vụ; undefined khi thân phản hồi không phải JSON (ví dụ trang lỗi của Cloudflare).
+function errorCode(res) {
+  try {
+    return res.json('code');
+  } catch {
+    return undefined;
+  }
+}
+
+// GET của bước xem trang và xem đơn: phải là 200.
+function read(path, headers, step) {
+  const res = http.get(`${BASE}/api/v1${path}`, { headers, tags: { step } });
+  readValid.add(res.status === 200);
+  if (res.status !== 200) console.warn(`${path} ${res.status}`);
+  return res;
+}
+
 function vnTime(ms) {
   return new Date(ms + 7 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
 }
 
 export default function (data) {
   const auth = { Authorization: `Bearer ${tokens[__VU - 1]}` };
-  http.get(`${BASE}/api/v1/me/registration`, { headers: auth, tags: { step: 'view' } });
+  read('/me/registration', auth, 'view');
 
   sleep(Math.max(0, (data.openAt - Date.now()) / 1000 + Math.random() * SPREAD_S));
 
   const res = http.post(`${BASE}/api/v1/me/applications`,
     JSON.stringify({ type: 'NEW', roomTypeId: ROOM_TYPE_ID, termId: TERM_ID }),
     { headers: { ...auth, 'Content-Type': 'application/json' }, tags: { step: 'create' } });
-  const quotaFull = res.status === 409 && (res.json('code') === 'QUOTA_EXHAUSTED');
+  const quotaFull = res.status === 409 && errorCode(res) === 'QUOTA_EXHAUSTED';
   createValid.add(res.status === 201 || quotaFull);
   if (res.status === 201) create201.add(1);
   else if (quotaFull) createQuota.add(1);
@@ -75,8 +94,8 @@ export default function (data) {
   if (res.status !== 201) return;
 
   const appId = res.json('id');
-  http.get(`${BASE}/api/v1/me/applications`, { headers: auth, tags: { step: 'mine' } });
-  const inv = http.get(`${BASE}/api/v1/me/invoices`, { headers: auth, tags: { step: 'mine' } });
+  read('/me/applications', auth, 'mine');
+  const inv = read('/me/invoices', auth, 'mine');
   if (Math.random() >= PAY_RATIO) return;
 
   const invoice = inv.status === 200 ? inv.json().find((i) => i.applicationId === appId) : undefined;

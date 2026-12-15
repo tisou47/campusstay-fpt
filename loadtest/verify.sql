@@ -19,8 +19,6 @@ inv AS (SELECT i.* FROM invoices i JOIN term ON term.id = i.term_id),
 tx AS (SELECT * FROM payment_transactions WHERE gateway = 'SEPAY' AND gateway_tx_id LIKE 'LT-%')
 SELECT 'oversold' AS "check", count(*) AS violations
     FROM held LEFT JOIN beds USING (room_type_id, gender) WHERE held.n > coalesce(beds.n, 0)
-UNION ALL SELECT 'negative_remaining', count(*)
-    FROM held LEFT JOIN beds USING (room_type_id, gender) WHERE coalesce(beds.n, 0) - held.n < 0
 UNION ALL SELECT 'multiple_active', count(*) FROM (
     SELECT student_id FROM apps WHERE status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD')
     GROUP BY student_id HAVING count(*) > 1) x

@@ -17,11 +17,13 @@ const students = new SharedArray('students', () => {
   const d = JSON.parse(open(__ENV.DATA));
   return d.stays.map((s, i) => ({ ...s, token: d.tokens[i] })).slice(OFFSET, OFFSET + VUS);
 });
+// Phòng có người của bậc trước: đã có mã cửa. Đặt lại mã thì backend gửi email cho người đang ở.
+const usedRooms = new SharedArray('usedRooms', () => JSON.parse(open(__ENV.DATA)).stays.slice(0, OFFSET).map((s) => s.room));
 const staff = new SharedArray('staff', () => [JSON.parse(open(__ENV.DATA)).staff]);
 
 // Những gì app tải lại khi mở và sau mỗi lần ghi (StudentStore.refreshAll).
 const REFRESH = ['/me/registration', '/me/invoices', '/me/room', '/me/stays', '/me/notifications', '/me/refund-account',
-  '/me/refunds', '/me/survey', '/me/profile', '/clock'];
+  '/me/refunds', '/me/survey', '/me/credit', '/me/profile', '/clock'];
 const STEPS = ['refresh', 'checkin', 'doorcode', 'token', 'photo', 'submit'];
 
 const done = new Rate('flow_done');
@@ -44,7 +46,8 @@ const headers = (token) => ({ Authorization: `Bearer ${token}`, 'Content-Type': 
 // Nhân viên đặt mã cửa trước ngày nhận phòng.
 export function setup() {
   if (students.length < VUS) throw new Error(`Chỉ có ${students.length} sinh viên cho ${VUS} VU`);
-  for (const room of new Set(students.map((s) => s.room))) {
+  const used = new Set(usedRooms);
+  for (const room of new Set(students.map((s) => s.room).filter((r) => !used.has(r)))) {
     const code = String(100000 + Math.floor(Math.random() * 900000));
     const r = http.put(`${API}/admin/rooms/${room}/door-code`, JSON.stringify({ code }), { headers: headers(staff[0]) });
     if (r.status !== 204) throw new Error(`Đặt mã cửa phòng ${room}: ${r.status}`);

@@ -49,7 +49,9 @@ INSERT INTO academic_terms (season, year, code, name, start_date, end_date,
                             registration_open_at, registration_close_at, status)
 VALUES ('SUMMER', 2099, 'LOADTEST', 'Kiểm thử tải', '2099-06-01', '2099-08-31',
         '2020-01-01 00:00+07', '2098-12-31 23:59+07', 'OPEN')
-ON CONFLICT (season, year) DO NOTHING;
+ON CONFLICT (season, year) DO UPDATE SET status = 'OPEN', registration_open_at = EXCLUDED.registration_open_at,
+    registration_close_at = EXCLUDED.registration_close_at
+WHERE academic_terms.code = 'LOADTEST';
 
 INSERT INTO term_room_prices (term_id, room_type_id, price)
 SELECT t.id, rt.id, 1000000 FROM academic_terms t, room_types rt
@@ -65,7 +67,7 @@ ON CONFLICT (student_code) DO NOTHING;
 INSERT INTO users (email, student_id, roles, enabled)
 SELECT s.email, s.id, ARRAY['STUDENT'], TRUE
 FROM students s
-WHERE s.student_code LIKE 'LT%' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id);
+WHERE s.email LIKE 'lt%@loadtest.invalid' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id);
 
 COMMIT;
 
