@@ -1,0 +1,32 @@
+@startuml
+' Context diagram (Wiegers): CampusStay is one black box; every arrow is one data flow,
+' named with a noun and the row of Report 3 section 6 (EI-xx) that specifies it.
+!pragma layout smetana
+!include style.iuml
+left to right direction
+title Context diagram – CampusStay
+
+rectangle "Student" as STU
+rectangle "Dorm staff" as STF
+rectangle "Dorm manager" as MGR
+rectangle "System administrator" as ADM
+rectangle "SePay\n(bank transfer service)" as SEPAY
+usecase "**CampusStay**\nDormitory management\nsystem" as S
+rectangle "Accountant" as ACC
+rectangle "Email service\n(SMTP)" as MAIL
+rectangle "Firebase Cloud\nMessaging" as FCM
+rectangle "VietQR image\nservice" as QR
+
+STU --> S : EI-05 inspection photos
+STF --> S : EI-05 inspection photos
+STF --> S : EI-07 meter readings (CSV)
+MGR --> S : EI-06 student list (CSV, Excel)
+ADM --> S : EI-06 student list (CSV, Excel)
+SEPAY --> S : EI-03 bank transfer records
+S --> MGR : EI-09 debt list (CSV)
+S --> ACC : EI-09 debt list (CSV)
+S --> ACC : EI-08 refund list (CSV)
+S --> MAIL : EI-01 OTP codes, passwords, notices
+S --> FCM : EI-02 push notices
+S --> QR : EI-04 bank account, amount, transfer content
+@enduml
