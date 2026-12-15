@@ -237,3 +237,11 @@ Tìm thấy khi viết Report 3 (lát 20a), lúc đối chiếu từng dòng c�
 | A2 | BR-TT-09 ghi hóa đơn chênh lệch giá khi đổi phòng hạn 14 ngày. Code cho hạn 7 ngày (`StayService.transfer`, `Duration.ofDays(7)`), màn Đang ở cũng ghi "hóa đơn hạn 7 ngày", đúng đặc tả lát 7 §7.2. Bồi thường và quá hạn đúng 14 ngày | Tài liệu sai | Code | Đã sửa tài liệu (BA đồng ý 15/12/2026, PR #51): `quy-tac.md` và Report 3 ghi hạn 7 ngày cho chênh lệch giá | 20a |
 | A3 | BR-XP-01 ghi "nhóm lớn hơn phòng thì không xếp", không nhắc tùy chọn **Cho phép tách nhóm quá lớn** mà code có (`AllocationService.Options.splitOversizedGroups`, `Allocator`) và kịch bản demo bước 5 dùng | Tài liệu sai | Code | Đã sửa tài liệu (BA đồng ý 15/12/2026, PR #51): `quy-tac.md` thêm tùy chọn, Report 3 ghi ở cột Exceptions | 20a |
 | A4 | BR-KY-05 ghi hai bước Mở → Đang diễn ra → Đã đóng do tác vụ hằng ngày làm theo ngày. Code cho quản lý tự bấm chuyển bước kế tiếp bất kỳ lúc nào (`TermService.changeStatus` chỉ kiểm ngày khi mở kỳ; màn Chi tiết kỳ có nút chuyển), nên có thể đóng kỳ trước ngày kết thúc | Tài liệu sai (BA chốt 15/12/2026) | Code | Đã sửa tài liệu (BA 15/12/2026, PR #51): giữ code; BR-KY-05 ghi tác vụ nền chuyển kỳ theo ngày, quản lý được chuyển sớm bằng tay; Report 3 cập nhật BR, FR-38 và bảng chuyển trạng thái kỳ | 20a |
+
+### Hồ sơ lát 20b: code làm khác quy tắc
+
+Tìm thấy khi viết Report 4 (lát 20b), lúc lập bảng endpoint kèm quyền. Không thuộc 93 mục ở trên nên không cộng vào số đếm mục 1. Lát 20b không sửa code sản phẩm.
+
+| Mã | Mô tả ngắn | Kết luận | Đã kiểm | Hướng xử lý | Lát |
+|---|---|---|---|---|---|
+| B1 | FR-47 (BR-TT-10) ghi bản demo cho **quản lý** giả lập một khoản chuyển khoản. `DemoPaymentController.simulate` (`POST /api/v1/demo/payments/simulate`) không có `@PreAuthorize`, còn đường dẫn `/api/v1/demo/**` chỉ rơi vào luật `anyRequest().authenticated()` của `SecurityConfig`, nên trên bản demo mọi người đã đăng nhập, kể cả sinh viên, đều gọi được. Hai endpoint demo còn lại (`DemoController.advance`, `run`) có `@PreAuthorize` quản lý và quản trị. Bản production không có controller này (`@Profile("demo")`) | Chờ BA chốt: sửa code (thêm `@PreAuthorize` như `DemoController`) hay sửa tài liệu | Code | Report 4 mục 3.4 ghi rõ khác biệt; chưa sửa | 20b |

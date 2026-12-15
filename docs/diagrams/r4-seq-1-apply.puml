@@ -1,0 +1,40 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 1: a student applies and holds a place (FR-07, FR-09)
+actor Student
+participant "Registration\nController" as C
+participant "Registration\nService" as R
+participant "Quota\nService" as Q
+participant "Invoice\nService" as I
+database PostgreSQL as DB
+
+Student -> C : POST\n/me/applications
+C -> R : create(...)
+R -> DB : expire lapsed holds
+R -> R : check status and\nCreditService.score()
+alt already applied, not studying\nor credit below the minimum
+  R --> C : 409 or 422\nwith error code
+  C --> Student : error
+else checks pass
+  R -> Q : lock(term, roomType,\ngender)
+  Q -> DB : pg_advisory_xact_lock
+  R -> Q : remaining(...)
+  alt remaining <= 0
+    R --> C : 409\nQUOTA_EXHAUSTED
+    C --> Student : error,\nrolled back
+  else a place is free
+    R -> DB : INSERT room_applications\nPENDING_PAYMENT
+    R -> I : createForApplication(...)
+    I -> DB : INSERT invoices\nUNPAID
+    R --> C : ApplicationView
+    C --> Student : 200 with\ninvoice code
+  end
+end
+@enduml

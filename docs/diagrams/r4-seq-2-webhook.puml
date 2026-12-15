@@ -1,0 +1,53 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 2: the bank reports a transfer (FR-11, FR-12)
+participant SePay
+participant "Webhook\nController" as W
+participant "Sepay\nAdapter" as A
+participant "Payment\nService" as P
+participant "Registration\nService" as R
+participant "Invoice\nService" as I
+database PostgreSQL as DB
+
+SePay -> W : POST /payments\n/webhook/sepay
+W -> A : verify(headers)
+alt wrong or missing key
+  W --> SePay : 401
+else key ok
+  W -> A : parse(body)
+  W -> P : receive(...)
+  P -> DB : INSERT transaction\nON CONFLICT\nDO NOTHING
+  alt seen before
+    P --> W : nothing to do
+  else no single known invoice code
+    P -> DB : note,\nUNMATCHED
+  else one known invoice code
+    P -> R : lockForPayment(...)
+    P -> DB : invoice FOR UPDATE
+    alt invoice already PAID
+      P -> DB : OVERPAID,\nrefund all
+    else invoice or application cancelled
+      P -> DB : LATE, refund all
+    else within the hold
+      P -> R : markPaid(...)\nif paid in full
+      P -> DB : PAID or\nPARTIALLY_PAID
+    else after the hold, paid in full
+      P -> R : settleLate(...)
+      alt RESTORED
+        P -> DB : invoice PAID
+      else HOLD or NONE
+        P -> I : refundAll(...)
+        P -> DB : invoice CANCELLED
+      end
+    end
+  end
+  W --> SePay : 200 success
+end
+@enduml

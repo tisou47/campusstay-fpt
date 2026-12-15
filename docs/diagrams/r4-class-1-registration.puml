@@ -1,0 +1,70 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+skinparam NoteFontSize 11
+hide empty members
+hide circle
+left to right direction
+title Core classes (1/5): registration
+
+class RegistrationController <<Controller>> {
+  ~create(r)
+  ~cancel(id)
+}
+class RegistrationService <<Service>> {
+  +create(studentId, r, joinGroupId)
+  +cancelByStudent(studentId, applicationId)
+  +lockForPayment(applicationId): PaymentApp
+  +markPaid(applicationId)
+  +settleLate(applicationId): LateOutcome
+  -insertHolding(s, term, roomTypeId, ...): App
+  .. BR ..
+  BR-DK-01, BR-DK-02, BR-DK-03,
+  BR-DK-05, BR-DK-06
+}
+enum ApplicationStatus <<enumeration>> {
+  PENDING_PAYMENT
+  PAID_WAITING_ALLOCATION
+  ALLOCATED
+  LATE_PAYMENT_HOLD
+  EXPIRED
+  CANCELLED
+}
+class QuotaService <<Service>> {
+  +rows(termId): List<QuotaRow>
+  +remaining(termId, roomTypeId, gender)
+  +lock(termId, roomTypeId, gender)
+  .. BR ..
+  BR-DK-04, BR-XP-07: advisory lock
+  per (term, room type, gender)
+}
+class GroupService <<Service>> {
+  ~findByCode(studentId, code): long
+  ~join(app, groupId, now)
+  .. BR ..
+  BR-DK-07
+}
+class CreditService <<Service>> {
+  +score(studentId): int
+  .. BR ..
+  BR-UT-01, BR-UT-05
+}
+class InvoiceService <<Service>> {
+  +createForApplication(applicationId, ...): long
+  +cancelForApplication(applicationId)
+  .. BR ..
+  BR-TT-01, BR-TT-03
+}
+
+RegistrationController ..> RegistrationService
+RegistrationService ..> ApplicationStatus
+RegistrationService --> QuotaService
+RegistrationService --> GroupService
+RegistrationService --> CreditService
+RegistrationService --> InvoiceService
+@enduml

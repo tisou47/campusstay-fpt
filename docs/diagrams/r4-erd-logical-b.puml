@@ -1,0 +1,97 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (2/8): Students, accounts, credit, notices\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+
+
+entity students {
+  * id : bigint <<PK>>
+  --
+  * student_code : varchar <<UK>>
+  * email : varchar
+  * full_name : varchar
+  * gender : varchar
+  * cohort : varchar
+  * major : varchar
+  * academic_status : varchar
+  lifestyle : jsonb
+  lifestyle_updated_at : timestamptz
+  imported_at : timestamptz
+  debt_reminded_on : date
+}
+entity users {
+  * id : bigint <<PK>>
+  --
+  * email : varchar
+  password_hash : varchar
+  student_id : bigint <<FK>> <<UK>>
+  * roles : array
+  * enabled : boolean
+  full_name : varchar
+  * token_version : integer
+  * password_change_required : boolean
+  temp_password_expires_at : timestamptz
+  last_login_at : timestamptz
+}
+entity otp_codes {
+  * id : bigint <<PK>>
+  --
+  * user_id : bigint <<FK>>
+  * code_hash : varchar
+  * expires_at : timestamptz
+  used_at : timestamptz
+  * attempts : integer
+}
+entity survey_questions {
+  * id : bigint <<PK>>
+  --
+  * code : varchar <<UK>>
+  * text : varchar
+  * low_label : varchar
+  * high_label : varchar
+  * weight : integer
+  * sort_order : integer
+  * active : boolean
+}
+entity credit_violations {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<FK>>
+  * occurred_on : date
+  * content : varchar
+  * points : integer
+  * recorded_by : bigint <<FK>>
+  * recorded_at : timestamptz
+  cancelled_by : bigint <<FK>>
+  cancelled_at : timestamptz
+  cancel_reason : varchar
+}
+entity notifications {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<FK>>
+  * title : varchar
+  * body : text
+  read_at : timestamptz
+}
+entity device_tokens {
+  * token : varchar <<PK>>
+  --
+  * student_id : bigint <<FK>>
+}
+
+users |o--o{ credit_violations : cancelled_by
+users ||--o{ credit_violations : recorded_by
+students ||--o{ credit_violations : student_id
+students ||--o{ device_tokens : student_id
+students ||--o{ notifications : student_id
+users ||--o{ otp_codes : user_id
+students |o--o| users : student_id
+@enduml

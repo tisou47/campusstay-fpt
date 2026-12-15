@@ -1,0 +1,82 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (6/8): Check-out, damage, disputes\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity checkout_reviews {
+  * booking_id : bigint <<PK>> <<FK>> bookings
+  --
+  * items : jsonb
+  * photo_paths : array
+  damage_amount : numeric
+  damage_reason : text
+  note : text
+  * statement : jsonb
+  final_statement : jsonb
+  reviewed_by : bigint
+  * reviewed_at : timestamptz
+  disputed_at : timestamptz
+  * legacy_damage : boolean
+  overstay_override : numeric
+  overstay_reason : text
+  leave_reason : varchar
+  resent_at : timestamptz
+  * item_photos : jsonb
+}
+entity checkout_settlements {
+  * id : bigint <<PK>>
+  --
+  * booking_id : bigint <<FK>> bookings <<UK>>
+  deposit_id : bigint <<FK>> deposits
+  * deposit_amount : numeric
+  * damage_amount : numeric
+  * unpaid_utility_amount : numeric
+  * room_refund_amount : numeric
+  * refund_amount : numeric
+  damage_invoice_id : bigint <<FK>> invoices
+  note : text
+  leave_reason : varchar
+}
+entity damage_charges {
+  * id : bigint <<PK>>
+  --
+  * booking_id : bigint <<FK>> bookings
+  * room_id : bigint <<FK>> rooms
+  * item_code : varchar
+  * item_name : varchar
+  * scope : varchar
+  * total_amount : numeric
+  * status : varchar
+  decision_reason : text
+  decided_by : bigint
+  decided_at : timestamptz
+}
+entity damage_charge_shares {
+  * id : bigint <<PK>>
+  --
+  * charge_id : bigint <<FK>> <<UK>>
+  * student_id : bigint <<FK>> students
+  * booking_id : bigint <<FK>> bookings <<UK>>
+  * amount : numeric
+  invoice_id : bigint <<FK>> invoices
+}
+entity settlement_disputes {
+  * id : bigint <<PK>>
+  --
+  * review_booking_id : bigint <<FK>> bookings <<UK>>
+  * booking_id : bigint <<FK>> bookings <<UK>>
+  * student_id : bigint <<FK>> students
+  * reason : text
+  decided_at : timestamptz
+}
+
+damage_charges ||--o{ damage_charge_shares : charge_id
+@enduml

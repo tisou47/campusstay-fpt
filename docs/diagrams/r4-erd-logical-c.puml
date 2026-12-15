@@ -1,0 +1,70 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (3/8): Registration and allocation\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+
+
+entity room_applications {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<FK>> students
+  * term_id : bigint <<FK>> academic_terms
+  * room_type_id : bigint <<FK>> room_types
+  * gender : varchar
+  * type : varchar
+  renewal_bed_space_id : bigint <<FK>> bed_spaces
+  renewal_from_booking_id : bigint <<FK>>
+  group_id : bigint <<FK>>
+  group_joined_at : timestamptz
+  * status : varchar
+  * hold_expires_at : timestamptz
+  paid_at : timestamptz
+  cancelled_at : timestamptz
+  cancelled_by : bigint
+  cancel_reason : text
+  note : text
+  expired_at : timestamptz
+}
+entity roommate_groups {
+  * id : bigint <<PK>>
+  --
+  * code : varchar <<UK>>
+  * term_id : bigint <<FK>> academic_terms
+  * room_type_id : bigint <<FK>> room_types
+  * gender : varchar
+  * leader_student_id : bigint <<FK>> students
+}
+entity group_code_failures {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint
+}
+entity bookings {
+  * id : bigint <<PK>>
+  --
+  application_id : bigint <<FK>>
+  * student_id : bigint <<FK>> students
+  * bed_space_id : bigint <<FK>> bed_spaces
+  * term_id : bigint <<FK>> academic_terms
+  check_in_date : date
+  check_out_date : date
+  * status : varchar
+  previous_booking_id : bigint <<FK>>
+  note : text
+  checkin_report_due_at : timestamptz
+  review_due_at : timestamptz
+  overstay_reminded_on : date
+}
+
+room_applications |o--o{ bookings : application_id
+bookings |o--o{ bookings : previous_booking_id
+roommate_groups |o--o{ room_applications : group_id
+bookings |o--o{ room_applications : renewal_from_booking_id
+@enduml

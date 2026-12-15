@@ -1,0 +1,73 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (5/8): Inspection and room tasks\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+
+
+entity inspection_records {
+  * id : bigint <<PK>>
+  --
+  * booking_id : bigint <<FK>> bookings <<UK>>
+  * kind : varchar <<UK>>
+  * items : jsonb
+  * photo_paths : array
+  note : text
+  created_by : bigint
+  * submitted_by_role : varchar
+  * auto_accepted : boolean
+  * item_photos : jsonb
+}
+entity inspection_items {
+  * id : bigint <<PK>>
+  --
+  * code : varchar <<UK>>
+  * name : varchar
+  * sort_order : integer
+  * active : boolean
+  * damage_price : numeric
+  * scope : varchar
+  * category : varchar
+}
+entity capture_tokens {
+  * id : bigint <<PK>>
+  --
+  * token : character <<UK>>
+  * student_id : bigint <<FK>> students
+  * booking_id : bigint <<FK>> bookings
+  * record_kind : varchar
+  * expires_at : timestamptz
+  used_at : timestamptz
+}
+entity uploaded_files {
+  * id : uuid <<PK>>
+  --
+  * content_type : varchar
+  * size_bytes : bigint
+  uploaded_by : bigint
+  sha256 : character
+  captured_at : timestamptz
+  capture_token_id : bigint <<FK>>
+}
+entity staff_tasks {
+  * id : bigint <<PK>>
+  --
+  * type : varchar
+  * room_id : bigint <<FK>> rooms
+  booking_id : bigint <<FK>> bookings
+  * due_at : timestamptz
+  * status : varchar
+  inspected_at : timestamptz
+  door_code_changed_at : timestamptz
+  done_at : timestamptz
+  done_by : bigint
+}
+
+capture_tokens |o--o{ uploaded_files : capture_token_id
+@enduml

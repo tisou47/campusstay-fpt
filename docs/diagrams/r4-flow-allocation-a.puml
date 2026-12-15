@@ -1,0 +1,23 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 150
+skinparam dpi 160
+title Allocator.allocate (1/3): numbers match the pseudocode lines
+start
+:1 Sort applicants by paid time, then student id;
+:2 Sort rooms by building, floor, room number, id;
+:3 Gather roommate groups; a group of one is a single;
+:4 Sort groups by size (largest first), then earliest payer;\nsort singles by paid time;
+while (5 Another group g?) is (yes)
+  :6 r = bestFit(rooms, size of g);
+  if (7 r found?) then (yes)
+    :7 Seat all of g in r;
+  elseif (8 Splitting allowed?) then (no)
+    :8 Mark g GROUP_TOO_LARGE;
+  else (yes)
+    :9 Seat g part by part in the best fit\nfor the largest free room;\nNO_BED when no bed is left;
+  endif
+endwhile (no)
+(B)
+detach
+@enduml

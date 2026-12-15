@@ -1,0 +1,95 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (4/8): Invoices, transfers, refunds\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity invoices {
+  * id : bigint <<PK>>
+  --
+  code : varchar <<UK>>
+  * student_id : bigint <<FK>> students
+  * term_id : bigint <<FK>> academic_terms
+  application_id : bigint <<FK>> room_applications
+  * kind : varchar
+  * amount : numeric
+  * paid_amount : numeric
+  * status : varchar
+  due_at : timestamptz
+  paid_at : timestamptz
+  booking_id : bigint <<FK>> bookings
+  utility_period_id : bigint <<FK>> utility_periods
+  note : text
+  utility_run_id : bigint <<FK>> utility_runs
+}
+entity invoice_lines {
+  * id : bigint <<PK>>
+  --
+  * invoice_id : bigint <<FK>>
+  * line_type : varchar
+  * description : text
+  * amount : numeric
+}
+entity payment_transactions {
+  * id : bigint <<PK>>
+  --
+  * gateway : varchar <<UK>>
+  * gateway_tx_id : varchar <<UK>>
+  * amount : numeric
+  * content : text
+  * received_at : timestamptz
+  invoice_id : bigint <<FK>>
+  * result : varchar
+  note : text
+  * refund_due : numeric
+  refunded_at : timestamptz
+  refund_note : text
+  refunded_by : bigint
+  matched_by : bigint
+  matched_at : timestamptz
+  raw : jsonb
+  * refunded_amount : numeric
+}
+entity deposits {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<FK>> students
+  invoice_id : bigint <<FK>>
+  * amount : numeric
+  * status : varchar
+  settled_at : timestamptz
+}
+entity refunds {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<FK>> students
+  booking_id : bigint <<FK>> bookings
+  * kind : varchar
+  * amount : numeric
+  * reason : text
+  refunded_at : timestamptz
+  refund_ref : varchar
+  refund_note : text
+  refunded_by : bigint
+  exported_at : timestamptz
+  bounced_at : timestamptz
+}
+entity refund_accounts {
+  * student_id : bigint <<PK>> <<FK>> students
+  --
+  * bank_bin : character
+  * account_no : varchar
+  * holder_name : varchar
+}
+
+invoices |o--o{ deposits : invoice_id
+invoices ||--o{ invoice_lines : invoice_id
+invoices |o--o{ payment_transactions : invoice_id
+@enduml
