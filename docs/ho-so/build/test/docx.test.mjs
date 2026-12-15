@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fitImages } from '../lib/docx.mjs'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { strFromU8, unzipSync } from 'fflate'
+import { fillCover, fitImages, templatePrefix } from '../lib/docx.mjs'
 
 const drawing = (cx, cy) => `<w:drawing><wp:extent cx="${cx}" cy="${cy}"/><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm></w:drawing>`
 
@@ -16,4 +20,31 @@ test('an image that fits is left alone', () => {
 test('pandoc extents written with a space before /> are scaled too', () => {
   const tall = '<w:drawing><wp:extent cx="3600000" cy="14400000" /><a:ext cx="3600000" cy="14400000" /></w:drawing>'
   assert.equal(fitImages(tall), '<w:drawing><wp:extent cx="1980000" cy="7920000" /><a:ext cx="1980000" cy="7920000" /></w:drawing>')
+})
+
+// Bìa của mẫu R7 thật: trang bìa khác hẳn R1–R6 nên có khóa riêng trong phần đầu r7-final-report.md.
+const r7Cover = () => {
+  const mau = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'mau', 'SEP490_Report7_Final_Project_Report_v2.docx')
+  return templatePrefix(strFromU8(unzipSync(new Uint8Array(readFileSync(mau)))['word/document.xml']), 0)
+}
+const r7Meta = {
+  project: 'Rooms & Beds <1>', group: 'G1', members: 'Lê A|SE1; Trần B|SE2', supervisor: 'Thân C', code: 'FA1',
+  campus: 'Ho Chi Minh City', date: 'December 2026',
+}
+const textOf = (xml) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)/g)].map((m) => m[1]).join('|')
+
+test('fillCover fills the Report 7 cover', () => {
+  const out = fillCover(r7Cover(), r7Meta)
+  const text = textOf(out)
+  for (const s of ['Rooms &amp; Beds &lt;1&gt;', 'G1', 'Lê A – SE1', 'Trần B – SE2', 'Thân C', 'FA1', '- Ho Chi Minh City, December 2026 -']) {
+    assert.ok(text.includes(s), s)
+  }
+  assert.doesNotMatch(text, /Member name|RollNo|Student code|Project name|Group Name|Hanoi|month|Ext Supervisor/)
+  for (const tag of ['w:p', 'w:tr', 'w:tc', 'w:tbl']) {
+    assert.equal(out.match(new RegExp(`<${tag}(?: [^>]*[^/])?>`, 'g')).length, out.match(new RegExp(`</${tag}>`, 'g')).length, tag)
+  }
+})
+
+test('fillCover stops when a Report 7 cover key is missing', () => {
+  assert.throws(() => fillCover(r7Cover(), { ...r7Meta, supervisor: undefined }), /supervisor/)
 })

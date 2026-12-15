@@ -5,7 +5,7 @@ campus: Ho Chi Minh City
 date: December 2026
 ---
 
-<!-- Nguồn viết: hai workbook sinh từ docs/ho-so/du-lieu (r5-*.csv, r5-*.json); lần chạy 15/12/2026 trên main a49b8ce (backend ./mvnw -B verify, web npm test, app flutter test); test thủ công và kịch bản demo do agent AI chạy qua trình duyệt trên stack cục bộ dựng từ a49b8ce; docs/k6/BAO-CAO-DANG-KY.md, BAO-CAO-NHAN-PHONG.md, BAO-CAO-NHAP-SINH-VIEN.md; docs/bao-mat/KET-QUA-KIEM-THU.md; docs/nghiep-vu/xep-loai-ton-dong.md; Report 1 mục 6, Report 2 mục 1, Report 3 mục 3, 4.3, 4.4, 7, 9. Số trong bảng ngưỡng đọc từ sheet Test Statistics sau khi Excel tính lại công thức. -->
+<!-- Nguồn viết: hai workbook sinh từ docs/ho-so/du-lieu (r5-*.csv, r5-*.json); lần chạy 15/12/2026 trên main a49b8ce (backend ./mvnw -B verify, web npm test, app flutter test); lần chạy lại RUN-16 đến RUN-18 đêm 15/12 rạng 16/12/2026 ở code sản phẩm của main 8a9b986; test thủ công và kịch bản demo do agent AI chạy qua trình duyệt trên stack cục bộ dựng từ a49b8ce; docs/k6/BAO-CAO-DANG-KY.md, BAO-CAO-NHAN-PHONG.md, BAO-CAO-NHAP-SINH-VIEN.md; docs/bao-mat/KET-QUA-KIEM-THU.md; docs/nghiep-vu/xep-loai-ton-dong.md; Report 1 mục 6, Report 2 mục 1, Report 3 mục 3, 4.3, 4.4, 7, 9. Số trong bảng ngưỡng đọc từ sheet Test Statistics sau khi Excel tính lại công thức. -->
 
 ## Record of Changes
 
@@ -15,6 +15,7 @@ date: December 2026
 | 15/12/2026 | A | Lê Thành Minh Trung | Round 2: manual system tests of F-13 and F-16, own tests for TR-20 and TR-35, reason for F-05 and F-06 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 32: four test cases of the AI explanation (TC-221 to TC-224), runs RUN-10 and RUN-11 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 33: import time and check-in day load measured on the production server (TC-225, TC-226), runs RUN-12 to RUN-15; H12 closed |
+| 16/12/2026 | M | Lê Thành Minh Trung | Slice 20e: the three suites run again on the product code of `main` `8a9b986` (RUN-16 to RUN-18); last successful CI run named in section 1.1; OBJ-05 set to partly met until the demonstration is timed; number of business rules corrected in section 7 |
 
 Two workbooks are delivered with this report and kept in the repository: `SEP490_Report5_Test_Cases.xlsx`, the register of every committed test case with its results, and `SEP490_Report5_Unit_Test.xlsx`, the component test design of the functions that implement business rules. Both are generated from the data files in `docs/ho-so/du-lieu/` by the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line `// R5: TC-xxx` above the test.
 
@@ -34,8 +35,7 @@ Two workbooks are delivered with this report and kept in the repository: `SEP490
 
 Table: Test environment and tools
 
-The automated runs of this report were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands on every pull request, but GitHub Actions has not started any job since 15/12/2026 because of a failed account payment (Report 2, risk R-04), so no CI run exists for the tested commit; the Test Runs sheet says so in its CI column.
-<!-- Lần chạy CI ghim ID thay cho lần chạy trên máy dev. [[PENDING lát 20e]] -->
+The automated runs of this report were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands on every pull request, but GitHub Actions has not started any job since 15/12/2026 because of a failed account payment (Report 2, risk R-04), so no CI run exists for the tested commits; the Test Runs sheet says so in its Evidence column. The last CI run in which the three jobs passed is run 49364748258 on `main` at `d551157` (15/12/2026, 01:48 Vietnam time). The product code changed after it, so the three suites were run once more on the development machine at the product code delivered for the defence (RUN-16 to RUN-18).
 
 ### 1.2 Test levels and types applied
 
@@ -149,12 +149,17 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-13 | 15/12/2026 | `main` `8d35b36` on the production server | Check-in day load, NFR-08 | 1 | 1 | 0 | 0 |
 | RUN-14 | 15/12/2026 | `main` `8d35b36` on the production server | Import time, NFR-07 | 1 | 1 | 0 | 0 |
 | RUN-15 | 15/12/2026 | `main` `8d35b36` on the production server | Load test repeated, NFR-01 and NFR-02, not completed | 2 | 0 | 0 | 2 |
+| RUN-16 | 15/12/2026 | Product code of `main` `8a9b986` | Backend unit and integration tests | 917 | 917 | 0 | 0 |
+| RUN-17 | 15/12/2026 | Product code of `main` `8a9b986` | Web tests | 180 | 180 | 0 | 0 |
+| RUN-18 | 16/12/2026 | Product code of `main` `8a9b986` | Android app tests | 305 | 305 | 0 | 0 |
 
 Table: Test runs
 
 The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS, 89 unit and 772 integration tests), `cd frontend; npm test` (48 files) and `cd mobile; flutter test`. The totals are the tool's own counts of test methods; a test case of the register points to one of these methods, so the register is a subset of the automated tests. RUN-10 (115 unit and 800 integration tests) and RUN-11 (49 files) repeat the first two commands on slice 32, and RUN-12 (115 unit and 802 integration tests) repeats the first one on slice 33, after the student import was made faster. RUN-11 was run with `--testTimeout=30000`: with the default limit of 5 seconds one older test, page 2 of the room list, runs out of time when the whole web suite runs in parallel on this machine. The run of the security test on the production server first failed one case because the script expected the wrong answer; the case was split and passed (details in section 5).
 
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
+
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds.
 
 ### 3.2 Thresholds of Review 1.1
 
@@ -176,13 +181,13 @@ RUN-15 is four attempts to repeat the registration load test on the current vers
 
 Table: Thresholds of Review 1.1, from the Test Statistics sheet
 
-All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs on every pull request; on the tested commit they ran on the development machine because CI was blocked (section 1.1).
+All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs on every pull request; on the tested commits they ran on the development machine because CI was blocked (section 1.1).
 
 ### 3.3 Remaining failure and conclusion
 
-One test case fails: TC-211, NFR-01, the response time of the create-application step at 1,000 virtual students (p95 1,658 ms against 1,000 ms). It is recorded as an open defect in section 4 and as not met in section 5; the same run shows no place sold beyond the quota and no server error (NFR-02).
+One test case fails: TC-211, NFR-01, the response time of the create-application step at 1,000 virtual students (p95 1,658 ms against 1,000 ms; an earlier run of the same day gave about 2.3 s, so the value is best read as about two seconds). It is recorded as an open defect in section 4 and as not met in section 5; the same run shows no place sold beyond the quota and no server error (NFR-02).
 
-Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met on the development machine but has no CI evidence for the tested commit. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is a performance target at a load ten times the size of one campus intake.
+Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met on the development machine (RUN-16 to RUN-18) but has no CI evidence for the tested commits. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is the response time of one step at 1,000 students at the same time.
 
 ## 4. Defect Summary
 
@@ -210,7 +215,7 @@ Table: Defects found and fixed
 
 | ID | Defect | Severity | Impact | Why it is accepted for now |
 |---|---|---|---|---|
-| NFR-01 | The create-application step answers in 1,658 ms at the 95th percentile with 1,000 virtual students, above 1,000 ms | Major | At the registration peak some students wait up to about 2 seconds; no place is oversold and no request fails | The bottleneck is the CPU of the 2-vCPU server; at 600 students p95 is 329 ms. The repeat of 15/12/2026 did not reach 1,000 students. |
+| NFR-01 | The create-application step answers in 1,658 ms at the 95th percentile with 1,000 virtual students, above 1,000 ms | Major | At the registration peak some students wait 2 seconds or more; no place is oversold and no request fails | The bottleneck is the CPU of the 2-vCPU server; at 600 students p95 is 329 ms. The repeat of 15/12/2026 did not reach 1,000 students. |
 
 Table: Open defects
 
@@ -220,7 +225,7 @@ Accepted limitations (14 items, such as the in-memory mail queue or a single ser
 
 | ID | Threshold (Report 3 section 7) | Condition | Result | Met | TC |
 |---|---|---|---|---|---|
-| NFR-01 | p95 ≤ 1,000 ms, p99 ≤ 2,000 ms at 1,000 virtual students | k6 to the production server through Cloudflare, 11/12/2026 | p95 1,658 ms, p99 2,163 ms; at 600 students p95 329 ms, p99 394 ms | No | TC-211 |
+| NFR-01 | p95 ≤ 1,000 ms, p99 ≤ 2,000 ms at 1,000 virtual students | k6 to the production server through Cloudflare, 11/12/2026 | p95 1,658 ms, p99 2,163 ms (an earlier run of the same day: p95 about 2.3 s); at 600 students p95 329 ms, p99 394 ms | No | TC-211 |
 | NFR-02 | No place sold beyond the quota, no server error | Same run, database checked after each step | 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx | Yes | TC-212 |
 | NFR-03 | Every case of the security script gives the expected answer | Development backend 13/12/2026; production at `1ca7a2c` | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed by a wrong expectation of the script, passed after the case was split; 15 skipped (need secrets or Mailpit) | Yes | TC-213 |
 | NFR-04 | OTP 5 minutes, 5 tries, 60 s between codes, 5 an hour; same answer for unknown codes | Integration tests, RUN-01 | Passed | Yes | TC-214 |
@@ -260,7 +265,7 @@ Table: Demonstration scenarios
 | OBJ-02 Registration step fast enough at the peak | NFR-01: p95 1,658 ms against 1,000 ms | Not met |
 | OBJ-03 Payments confirmed without staff action | `WebhookIT`, `PaymentIT` in RUN-01; DS-01a | Met |
 | OBJ-04 End-of-stay charges traceable, tampering found | NFR-06; F-18 manual test: an edited audit row is reported at its line, and passes again after restore; DS-03a, DS-03b | Met |
-| OBJ-05 Four workflows run end to end on their dates | `DemoScriptIT` in RUN-01; 8 of 8 scenarios passed | Met |
+| OBJ-05 Four workflows run end to end on their dates | `DemoScriptIT` in RUN-01; 8 of 8 scenarios passed. The limit of 20 minutes has not been timed with a presenter | Partly |
 
 Table: Project objectives against the validation results
 
@@ -271,14 +276,16 @@ Coverage is counted by conditions, not by tests: every Must functional requireme
 | Condition | Total | Covered by the register | Covered by other tests | Not covered |
 |---|---|---|---|---|
 | Must functional requirements (Report 3 section 4.3) | 28 | 28 | 0 | 0 |
-| Business rules (Report 3 section 3), one withdrawn | 85 | 74 | 11 | 0 |
+| Business rules in force (Report 3 section 3 lists 86, three of them withdrawn) | 83 | 72 | 11 | 0 |
 | State transitions (Report 3 section 4.4) | 66 | 66 | 0 | 0 |
 | Non-functional requirements with a threshold | 8 | 8 (7 met) | 0 | 0 |
 | Conditions of the component test design | 10 functions | 45 cases | 0 | 0 |
 
 Table: Coverage by condition
 
-The 11 business rules outside the register belong to Should or Could requirements, which are not committed items. They are still tested by automated tests that passed in RUN-01; the BR table names them. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet.
+The 11 business rules outside the register belong to Should or Could requirements, which are not committed items. They are still tested by automated tests that passed; the BR table names the tests and the run. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet. The rest of the path, from a business rule to its use cases and screens and from a functional requirement to its classes and tables, is in Report 3 section 9 and Report 4 section 4.
+
+The error branches of the four sequence diagrams (Report 4 section 3.2) are tested in the same way. Most are cases of the register. Two are covered only by automated tests outside it: a transfer without a known invoice code (`WebhookIT.unmatchedContents_are200_andTheAccountantMatchesByHand`) and a checkout statement that changed after the student read it (`CheckoutReviewIT.accept_withOldReviewedAt_409`). One branch has no test: the last guard of the allocation commit, when the unique index on bookings refuses a bed that the locks and the changed-data check did not catch.
 
 | FR | UC | Feature | Test cases | Result |
 |---|---|---|---|---|
