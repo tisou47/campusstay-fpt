@@ -39,7 +39,8 @@ class AllocationLoader {
                    Map<Long, StudentInfo> students, Map<Long, String> roomLabels, Map<Long, String> bedLabels,
                    boolean roomTypeActive) {}
 
-    record StudentInfo(String studentCode, String fullName, String cohort, String major) {}
+    /** {@code surveyed}: answered at least one active question; null in a preview saved before slice 32. */
+    record StudentInfo(String studentCode, String fullName, String cohort, String major, Boolean surveyed) {}
 
     record Snapshot(List<Cluster> clusters, String hash) {}
 
@@ -133,9 +134,11 @@ class AllocationLoader {
                 .param(scope.termId()).query(AppRow.class).list()) {
             lines.add("app:" + a.id() + ":PAID_WAITING_ALLOCATION:" + a.updatedAt().toInstant() + ":" + a.groupId());
             Building c = clusters.get(new ClusterKey(a.roomTypeId(), a.gender()));
-            c.students.put(a.studentId(), new StudentInfo(a.studentCode(), a.fullName(), a.cohort(), a.major()));
+            Map<String, Integer> answers = answers(a.lifestyle());
+            c.students.put(a.studentId(), new StudentInfo(a.studentCode(), a.fullName(), a.cohort(), a.major(),
+                    surveyed(answers, questions)));
             c.applicants.add(new Applicant(a.id(), a.paidAt().toInstant(),
-                    new Person(a.studentId(), a.cohort(), a.major(), answers(a.lifestyle())), a.groupId(), a.groupCode()));
+                    new Person(a.studentId(), a.cohort(), a.major(), answers), a.groupId(), a.groupCode()));
         }
 
         Map<Long, Room> rooms = new LinkedHashMap<>();
@@ -179,9 +182,10 @@ class AllocationLoader {
                             ORDER BY bk.id""".formatted(inRooms))
                     .param(scope.termId()).query(OccupantRow.class).list()) {
                 lines.add("booking:" + o.bookingId());
-                rooms.get(o.roomId()).occupants().add(new Person(o.studentId(), o.cohort(), o.major(), answers(o.lifestyle())));
+                Map<String, Integer> answers = answers(o.lifestyle());
+                rooms.get(o.roomId()).occupants().add(new Person(o.studentId(), o.cohort(), o.major(), answers));
                 clusters.get(roomCluster.get(o.roomId())).students.put(o.studentId(),
-                        new StudentInfo(o.studentCode(), o.fullName(), o.cohort(), o.major()));
+                        new StudentInfo(o.studentCode(), o.fullName(), o.cohort(), o.major(), surveyed(answers, questions)));
             }
         }
         rooms.forEach((id, r) -> clusters.get(roomCluster.get(id)).rooms.add(new Room(r.roomId(), r.buildingCode(),
@@ -223,7 +227,11 @@ class AllocationLoader {
         return scope.gender() == null ? List.of(Gender.values()) : List.of(scope.gender());
     }
 
-    private Map<String, Integer> answers(String lifestyle) {
+    private static boolean surveyed(Map<String, Integer> answers, Map<String, Integer> questions) {
+        return answers != null && answers.keySet().stream().anyMatch(questions::containsKey);
+    }
+
+    Map<String, Integer> answers(String lifestyle) {
         return lifestyle == null ? null : json.readValue(lifestyle, new TypeReference<Map<String, Integer>>() {});
     }
 
