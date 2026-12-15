@@ -14,6 +14,7 @@ date: December 2026
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0 and the business rule catalogue |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (AI-01, BR-XP-08, FR-49, EI-10); students may simulate a transfer only for their own invoice (BR-TT-10, FR-47) |
+| 15/12/2026 | M | Lê Thành Minh Trung | Thresholds of NFR-07 and NFR-08 committed before the measurement; NFR-08 covers check-in in the app |
 
 ## 1. Introduction
 
@@ -939,7 +940,7 @@ The academic system is not connected directly: its data arrives through EI-06 (`
 ## 7. Non-Functional Requirements
 
 Only qualities that were measured, or whose threshold was committed before measuring, are listed. Characteristics follow ISO/IEC 25010.
-<!-- src: docs/k6/BAO-CAO-DANG-KY.md mục 1, 2, 4 (bảng kết quả, số đo phía k6); docs/bao-mat/KET-QUA-KIEM-THU.md dòng tổng; backend/src/test/java/vn/edu/fpt/campusstay/audit/AuditCheckPerfIT.java; auth/OtpIT.java, OtpTimingIT.java, TokenVersionIT.java; application.yml app.otp, app.jwt; spec giai đoạn 3 mục lát 33 (chưa có ngưỡng) -->
+<!-- src: docs/k6/BAO-CAO-DANG-KY.md mục 1, 2, 4 (bảng kết quả, số đo phía k6); docs/bao-mat/KET-QUA-KIEM-THU.md dòng tổng; backend/src/test/java/vn/edu/fpt/campusstay/audit/AuditCheckPerfIT.java; auth/OtpIT.java, OtpTimingIT.java, TokenVersionIT.java; application.yml app.otp, app.jwt; ngưỡng NFR-07, NFR-08: BA duyệt 15/12/2026, docs/superpowers/specs/2026-12-15-lat-33-do-tai.md mục 7 (K1 A, K2 A) -->
 
 | ID | Characteristic | Metric and threshold | Condition and method | Result | Source |
 |---|---|---|---|---|---|
@@ -949,8 +950,8 @@ Only qualities that were measured, or whose threshold was committed before measu
 | NFR-04 | Security: authenticity of student sign-in | OTP lives 5 minutes, at most 5 wrong tries, 60 seconds between codes, at most 5 codes an hour; the answer for an unknown student code looks the same as for a known one | Automated integration tests | Passing in the build | BR-TK-02; `OtpIT`, `OtpTimingIT` |
 | NFR-05 | Security: accountability of sessions | Staff web session 8 hours, student app session 30 days; locking an account or changing roles ends its sessions at once | Automated integration tests | Passing in the build | BR-TK-03; `TokenVersionIT` |
 | NFR-06 | Security: integrity of the audit log | Every edit, deletion or broken link in the hash chain and every changed or missing inspection photo is found; checking 50,000 entries takes less than 5 seconds | Automated integration test on a generated chain of 50,000 rows | Passing in the build | BR-NK-02, BR-NK-03; `AuditCheckIT`, `AuditCheckPerfIT` |
-| NFR-07 | Performance efficiency: capacity of student import | Time to import a file of 5,000 students; no threshold was committed before measuring | Production server | Not measured yet <!-- `[[PENDING lát 33]]` --> | BR-TK-06 |
-| NFR-08 | Performance efficiency: check-in day load | Response time of check-in at the front desk and in the app on the first day of a term; no threshold was committed before measuring | Production server | Not measured yet <!-- `[[PENDING lát 33]]` --> | Phase 3 design, slice 33 |
+| NFR-07 | Performance efficiency: capacity of student import | Each dry run or real import of a file of 5,000 students takes ≤ 30 seconds on the server (threshold committed before measuring) | `loadtest/run-import.sh`: five uploads, .xlsx and .csv, to the production server (2 vCPU, 4 GB RAM); time of the backend read from the nginx log | Not measured yet <!-- `[[PENDING lát 33]]` --> | BR-TK-06 |
+| NFR-08 | Performance efficiency: check-in day load | Check-in day load in the app: check-in, door code and inspection record each have p95 ≤ 1,000 ms on the server with 300 students in 3 minutes; no server error; all 300 finish (threshold committed before measuring) | `loadtest/run-checkin.sh`: k6 from a home connection to the production server (2 vCPU, 4 GB RAM); each student checks in, reads the door code, uploads two 500 KB photos and submits the record; time of the backend read from the nginx log | Not measured yet <!-- `[[PENDING lát 33]]` --> | Phase 3 design, slice 33 |
 
 Table: Non-functional requirements
 

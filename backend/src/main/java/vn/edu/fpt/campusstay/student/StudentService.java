@@ -19,10 +19,12 @@ import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class StudentService {
@@ -110,15 +112,30 @@ public class StudentService {
         students.delete(s);
     }
 
-    /** Saves the profile and keeps its login in step: same email, locked while DROPPED. */
     Student save(Student s) {
-        Student saved = students.saveAndFlush(s);
-        UserAccount account = users.findByStudentId(saved.getId())
-                .orElseGet(() -> UserAccount.student(saved.getEmail(), saved.getId()));
-        account.setEmail(saved.getEmail());
-        account.setEnabled(saved.getAcademicStatus() != AcademicStatus.DROPPED);
-        users.saveAndFlush(account);
-        return saved;
+        saveAll(List.of(s));
+        return s;
+    }
+
+    /**
+     * Saves the profiles and keeps their logins in step: same email, locked while DROPPED. One account query and one
+     * flush at the end: a flush checks every loaded entity,
+     * so one per row made the import slower with the square of its size.
+     */
+    void saveAll(List<Student> list) {
+        students.saveAll(list);
+        Map<Long, UserAccount> accounts = users.findByStudentIdIn(list.stream().map(Student::getId).toList()).stream()
+                .collect(Collectors.toMap(UserAccount::getStudentId, a -> a));
+        for (Student s : list) {
+            UserAccount account = accounts.get(s.getId());
+            if (account == null) {
+                account = UserAccount.student(s.getEmail(), s.getId());
+            }
+            account.setEmail(s.getEmail());
+            account.setEnabled(s.getAcademicStatus() != AcademicStatus.DROPPED);
+            users.save(account);
+        }
+        users.flush();
     }
 
     Pattern codePattern() {

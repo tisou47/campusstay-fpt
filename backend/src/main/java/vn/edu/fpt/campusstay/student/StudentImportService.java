@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import vn.edu.fpt.campusstay.auth.UserAccount;
+import vn.edu.fpt.campusstay.auth.UserAccountRepository;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.Gender;
 
@@ -63,11 +64,14 @@ public class StudentImportService {
 
     private final StudentService studentService;
     private final StudentRepository students;
+    private final UserAccountRepository users;
     private final Clock clock;
 
-    public StudentImportService(StudentService studentService, StudentRepository students, Clock clock) {
+    public StudentImportService(StudentService studentService, StudentRepository students,
+                                UserAccountRepository users, Clock clock) {
         this.studentService = studentService;
         this.students = students;
+        this.users = users;
         this.clock = clock;
     }
 
@@ -82,6 +86,8 @@ public class StudentImportService {
         Map<String, List<Integer>> rowsByEmail = groupRows(lines, l -> UserAccount.normalizeEmail(l.get(EMAIL)));
         Map<String, Student> existing = students.findByStudentCodeIn(rowsByCode.keySet()).stream()
                 .collect(Collectors.toMap(Student::getStudentCode, s -> s));
+        Map<String, UserAccount> accounts = users.findByEmailIn(rowsByEmail.keySet()).stream()
+                .collect(Collectors.toMap(UserAccount::getEmail, u -> u));
 
         List<Valid> valid = new ArrayList<>();
         for (Line line : lines) {
@@ -105,13 +111,14 @@ public class StudentImportService {
 
             String email = UserAccount.normalizeEmail(line.get(EMAIL));
             Student current = existing.get(code);
+            UserAccount owner = accounts.get(email);
             if (email.isEmpty()) {
                 p.add(EMAIL, "Thiếu email");
             } else if (email.length() > 255 || !StudentService.validEmail(email)) {
                 p.add(EMAIL, "Email không hợp lệ");
             } else if (rowsByEmail.get(email).size() > 1) {
                 p.add(EMAIL, "Email bị trùng trong file (dòng " + join(rowsByEmail.get(email)) + ")");
-            } else if (studentService.emailTaken(email, current == null ? null : current.getId())) {
+            } else if (owner != null && (current == null || !current.getId().equals(owner.getStudentId()))) {
                 p.add(EMAIL, "Email đã thuộc về tài khoản khác");
             }
 
@@ -138,6 +145,7 @@ public class StudentImportService {
             }
         }
 
+        List<Student> changed = new ArrayList<>();
         int created = 0, updated = 0, unchanged = 0;
         Instant now = clock.instant();
         for (Valid v : valid) {
@@ -158,9 +166,10 @@ public class StudentImportService {
                     s.apply(v.fields());
                 }
                 s.markImported(now);
-                studentService.save(s);
+                changed.add(s);
             }
         }
+        studentService.saveAll(changed);
         return new ImportReport(lines.size(), created, updated, unchanged, errors, warnings);
     }
 

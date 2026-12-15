@@ -380,11 +380,13 @@ Giới hạn theo IP ở `deploy/nginx/default.conf`: xin mã OTP và nhập mã
 **Ổ đĩa đầy.**
 `df -h`, `docker system df`. Dọn image cũ sau khi cập nhật: `docker image prune -f`. Bản sao lưu cục bộ chỉ giữ 7.
 
-## 7. Đo tải đợt đăng ký (k6)
+## 7. Đo tải (k6)
 
-Kết quả lần đo đầu: [docs/k6/BAO-CAO-DANG-KY.md](k6/BAO-CAO-DANG-KY.md). Đo **từ máy đo** (máy dev), không chạy trên VPS. Site demo bị ảnh hưởng khoảng 5 phút và **bị đặt lại về dữ liệu mẫu** khi đo xong, nên không đo khi đang có người dùng demo.
+Kết quả lần đo đầu: [docs/k6/BAO-CAO-DANG-KY.md](k6/BAO-CAO-DANG-KY.md). Đo **từ máy đo** (máy dev), không chạy trên VPS. Cả ba script đều sao lưu ở đầu và **phục hồi bản đó** ở cuối, rồi so số dòng trước và sau. Ai thao tác trên demo trong lúc đo sẽ mất phần đó, nên không đo khi đang có người dùng. **Không sửa `.env` trên VPS trong lúc đo**: script trả lại bản chép lúc bắt đầu. Cần còn ít nhất 3 GB trên đĩa VPS. Script từ chối chạy khi demo còn dữ liệu của lần đo hỏng trước: phục hồi bản sao lưu của lần đó rồi chạy lại. Giờ demo sau khi đo trở về lúc sao lưu.
 
 Chuẩn bị trên máy đo (một lần): cài k6 (`winget install GrafanaLabs.k6`), có Git Bash, `openssl`, và khóa SSH `~/.ssh/campusstay_vps` vào user `deploy`.
+
+### Đo tải đợt đăng ký
 
 ```bash
 K6="/c/Program Files/k6/k6.exe" bash loadtest/run.sh             # bậc 100 300 600 1000
@@ -395,18 +397,20 @@ K6="/c/Program Files/k6/k6.exe" bash loadtest/run.sh 100         # chỉ một b
 1. `deploy/backup.sh` trên VPS.
 2. Chép `.env` thành `.env.before-loadtest`, thay `SEPAY_WEBHOOK_KEY` bằng khóa ngẫu nhiên, khởi động lại backend. Khóa thật không rời VPS. Giao dịch SePay thật đến trong lúc đo bị 401 và SePay tự gửi lại sau.
 3. Với lượt khởi động 50 VU và từng bậc: nạp lại `loadtest/seed.sql` (kỳ `LOADTEST`, 500 giường, 3.000 sinh viên `LT…@loadtest.invalid`); ký token trên VPS bằng `loadtest/mint-tokens.py` qua stdin của ssh, token đi thẳng về `loadtest/out/tokens.json` trên máy đo; chạy k6; chạy `loadtest/verify.sql`; trích thời gian xử lý từ log nginx (định dạng `timed` trong `deploy/nginx/default.conf`).
-4. Xong: trả `.env` gốc rồi `deploy/demo-reset.sh --force`, xóa file token.
+4. Xong: trả `.env` gốc, phục hồi bản sao lưu ở bước 1 (`deploy/restore.sh`), xóa file token.
 
 Kết quả nằm ở `loadtest/out/<thời điểm>/` (không commit).
 
-**Nếu dừng giữa chừng** (hậu kiểm có vi phạm, có 5xx, k6 không đạt ngưỡng): script vẫn trả khóa thật nhưng **giữ dữ liệu kiểm thử** để điều tra, không đặt lại demo. Điều tra xong thì chạy `deploy/demo-reset.sh`.
+**Nếu dừng giữa chừng** (hậu kiểm có vi phạm, có 5xx, k6 không đạt ngưỡng): script vẫn trả khóa thật nhưng **giữ dữ liệu kiểm thử** để điều tra và in ra lệnh phục hồi. Điều tra xong thì chạy lệnh đó: `deploy/restore.sh <bản>`.
 
 **Nếu máy đo mất kết nối giữa chừng** (script không kịp dọn): trên VPS phải trả khóa thật bằng tay.
 
 ```bash
-cd /opt/campusstay && mv .env.before-loadtest .env && docker compose --env-file .env -f docker-compose.prod.yml up -d backend
+cd /opt/campusstay
+[ ! -e .env.before-loadtest ] || mv .env.before-loadtest .env
+docker compose --env-file .env -f docker-compose.prod.yml up -d backend
 pkill -u "$(id -u)" -f '[d]ocker stats --no-stream --format'   # vòng thu số liệu còn sót
-deploy/demo-reset.sh
+deploy/restore.sh <bản>   # tên bản nằm trong loadtest/out/…/backup.log trên máy đo
 ```
 
 Khi còn `.env.before-loadtest`, `run.sh` từ chối chạy để không ghi đè bản gốc. Mỗi lần chạy tạo một bản sao lưu, mà `backup.sh` chỉ giữ 7 bản cục bộ (R2 vẫn giữ đủ).
@@ -420,10 +424,19 @@ K6="/c/Program Files/k6/k6.exe" bash loadtest/run-checkin.sh 50          # chỉ
 
 Mỗi sinh viên ảo gọi đúng các API app gọi: nhận phòng, xem mã cửa, gửi 2 ảnh, nộp biên bản. Khác lần đo đăng ký:
 - Không đổi khóa nào trong `.env`.
-- Xong thì **phục hồi bản sao lưu lấy ở đầu lần đo** (`deploy/restore.sh`), không đặt lại về dữ liệu mẫu. Web đứng vài giây lúc phục hồi. Ai thao tác trên demo trong lúc đo sẽ mất phần đó.
 - Bộ mặc định ghi khoảng 700 MB ảnh lên VPS, mất đi khi phục hồi. Kiểm tra `df -h /` trước.
 
 **Nếu dừng giữa chừng**, dữ liệu kiểm thử được giữ lại để điều tra và script in ra lệnh phục hồi. Nếu máy đo mất kết nối, xem tên bản trong `loadtest/out/checkin-…/backup.log`, rồi trên VPS chạy `deploy/restore.sh <bản>` và lệnh `pkill` ở trên.
+
+### Đo nhập 5.000 sinh viên
+
+```bash
+bash loadtest/run-import.sh             # năm lượt nhập, khoảng 5 phút
+```
+
+Gọi đúng API của màn Nhập danh sách bằng token của một quản lý ảo, file sinh tự động, email dạng `nhap…@loadtest.invalid`. Lượt quá 30 giây được ghi "Không đạt" và đo tiếp. **Nếu dừng vì 504**, backend có thể vẫn đang lưu: chờ nó xong rồi mới chạy lệnh phục hồi mà script in ra.
+
+Kiểm chính các script (không đụng VPS): `bash loadtest/test/script-test.sh`.
 
 ## 8. Phát hành app Android
 

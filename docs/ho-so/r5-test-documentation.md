@@ -61,7 +61,7 @@ The types of testing are functional testing of each mandatory feature, state tra
 |---|---|
 | Browsers other than the one used by the agent; Android versions other than those in Report 6 | No compatibility requirement in Report 3 section 7 |
 | Real bank transfers through SePay | The webhook is tested with signed test requests (`WebhookIT`, `PaymentIT`); the demonstration build simulates the transfer (BR-TT-10) |
-| Import time of 5,000 students (NFR-07) and check-in day load (NFR-08) | No threshold was committed before measuring; to be measured on the production server |
+| Import time of 5,000 students (NFR-07) and check-in day load (NFR-08) | Thresholds are committed in Report 3 section 7; to be measured on the production server |
 | The real Claude service: quality and speed of the AI explanation (threshold of AI-01, Report 3 section 4.6) | Needs a paid key that the business analyst enters on the server; to be measured on 10 rooms. The tests use a local stand-in |
 | User acceptance with real students and dormitory staff | The project has no customer site; see section 6 |
 
@@ -223,7 +223,7 @@ Accepted limitations (14 items, such as the in-memory mail queue or a single ser
 Table: Non-functional test results
 
 The conditions are those of Report 3 section 7. The load and security tests ran on earlier commits of `main` than the functional runs (RUN-06, RUN-07); later changes to registration and security are listed in the triage file and are covered by the functional runs of 15/12/2026.
-<!-- NFR-07, NFR-08 chưa có ngưỡng, đo ở lát 33 rồi thêm dòng. [[PENDING lát 33]] -->
+<!-- NFR-07, NFR-08 đã có ngưỡng, đo ở lát 33 rồi thêm dòng. [[PENDING lát 33]] -->
 
 ## 6. Validation Results
 

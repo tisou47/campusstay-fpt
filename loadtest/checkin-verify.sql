@@ -6,7 +6,7 @@ rec AS (SELECT r.* FROM inspection_records r JOIN bk ON bk.id = r.booking_id WHE
 pho AS (SELECT rec.id AS record_id, rec.booking_id, p.path FROM rec, unnest(rec.photo_paths) AS p(path)),
 tok AS (SELECT c.* FROM capture_tokens c JOIN bk ON bk.id = c.booking_id),
 fil AS (SELECT f.*, tok.booking_id FROM uploaded_files f JOIN tok ON tok.id = f.capture_token_id),
-usr AS (SELECT u.id FROM users u JOIN students s ON s.id = u.student_id WHERE s.student_code LIKE 'LT%'),
+usr AS (SELECT u.id FROM users u JOIN students s ON s.id = u.student_id WHERE s.email LIKE 'lt%@loadtest.invalid'),
 chain AS (
     SELECT id, hash::text AS hash, prev_hash::text AS prev_hash,
            lag(hash::text, 1, repeat('0', 64)) OVER (ORDER BY id) AS expected_prev,
