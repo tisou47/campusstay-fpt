@@ -38,6 +38,11 @@ app:
   # Thông báo đẩy: file JSON của service account Firebase, mã hóa base64. Trống thì không đẩy, chuông và email vẫn chạy.
   firebase:
     key: ${FIREBASE_KEY:}
+  # AI giải thích ghép phòng (lát 32). Khóa trống thì tắt hẳn, xếp phòng vẫn chạy như cũ.
+  ai:
+    key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-haiku-5-5}
+    url: https://api.anthropic.com
   jwt:
     secret: ${JWT_SECRET:}
     ttl: PT8H
