@@ -60,6 +60,7 @@ date: December 2026
 ## 1. Introduction
 ```
 
+- `r7-final-report.md` có thêm năm khóa điền trang bìa, thiếu khóa nào script báo lỗi: `project`, `group`, `members` (`Họ tên|MSSV; …`), `supervisor`, `code`.
 - Thân bài bắt đầu bằng `## 1. …` (Heading 2 của mẫu), mục con `### 4.1 …`. Không dùng `#`: tiêu đề chương lấy từ mẫu (`II. …`), R7 tự dựng (`III. …`).
 - Hình: `![Câu kết luận.](../diagrams/r3-wf-01.png)`: script thêm "Figure n. ", chú thích in dưới hình, hình canh giữa. Bảng: dòng `Table: chú thích` ngay sau bảng trong Markdown; script thêm "Table n. " và in chú thích trên bảng. Số là trường SEQ của Word, nên sau mục lục có List of Figures và List of Tables (Word cập nhật khi mở file). R7 đánh số lại xuyên suốt.
 - Chữ canh đều hai bên, kể cả trong bảng (kiểu Normal); mục lục canh trái.
