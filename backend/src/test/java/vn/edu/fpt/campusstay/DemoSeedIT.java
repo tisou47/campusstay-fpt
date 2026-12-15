@@ -246,6 +246,33 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    /** B1 (lát 32, K4): staff may simulate a transfer for any invoice, a student only for their own. */
+    @Test
+    void demoSimulator_studentPaysOnlyOwnInvoice_staffPayAny() throws Exception {
+        String sv002 = "Bearer " + jwtService.issue(users.findByEmail("sv002@demo.campusstay.local").orElseThrow()).token();
+        String sv003 = "Bearer " + jwtService.issue(users.findByEmail("sv003@demo.campusstay.local").orElseThrow()).token();
+        mvc.perform(post("/api/v1/me/applications").header("Authorization", sv003).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"RENEWAL\"}")).andExpect(status().isCreated());
+        String code = JsonPath.read(mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv003))
+                .andReturn().getResponse().getContentAsString(), "$[0].code");
+        String body = "{\"invoiceCode\":\"" + code + "\",\"amount\":1000}";
+        long before = jdbc.sql("SELECT count(*) FROM payment_transactions").query(Long.class).single();
+
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INVOICE_NOT_FOUND"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM payment_transactions").query(Long.class).single())
+                .isEqualTo(before);
+
+        for (Role staff : List.of(Role.DORM_MANAGER, Role.ACCOUNTANT)) {
+            mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", bearer(staff))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.gateway").value("DEMO"));
+        }
+    }
+
     @Test
     void demoAllocation_previewShowsTheOversizedGroup() throws Exception {
         String manager = bearer(Role.DORM_MANAGER);

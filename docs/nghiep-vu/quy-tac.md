@@ -79,7 +79,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-TT-07 | Trả đủ sau hạn giữ chỗ: còn suất (gia hạn thì giường cũ còn trống) thì khôi phục đơn như trả đúng hạn; hết suất thì hủy hóa đơn và hoàn toàn bộ. | CampusStay: đặc tả lát 4 §5, lát 11 (BA 5.1 A) | — | `RegistrationService.settleLate` | Đang chạy |
 | BR-TT-08 | Khoản phải hoàn nằm ở danh sách **Cần hoàn**. Kế toán chuyển tiền ngoài hệ thống rồi ghi "Đã hoàn" kèm ngày và mã tham chiếu. Hệ thống không tự chuyển tiền. | CampusStay: đặc tả lát 4, lát 14 §6 | — | `operations/RefundService`, `payment/AdminPaymentController` | Đang chạy |
 | BR-TT-09 | Hóa đơn bồi thường và ở quá hạn có hạn trả 14 ngày. Hóa đơn chênh lệch giá khi đổi phòng có hạn 7 ngày. Hóa đơn điện nước có hạn `UTILITY_DUE_DAYS` ngày. | CampusStay: đặc tả lát 7 §7.2, lát 8, lát 14 · BA 15/12/2026: PR #51 (A2) | `UTILITY_DUE_DAYS` | `InvoiceService.createCharge`, `createUtility`, `StayService.transfer` | Đang chạy |
-| BR-TT-10 | Bản demo có nút giả lập chuyển khoản. Bản thật không có. | CampusStay: đặc tả lát 4 | — | `payment/DemoPaymentController` | Đang chạy |
+| BR-TT-10 | Bản demo có nút giả lập chuyển khoản: nhân viên dùng cho mọi hóa đơn, sinh viên chỉ cho hóa đơn của mình. Bản thật không có. | CampusStay: đặc tả lát 4 | — | `payment/DemoPaymentController` | Đang chạy |
 
 ## Xếp phòng, đổi phòng (`XP`)
 
