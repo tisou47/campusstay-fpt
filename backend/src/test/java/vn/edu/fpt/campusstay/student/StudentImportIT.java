@@ -1,9 +1,12 @@
 package vn.edu.fpt.campusstay.student;
 
+import jakarta.persistence.EntityManagerFactory;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +42,7 @@ class StudentImportIT extends StudentTestBase {
     @Autowired UserAccountRepository users;
     @Autowired StudentRepository students;
     @Autowired PasswordEncoder encoder;
+    @Autowired EntityManagerFactory emf;
 
     @BeforeEach
     void staffAccount() {
@@ -163,6 +167,51 @@ class StudentImportIT extends StudentTestBase {
         assertThat(users.findByStudentId(an.getId())).hasValueSatisfying(u -> assertThat(u.isEnabled()).isFalse());
         assertThat(students.findByStudentCode("SE180124").orElseThrow().getAcademicStatus())
                 .isEqualTo(AcademicStatus.ACTIVE);
+    }
+
+    /** Lát 33, NFR-07: the time must not grow with the square of the rows, nor cost one query a row. */
+    @Test
+    void import200New_doesNotQueryPerRow() throws Exception {
+        String[][] rows = new String[201][];
+        rows[0] = HEADER;
+        for (int i = 1; i <= 200; i++) {
+            rows[i] = realRow(i);
+        }
+        Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        try {
+            upload("ds.xlsx", xlsx(rows), true).andExpect(jsonPath("$.created").value(200));
+            assertThat(stats.getPrepareStatementCount()).as("dry run").isLessThanOrEqualTo(10);
+
+            stats.clear();
+            upload("ds.xlsx", xlsx(rows), false).andExpect(jsonPath("$.created").value(200));
+            assertThat(stats.getPrepareStatementCount()).as("real run").isLessThanOrEqualTo(2 * 200 + 10);
+            assertThat(stats.getFlushCount()).as("flushes").isLessThanOrEqualTo(3);
+
+            stats.clear();
+            upload("ds.xlsx", xlsx(rows), false).andExpect(jsonPath("$.unchanged").value(200));
+            assertThat(stats.getPrepareStatementCount()).as("nothing to change").isLessThanOrEqualTo(10);
+        } finally {
+            stats.setStatisticsEnabled(false);
+        }
+        assertThat(users.count()).isGreaterThanOrEqualTo(200);
+    }
+
+    @Test
+    void emailFreedInSameFile_isStillReportedPerRow() throws Exception {
+        upload("ds.xlsx", xlsx(HEADER, new String[]{"SE180123", "Nguyễn Văn An", "a@x.vn", "Nam", "", "", ""}), false)
+                .andExpect(jsonPath("$.created").value(1));
+        upload("ds.xlsx", xlsx(HEADER,
+                new String[]{"SE180123", "Nguyễn Văn An", "a2@x.vn", "Nam", "", "", ""},
+                new String[]{"SE180124", "Trần Bình", "a@x.vn", "Nam", "", "", ""}), false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updated").value(1))
+                .andExpect(jsonPath("$.created").value(0))
+                .andExpect(jsonPath("$.errors", hasSize(1)))
+                .andExpect(jsonPath("$.errors[0].row").value(3))
+                .andExpect(jsonPath("$.errors[0].message").value("Email đã thuộc về tài khoản khác"));
+        Student an = students.findByStudentCode("SE180123").orElseThrow();
+        assertThat(users.findByStudentId(an.getId())).hasValueSatisfying(u -> assertThat(u.getEmail()).isEqualTo("a2@x.vn"));
     }
 
     @Test
