@@ -86,3 +86,12 @@ test('narrow code columns keep room for their longest code in a wide table', () 
   assert.ok(sep[4] / total >= 11 / 90, sep.join(','))
   assert.ok(sep[1] > sep[0] * 2, sep.join(','))
 })
+
+test('a comment at the end of a paragraph does not glue the next paragraph to it', () => {
+  assert.equal(toPandoc('One. <!-- src -->\n\nTwo.\n', { fig: 0, tab: 0 }), 'One.\n\nTwo.\n')
+})
+
+test('a commented table row disappears and the table stays whole', () => {
+  const out = toPandoc('| A | B |\n|---|---|\n| 1 | x |\n<!-- | 2 | [[PENDING lát 32]] | -->\n| 3 | y |\n', { fig: 0, tab: 0 })
+  assert.deepEqual(out.trim().split('\n').filter((l) => !l.startsWith('|-')), ['| A | B |', '| 1 | x |', '| 3 | y |'])
+})

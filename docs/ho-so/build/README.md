@@ -61,7 +61,8 @@ date: December 2026
 ```
 
 - Thân bài bắt đầu bằng `## 1. …` (Heading 2 của mẫu), mục con `### 4.1 …`. Không dùng `#`: tiêu đề chương lấy từ mẫu (`II. …`), R7 tự dựng (`III. …`).
-- Hình: `![Câu kết luận.](../diagrams/r3-wf-01.png)`: script thêm "Figure n. ". Bảng: dòng `Table: chú thích` ngay sau bảng: script thêm "Table n. ". R7 đánh số lại xuyên suốt.
-- Chỗ nhóm điền: `[[TEAM: Txx mô tả]]`, thêm dòng `Txx` vào `CAN-NHOM-DIEN.md`. Chỗ chờ lát sau: `[[PENDING lát N]]`. Cả hai hiện nền vàng trong Word.
+- Hình: `![Câu kết luận.](../diagrams/r3-wf-01.png)`: script thêm "Figure n. ", chú thích in dưới hình, hình canh giữa. Bảng: dòng `Table: chú thích` ngay sau bảng trong Markdown; script thêm "Table n. " và in chú thích trên bảng. Số là trường SEQ của Word, nên sau mục lục có List of Figures và List of Tables (Word cập nhật khi mở file). R7 đánh số lại xuyên suốt.
+- Chữ canh đều hai bên, kể cả trong bảng (kiểu Normal); mục lục canh trái.
+- Bản nộp không in chỗ đánh dấu (BA 15/12). Chỗ chờ lát sau: bọc trong ghi chú `<!-- … [[PENDING lát N]] … -->` (cả mục, một dòng bảng hay cuối một ô), build vẫn đếm. `[[TEAM: Txx …]]` còn dùng được và hiện nền vàng, nhưng phần nhóm nay tự điền từ repo; xem `CAN-NHOM-DIEN.md`.
 - Ghi chú nguồn cho con số: `<!-- src: <lệnh> → <kết quả> -->`. Ghi chú không vào Word.
 - Record of Changes: ghi ngày bằng tay; script không tự chèn ngày sinh file.
