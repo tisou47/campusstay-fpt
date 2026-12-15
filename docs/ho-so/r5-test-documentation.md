@@ -157,9 +157,9 @@ Table: Test runs
 
 The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS, 89 unit and 772 integration tests), `cd frontend; npm test` (48 files) and `cd mobile; flutter test`. The totals are the tool's own counts of test methods; a test case of the register points to one of these methods, so the register is a subset of the automated tests. RUN-10 (115 unit and 800 integration tests) and RUN-11 (49 files) repeat the first two commands on slice 32, and RUN-12 (115 unit and 802 integration tests) repeats the first one on slice 33, after the student import was made faster. RUN-11 was run with `--testTimeout=30000`: with the default limit of 5 seconds one older test, page 2 of the room list, runs out of time when the whole web suite runs in parallel on this machine. The run of the security test on the production server first failed one case because the script expected the wrong answer; the case was split and passed (details in section 5).
 
-RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds.
-
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
+
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds.
 
 ### 3.2 Thresholds of Review 1.1
 

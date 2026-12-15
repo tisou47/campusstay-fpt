@@ -110,7 +110,7 @@ The figures were taken on 15/12/2026 from `main` at `8a9b986`, with `git rev-lis
 <!-- src: git rev-list --count 8a9b986 → 516; --no-merges → 456; gh pr list --state all --limit 200 --json state,reviews → 58 MERGED, 0 review; gh issue list --state all → 0; git shortlog -sne 8a9b986 → một tác giả. BA 15/12/2026: không cung cấp phần việc từng người (K2). -->
 
 | Member | Main areas | Commits | PRs merged | PRs reviewed | Issues closed |
-|---|---|---|---|---|---|
+|------------------------------|------------------|--------------|------------|-------------|----------------|
 | Lê Thành Minh Trung, Nguyễn Xuân Lộc, Trần Võ Quang Duy, Võ Minh Luân (shared account `tisou47`) | Not separated by the repository | 516, of which 60 are merges | 58 | 0 | 0 (the issue tracker is not used) |
 
 Table: Contribution recorded by the repository

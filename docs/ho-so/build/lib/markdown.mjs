@@ -77,6 +77,8 @@ function columnWidths(text) {
       const avg = col.reduce((n, v) => n + v.length, 0) / col.length
       return { min, need: Math.max(0, avg - min) }
     })
+    // Bảng ít cột còn dư chỗ: thêm 2 cho chữ hoa, chữ đậm (SE183752, Threshold). Bảng nhiều cột thì không, kẻo cột chữ dài bị bóp.
+    if (cols.reduce((n, c) => n + c.min + 4.5, 0) <= 70) for (const c of cols) c.min += 2
     const extra = Math.max(0, 100 - 2.5 * cols.length - cols.reduce((n, c) => n + c.min, 0))
     const needs = cols.reduce((n, c) => n + c.need, 0)
     const widths = cols.map((c) => Math.max(3, Math.round(c.min + (needs ? extra * c.need / needs : extra / cols.length))))

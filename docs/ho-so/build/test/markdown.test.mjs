@@ -95,3 +95,12 @@ test('a commented table row disappears and the table stays whole', () => {
   const out = toPandoc('| A | B |\n|---|---|\n| 1 | x |\n<!-- | 2 | [[PENDING lát 32]] | -->\n| 3 | y |\n', { fig: 0, tab: 0 })
   assert.deepEqual(out.trim().split('\n').filter((l) => !l.startsWith('|-')), ['| A | B |', '| 1 | x |', '| 3 | y |'])
 })
+
+test('a narrow column keeps room for its longest word next to a wide one', () => {
+  const out = toPandoc('| Full name | Student code | Role |\n|---|---|---|\n| Lê Thành Minh Trung | SE183752 | Member |\n', { fig: 0, tab: 0 })
+  const [, code, role] = out.split('\n')[1].split('|').filter(Boolean).map((c) => c.length)
+  const total = out.split('\n')[1].replace(/\|/g, '').length
+  // 100 ký tự trải 16 cm: mã 8 chữ hoa cần 12 phần, "Member" cần 10.
+  assert.ok(code / total >= 0.12, `${code}/${total}`)
+  assert.ok(role / total >= 0.1, `${role}/${total}`)
+})
