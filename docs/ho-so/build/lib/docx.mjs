@@ -44,7 +44,28 @@ export function fillChanges(prefix, changes) {
   return prefix.slice(0, t0) + head + filled.join('') + prefix.slice(t1)
 }
 
-function fillCover(prefix, meta) {
+/** Bìa R7: bảng nhóm, thành viên (`Tên|MSSV; …`), GVHD, mã đề tài. Thiếu khóa thì dừng, không in chỗ điền của mẫu. */
+function fillR7Cover(prefix, meta) {
+  for (const k of ['project', 'group', 'members', 'supervisor', 'code', 'campus', 'date']) {
+    if (!meta[k]) throw new Error(`Bìa Report 7 thiếu khóa "${k}:" ở đầu r7-final-report.md`)
+  }
+  const members = meta.members.split(';').map((m) => m.split('|').map((x) => x.trim()).join(' – '))
+  let i = 0
+  const setCell = (xml, label, text) => xml.replace(/<w:tr[ >][\s\S]*?<\/w:tr>/g, (row) => !row.includes(`<w:t>${label}</w:t>`) ? row
+    : row.replace(/(<w:p [^>]*>(?:(?!<w:p )[\s\S])*?<\/w:pPr>)(?:(?!<w:p )[\s\S])*?(<\/w:p><\/w:tc><\/w:tr>)$/, (_, head, end) => head +
+      `<w:r><w:rPr><w:bCs/><w:sz w:val="28"/></w:rPr><w:t>${esc(text)}</w:t></w:r>${end}`))
+  const out = prefix
+    .replace('[Project name]', () => esc(meta.project))
+    .replace('&lt;Group Name&gt;', () => esc(meta.group))
+    .replace(/<w:p (?:(?!<w:p )[\s\S])*?&lt;Member name&gt;[\s\S]*?<\/w:p>/g, (p) => i >= members.length ? ''
+      : p.replace(/(<\/w:pPr>)[\s\S]*(<\/w:p>)$/, (_, a, b) => `${a}<w:r><w:rPr><w:bCs/><w:szCs w:val="28"/></w:rPr><w:t>${esc(members[i++])}</w:t></w:r>${b}`))
+    .replace(/<w:tr (?:(?!<w:tr )[\s\S])*?<w:t>Ext Supervisor<\/w:t>[\s\S]*?<\/w:tr>/, '')
+    .replace('- Hanoi, &lt;month&gt;/&lt;year&gt; -', () => `- ${esc(meta.campus)}, ${esc(meta.date)} -`)
+  return setCell(setCell(out, 'Supervisor', meta.supervisor), 'Capstone Project code', meta.code)
+}
+
+export function fillCover(prefix, meta) {
+  if (prefix.includes('[Project name]')) return fillR7Cover(prefix, meta)
   return prefix
     .replace('&lt;Campus&gt;', esc(meta.campus ?? '&lt;Campus&gt;'))
     .replace('&lt;Month&gt; &lt;Year&gt;', esc(meta.date ?? '&lt;Month&gt; &lt;Year&gt;'))

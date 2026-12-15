@@ -3,6 +3,11 @@ report: 7
 title: Final Project Report
 campus: Ho Chi Minh City
 date: December 2026
+project: CampusStay FPT – Dormitory Registration and Room-Scheduling Management System for FPT University's Tân Uyên Campus, Binh Duong
+group: FA26SE260
+members: Lê Thành Minh Trung|SE183752; Nguyễn Xuân Lộc|SE183782; Trần Võ Quang Duy|SE182146; Võ Minh Luân|SE182794
+supervisor: Thân Thị Ngọc Vân
+code: FA26SE260
 ---
 
 <!-- Khung R7 của lát 20a: script ghép chương I–III, V–VII từ R1–R6. Phần riêng dưới đây viết ở lát 20e. -->
