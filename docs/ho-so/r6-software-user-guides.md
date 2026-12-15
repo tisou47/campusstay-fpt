@@ -14,10 +14,11 @@ date: December 2026
 | 15/12/2026 | A | Lê Thành Minh Trung | First version; installation tested on a clean clone on 15/12/2026 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation in WF-02 and its settings |
 | 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 1 |
+| 16/12/2026 | M | Lê Thành Minh Trung | The repository is public (section 1) |
 
 ## 1. Deliverable Package
 
-Everything is in one repository. A reader needs read access to the private repository; the running system and the Android installer are public.
+Everything is in one repository. The repository is public since 16/12/2026, and so are the running system and the Android installer.
 
 | Artefact | Version / tag | Location | Notes |
 |---|---|---|---|
