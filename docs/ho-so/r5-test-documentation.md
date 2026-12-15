@@ -5,7 +5,7 @@ campus: Ho Chi Minh City
 date: December 2026
 ---
 
-<!-- Nguồn viết: hai workbook sinh từ docs/ho-so/du-lieu (r5-*.csv, r5-*.json); lần chạy 15/12/2026 trên main a49b8ce (backend ./mvnw -B verify, web npm test, app flutter test); test thủ công và kịch bản demo do agent AI chạy qua trình duyệt trên stack cục bộ dựng từ a49b8ce; docs/k6/BAO-CAO-DANG-KY.md, BAO-CAO-NHAN-PHONG.md, BAO-CAO-NHAP-SINH-VIEN.md; docs/bao-mat/KET-QUA-KIEM-THU.md; docs/nghiep-vu/xep-loai-ton-dong.md; Report 1 mục 6, Report 2 mục 1, Report 3 mục 3, 4.3, 4.4, 7, 9. Số trong bảng ngưỡng đọc từ sheet Test Statistics sau khi Excel tính lại công thức. -->
+<!-- Nguồn viết: hai workbook sinh từ docs/ho-so/du-lieu (r5-*.csv, r5-*.json); lần chạy 15/12/2026 trên main a49b8ce (backend ./mvnw -B verify, web npm test, app flutter test); lần chạy lại RUN-16 đến RUN-18 đêm 15/12 rạng 16/12/2026 ở code sản phẩm của main 8a9b986; test thủ công và kịch bản demo do agent AI chạy qua trình duyệt trên stack cục bộ dựng từ a49b8ce; docs/k6/BAO-CAO-DANG-KY.md, BAO-CAO-NHAN-PHONG.md, BAO-CAO-NHAP-SINH-VIEN.md; docs/bao-mat/KET-QUA-KIEM-THU.md; docs/nghiep-vu/xep-loai-ton-dong.md; Report 1 mục 6, Report 2 mục 1, Report 3 mục 3, 4.3, 4.4, 7, 9. Số trong bảng ngưỡng đọc từ sheet Test Statistics sau khi Excel tính lại công thức. -->
 
 ## Record of Changes
 
@@ -15,6 +15,7 @@ date: December 2026
 | 15/12/2026 | A | Lê Thành Minh Trung | Round 2: manual system tests of F-13 and F-16, own tests for TR-20 and TR-35, reason for F-05 and F-06 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 32: four test cases of the AI explanation (TC-221 to TC-224), runs RUN-10 and RUN-11 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 33: import time and check-in day load measured on the production server (TC-225, TC-226), runs RUN-12 to RUN-15; H12 closed |
+| 16/12/2026 | M | Lê Thành Minh Trung | Slice 20e: the three suites run again on the product code of `main` `8a9b986` (RUN-16 to RUN-18); last successful CI run named in section 1.1 |
 
 Two workbooks are delivered with this report and kept in the repository: `SEP490_Report5_Test_Cases.xlsx`, the register of every committed test case with its results, and `SEP490_Report5_Unit_Test.xlsx`, the component test design of the functions that implement business rules. Both are generated from the data files in `docs/ho-so/du-lieu/` by the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line `// R5: TC-xxx` above the test.
 
@@ -34,8 +35,7 @@ Two workbooks are delivered with this report and kept in the repository: `SEP490
 
 Table: Test environment and tools
 
-The automated runs of this report were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands on every pull request, but GitHub Actions has not started any job since 15/12/2026 because of a failed account payment (Report 2, risk R-04), so no CI run exists for the tested commit; the Test Runs sheet says so in its CI column.
-<!-- Lần chạy CI ghim ID thay cho lần chạy trên máy dev. [[PENDING lát 20e]] -->
+The automated runs of this report were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands on every pull request, but GitHub Actions has not started any job since 15/12/2026 because of a failed account payment (Report 2, risk R-04), so no CI run exists for the tested commits; the Test Runs sheet says so in its Evidence column. The last CI run in which the three jobs passed is run 49364748258 on `main` at `d551157` (15/12/2026, 01:48 Vietnam time). The product code changed after it, so the three suites were run once more on the development machine at the product code delivered for the defence (RUN-16 to RUN-18).
 
 ### 1.2 Test levels and types applied
 
@@ -149,10 +149,15 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-13 | 15/12/2026 | `main` `8d35b36` on the production server | Check-in day load, NFR-08 | 1 | 1 | 0 | 0 |
 | RUN-14 | 15/12/2026 | `main` `8d35b36` on the production server | Import time, NFR-07 | 1 | 1 | 0 | 0 |
 | RUN-15 | 15/12/2026 | `main` `8d35b36` on the production server | Load test repeated, NFR-01 and NFR-02, not completed | 2 | 0 | 0 | 2 |
+| RUN-16 | 15/12/2026 | Product code of `main` `8a9b986` | Backend unit and integration tests | 917 | 917 | 0 | 0 |
+| RUN-17 | 15/12/2026 | Product code of `main` `8a9b986` | Web tests | 180 | 180 | 0 | 0 |
+| RUN-18 | 16/12/2026 | Product code of `main` `8a9b986` | Android app tests | 305 | 305 | 0 | 0 |
 
 Table: Test runs
 
 The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS, 89 unit and 772 integration tests), `cd frontend; npm test` (48 files) and `cd mobile; flutter test`. The totals are the tool's own counts of test methods; a test case of the register points to one of these methods, so the register is a subset of the automated tests. RUN-10 (115 unit and 800 integration tests) and RUN-11 (49 files) repeat the first two commands on slice 32, and RUN-12 (115 unit and 802 integration tests) repeats the first one on slice 33, after the student import was made faster. RUN-11 was run with `--testTimeout=30000`: with the default limit of 5 seconds one older test, page 2 of the room list, runs out of time when the whole web suite runs in parallel on this machine. The run of the security test on the production server first failed one case because the script expected the wrong answer; the case was split and passed (details in section 5).
+
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds.
 
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
 
@@ -176,13 +181,13 @@ RUN-15 is four attempts to repeat the registration load test on the current vers
 
 Table: Thresholds of Review 1.1, from the Test Statistics sheet
 
-All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs on every pull request; on the tested commit they ran on the development machine because CI was blocked (section 1.1).
+All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs on every pull request; on the tested commits they ran on the development machine because CI was blocked (section 1.1).
 
 ### 3.3 Remaining failure and conclusion
 
 One test case fails: TC-211, NFR-01, the response time of the create-application step at 1,000 virtual students (p95 1,658 ms against 1,000 ms). It is recorded as an open defect in section 4 and as not met in section 5; the same run shows no place sold beyond the quota and no server error (NFR-02).
 
-Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met on the development machine but has no CI evidence for the tested commit. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is a performance target at a load ten times the size of one campus intake.
+Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met on the development machine (RUN-16 to RUN-18) but has no CI evidence for the tested commits. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is the response time of one step at 1,000 students at the same time.
 
 ## 4. Defect Summary
 

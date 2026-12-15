@@ -55,7 +55,7 @@ date: December 2026
 
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
-| 15/12/2026 | A | [[TEAM: T09 người phụ trách]] | First version |
+| 15/12/2026 | A | Lê Thành Minh Trung | First version |
 
 ## 1. Introduction
 ```
