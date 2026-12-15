@@ -78,6 +78,7 @@ class RoomDiffOffsetIT extends OperationsTestBase {
      * no cash back. By hand: 56 days R4 1,448,275 + 29 days R2 1,050,000 + half of 31 days R2 561,206 = 3,059,481
      * against 3,000,000 paid → about 59,000 owed.
      */
+    // R5: TC-188
     @Test
     void upUnpaidThenLeaveEarly_refundOffsetsTheDiff() throws Exception {
         setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%

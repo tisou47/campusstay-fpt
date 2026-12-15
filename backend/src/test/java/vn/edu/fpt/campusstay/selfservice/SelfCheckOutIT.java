@@ -68,6 +68,7 @@ class SelfCheckOutIT extends SelfServiceTestBase {
                 .query(String.class).single()).contains(note);
     }
 
+    // R5: TC-174
     @Test
     void checkOut() throws Exception {
         clock.set(DEC_11);

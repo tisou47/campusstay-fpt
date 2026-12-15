@@ -52,6 +52,7 @@ class AuditApiIT extends OperationsTestBase {
         return read(call(manager, "GET", LOG + query, null).andExpect(status().isOk()), "$.items[*].id");
     }
 
+    // R5: TC-125
     @Test
     void permissions() throws Exception {
         for (String t : new String[] {manager, bearer(Role.SUPER_ADMIN)}) {

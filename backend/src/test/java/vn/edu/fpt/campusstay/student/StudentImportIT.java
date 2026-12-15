@@ -171,6 +171,7 @@ class StudentImportIT extends StudentTestBase {
                 .andExpect(jsonPath("$.errors[*].column").value(containsInAnyOrder("Họ tên", "Email")));
     }
 
+    // R5: TC-055
     @Test
     void wrongHeader_returns422_andImportsNothing() throws Exception {
         byte[] file = xlsx(new String[]{"MSSV", "Email", "Họ tên", "Giới tính", "Khóa", "Ngành", "Trạng thái"},
@@ -250,6 +251,7 @@ class StudentImportIT extends StudentTestBase {
         assertThat(students.findByStudentCode("SE180123").orElseThrow().getEmail()).isEqualTo("se180123@fpt.edu.vn");
     }
 
+    // R5: TC-054
     @Test
     void csv_withBomAndVietnamese() throws Exception {
         // Header in decomposed Unicode (NFD), as some editors save it; data quoted with a comma inside.
@@ -298,6 +300,7 @@ class StudentImportIT extends StudentTestBase {
         }
     }
 
+    // R5: TC-053
     @Test
     void xlsx5001RealRows_isRejected() throws Exception {
         String[][] rows = new String[5002][];

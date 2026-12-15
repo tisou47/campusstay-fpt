@@ -68,6 +68,7 @@ class ExpiryJobIT extends PaymentTestBase {
         assertThat(invoiceOf(app).get("status")).isEqualTo("PAID");
     }
 
+    // R5: TC-156
     @Test
     void expiry_after25h_expiresCancelsInvoiceFreesSlotLeavesGroup() throws Exception {
         String an = token(student("SE180001", Gender.MALE));
@@ -177,6 +178,7 @@ class ExpiryJobIT extends PaymentTestBase {
         assertThat(appStatus(a)).isEqualTo("EXPIRED");
     }
 
+    // R5: TC-138
     @Test
     void tickTwice_secondChangesNothing() throws Exception {
         long a = apply(token(student("SE180001", Gender.MALE)), "null");

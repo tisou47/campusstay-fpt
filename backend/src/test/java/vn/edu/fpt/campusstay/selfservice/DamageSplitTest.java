@@ -18,6 +18,7 @@ class DamageSplitTest {
         return Arrays.stream(v).mapToLong(BigDecimal::longValueExact).toArray();
     }
 
+    // R5: TC-087
     @Test
     void equalByLargestRemainder() {
         assertThat(l(DamageSplit.equal(BigDecimal.valueOf(8_000_000), new long[] {1, 2, 3})))
@@ -55,6 +56,7 @@ class DamageSplitTest {
 
     // ---- lát 23, lỗi 70: trọng số theo đồng
 
+    // R5: TC-088
     @Test
     void scale_sharesUnderOneThousand_keepTotal() {
         long[] out = l(DamageSplit.scale(BigDecimal.valueOf(600), m(300, 300), new long[] {1, 2}));

@@ -43,6 +43,7 @@ class CheckInIT extends OperationsTestBase {
     @Autowired RolloverJob rollover;
     @Autowired List<vn.edu.fpt.campusstay.jobs.InstantJob> instantJobs;
 
+    // R5: TC-173
     @Test
     void earlyCheckInOfSameBedRenewal_closesOldBooking() throws Exception {
         long an = student("SE180002", Gender.MALE);
@@ -72,6 +73,7 @@ class CheckInIT extends OperationsTestBase {
                 .andExpect(status().isCreated()), "$.id");
     }
 
+    // R5: TC-167
     @Test
     void success_checkedInWithRecordAndPhotos() throws Exception {
         String p1 = photo();
@@ -94,6 +96,7 @@ class CheckInIT extends OperationsTestBase {
         checkIn(manager, other, allOk(), null).andExpect(status().isOk());
     }
 
+    // R5: TC-069
     @Test
     void missingItem_422WithTheList() throws Exception {
         String partial = jdbc.sql("SELECT code FROM inspection_items WHERE code NOT IN ('WARDROBE_KEY', 'CEILING_LIGHT')").query(String.class)
@@ -109,6 +112,7 @@ class CheckInIT extends OperationsTestBase {
         checkIn(staff, booking, partial, null).andExpect(status().isOk());
     }
 
+    // R5: TC-066
     @Test
     void tooEarly_422_andTheWindowIsASetting() throws Exception {
         clock.set(Instant.parse("2026-12-31T03:00:00Z")); // 4 days before
@@ -120,6 +124,7 @@ class CheckInIT extends OperationsTestBase {
                 .isEqualTo("2026-12-31");
     }
 
+    // R5: TC-178
     @Test
     void noShow_409_checkedInTwice_409_accountant_403() throws Exception {
         checkIn(accountant, booking, allOk(), null).andExpect(status().isForbidden());
@@ -132,6 +137,7 @@ class CheckInIT extends OperationsTestBase {
         checkIn(staff, 999_999, allOk(), null).andExpect(status().isNotFound());
     }
 
+    // R5: TC-067
     @Test
     void elevenPhotos_422_andAPhotoOnAnotherRecord_422() throws Exception {
         List<String> ids = new ArrayList<>();

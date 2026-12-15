@@ -77,6 +77,7 @@ class UtilityReadingIT extends UtilityTestBase {
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PREV_LOCKED"));
     }
 
+    // R5: TC-094
     @Test
     void meterReplacedWithNote_acceptsNewPrev() throws Exception {
         reading(period("2026-10", "ISSUED"), room101, 1000, 1200, 100, 120);
@@ -115,6 +116,7 @@ class UtilityReadingIT extends UtilityTestBase {
         assertThat(count("SELECT elec_curr::bigint FROM meter_readings WHERE period_id = ?", nov)).isEqualTo(70);
     }
 
+    // R5: TC-095
     @Test
     void anomaly_warnsButSaves() throws Exception {
         reading(period("2026-08", "ISSUED"), room101, 0, 100, 0, 10);
@@ -126,6 +128,7 @@ class UtilityReadingIT extends UtilityTestBase {
                 .andExpect(jsonPath("$.warnings[0]", containsString("điện")));
     }
 
+    // R5: TC-097
     @Test
     void csvOneBadRow_nothingSaved() throws Exception {
         long nov = period("2026-11", "OPEN");
@@ -369,6 +372,7 @@ class UtilityReadingIT extends UtilityTestBase {
                 """).andExpect(jsonPath("$.saved").value(1));
     }
 
+    // R5: TC-098
     @Test
     void accountantSavesReading_403() throws Exception {
         long nov = period("2026-11", "OPEN");

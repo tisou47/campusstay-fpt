@@ -1,0 +1,1182 @@
+{
+  "cover": {
+    "B4": "CampusStay FPT",
+    "B5": "FA26SE260",
+    "F4": "Lê Thành Minh Trung",
+    "F5": "15/12/2026",
+    "B7": "main a49b8ce"
+  },
+  "functionsCells": {
+    "D6": "1. Java 21, Spring Boot 4\n2. JUnit 5 with AssertJ\n3. No mocks: these functions are pure; the integration tests use Postgres in Testcontainers\n4. cd backend; ./mvnw -B verify"
+  },
+  "statisticsCells": {
+    "B6": "Backend business rules of the mandatory features (money, utility split, damage split, dates, codes, webhook key, allocation score). Run RUN-01 on main a49b8ce, 15/12/2026."
+  },
+  "functions": [
+    {
+      "code": "UT-01",
+      "name": "MoneyPolicy.prorata(price, daysLeft, termDays, percent)",
+      "cls": "MoneyPolicy",
+      "covers": "F-12; BR-HOAN-01",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/operations/MoneyPolicyTest.java",
+      "requirement": "BR-HOAN-01",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Room-fee refund for leaving early, rounded down to the thousand",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Price",
+          "values": [
+            {
+              "v": "3,000,000",
+              "o": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Days left / term days",
+          "values": [
+            {
+              "v": "60 / 116",
+              "o": [
+                1,
+                3,
+                5
+              ]
+            },
+            {
+              "v": "116 / 116",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "60 / 0",
+              "o": [
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Refund percent",
+          "values": [
+            {
+              "v": "50",
+              "o": [
+                1,
+                4,
+                5
+              ]
+            },
+            {
+              "v": "100",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "775,000",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "3,000,000",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-081"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-02",
+      "name": "MoneyPolicy.overstay(price, termDays, days, rate)",
+      "cls": "MoneyPolicy",
+      "covers": "F-12; BR-NP-08",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/operations/MoneyPolicyTest.java",
+      "requirement": "BR-NP-08",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Overstay charge: day rate rounded to the thousand, then times days and rate",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Term days",
+          "values": [
+            {
+              "v": "115",
+              "o": [
+                1,
+                2,
+                3,
+                5
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Overstay days",
+          "values": [
+            {
+              "v": "3",
+              "o": [
+                1,
+                4
+              ]
+            },
+            {
+              "v": "1",
+              "o": [
+                2,
+                5
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Rate",
+          "values": [
+            {
+              "v": "1.5",
+              "o": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "v": "1.25",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "117,000",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "39,000",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                3,
+                4
+              ]
+            },
+            {
+              "v": "32,000",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-080"
+        },
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-03",
+      "name": "MoneyPolicy.roomDiff(oldPrice, newPrice, daysLeft, termDays)",
+      "cls": "MoneyPolicy",
+      "covers": "F-11; BR-XP-06",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/operations/MoneyPolicyTest.java",
+      "requirement": "BR-XP-06",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Price difference of a transfer, signed, rounded toward zero to the thousand",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Old / new price",
+          "values": [
+            {
+              "v": "3,000,000 / 4,200,000",
+              "o": [
+                1,
+                4
+              ]
+            },
+            {
+              "v": "4,200,000 / 3,000,000",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "3,000,000 / 3,000,000",
+              "o": [
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Days left / term days",
+          "values": [
+            {
+              "v": "60 / 116",
+              "o": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "v": "0 / 116",
+              "o": [
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "620,000",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "-620,000",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                3,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-073"
+        },
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-04",
+      "name": "OverdueDays.between(due, now)",
+      "cls": "OverdueDays",
+      "covers": "F-20; BR-NP-08",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/common/OverdueDaysTest.java",
+      "requirement": "BR-NP-08",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Calendar days late in Vietnam time",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Due",
+          "values": [
+            {
+              "v": "01/12 10:00",
+              "o": [
+                1,
+                3
+              ]
+            },
+            {
+              "v": "01/12 23:55",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "04/12 10:00",
+              "o": [
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Now",
+          "values": [
+            {
+              "v": "01/12 12:00",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "02/12 00:05",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "04/12 09:00",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "01/12 09:00",
+              "o": [
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "1",
+              "o": [
+                1,
+                2
+              ]
+            },
+            {
+              "v": "3",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-136"
+        },
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-05",
+      "name": "UtilitySplit.split(room, mode)",
+      "cls": "UtilitySplit",
+      "covers": "F-15; BR-DN-03, BR-DN-04, BR-DN-05",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/utility/UtilitySplitTest.java",
+      "requirement": "BR-DN-04",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Splits the cost of a room over quota among its students by nights or equally",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Mode",
+          "values": [
+            {
+              "v": "NIGHTS",
+              "o": [
+                1,
+                3,
+                4,
+                5
+              ]
+            },
+            {
+              "v": "EQUAL",
+              "o": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Usage",
+          "values": [
+            {
+              "v": "over quota (spec 4.4)",
+              "o": [
+                1,
+                2
+              ]
+            },
+            {
+              "v": "under quota",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "odd unit price",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "nobody stayed",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Shares",
+          "values": [
+            {
+              "v": "51,812 / 51,811 / 24,566 / 51,811",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "45,000 x 4",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "1,667 (half up once)",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "none, cost reported",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-101"
+        },
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-102"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-06",
+      "name": "DamageSplit.equal(total, bookingIds) and scale(total, oldShares, ids)",
+      "cls": "DamageSplit",
+      "covers": "F-13; BR-BT-03",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/selfservice/DamageSplitTest.java",
+      "requirement": "BR-BT-03",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Shares a damage charge in thousands; the remainder goes by booking id",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Call",
+          "values": [
+            {
+              "v": "equal",
+              "o": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "v": "scale",
+              "o": [
+                4,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Input",
+          "values": [
+            {
+              "v": "8,000,000 over ids 1,2,3",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "8,000,000 over ids 3,1,2",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "500,000 over one id",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "600 over shares 300,300",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "3,000,000 over shares 0,0",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "2,667,000 / 2,667,000 / 2,666,000",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "2,666,000 / 2,667,000 / 2,667,000",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "500,000",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "sum 600",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "0 / 0",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-087"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-088"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-07",
+      "name": "StudentCodes.normalize(code) and derive(code)",
+      "cls": "StudentCodes",
+      "covers": "F-01, F-08; FR-39",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/student/StudentCodesTest.java",
+      "requirement": "FR-39",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Normalises a student code and reads the major and cohort from it",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Code",
+          "values": [
+            {
+              "v": "\"  se180123 \"",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "SE180123",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "12345678",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "S1234567",
+              "o": [
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "SE180123",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "SE, K18",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "empty",
+              "o": [
+                3,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-003"
+        },
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-052"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-08",
+      "name": "SepayAdapter.verify(authorization)",
+      "cls": "SepayAdapter",
+      "covers": "F-04; FR-11",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/payment/SepayAdapterTest.java",
+      "requirement": "FR-11",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Accepts a webhook only with the configured API key",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Configured key",
+          "values": [
+            {
+              "v": "s3cret",
+              "o": [
+                1,
+                2,
+                3,
+                4
+              ]
+            },
+            {
+              "v": "none",
+              "o": [
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Header",
+          "values": [
+            {
+              "v": "Apikey s3cret",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "Apikey s3cre",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "Bearer s3cret",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "missing",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "\"Apikey \"",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "true",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "false",
+              "o": [
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-09",
+      "name": "Allocator.score(a, b)",
+      "cls": "Allocator",
+      "covers": "F-09; BR-XP-01",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/allocation/AllocatorTest.java",
+      "requirement": "BR-XP-01",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Compatibility score of two students from the survey",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Answers",
+          "values": [
+            {
+              "v": "identical",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "opposite",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "missing",
+              "o": [
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "100",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "0",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "50",
+              "o": [
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-059"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    },
+    {
+      "code": "UT-10",
+      "name": "TermMonths.of(term, terms) and termOf(month, terms)",
+      "cls": "TermMonths",
+      "covers": "F-14; BR-DN-06",
+      "file": "backend/src/test/java/vn/edu/fpt/campusstay/utility/TermMonthsTest.java",
+      "requirement": "BR-DN-06",
+      "createdBy": "Lê Thành Minh Trung",
+      "executedBy": "AI agent (Claude), ./mvnw -B verify (RUN-01)",
+      "description": "Reading months that belong to a term",
+      "precondition": "None: pure function, no database",
+      "conditions": [
+        {
+          "label": "Input",
+          "values": [
+            {
+              "v": "Fall 07/09–31/12",
+              "o": [
+                1
+              ]
+            },
+            {
+              "v": "Spring",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "Fall ending 30/12",
+              "o": [
+                3
+              ]
+            },
+            {
+              "v": "August (no term)",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "month split evenly by two terms",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "confirms": [
+        {
+          "label": "Return",
+          "values": [
+            {
+              "v": "09..12/2026",
+              "o": [
+                1,
+                3
+              ]
+            },
+            {
+              "v": "01..04/2027",
+              "o": [
+                2
+              ]
+            },
+            {
+              "v": "empty",
+              "o": [
+                4
+              ]
+            },
+            {
+              "v": "the earlier term",
+              "o": [
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026",
+          "tc": "TC-096"
+        },
+        {
+          "type": "N",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "A",
+          "result": "P",
+          "date": "15/12/2026"
+        },
+        {
+          "type": "B",
+          "result": "P",
+          "date": "15/12/2026"
+        }
+      ]
+    }
+  ]
+}

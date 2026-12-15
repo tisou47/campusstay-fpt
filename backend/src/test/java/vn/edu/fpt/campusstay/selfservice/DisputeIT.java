@@ -50,6 +50,7 @@ class DisputeIT extends DamageTestBase {
 
     // ---------------------------------------------------------------- Task 5: disputes
 
+    // R5: TC-037
     @Test
     void leaverDisputes() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated()).andExpect(jsonPath("$[0].reviewBookingId").value(ba));
@@ -62,6 +63,7 @@ class DisputeIT extends DamageTestBase {
         call(token(a), "GET", "/me/bookings/" + ba + "/settlement", null).andExpect(jsonPath("$.disputedAt", notNullValue()));
     }
 
+    // R5: TC-199
     @Test
     void roommateDisputesSharedCharge() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated()).andExpect(jsonPath("$[0].reviewBookingId").value(ba));
@@ -79,6 +81,7 @@ class DisputeIT extends DamageTestBase {
         dispute(e, be, REASON).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
     }
 
+    // R5: TC-038
     @Test
     void shortReasonRejected() throws Exception {
         dispute(a, ba, "x".repeat(19)).andExpect(status().isUnprocessableContent())
@@ -86,6 +89,7 @@ class DisputeIT extends DamageTestBase {
         dispute(a, ba, "  " + "x".repeat(20) + "  ").andExpect(status().isCreated());
     }
 
+    // R5: TC-040
     @Test
     void afterDeadlineRejected() throws Exception {
         clock.set(DEC_11.plus(Duration.ofHours(72)).minusSeconds(1));
@@ -94,6 +98,7 @@ class DisputeIT extends DamageTestBase {
         dispute(a, ba, REASON).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPUTE_CLOSED"));
     }
 
+    // R5: TC-041
     @Test
     void secondDisputeRejected() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());
@@ -134,6 +139,7 @@ class DisputeIT extends DamageTestBase {
                 .andExpect(jsonPath("$.bookingStatus").value("CHECKED_OUT"));
     }
 
+    // R5: TC-042
     @Test
     void otherStudentsBooking404() throws Exception {
         dispute(b, ba, REASON).andExpect(status().isNotFound());
@@ -149,6 +155,7 @@ class DisputeIT extends DamageTestBase {
         assertThat(count("SELECT count(*) FROM checkout_settlements")).isZero();
     }
 
+    // R5: TC-181
     @Test
     void acceptBlockedWhileDisputed() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated());
@@ -170,6 +177,7 @@ class DisputeIT extends DamageTestBase {
         assertThat(jdbc.sql(told).param(b).query(String.class).single()).contains("AIR_CON").doesNotContain("quá hạn");
     }
 
+    // R5: TC-201
     @Test
     void waiveSettlesAtOnce() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());
@@ -193,6 +201,7 @@ class DisputeIT extends DamageTestBase {
         }
     }
 
+    // R5: TC-200
     @Test
     void keepKeepsAmounts() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated());
@@ -210,6 +219,7 @@ class DisputeIT extends DamageTestBase {
                 .params(amount, ba).update();
     }
 
+    // R5: TC-086
     @Test
     void keepLeavesHandSetDamage() throws Exception {
         handSetDamage(1_000_000);
@@ -225,6 +235,7 @@ class DisputeIT extends DamageTestBase {
         decide(manager, "REDUCE", 6_000_000L).andExpect(status().isOk()).andExpect(jsonPath("$.damageAmount").value(2000000));
     }
 
+    // R5: TC-085
     @Test
     void reduceResplits() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated());
@@ -234,6 +245,7 @@ class DisputeIT extends DamageTestBase {
         decide(manager, "REDUCE", 6_000_000L).andExpect(status().isConflict());
     }
 
+    // R5: TC-089
     @Test
     void reduceMustReduce() throws Exception {
         dispute(b, bb, REASON).andExpect(status().isCreated());
@@ -242,6 +254,7 @@ class DisputeIT extends DamageTestBase {
         assertThat(bookingStatus(ba)).isEqualTo("CHECKOUT_REVIEW");
     }
 
+    // R5: TC-090
     @Test
     void missingDecisionRejected() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());
@@ -254,6 +267,7 @@ class DisputeIT extends DamageTestBase {
         decide(manager, "KEEP", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
     }
 
+    // R5: TC-203
     @Test
     void secondDecisionRejected() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());
@@ -262,6 +276,7 @@ class DisputeIT extends DamageTestBase {
         assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
     }
 
+    // R5: TC-091
     @Test
     void staffCannotDecide() throws Exception {
         dispute(a, ba, REASON).andExpect(status().isCreated());

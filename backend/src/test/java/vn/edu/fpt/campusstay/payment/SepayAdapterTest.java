@@ -36,6 +36,7 @@ class SepayAdapterTest {
         assertThat(sepay.verify(auth(null))).isFalse();
     }
 
+    // R5: TC-024
     @Test
     void parse_readsSepayFields_transactionDateIsVietnamTime() {
         SepayAdapter sepay = new SepayAdapter("k", new JsonMapper(), java.time.Clock.systemUTC());

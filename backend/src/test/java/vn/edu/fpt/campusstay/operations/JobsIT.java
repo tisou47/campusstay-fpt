@@ -65,6 +65,7 @@ class JobsIT extends OperationsTestBase {
         assertThat(bookingStatus(renewed)).isEqualTo("CHECKED_IN");
     }
 
+    // R5: TC-168
     @Test
     void sameBedRenewal_rolledOverOnTheNewStartDate() {
         long bedId = bed(room, "B1");
@@ -97,6 +98,7 @@ class JobsIT extends OperationsTestBase {
         assertThat(report.items()).anySatisfy(i -> assertThat(i.job()).isEqualTo("TERM_ROLLOVER"));
     }
 
+    // R5: TC-169
     @Test
     void noShow_reminderThreeDaysBefore_thenMarked_bedBack_nothingRefundedAtZeroPercent() {
         long booking = allocatedBooking(student, bed(room, "B1"));

@@ -52,6 +52,7 @@ class DemoClockIT extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    // R5: TC-140
     @Test
     void advance_validation() throws Exception {
         String manager = bearer(Role.DORM_MANAGER);
@@ -114,6 +115,7 @@ class DemoClockIT extends IntegrationTest {
     @Autowired javax.sql.DataSource dataSource;
 
     /** Lát 26 dòng 28: while a tick runs, "Chạy tác vụ" answers at once instead of hanging. */
+    // R5: TC-139
     @Test
     void runWhileTickRunning_returns409Immediately() throws Exception {
         try (java.sql.Connection other = dataSource.getConnection()) {

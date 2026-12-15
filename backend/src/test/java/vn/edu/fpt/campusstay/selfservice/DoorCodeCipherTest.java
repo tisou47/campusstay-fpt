@@ -12,6 +12,7 @@ class DoorCodeCipherTest {
 
     static final String KEY = Base64.getEncoder().encodeToString(new byte[32]);
 
+    // R5: TC-129
     @Test
     void roundTrip_randomIv_tamperDetected() {
         DoorCodeCipher cipher = new DoorCodeCipher(KEY);

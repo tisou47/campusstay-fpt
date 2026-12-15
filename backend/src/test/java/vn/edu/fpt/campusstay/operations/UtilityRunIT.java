@@ -90,6 +90,7 @@ class UtilityRunIT extends UtilityTestBase {
 
     // ---------------------------------------------------------------- open, preview
 
+    // R5: TC-205
     @Test
     void spec44_preview_nights() throws Exception {
         long run = openFall();
@@ -114,6 +115,7 @@ class UtilityRunIT extends UtilityTestBase {
                 .andExpect(jsonPath("$[*].nights").value(contains(116, 116, 55, 116)));
     }
 
+    // R5: TC-206
     @Test
     void spec44_preview_equal() throws Exception {
         setting(SettingKey.UTILITY_SPLIT_MODE, "EQUAL");
@@ -126,6 +128,7 @@ class UtilityRunIT extends UtilityTestBase {
                 .list()).containsExactly("Điện nước kỳ FALL2026 — phòng DOM_A-101 (chia đều 4 người)");
     }
 
+    // R5: TC-208
     @Test
     void beforeLastMonthEnds_422() throws Exception {
         clock.set(Instant.parse("2026-12-31T03:00:00Z"));
@@ -288,6 +291,7 @@ class UtilityRunIT extends UtilityTestBase {
 
     // ---------------------------------------------------------------- issue
 
+    // R5: TC-207
     @Test
     void issue_oneInvoicePerStudent() throws Exception {
         long run = previewedFall();
@@ -328,6 +332,7 @@ class UtilityRunIT extends UtilityTestBase {
                 .list()).hasSize(4).allSatisfy(x -> assertThat(x).contains("₫", "Hạn thanh toán"));
     }
 
+    // R5: TC-210
     @Test
     void issueTwice_409() throws Exception {
         long run = issuedFall();
@@ -336,12 +341,14 @@ class UtilityRunIT extends UtilityTestBase {
         assertThat(count("SELECT count(*) FROM invoices WHERE kind = 'UTILITY'")).isEqualTo(4);
     }
 
+    // R5: TC-209
     @Test
     void issueWithoutPreview_422() throws Exception {
         issue(accountant, openFall()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PREVIEW_REQUIRED"));
     }
 
+    // R5: TC-104
     @Test
     void editReadingAfterPreview_409() throws Exception {
         long run = previewedFall();
@@ -454,6 +461,7 @@ class UtilityRunIT extends UtilityTestBase {
                 .isEqualTo("PAID");
     }
 
+    // R5: TC-105
     @Test
     void staffIssues_403() throws Exception {
         long run = previewedFall();

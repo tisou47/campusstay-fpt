@@ -57,6 +57,7 @@ class WebhookIT extends PaymentTestBase {
         return id(applyNew(token(student(studentCode, Gender.MALE)), r4).andExpect(status().isCreated()));
     }
 
+    // R5: TC-027
     @Test
     void missingOrWrongKey_is401_andWritesNothing_rightKeyIs200() throws Exception {
         long app = application("SE180001");
@@ -71,6 +72,7 @@ class WebhookIT extends PaymentTestBase {
         assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
     }
 
+    // R5: TC-028
     @Test
     void outOfRangeAmount_longOrNulId_nulElsewhere_are400_andWriteNothing() throws Exception {
         webhook(KEY, sepay(51, "in", 1_000_000_000_000L, "x")).andExpect(status().isBadRequest())
@@ -95,6 +97,7 @@ class WebhookIT extends PaymentTestBase {
         assertThat(jdbc.sql("SELECT result FROM payment_transactions").query(String.class).single()).isEqualTo("UNDERPAID");
     }
 
+    // R5: TC-025
     @Test
     void sameTransactionTwice_isRecordedOnce() throws Exception {
         long app = application("SE180001");
@@ -117,6 +120,7 @@ class WebhookIT extends PaymentTestBase {
         assertThat(money(invoiceOf(app).get("paid_amount"))).isEqualByComparingTo("1000000");
     }
 
+    // R5: TC-184
     @Test
     void differentTransactionsInParallel_onOneInvoice_accumulate() throws Exception {
         long app = application("SE180001");

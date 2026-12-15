@@ -58,6 +58,7 @@ public class ConcurrencyIT extends RegistrationTestBase {
         return codes;
     }
 
+    // R5: TC-019
     @Test
     void twentyStudents_fiveSlots_exactlyFiveWin() throws Exception {
         long type = roomType("R5", 5);
@@ -78,6 +79,7 @@ public class ConcurrencyIT extends RegistrationTestBase {
         assertThat(adminRemaining(spring, type, Gender.MALE)).isZero();
     }
 
+    // R5: TC-165
     @Test
     void sameStudentFiveTimes_oneApplication_noServerError() throws Exception {
         long type = roomType("R5", 5);

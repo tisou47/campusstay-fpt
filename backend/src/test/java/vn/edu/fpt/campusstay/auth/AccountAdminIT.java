@@ -124,6 +124,7 @@ class AccountAdminIT extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
     }
 
+    // R5: TC-115
     @Test
     void create_rejectsStudentRoleOrNone() throws Exception {
         create(UUID.randomUUID() + "@fpt.edu.vn", "[]").andExpect(status().isUnprocessableContent())
@@ -134,6 +135,7 @@ class AccountAdminIT extends IntegrationTest {
                 .andExpect(status().isUnprocessableContent());
     }
 
+    // R5: TC-119
     @Test
     void onlySuperAdmin() throws Exception {
         for (Role role : List.of(Role.DORM_STAFF, Role.DORM_MANAGER, Role.ACCOUNTANT, Role.STUDENT)) {
@@ -215,6 +217,7 @@ class AccountAdminIT extends IntegrationTest {
                 .andExpect(jsonPath("$.passwordChangeRequired").value(true));
     }
 
+    // R5: TC-118
     @Test
     void cannotLockSelf_orLastAdmin_orDropLastAdminRole() throws Exception {
         action(adminToken, admin.getId(), "lock").andExpect(status().isUnprocessableContent())

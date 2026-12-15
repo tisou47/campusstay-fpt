@@ -1,0 +1,6 @@
+{
+  "cover": { "B4": "CampusStay", "B5": "SEP490_G1", "F4": "Owner", "F5": "15/12/2026", "B7": "abc1234" },
+  "commitment": { "D5": 3 },
+  "testRuns": { "D4": "./mvnw verify" },
+  "statistics": { "B76": "Owner" }
+}

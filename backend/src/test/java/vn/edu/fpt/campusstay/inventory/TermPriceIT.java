@@ -36,6 +36,7 @@ class TermPriceIT extends InventoryTestBase {
                 .andExpect(jsonPath("$[*].price").value(contains(1000000, 800000, null)));
     }
 
+    // R5: TC-145
     @Test
     void putPrices_thenOpen_succeeds() throws Exception {
         long r4 = createRoomType("R4", 4);
@@ -72,6 +73,7 @@ class TermPriceIT extends InventoryTestBase {
                 .andExpect(jsonPath("$.code").value("SAME_TERM"));
     }
 
+    // R5: TC-047
     @Test
     void negativePriceOrUnknownRoomType_isRejected() throws Exception {
         long r4 = createRoomType("R4", 4);

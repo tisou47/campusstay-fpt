@@ -1,0 +1,97 @@
+ID,Kind,Committed item,Workflow,Owner
+F-01,Feature,"UC-01 Sign in with OTP (FR-01, FR-03)",WF-01,Lê Thành Minh Trung
+F-02,Feature,"UC-03 Renew the current bed (FR-05, FR-06)",WF-01,Lê Thành Minh Trung
+F-03,Feature,"UC-04 Register for a new bed (FR-05, FR-07, FR-09)",WF-01,Lê Thành Minh Trung
+F-04,Feature,"UC-06 Pay an invoice by VietQR (FR-10, FR-11, FR-12)",WF-01,Lê Thành Minh Trung
+F-05,Feature,"UC-08 Check in and out with own inspection record (FR-20). Main and alternative flow tested at API and widget level only: the flow runs in the Android app and no phone was available",WF-03,Lê Thành Minh Trung
+F-06,Feature,"UC-09 Review the checkout statement and dispute (FR-23). Main and alternative flow tested at API and widget level only: the flow runs in the Android app and no phone was available",WF-03,Lê Thành Minh Trung
+F-07,Feature,"UC-12 Set up a term with dates and prices (FR-37, FR-38)",WF-01,Lê Thành Minh Trung
+F-08,Feature,"UC-13 Import students (FR-39)",,Lê Thành Minh Trung
+F-09,Feature,"UC-14 Run room allocation (FR-14, FR-15)",WF-02,Lê Thành Minh Trung
+F-10,Feature,"UC-16 Check a student in (FR-18)",WF-03,Lê Thành Minh Trung
+F-11,Feature,"UC-17 Transfer a student to another bed (FR-21)",WF-03,Lê Thành Minh Trung
+F-12,Feature,"UC-18 Check a student out and settle (FR-22, FR-24)",WF-03,Lê Thành Minh Trung
+F-13,Feature,"UC-20 Decide a damage dispute (FR-25)",WF-03,Lê Thành Minh Trung
+F-14,Feature,"UC-22 Enter utility meter readings (FR-31)",WF-04,Lê Thành Minh Trung
+F-15,Feature,"UC-23 Issue the term utility bill (FR-32)",WF-04,Lê Thành Minh Trung
+F-16,Feature,"UC-25 Record a refund as paid or bounced (FR-29)",WF-03,Lê Thành Minh Trung
+F-17,Feature,"UC-27 Manage staff accounts (FR-02, FR-03, FR-40)",,Lê Thành Minh Trung
+F-18,Feature,"UC-29 Verify audit log integrity (FR-42)",,Lê Thành Minh Trung
+F-19,Feature,"UC-30 Complete a room check and door-code task (FR-20)",WF-03,Lê Thành Minh Trung
+F-20,Feature,"UC-31 Run scheduled jobs (FR-38, FR-44)",WF-01,Lê Thành Minh Trung
+WF-01,Workflow,"Register for a dorm bed and pay the term fee",WF-01,Lê Thành Minh Trung
+WF-02,Workflow,"Allocate rooms for a term",WF-02,Lê Thành Minh Trung
+WF-03,Workflow,"Check in, change room, check out and settle",WF-03,Lê Thành Minh Trung
+WF-04,Workflow,"Bill utilities and track debt",WF-04,Lê Thành Minh Trung
+TR-01,Transition,"Term: DRAFT → OPEN when all registration dates and prices are set (BR-KY-04)",WF-01,Lê Thành Minh Trung
+TR-02,Transition,"Term: OPEN → ACTIVE by the scheduler on the start date (BR-KY-05)",WF-01,Lê Thành Minh Trung
+TR-03,Transition,"Term: ACTIVE → CLOSED by the scheduler after the end date (BR-KY-05)",WF-01,Lê Thành Minh Trung
+TR-04,Transition,"Term: OPEN → ACTIVE → CLOSED early by hand, next step only (BR-KY-05)",WF-01,Lê Thành Minh Trung
+TR-05,Transition,"Term: DRAFT → deleted when it has no application",WF-01,Lê Thành Minh Trung
+TR-06,Transition,"Term: a backward move or a skipped step (ACTIVE → OPEN, DRAFT → ACTIVE) is rejected (BR-KY-05)",WF-01,Lê Thành Minh Trung
+TR-07,Transition,"Term: opening without all dates or prices is rejected (BR-KY-04)",WF-01,Lê Thành Minh Trung
+TR-08,Transition,"Term: deleting a term that is not DRAFT or has applications is rejected",WF-01,Lê Thành Minh Trung
+TR-09,Transition,"Application: — → PENDING_PAYMENT on apply (BR-DK-01, BR-DK-02, BR-DK-04, BR-UT-05)",WF-01,Lê Thành Minh Trung
+TR-10,Transition,"Application: PENDING_PAYMENT → PAID_WAITING_ALLOCATION on full payment of a new application (BR-DK-05)",WF-01,Lê Thành Minh Trung
+TR-11,Transition,"Application: PENDING_PAYMENT → ALLOCATED on full payment of a renewal with a usable bed (BR-DK-03)",WF-01,Lê Thành Minh Trung
+TR-12,Transition,"Application: PENDING_PAYMENT → EXPIRED when the hold ends unpaid (BR-DK-05)",WF-01,Lê Thành Minh Trung
+TR-13,Transition,"Application: PENDING_PAYMENT → CANCELLED by the student or the manager (BR-DK-06)",WF-01,Lê Thành Minh Trung
+TR-14,Transition,"Application: EXPIRED → PAID_WAITING_ALLOCATION on a late full payment while quota remains (BR-TT-07)",WF-01,Lê Thành Minh Trung
+TR-15,Transition,"Application: EXPIRED → LATE_PAYMENT_HOLD on a late full payment with no quota left (BR-TT-07)",WF-01,Lê Thành Minh Trung
+TR-16,Transition,"Application: PAID_WAITING_ALLOCATION → ALLOCATED on commit or manual assignment (BR-XP-03, BR-XP-04)",WF-02,Lê Thành Minh Trung
+TR-17,Transition,"Application: PAID_WAITING_ALLOCATION → CANCELLED by the manager with a reason, money to refund (BR-DK-06)",WF-01,Lê Thành Minh Trung
+TR-18,Transition,"Application: the student cancelling a paid application is rejected (BR-DK-06)",WF-01,Lê Thành Minh Trung
+TR-19,Transition,"Application: cancelling an application that is no longer cancellable is rejected",WF-01,Lê Thành Minh Trung
+TR-20,Transition,"Application: allocating an unpaid application is rejected",WF-02,Lê Thành Minh Trung
+TR-21,Transition,"Application: a second active application in the same term is rejected (BR-DK-02)",WF-01,Lê Thành Minh Trung
+TR-22,Transition,"Booking: — → ASSIGNED on commit, manual assignment or paid renewal (BR-XP-03, BR-XP-04, BR-DK-03)",WF-02,Lê Thành Minh Trung
+TR-23,Transition,"Booking: ASSIGNED → CHECKED_IN at check-in within the window (BR-NP-01)",WF-03,Lê Thành Minh Trung
+TR-24,Transition,"Booking: ASSIGNED → CHECKED_IN on the new start date for a same-bed renewal (BR-NP-10)",WF-03,Lê Thành Minh Trung
+TR-25,Transition,"Booking: ASSIGNED → NO_SHOW after NO_SHOW_DAYS (BR-NP-02)",WF-03,Lê Thành Minh Trung
+TR-26,Transition,"Booking: ASSIGNED → CANCELLED on forced leave (BR-NP-11)",WF-03,Lê Thành Minh Trung
+TR-27,Transition,"Booking: ASSIGNED or CHECKED_IN → TRANSFERRED (BR-XP-05)",WF-03,Lê Thành Minh Trung
+TR-28,Transition,"Booking: CHECKED_IN → OVERSTAY after the grace period (BR-NP-08)",WF-03,Lê Thành Minh Trung
+TR-29,Transition,"Booking: CHECKED_IN → CHECKED_OUT on rollover of a same-bed renewal (BR-NP-10)",WF-03,Lê Thành Minh Trung
+TR-30,Transition,"Booking: CHECKED_IN or OVERSTAY → CHECKOUT_PENDING when the student checks out in the app (BR-NP-03)",WF-03,Lê Thành Minh Trung
+TR-31,Transition,"Booking: CHECKED_IN or OVERSTAY → CHECKOUT_REVIEW when staff check out (BR-HOAN-07)",WF-03,Lê Thành Minh Trung
+TR-32,Transition,"Booking: CHECKOUT_PENDING → CHECKOUT_REVIEW on staff review (BR-NP-07)",WF-03,Lê Thành Minh Trung
+TR-33,Transition,"Booking: CHECKOUT_REVIEW → CHECKED_OUT on accept, deadline or decision (BR-NP-07, BR-BT-04)",WF-03,Lê Thành Minh Trung
+TR-34,Transition,"Booking: checking in a NO_SHOW booking or outside the window is rejected (BR-NP-01, BR-NP-02)",WF-03,Lê Thành Minh Trung
+TR-35,Transition,"Booking: transferring an OVERSTAY or checked-out booking is rejected (BR-XP-05)",WF-03,Lê Thành Minh Trung
+TR-36,Transition,"Booking: the door code is refused in any state but CHECKED_IN (BR-NP-05)",WF-03,Lê Thành Minh Trung
+TR-37,Transition,"Booking: settling a CHECKOUT_REVIEW booking with an open dispute is rejected (BR-BT-04)",WF-03,Lê Thành Minh Trung
+TR-38,Transition,"Invoice: — → UNPAID on application, check-out, transfer or utility run",WF-04,Lê Thành Minh Trung
+TR-39,Transition,"Invoice: UNPAID → PARTIALLY_PAID on a payment below the amount (BR-TT-06)",WF-01,Lê Thành Minh Trung
+TR-40,Transition,"Invoice: UNPAID or PARTIALLY_PAID → PAID when the amount is reached (BR-TT-06)",WF-01,Lê Thành Minh Trung
+TR-41,Transition,"Invoice: UNPAID or PARTIALLY_PAID → CANCELLED when its application expires or is cancelled (BR-DK-05, BR-DK-06)",WF-01,Lê Thành Minh Trung
+TR-42,Transition,"Invoice: UNPAID → CANCELLED on write-off (BR-BT-06)",WF-04,Lê Thành Minh Trung
+TR-43,Transition,"Invoice: PARTIALLY_PAID → PAID on write-off, amount lowered to paid (BR-BT-06)",WF-04,Lê Thành Minh Trung
+TR-44,Transition,"Invoice: price-difference invoice → PAID or CANCELLED when money owed back offsets it (BR-XP-06)",WF-03,Lê Thành Minh Trung
+TR-45,Transition,"Invoice: money paid on a PAID or CANCELLED invoice is refunded, not applied (BR-TT-06)",WF-01,Lê Thành Minh Trung
+TR-46,Transition,"Invoice: writing off a registration invoice is rejected (BR-BT-06)",WF-04,Lê Thành Minh Trung
+TR-47,Transition,"Invoice: a CANCELLED invoice is not reopened by a late payment",WF-01,Lê Thành Minh Trung
+TR-48,Transition,"Allocation run: — → PREVIEW (BR-XP-01, BR-XP-02)",WF-02,Lê Thành Minh Trung
+TR-49,Transition,"Allocation run: PREVIEW → COMMITTED when the data is unchanged (BR-XP-03)",WF-02,Lê Thành Minh Trung
+TR-50,Transition,"Allocation run: PREVIEW → STALE when the data changed (BR-XP-03)",WF-02,Lê Thành Minh Trung
+TR-51,Transition,"Allocation run: PREVIEW → DISCARDED by a new preview",WF-02,Lê Thành Minh Trung
+TR-52,Transition,"Allocation run: committing a STALE or DISCARDED run is rejected",WF-02,Lê Thành Minh Trung
+TR-53,Transition,"Allocation run: committing twice is rejected",WF-02,Lê Thành Minh Trung
+TR-54,Transition,"Damage charge: — → PENDING when the statement is sent (BR-BT-01, BR-BT-03)",WF-03,Lê Thành Minh Trung
+TR-55,Transition,"Damage charge: PENDING → DISPUTED (BR-BT-04)",WF-03,Lê Thành Minh Trung
+TR-56,Transition,"Damage charge: DISPUTED → DECIDED on keep or reduce (BR-BT-04)",WF-03,Lê Thành Minh Trung
+TR-57,Transition,"Damage charge: DISPUTED → WAIVED (BR-BT-04)",WF-03,Lê Thành Minh Trung
+TR-58,Transition,"Damage charge: PENDING or DECIDED → ISSUED at settlement (BR-NP-12)",WF-03,Lê Thành Minh Trung
+TR-59,Transition,"Damage charge: changing a decision is rejected (BR-BT-04)",WF-03,Lê Thành Minh Trung
+TR-60,Transition,"Damage charge: a WAIVED charge is not issued",WF-03,Lê Thành Minh Trung
+TR-61,Transition,"Utility run: — → OPEN for an ended term (BR-DN-06)",WF-04,Lê Thành Minh Trung
+TR-62,Transition,"Utility run: OPEN → PREVIEWED when all readings are present (BR-DN-02 to BR-DN-05)",WF-04,Lê Thành Minh Trung
+TR-63,Transition,"Utility run: PREVIEWED → ISSUED when the data is unchanged (BR-TT-09)",WF-04,Lê Thành Minh Trung
+TR-64,Transition,"Utility run: opening before the term ends or twice is rejected (BR-DN-06)",WF-04,Lê Thành Minh Trung
+TR-65,Transition,"Utility run: issuing without a current preview is rejected (BR-TT-09)",WF-04,Lê Thành Minh Trung
+TR-66,Transition,"Utility run: an ISSUED run cannot be issued again",WF-04,Lê Thành Minh Trung
+NFR-01,NFR,"Create-application p95 ≤ 1,000 ms and p99 ≤ 2,000 ms at 1,000 virtual students",,Lê Thành Minh Trung
+NFR-02,NFR,"No place sold beyond the quota and no server error under load",,Lê Thành Minh Trung
+NFR-03,NFR,"Every case of the security test script returns the expected answer",,Lê Thành Minh Trung
+NFR-04,NFR,"OTP: 5 minutes, 5 wrong tries, 60 s between codes, 5 codes an hour, same answer for unknown codes",,Lê Thành Minh Trung
+NFR-05,NFR,"Sessions: staff 8 hours, app 30 days; locking or a role change ends sessions at once",,Lê Thành Minh Trung
+NFR-06,NFR,"Audit log: every tampering found; 50,000 entries checked in under 5 seconds",,Lê Thành Minh Trung

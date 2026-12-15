@@ -1,0 +1,388 @@
+---
+report: 5
+title: Test Documentation
+campus: Ho Chi Minh City
+date: December 2026
+---
+
+<!-- Nguồn viết: hai workbook sinh từ docs/ho-so/du-lieu (r5-*.csv, r5-*.json); lần chạy 15/12/2026 trên main a49b8ce (backend ./mvnw -B verify, web npm test, app flutter test); test thủ công và kịch bản demo do agent AI chạy qua trình duyệt trên stack cục bộ dựng từ a49b8ce; docs/k6/BAO-CAO-DANG-KY.md; docs/bao-mat/KET-QUA-KIEM-THU.md; docs/nghiep-vu/xep-loai-ton-dong.md; Report 1 mục 6, Report 2 mục 1, Report 3 mục 3, 4.3, 4.4, 7, 9. Số trong bảng ngưỡng đọc từ sheet Test Statistics sau khi Excel tính lại công thức. -->
+
+## Record of Changes
+
+| Date | A*M, D | In charge | Change Description |
+|---|---|---|---|
+| 15/12/2026 | A | Lê Thành Minh Trung | First version, with the test runs of 15/12/2026 on `main` at `a49b8ce` |
+| 15/12/2026 | A | Lê Thành Minh Trung | Round 2: manual system tests of F-13 and F-16, own tests for TR-20 and TR-35, reason for F-05 and F-06 |
+
+Two workbooks are delivered with this report and kept in the repository: `SEP490_Report5_Test_Cases.xlsx`, the register of every committed test case with its results, and `SEP490_Report5_Unit_Test.xlsx`, the component test design of the functions that implement business rules. Both are generated from the data files in `docs/ho-so/du-lieu/` by the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line `// R5: TC-xxx` above the test.
+
+## 1. Test Environment & Test Data
+
+### 1.1 Environment and tools
+
+| Part | Tools and versions | Command that runs all its tests |
+|---|---|---|
+| Backend | Java 21, Spring Boot 4.2, JUnit 5, AssertJ, Spring MockMvc; Testcontainers starts PostgreSQL 16 (`postgres:16-alpine`) in Docker for each integration test class | `cd backend; ./mvnw -B verify` (unit tests by Surefire, integration tests by Failsafe) |
+| Web application | Node.js 26, Vitest 5.1.2, Testing Library | `cd frontend; npm test` |
+| Android application | Flutter 3.50.2, `flutter_test` with a fake API client | `cd mobile; flutter test` |
+| Manual system tests and demonstration scenarios | The full stack on one computer: PostgreSQL 16 and Mailpit in Docker, the backend with the `demo` profile, the web application on `localhost:5173`; Chromium-based browser pane driven by an AI agent | Steps in the Test Cases workbook (column Procedure) and in `docs/demo/kich-ban-demo.md` |
+| Load test (NFR-01, NFR-02) | k6 2.4.0 from a home connection, through Cloudflare, to the production server (2 vCPU, 4 GB RAM) | k6 script `loadtest/registration.js`, run and results in `docs/k6/BAO-CAO-DANG-KY.md` |
+| Security test (NFR-03) | Bash and curl script against a development backend and the production server | `scripts/security/run.sh`, results in `docs/bao-mat/KET-QUA-KIEM-THU.md` |
+
+Table: Test environment and tools
+
+The automated runs of this report were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands on every pull request, but GitHub Actions has not started any job since 15/12/2026 because of a failed account payment (Report 2, risk R-04), so no CI run exists for the tested commit; the Test Runs sheet says so in its CI column.
+<!-- Lần chạy CI ghim ID thay cho lần chạy trên máy dev. [[PENDING lát 20e]] -->
+
+### 1.2 Test levels and types applied
+
+| Level | What it tests | Where | Count |
+|---|---|---|---|
+| Component | One pure function: money rules, utility and damage splits, dates, codes, allocation score | Backend unit tests; the Unit Test workbook | 21 |
+| Integration | One API endpoint with the database: data rules, wrong input, permissions, state transitions, the end-to-end API script of the demonstration | Backend integration tests on PostgreSQL in Testcontainers; web and app widget tests with a fake API | 155 |
+| System | A use case through the user interface, an end-to-end workflow, a non-functional requirement | Manual tests in the browser (34), the load and security tests (3), automated end-to-end and NFR tests (7) | 44 |
+| Acceptance | Demonstration scenarios of each workflow, main and exception; not counted as test cases | Manual, on the local stack with demonstration data | 8 scenarios |
+
+Table: Test levels applied
+
+The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (35), equivalence partitioning (36), boundary value analysis (41), decision table (16), state transition testing (67), error guessing (22), and load or security test for the measured non-functional requirements (3).
+
+### 1.3 Test data
+
+- **Automated tests** build their own data: each backend integration test class gets an empty PostgreSQL database from Testcontainers, runs the Flyway migrations and creates what the test needs through the API. Nothing is shared between classes, and no external service is called: the mail sender and the push client are replaced by Mockito mocks.
+- **Manual tests and demonstration scenarios** use the demonstration data of `backend/src/main/resources/db/demo/` (buildings DOM_A and DOM_B, 41 students waiting for allocation, terms Fall2026 and Spring2027), loaded by the backend's `demo` profile into a new database. The demonstration clock starts at 03/11/2026 08:00 and is moved forward with the Demo clock control of the web application, as in the demonstration script.
+- **Reset**: for the manual round of 15/12/2026 a new PostgreSQL container on a free port was created and dropped afterwards. `scripts/demo-reset.ps1` does the same on the team's usual development port; the production server uses `deploy/demo-reset.sh`.
+- **No real personal data**: students, staff accounts, emails and bank accounts in the demonstration data and in the tests are invented. Mail is caught by Mailpit and never leaves the computer.
+
+### 1.4 Not tested
+
+| Area | Reason |
+|---|---|
+| Browsers other than the one used by the agent; Android versions other than those in Report 6 | No compatibility requirement in Report 3 section 7 |
+| Real bank transfers through SePay | The webhook is tested with signed test requests (`WebhookIT`, `PaymentIT`); the demonstration build simulates the transfer (BR-TT-10) |
+| Import time of 5,000 students (NFR-07) and check-in day load (NFR-08) | No threshold was committed before measuring; to be measured on the production server |
+| User acceptance with real students and dormitory staff | The project has no customer site; see section 6 |
+
+Table: Areas not tested
+<!-- NFR-07 (nhập 5.000 sinh viên), NFR-08 (tải ngày nhận phòng) đo trên VPS. [[PENDING lát 33]] -->
+
+## 2. Test Cases & Test Procedures
+
+### 2.1 Committed items
+
+The Commitment sheet lists 96 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 6 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 6 = 216 committed test cases; the register holds 220, because four features got system tests in a second round (below).
+
+| Kind | Items | Test cases required | Test cases written | Passed |
+|---|---|---|---|---|
+| Mandatory feature (F-01 to F-20) | 20 | 140 | 144 | 144 |
+| Main workflow (WF-01 to WF-04) | 4 | 4 | 4 | 4 |
+| State transition (TR-01 to TR-66) | 66 | 66 | 66 | 66 |
+| Non-functional requirement (NFR-01 to NFR-06) | 6 | 6 | 6 | 5 |
+| Total | 96 | 216 | 220 | 219 |
+
+Table: Committed items and their test cases
+
+Every item has its required tests (Commitment sheet, column Covered: 96 of 96). Each mandatory feature has seven test cases: one for the main path and one for an alternative flow at system level, three for data and rules, and two for wrong input and permissions. Two features still have their main path and alternative flow only at integration and widget level: F-05 (check in and out with an own record) and F-06 (review and dispute the statement) run in the Android app, and no phone was available for this round, so they have no system test through the user interface. The Commitment sheet gives this reason in the item text. This is why the System level count is 44 and not the 50 of the course minimum (section 3). F-13 (decide a dispute) and F-16 (record a refund) had the same gap in the first round; in round 2 (RUN-09) their main path and alternative flow were run in the browser as TC-217 to TC-220, on data prepared through the API: a checkout with a damage charge disputed by the student, and two refunds of students who left for a school reason. Their earlier API tests (TC-085, TC-086, TC-106, TC-107) stay in the register as rule tests.
+
+Two state transitions had no test before this report and got one in `TermIT`: TR-04, a term moved forward by hand one step at a time (`manualForward_openActiveClosed_oneStepAtATime`), and TR-05, deleting a draft term without applications (`deleteDraftWithoutApplications_removesIt`). Two transition tests covered their transition only in part in the first round, and got their own test in round 2 (RUN-08): TR-20, assigning an unpaid application (`AllocationIT.manualAssign_unpaidApplication_isRejected_noBooking`), and TR-35, transferring an overstaying booking (`TransferIT.overstayBooking_cannotBeTransferred`). When the TC IDs were assigned, each automated test case was checked to point to a test method that exists, and its name and assertions were matched to the rule in the Covers column.
+
+### 2.2 Key test cases
+
+The register has one row for each of the 220 test cases. The tables below show the seven test cases of one mandatory feature, room allocation (F-09, UC-14), and of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
+
+| TC ID | Description | Type | Level | Technique | Auto | Result |
+|---|---|---|---|---|---|---|
+| TC-057 | Manager previews with group splitting on and commits the allocation | Main path | System | Use case testing | Manual | Passed |
+| TC-058 | Preview without splitting lists a too-large group as exceptions | Alternative flow | System | Use case testing | Manual | Passed |
+| TC-059 | Compatibility score: identical 100, opposite 0, missing 50 | Data or rule | Component | Boundary value analysis | Auto | Passed |
+| TC-060 | Best fit: a group of 3 goes to the room with 3 left | Data or rule | Component | Equivalence partitioning | Auto | Passed |
+| TC-061 | Never over capacity, never twice, only given beds (1,000 runs) | Data or rule | Component | Error guessing | Auto | Passed |
+| TC-062 | Preview and commit while the renewal window is open are rejected | Exception or permission | Integration | Decision table | Auto | Passed |
+| TC-063 | Staff cannot preview; a student sees only the own room | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
+
+Table: Test cases of F-09 Run room allocation
+
+| TC ID | Description | Type | Level | Technique | Auto | Result |
+|---|---|---|---|---|---|---|
+| TC-078 | Front desk checks out an overstaying student with a lost item | Main path | System | Use case testing | Manual | Passed |
+| TC-079 | Overstay checkout cannot be sent without a photo and a reason | Alternative flow | System | Decision table | Manual | Passed |
+| TC-080 | Overstay day rate rounded, then times the rate | Data or rule | Component | Boundary value analysis | Auto | Passed |
+| TC-081 | Pro-rata rounds down to the thousand | Data or rule | Component | Boundary value analysis | Auto | Passed |
+| TC-082 | Leaving for school reasons refunds half the price | Data or rule | Integration | Decision table | Auto | Passed |
+| TC-083 | Missing items 422; accountant 403 | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
+| TC-084 | Clerk cannot choose the school leave reason | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
+
+Table: Test cases of F-12 Check a student out and settle
+
+The procedure of TC-078, as run on 15/12/2026 with the demonstration data: move the demonstration clock 15 days forward; on the front desk screen find MC170004 and open Check-out; mark every item good except the ceiling light, marked lost, with a photo; enter a reason of at least 20 characters; compute the settlement and send the statement. Expected and observed: a damage charge of 75,000 VND and 18 overstay days of 567,000 VND, with the message that the statement was sent; after moving the clock 3 more days, the scheduled job settles the checkout automatically.
+
+### 2.3 Component test design
+
+The Unit Test workbook has one sheet for each of 10 functions that implement a business rule or an algorithm of a mandatory feature: the refund pro-rata (UT-01), the overstay charge (UT-02), the transfer price difference (UT-03), overdue days (UT-04), the utility split (UT-05), the damage split (UT-06), student code parsing (UT-07), the SePay webhook key (UT-08), the allocation score (UT-09) and the reading months of a term (UT-10). Each sheet gives the conditions, the expected results and 3 to 5 cases, 45 in all: 16 normal, 16 boundary and 13 abnormal. All 45 passed in run RUN-01. The cases are read from the assertions of the existing unit tests; the sheets keep one result column per run, so a later run is added beside this one rather than written over it.
+
+## 3. Test Report
+
+### 3.1 Test runs
+
+| Run | Date | Version | Scope | Total | Passed | Failed | Skipped |
+|---|---|---|---|---|---|---|---|
+| RUN-01 | 15/12/2026 | `main` `a49b8ce` | Backend unit and integration tests | 861 | 861 | 0 | 0 |
+| RUN-02 | 15/12/2026 | `main` `a49b8ce` | Web tests | 172 | 172 | 0 | 0 |
+| RUN-03 | 15/12/2026 | `main` `a49b8ce` | Android app tests | 305 | 305 | 0 | 0 |
+| RUN-04 | 15/12/2026 | `a49b8ce` with the two new tests of this report | Backend `TermIT` | 14 | 14 | 0 | 0 |
+| RUN-05 | 15/12/2026 | `main` `a49b8ce` | Manual system tests and demonstration scenarios | 38 | 38 | 0 | 0 |
+| RUN-06 | 11/12/2026 | `main` after slice 11 | Load test, NFR-01 and NFR-02 | 2 | 1 | 1 | 0 |
+| RUN-07 | 13/12/2026 | Development branch of slice 22; production at `1ca7a2c` | Security test, NFR-03 | 73 | 51 | 0 | 22 |
+| RUN-08 | 15/12/2026 | `a49b8ce` product code with the two new tests of round 2 | Backend `AllocationIT`, `TransferIT` | 29 | 29 | 0 | 0 |
+| RUN-09 | 15/12/2026 | `a49b8ce` product code | Manual system tests of F-13 and F-16, round 2 | 4 | 4 | 0 | 0 |
+
+Table: Test runs
+
+The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS, 89 unit and 772 integration tests), `cd frontend; npm test` (48 files) and `cd mobile; flutter test`. The totals are the tool's own counts of test methods; a test case of the register points to one of these methods, so the register (216) is a subset of the 1,338 automated tests. The run of the security test on the production server first failed one case because the script expected the wrong answer; the case was split and passed (details in section 5).
+
+### 3.2 Thresholds of Review 1.1
+
+| Criterion | Threshold | Result | Met |
+|---|---|---|---|
+| Use cases completed, share of those in Report 3 | ≥ 75% | 100% (31 of 31) | Yes |
+| Use cases completed, number | ≥ 20 | 31 | Yes |
+| Open Critical defects | ≤ 1 | 0 | Yes |
+| Open Major defects | ≤ 3 | 1 | Yes |
+| Number of test cases | ≥ 216 committed | 220 | Yes |
+| Test cases passed | ≥ 75% | 99.5% (219 of 220; the sheet rounds to 100%) | Yes |
+| Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
+| Test cases automated in CI | ≥ 50% | 83.2% (183 of 220; the sheet rounds to 83%) | Yes, automated; see the note on CI |
+| Main demonstration scenarios passed | ≥ 75% | 100% (4 of 4) | Yes |
+| Exception demonstration scenarios passed | ≥ 50% | 100% (4 of 4) | Yes |
+| Committed items covered | ≥ 75% | 100% (96 of 96) | Yes |
+| Component and API tests, combined minimum | 60 + 106 = 166 | 21 + 155 = 176 | Yes |
+| System tests, minimum | 2 per feature, 1 per NFR, 1 per workflow: 50 | 44 | No: F-05 and F-06 need an Android phone (section 2.1) |
+
+Table: Thresholds of Review 1.1, from the Test Statistics sheet
+
+All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 183 automated test cases are part of the commands that the CI workflow runs on every pull request; on the tested commit they ran on the development machine because CI was blocked (section 1.1).
+
+### 3.3 Remaining failure and conclusion
+
+One test case fails: TC-211, NFR-01, the response time of the create-application step at 1,000 virtual students (p95 1,658 ms against 1,000 ms). It is recorded as an open defect in section 4 and as not met in section 5; the same run shows no place sold beyond the quota and no server error (NFR-02).
+
+Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met on the development machine but has no CI evidence for the tested commit. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is a performance target at a load ten times the size of one campus intake.
+
+## 4. Defect Summary
+
+Severity is defined once for the project:
+
+| Severity | Meaning |
+|---|---|
+| Critical | Show-stopper: a user cannot complete a use case, or money or data is lost |
+| Major | A clear error of logic or a missed committed threshold, with a workaround |
+| Minor | Wrong or unclear behaviour that does not change a result |
+| Cosmetic | Layout or wording only |
+
+Table: Defect severity
+
+The defects come from the triage of version 2 (`docs/nghiep-vu/xep-loai-ton-dong.md`, 93 items), the handover records of versions 1 and 2, and the failed test case of this report. Of the 93 triaged items, 48 were real defects, 17 were user interface problems, 4 were errors of the documents, and the rest were behaviour that follows a rule, accepted limitations or items that disappeared when the code was rewritten.
+
+| Group | Items | Fixed | Open |
+|---|---|---|---|
+| Real defects | 48 | 47, each with a test or a recorded check | 1 |
+| User interface problems | 17 | 17 | 0 |
+| Errors of the documents | 4 | 4 (Report 3 and the rule catalogue corrected) | 0 |
+| Failed test case of this report | 1 | 0 | 1 |
+
+Table: Defects found and fixed
+
+| ID | Defect | Severity | Impact | Why it is accepted for now |
+|---|---|---|---|---|
+| NFR-01 | The create-application step answers in 1,658 ms at the 95th percentile with 1,000 virtual students, above 1,000 ms | Major | At the registration peak some students wait up to about 2 seconds; no place is oversold and no request fails | The bottleneck is the CPU of the 2-vCPU server; at 600 students p95 is 329 ms. |
+| H12 | Small errors in the registration load-test script | Minor | Only the test tool; the product is not affected | Fixed when the load test is run again |
+
+Table: Open defects
+
+Accepted limitations (14 items, such as the in-memory mail queue or a single server without standby) are listed with their reasons in the triage file; none of them stops a use case.
+
+## 5. Non-Functional Test Results
+
+| ID | Threshold (Report 3 section 7) | Condition | Result | Met | TC |
+|---|---|---|---|---|---|
+| NFR-01 | p95 ≤ 1,000 ms, p99 ≤ 2,000 ms at 1,000 virtual students | k6 to the production server through Cloudflare, 11/12/2026 | p95 1,658 ms, p99 2,163 ms; at 600 students p95 329 ms, p99 394 ms | No | TC-211 |
+| NFR-02 | No place sold beyond the quota, no server error | Same run, database checked after each step | 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx | Yes | TC-212 |
+| NFR-03 | Every case of the security script gives the expected answer | Development backend 13/12/2026; production at `1ca7a2c` | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed by a wrong expectation of the script, passed after the case was split; 15 skipped (need secrets or Mailpit) | Yes | TC-213 |
+| NFR-04 | OTP 5 minutes, 5 tries, 60 s between codes, 5 an hour; same answer for unknown codes | Integration tests, RUN-01 | Passed | Yes | TC-214 |
+| NFR-05 | Web session 8 h, app session 30 days; lock or role change ends sessions at once | Integration tests, RUN-01 | Passed | Yes | TC-215 |
+| NFR-06 | Every tampering found; 50,000 entries checked in < 5 s | Integration test on a generated chain of 50,000 rows, RUN-01 | Passed | Yes | TC-216 |
+
+Table: Non-functional test results
+
+The conditions are those of Report 3 section 7. The load and security tests ran on earlier commits of `main` than the functional runs (RUN-06, RUN-07); later changes to registration and security are listed in the triage file and are covered by the functional runs of 15/12/2026.
+<!-- NFR-07, NFR-08 chưa có ngưỡng, đo ở lát 33 rồi thêm dòng. [[PENDING lát 33]] -->
+
+## 6. Validation Results
+
+The project has no customer site, so there was no acceptance test with real students or dormitory staff. Validation uses the demonstration scenarios of `docs/demo/kich-ban-demo.md`: one main and one exception scenario for each main workflow, run on 15/12/2026 by an AI agent through the browser on the local stack built from `a49b8ce` with fresh demonstration data. No outside participant took part, and no user feedback is quoted. This is the main limitation of this section: the scenarios show that the workflows run as designed, not that real users find them usable.
+
+| ID | Workflow | Type | Expected and observed | Result | Objective |
+|---|---|---|---|---|---|
+| DS-01a | WF-01 | Main | A student renews the same bed and pays in two parts; another holds a place and pays; both applications reach "paid" | Passed | OBJ-03, OBJ-05 |
+| DS-01b | WF-01 | Exception | A student with credit score 45 sees the red notice and cannot renew | Passed | OBJ-05 |
+| DS-02a | WF-02 | Main | Allocation with group splitting: 41 placed, 0 exceptions, 41 bookings created and mailed | Passed | OBJ-05 |
+| DS-02b | WF-02 | Exception | Without splitting: 34 placed, 7 exceptions for a group of 7 | Passed | OBJ-05 |
+| DS-03a | WF-03 | Main | Check-in, transfer (+500,000 VND), 44 no-shows, overstay checkout (75,000 + 567,000 VND), automatic settlement after 3 days | Passed | OBJ-04, OBJ-05 |
+| DS-03b | WF-03 | Exception | Check-in with 17 items unmarked is refused; overstay checkout without photo and reason cannot be sent | Passed | OBJ-04 |
+| DS-04a | WF-04 | Main | Readings of 8 rooms, utility bill 12,382,000 VND over 30 invoices, dashboard with the overdue debts | Passed | OBJ-05 |
+| DS-04b | WF-04 | Exception | A reading lower than last month is refused; the bill preview is refused while December readings are missing | Passed | OBJ-05 |
+
+Table: Demonstration scenarios
+
+![The allocation preview of scenario DS-02 shows how many students will be placed, the exceptions and the score of each room before any bed is given.](../thiet-ke/chup/lat-20d/xep-phong-1366.png){width=15cm}
+
+![Utility closing, used in scenario DS-04, opens the reading months and the billing run of a term in one place.](../thiet-ke/chup/lat-28/chot-dien-nuoc-1366.png){width=15cm}
+
+| Objective (Report 1) | Evidence | Status |
+|---|---|---|
+| OBJ-01 No place sold beyond the quota at the peak | NFR-02: 0 oversold, 0 server errors at 1,000 virtual students | Met |
+| OBJ-02 Registration step fast enough at the peak | NFR-01: p95 1,658 ms against 1,000 ms | Not met |
+| OBJ-03 Payments confirmed without staff action | `WebhookIT`, `PaymentIT` in RUN-01; DS-01a | Met |
+| OBJ-04 End-of-stay charges traceable, tampering found | NFR-06; F-18 manual test: an edited audit row is reported at its line, and passes again after restore; DS-03a, DS-03b | Met |
+| OBJ-05 Four workflows run end to end on their dates | `DemoScriptIT` in RUN-01; 8 of 8 scenarios passed | Met |
+
+Table: Project objectives against the validation results
+
+## 7. Coverage & Traceability Matrix
+
+Coverage is counted by conditions, not by tests: every Must functional requirement, every business rule, every state transition and every measured non-functional requirement is a condition, and it is covered when at least one test case of the register checks it and has a result.
+
+| Condition | Total | Covered by the register | Covered by other tests | Not covered |
+|---|---|---|---|---|
+| Must functional requirements (Report 3 section 4.3) | 28 | 28 | 0 | 0 |
+| Business rules (Report 3 section 3), one withdrawn | 84 | 73 | 11 | 0 |
+| State transitions (Report 3 section 4.4) | 66 | 66 | 0 | 0 |
+| Non-functional requirements with a threshold | 6 | 6 (5 met) | 0 | 0 |
+| Conditions of the component test design | 10 functions | 45 cases | 0 | 0 |
+
+Table: Coverage by condition
+
+The 11 business rules outside the register belong to Should or Could requirements, which are not committed items. They are still tested by automated tests that passed in RUN-01; the BR table names them. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet.
+
+| FR | UC | Feature | Test cases | Result |
+|---|---|---|---|---|
+| FR-01 | UC-01 | F-01 | TC-001, TC-002, TC-003 and 4 more | Passed |
+| FR-02 | UC-27 | F-17 | TC-113, TC-114, TC-115 and 4 more | Passed |
+| FR-03 | UC-01, UC-27 | F-01, F-17 | TC-001, TC-002, TC-003 and 12 more | Passed |
+| FR-05 | UC-03, UC-04 | F-02, F-03 | TC-008, TC-009, TC-010 and 11 more | Passed |
+| FR-06 | UC-03 | F-02 | TC-008, TC-009, TC-010 and 4 more | Passed |
+| FR-07 | UC-04 | F-03 | TC-015, TC-016, TC-017 and 4 more | Passed |
+| FR-09 | UC-04 | F-03 | TC-015, TC-016, TC-017 and 4 more | Passed |
+| FR-10 | UC-06 | F-04 | TC-022, TC-023, TC-024 and 4 more | Passed |
+| FR-11 | UC-06 | F-04 | TC-022, TC-023, TC-024 and 4 more | Passed |
+| FR-12 | UC-06 | F-04 | TC-022, TC-023, TC-024 and 4 more | Passed |
+| FR-14 | UC-14 | F-09 | TC-057, TC-058, TC-059 and 4 more | Passed |
+| FR-15 | UC-14 | F-09 | TC-057, TC-058, TC-059 and 4 more | Passed |
+| FR-18 | UC-16 | F-10 | TC-064, TC-065, TC-066 and 4 more | Passed |
+| FR-20 | UC-08, UC-30 | F-05, F-19 | TC-029, TC-030, TC-031 and 11 more | Passed |
+| FR-21 | UC-17 | F-11 | TC-071, TC-072, TC-073 and 4 more | Passed |
+| FR-22 | UC-18 | F-12 | TC-078, TC-079, TC-080 and 4 more | Passed |
+| FR-23 | UC-09 | F-06 | TC-036, TC-037, TC-038 and 4 more | Passed |
+| FR-24 | UC-18 | F-12 | TC-078, TC-079, TC-080 and 4 more | Passed |
+| FR-25 | UC-20 | F-13 | TC-085, TC-086, TC-087 and 6 more | Passed |
+| FR-29 | UC-25 | F-16 | TC-106, TC-107, TC-108 and 6 more | Passed |
+| FR-31 | UC-22 | F-14 | TC-092, TC-093, TC-094 and 4 more | Passed |
+| FR-32 | UC-23 | F-15 | TC-099, TC-100, TC-101 and 4 more | Passed |
+| FR-37 | UC-12 | F-07 | TC-043, TC-044, TC-045 and 4 more | Passed |
+| FR-38 | UC-12, UC-31 | F-07, F-20 | TC-043, TC-044, TC-045 and 11 more | Passed |
+| FR-39 | UC-13 | F-08 | TC-050, TC-051, TC-052 and 4 more | Passed |
+| FR-40 | UC-27 | F-17 | TC-113, TC-114, TC-115 and 4 more | Passed |
+| FR-42 | UC-29 | F-18 | TC-120, TC-121, TC-122 and 4 more | Passed |
+| FR-44 | UC-31 | F-20 | TC-134, TC-135, TC-136 and 4 more | Passed |
+
+Table: Must functional requirements and their test cases
+
+| BR | FR | Test cases | Result |
+|---|---|---|---|
+| BR-KY-01 | FR-37 | TC-043, TC-045, TC-046 and 2 more | Passed |
+| BR-KY-02 | FR-37 | TC-043, TC-045, TC-046 and 2 more | Passed |
+| BR-KY-03 | FR-37 | TC-043, TC-045, TC-046 and 2 more | Passed |
+| BR-KY-04 | FR-05, FR-37 | TC-044, TC-145, TC-151 and 10 more | Passed |
+| BR-KY-05 | FR-38 | TC-137, TC-146, TC-147 and 4 more | Passed |
+| BR-KY-06 | FR-47 | Outside the register: `BusinessClockTest`, `DemoClockIT` | Passed in RUN-01 |
+| BR-DK-01 | FR-05 | TC-018, TC-019, TC-153 and 5 more | Passed |
+| BR-DK-02 | FR-05 | TC-153, TC-165, TC-008 and 4 more | Passed |
+| BR-DK-03 | FR-06 | TC-155, TC-166, TC-008, TC-012 | Passed |
+| BR-DK-04 | FR-07, FR-48 | TC-017, TC-153, TC-015, TC-021 | Passed |
+| BR-DK-05 | FR-09, FR-44 | TC-138, TC-154, TC-156 and 6 more | Passed |
+| BR-DK-06 | FR-13 | TC-157, TC-161, TC-162, TC-185 | Passed |
+| BR-DK-07 | FR-08 | Outside the register: `GroupIT` | Passed in RUN-01 |
+| BR-DK-08 | FR-04 | Outside the register: `SurveyIT` | Passed in RUN-01 |
+| BR-TT-01 | FR-09 | TC-016 | Passed |
+| BR-TT-02 | withdrawn | — | — |
+| BR-TT-03 | FR-09 | TC-016 | Passed |
+| BR-TT-04 | FR-10 | TC-022 | Passed |
+| BR-TT-05 | FR-11, FR-30 | TC-022, TC-024, TC-025 and 3 more | Passed |
+| BR-TT-06 | FR-11 | TC-183, TC-184, TC-189 and 6 more | Passed |
+| BR-TT-07 | FR-12 | TC-158, TC-159, TC-023 | Passed |
+| BR-TT-08 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
+| BR-TT-09 | FR-21, FR-32 | TC-104, TC-207, TC-209 and 4 more | Passed |
+| BR-TT-10 | FR-47 | Outside the register: `WebhookIT`, `DemoSeedIT` (simulator absent outside demo) | Passed in RUN-01 |
+| BR-XP-01 | FR-14 | TC-059, TC-192, TC-057 and 2 more | Passed |
+| BR-XP-02 | FR-14 | TC-058, TC-060, TC-061 and 4 more | Passed |
+| BR-XP-03 | FR-15, FR-16 | TC-160, TC-166, TC-193 and 2 more | Passed |
+| BR-XP-04 | FR-17 | TC-160, TC-166 | Passed |
+| BR-XP-05 | FR-21 | TC-076, TC-077, TC-171 and 3 more | Passed |
+| BR-XP-06 | FR-21 | TC-073, TC-074, TC-075 and 3 more | Passed |
+| BR-XP-07 | FR-07 | TC-015, TC-021 | Passed |
+| BR-NP-01 | FR-18 | TC-066, TC-167, TC-178 and 6 more | Passed |
+| BR-NP-02 | FR-44 | TC-169, TC-178, TC-134 and 3 more | Passed |
+| BR-NP-03 | FR-18, FR-19 | TC-174, TC-064, TC-065 and 4 more | Passed |
+| BR-NP-04 | FR-19, FR-44 | TC-134, TC-135, TC-139, TC-140 | Passed |
+| BR-NP-05 | FR-20 | TC-128, TC-129, TC-132 and 11 more | Passed |
+| BR-NP-06 | FR-43 | Outside the register: `StaffTaskIT`, `DoorCodeIT` | Passed in RUN-01 |
+| BR-NP-07 | FR-23, FR-44 | TC-176, TC-177, TC-036 and 6 more | Passed |
+| BR-NP-08 | FR-44 | TC-080, TC-136, TC-172 and 4 more | Passed |
+| BR-NP-09 | FR-22 | TC-078, TC-083 | Passed |
+| BR-NP-10 | FR-44 | TC-168, TC-173, TC-134 and 3 more | Passed |
+| BR-NP-11 | FR-26 | TC-170 | Passed |
+| BR-NP-12 | FR-24 | TC-202, TC-078 | Passed |
+| BR-BT-01 | FR-22, FR-48 | TC-198, TC-078, TC-083 | Passed |
+| BR-BT-02 | FR-22 | TC-078, TC-083 | Passed |
+| BR-BT-03 | FR-22 | TC-087, TC-088, TC-198 and 2 more | Passed |
+| BR-BT-04 | FR-23, FR-25 | TC-038, TC-039, TC-040 and 17 more | Passed |
+| BR-BT-05 | FR-25 | TC-085, TC-086, TC-091 and 2 more | Passed |
+| BR-BT-06 | FR-33, FR-34, FR-44, FR-45 | TC-186, TC-187, TC-190 and 4 more | Passed |
+| BR-HOAN-01 | FR-24 | TC-081, TC-078 | Passed |
+| BR-HOAN-02 | withdrawn | — | — |
+| BR-HOAN-03 | FR-24, FR-26 | TC-078 | Passed |
+| BR-HOAN-04 | FR-24 | TC-078 | Passed |
+| BR-HOAN-05 | FR-24 | TC-078 | Passed |
+| BR-HOAN-06 | FR-44 | TC-134, TC-135, TC-139, TC-140 | Passed |
+| BR-HOAN-07 | FR-22 | TC-079, TC-175, TC-078, TC-083 | Passed |
+| BR-HOAN-08 | withdrawn | — | — |
+| BR-HOAN-09 | FR-27, FR-29 | TC-220, TC-106, TC-107 and 6 more | Passed |
+| BR-HOAN-10 | FR-28 | Outside the register: `RefundProgressIT` | Passed in RUN-01 |
+| BR-HOAN-11 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
+| BR-HOAN-12 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
+| BR-DN-01 | FR-31 | TC-093, TC-094, TC-095 and 3 more | Passed |
+| BR-DN-02 | FR-32 | TC-100, TC-206, TC-099, TC-105 | Passed |
+| BR-DN-03 | FR-32 | TC-102, TC-099, TC-105 | Passed |
+| BR-DN-04 | FR-32 | TC-101, TC-099, TC-105 | Passed |
+| BR-DN-05 | FR-32 | TC-103, TC-206, TC-099, TC-105 | Passed |
+| BR-DN-06 | FR-32 | TC-096, TC-205, TC-208 and 2 more | Passed |
+| BR-DN-07 | FR-31 | TC-092, TC-097, TC-098 | Passed |
+| BR-DN-08 | FR-31 | TC-092, TC-097, TC-098 | Passed |
+| BR-UT-01 | FR-36 | Outside the register: `CreditIT` | Passed in RUN-01 |
+| BR-UT-02 | FR-35, FR-45 | Outside the register: `CreditIT`, `CreditGateIT` | Passed in RUN-01 |
+| BR-UT-03 | FR-35 | Outside the register: `CreditIT` | Passed in RUN-01 |
+| BR-UT-04 | FR-36 | Outside the register: `CreditIT` (score shown to the student) | Passed in RUN-01 |
+| BR-UT-05 | FR-05 | TC-009, TC-010, TC-153 and 5 more | Passed |
+| BR-TK-01 | FR-03, FR-46 | TC-002, TC-007, TC-014 | Passed |
+| BR-TK-02 | FR-01 | TC-001, TC-003, TC-004 and 2 more | Passed |
+| BR-TK-03 | FR-02, FR-40 | TC-113, TC-114, TC-115 and 4 more | Passed |
+| BR-TK-04 | FR-02, FR-40 | TC-113, TC-114, TC-115 and 4 more | Passed |
+| BR-TK-05 | FR-39 | TC-050, TC-051, TC-052 and 4 more | Passed |
+| BR-TK-06 | FR-39 | TC-050, TC-051, TC-052 and 4 more | Passed |
+| BR-TK-07 | FR-41 | Outside the register: `SettingsIT` | Passed in RUN-01 |
+| BR-NK-01 | FR-42 | TC-120, TC-121, TC-122 and 4 more | Passed |
+| BR-NK-02 | FR-42 | TC-120, TC-121, TC-122 and 4 more | Passed |
+| BR-NK-03 | FR-42, FR-44 | TC-120, TC-121, TC-122 and 8 more | Passed |
+| BR-NK-04 | FR-20, FR-27 | TC-029, TC-031, TC-032 and 7 more | Passed |
+
+Table: Business rules and their test cases

@@ -70,6 +70,7 @@ class FileIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'PHOTO_STORE'")).isZero();
     }
 
+    // R5: TC-068
     @Test
     void over5MB_422() throws Exception {
         byte[] big = Arrays.copyOf(JPEG, 5 * 1024 * 1024 + 1);
@@ -77,6 +78,7 @@ class FileIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.code").value("INVALID_FILE"));
     }
 
+    // R5: TC-070
     @Test
     void onlyDormStaffUpload() throws Exception {
         upload(accountant, "a.jpg", JPEG).andExpect(status().isForbidden());

@@ -70,6 +70,7 @@ class AllocatorTest {
 
     // ---------------------------------------------------------------- 1. compatibility
 
+    // R5: TC-059
     @Test
     void score_identicalIs100_oppositeIs0_missingIs50() {
         Person a = person(1, answers(1, 2, 3, 4, 5, 3));
@@ -172,6 +173,7 @@ class AllocatorTest {
 
     // ---------------------------------------------------------------- 3. best-fit
 
+    // R5: TC-060
     @Test
     void bestFit_groupOf3_goesToTheRoomWith3Left() {
         List<Applicant> apps = List.of(member(1, 1, 9), member(2, 2, 9), member(3, 3, 9));
@@ -203,6 +205,7 @@ class AllocatorTest {
 
     // ---------------------------------------------------------------- 4. property
 
+    // R5: TC-061
     @Test
     void property_neverOverCapacity_neverTwice_onlyGivenBeds_1000Runs() {
         Random random = new Random(20261209L);

@@ -52,6 +52,7 @@ class WriteOffIT extends OperationsTestBase {
         return jdbc.sql("SELECT * FROM payment_transactions WHERE id = ?").param(id).query().singleRow();
     }
 
+    // R5: TC-186
     @Test
     void unpaid_becomesCancelled_withNote() throws Exception {
         long inv = damage(300_000);
@@ -61,6 +62,7 @@ class WriteOffIT extends OperationsTestBase {
         assertThat((String) invoice(inv).get("note")).contains("Xóa nợ: Sinh viên đã thôi học, không liên lạc được");
     }
 
+    // R5: TC-187
     @Test
     void partial_amountCutToPaid_becomesPaid() throws Exception {
         long inv = damage(300_000);
@@ -82,6 +84,7 @@ class WriteOffIT extends OperationsTestBase {
         assertThat(invoice(inv).get("status")).isEqualTo("UNPAID");
     }
 
+    // R5: TC-190
     @Test
     void roomFeeInvoice_409() throws Exception {
         long inv = jdbc.sql("""

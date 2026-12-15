@@ -59,6 +59,7 @@ class AuditChainIT extends OperationsTestBase {
         });
     }
 
+    // R5: TC-126
     @Test
     void updateDeleteTruncateRejected() {
         write(1);

@@ -51,6 +51,7 @@ class PaymentIT extends PaymentTestBase {
                 {"type":"RENEWAL"}""").andExpect(status().isCreated()));
     }
 
+    // R5: TC-154
     @Test
     void fullPayment_newApplication_waitsForAllocation_noDepositHeld() throws Exception {
         long app = newApplication("SE180001");
@@ -65,6 +66,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(heldDeposits(studentId)).isZero();
     }
 
+    // R5: TC-155
     @Test
     void fullPayment_renewal_isAllocatedOnTheOldBed() throws Exception {
         long app = anRenews();
@@ -75,6 +77,7 @@ class PaymentIT extends PaymentTestBase {
                 .param(app).query(Long.class).single()).isEqualTo(bed(room, "B2"));
     }
 
+    // R5: TC-183
     @Test
     void underpaidThenTopUp_accumulates_andTheQrAsksForTheRest() throws Exception {
         long app = newApplication("SE180001");
@@ -98,6 +101,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(invoices.get(invoiceId(app)).payment()).isNull();
     }
 
+    // R5: TC-189
     @Test
     void overpaid_refundsTheExcess_andMoneyOnAPaidInvoiceGoesBackInFull() throws Exception {
         long app = newApplication("SE180001");
@@ -113,6 +117,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
     }
 
+    // R5: TC-158
     @Test
     void late_withASlotLeft_restoresTheApplication() throws Exception {
         long app = newApplication("SE180001");
@@ -128,6 +133,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(invoiceOf(app)).containsEntry("status", "PAID");
     }
 
+    // R5: TC-159
     @Test
     void late_withNoSlotLeft_goesOnHold_andEverythingIsRefunded() throws Exception {
         long r1 = roomType("R1", 1);
@@ -205,6 +211,7 @@ class PaymentIT extends PaymentTestBase {
                 .isEqualTo("Giường cũ không còn dùng được lúc thanh toán");
     }
 
+    // R5: TC-191
     @Test
     void moneyAfterCancellation_doesNotRestore_andIsRefundedInFull() throws Exception {
         long anId = student("SE180001", Gender.MALE);
@@ -247,6 +254,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(invoiceOf(again)).containsEntry("status", "UNPAID");
     }
 
+    // R5: TC-161
     @Test
     void managerCancelsAPaidApplication_refundsEverything_andReleasesTheDeposit() throws Exception {
         long app = newApplication("SE180001");
@@ -261,6 +269,7 @@ class PaymentIT extends PaymentTestBase {
         assertThat(heldDeposits(studentId)).isZero();
     }
 
+    // R5: TC-026
     @Test
     void codeIsFoundAnywhereInTheContent_caseInsensitive() throws Exception {
         jdbc.sql("SELECT setval('invoices_id_seq', 841)").query().singleRow();

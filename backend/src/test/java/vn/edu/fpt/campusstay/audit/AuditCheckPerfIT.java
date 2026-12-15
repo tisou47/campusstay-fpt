@@ -13,6 +13,7 @@ class AuditCheckPerfIT extends OperationsTestBase {
 
     @Autowired AuditCheckService checks;
 
+    // R5: TC-216
     @Test
     void fiftyThousandRowsUnderFiveSeconds() {
         jdbc.sql("""

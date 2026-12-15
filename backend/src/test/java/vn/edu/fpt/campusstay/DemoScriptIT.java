@@ -138,6 +138,7 @@ class DemoScriptIT extends IntegrationTest {
 
     // ---------------------------------------------------------------- the script
 
+    // R5: TC-141, TC-142, TC-144
     @Test
     void demoScript_steps2to10_throughTheApiOnly() throws Exception {
         manager = bearer(Role.DORM_MANAGER);

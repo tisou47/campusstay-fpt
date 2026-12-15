@@ -8,6 +8,7 @@ import { renderDocx } from './lib/docx.mjs'
 import { assembleR7, R7_FILE } from './lib/r7.mjs'
 import { renderDiagrams } from './lib/diagrams.mjs'
 import { lintR3 } from './lib/lint.mjs'
+import { renderR5Workbooks } from './lib/xlsx.mjs'
 
 export const REPORTS = [
   { n: 1, file: 'r1-project-introduction.md', tpl: 'SEP490_Report1_Project_Introduction_v2.docx', roman: 'I', r7Title: 'Project Introduction' },
@@ -58,6 +59,12 @@ export async function build({ hoSo, mau, out, diagrams, quiet = false }) {
       markdown: toPandoc(body, { fig: 0, tab: 0 }), outPath, resourcePath: hoSo })
     outputs.push(outPath)
     log(`Đã sinh ${outPath}`)
+  }
+
+  // Hai workbook R5 khi có dữ liệu (docs/ho-so/du-lieu/).
+  const duLieu = join(hoSo, 'du-lieu')
+  if (existsSync(join(duLieu, 'r5-test-cases.json'))) {
+    for (const f of renderR5Workbooks({ duLieu, mau, out })) { outputs.push(f); log(`Đã sinh ${f}`) }
   }
 
   if (existsSync(r7Path)) {

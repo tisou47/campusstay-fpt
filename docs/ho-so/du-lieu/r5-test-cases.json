@@ -1,0 +1,43 @@
+{
+  "cover": {
+    "B4": "CampusStay FPT",
+    "B5": "FA26SE260",
+    "F4": "Lê Thành Minh Trung",
+    "F5": "15/12/2026",
+    "B7": "main a49b8ce"
+  },
+  "commitment": {
+    "D5": 216
+  },
+  "testRuns": {
+    "D4": "cd backend; ./mvnw -B verify  |  cd frontend; npm test  |  cd mobile; flutter test"
+  },
+  "statistics": {
+    "B76": "Lê Thành Minh Trung",
+    "B77": "",
+    "B78": "",
+    "B79": "",
+    "B80": "",
+    "B67": "",
+    "D7": 1,
+    "D8": 31,
+    "D9": 0,
+    "D10": 1,
+    "B47": "WF-01",
+    "C48": 42,
+    "C49": 1,
+    "C50": 24,
+    "B52": "WF-02",
+    "C53": 7,
+    "C54": 1,
+    "C55": 9,
+    "B57": "WF-03",
+    "C58": 56,
+    "C59": 1,
+    "C60": 23,
+    "B62": "WF-04",
+    "C63": 14,
+    "C64": 1,
+    "C65": 10
+  }
+}

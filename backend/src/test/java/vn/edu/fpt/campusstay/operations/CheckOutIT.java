@@ -167,6 +167,7 @@ class CheckOutIT extends OperationsTestBase {
                 .query(String.class).single()).contains("Chìa khóa tìm lại được một phần");
     }
 
+    // R5: TC-083
     @Test
     void missingItemsOnCheckOut_422_accountant_403() throws Exception {
         checkOut(accountant, booking, body(Map.of(), null)).andExpect(status().isForbidden());
@@ -204,6 +205,7 @@ class CheckOutIT extends OperationsTestBase {
         assertThat(depositStatus()).isEqualTo("HELD"); // lát 23: check-out never touches the deposit
     }
 
+    // R5: TC-170
     @Test
     void forcedLeaveOfAnAssignedBooking_cancelled_roomFeeBack() throws Exception {
         setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%

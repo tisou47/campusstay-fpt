@@ -59,6 +59,7 @@ class AdminApplicationIT extends RegistrationTestBase {
         call(bearer(Role.DORM_STAFF), "GET", apps, null).andExpect(status().isOk());
     }
 
+    // R5: TC-163
     @Test
     void managerCancel_needsReason_staffForbidden_paidNeedsRefund() throws Exception {
         setUp2();
@@ -81,6 +82,7 @@ class AdminApplicationIT extends RegistrationTestBase {
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
     }
 
+    // R5: TC-157
     @Test
     void managerCancelsPending_noRefund() throws Exception {
         setUp2();

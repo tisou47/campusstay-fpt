@@ -136,6 +136,7 @@ class OtpIT extends IntegrationTest {
         verifyCode(code).andExpect(status().isUnauthorized());
     }
 
+    // R5: TC-005
     @Test
     void codeExpiresAfterFiveMinutes() throws Exception {
         request(CODE);
@@ -144,6 +145,7 @@ class OtpIT extends IntegrationTest {
         verifyCode(code).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_OTP"));
     }
 
+    // R5: TC-004
     @Test
     void codeStillValidJustBeforeFiveMinutes() throws Exception {
         request(CODE);
@@ -152,6 +154,7 @@ class OtpIT extends IntegrationTest {
         verifyCode(code).andExpect(status().isOk());
     }
 
+    // R5: TC-006
     @Test
     void rateLimited_twiceIn60s_oneMail_sixthInHour_noMail() throws Exception {
         request(CODE).andExpect(status().isAccepted());
@@ -168,6 +171,7 @@ class OtpIT extends IntegrationTest {
         assertThat(jdbc.sql("SELECT count(*) FROM otp_codes").query(Integer.class).single()).isEqualTo(5);
     }
 
+    // R5: TC-214
     @Test
     void newCode_invalidatesTheOldOne() throws Exception {
         request(CODE);
@@ -180,6 +184,7 @@ class OtpIT extends IntegrationTest {
         verifyCode(codes.get(1)).andExpect(status().isOk());
     }
 
+    // R5: TC-007
     @Test
     void droppedStudent_getsNoMail_untilActiveAgain() throws Exception {
         mvc.perform(put("/api/v1/admin/students/" + studentId).header("Authorization", manager)
