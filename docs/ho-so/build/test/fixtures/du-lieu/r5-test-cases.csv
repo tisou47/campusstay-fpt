@@ -1,0 +1,3 @@
+TC ID,Description,Covers,Type,Workflow,Level,Technique,Related,Pre,Procedure,Data,Expected,Auto,Owner,R1,D1,T1,R2,D2,T2,R3,D3,T3,Defect,Note
+F-01 Sign in with OTP,,,,,,,,,,,,,,,,,,,,,,,,
+TC-01,Sign in with OTP,F-01,Feature: main path,WF-01,Integration,Use case testing,FR-01,,"backend/AuthIT.java#signIn",,"200, token",Auto,Owner,Passed,15/12/2026,"./mvnw verify",,,,,,,,

@@ -1,0 +1,20 @@
+{
+  "cover": { "B4": "CampusStay", "B5": "SEP490_G1", "F4": "Owner", "F5": "15/12/2026", "B7": "abc1234" },
+  "functionsCells": { "D6": "Java 21, JUnit 5" },
+  "statisticsCells": { "B6": "Backend rules" },
+  "functions": [
+    {
+      "code": "UT-01", "name": "Otp.verify(code)", "cls": "OtpService", "covers": "F-01; BR-TK-02",
+      "file": "backend/OtpTest.java", "requirement": "BR-TK-02", "createdBy": "Owner", "executedBy": "./mvnw verify",
+      "conditions": [
+        { "label": "Precondition", "values": [{ "v": "code sent", "o": [1, 2] }] },
+        { "label": "tries", "values": [{ "v": "1", "o": [1] }, { "v": "5", "o": [2] }] }
+      ],
+      "confirms": [{ "label": "Return", "values": [{ "v": "accepted", "o": [1] }] }],
+      "cases": [
+        { "type": "N", "result": "P", "date": "15/12/2026", "tc": "TC-01" },
+        { "type": "B", "result": "P", "date": "15/12/2026" }
+      ]
+    }
+  ]
+}
