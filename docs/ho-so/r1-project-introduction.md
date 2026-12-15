@@ -13,6 +13,7 @@ date: December 2026
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the approved register and the system as built (CampusStay 3.0) |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation of room matches (EI-10) |
+| 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 7 |
 
 ## 1. Project Information
 
@@ -135,7 +136,7 @@ Table: Project objectives
 
 | Deliverable | Format | Location | Due |
 |---|---|---|---|
-| Source code of the backend, web application and Android application | Git repository | https://github.com/tisou47/campusstay-fpt | Released as tag `v2.0.0` on 13/12/2026; final tag at the defence |
+| Source code of the backend, web application and Android application | Git repository | https://github.com/tisou47/campusstay-fpt | Tag `v3.0.0`, the defence version; earlier releases `v1.0.0` (10/12/2026) and `v2.0.0` (13/12/2026) |
 | Running system with demonstration data | Web site | https://campusstay.bid | Running since 11/12/2026 |
 | Android application for students | APK installer | https://campusstay.bid/app/campusstay.apk | Version 1.3.0, built in slice 30 (14/12/2026) |
 | Deployment package | Docker Compose files and scripts | `docker-compose.prod.yml`, `deploy/` in the repository | With the source code |
