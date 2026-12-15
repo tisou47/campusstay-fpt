@@ -17,9 +17,13 @@ const TERM_ID = Number(__ENV.TERM_ID);
 const ROOM_TYPE_ID = Number(__ENV.ROOM_TYPE_ID);
 const tokens = new SharedArray('tokens', () => JSON.parse(open(__ENV.TOKENS || 'out/tokens.json')));
 
-// 4xx là câu trả lời nghiệp vụ (409 hết suất); http_req_failed chỉ còn đếm 5xx và lỗi mạng.
+// 4xx là câu trả lời nghiệp vụ (409 hết suất); http_req_failed chỉ còn đếm 5xx và lỗi mạng, để báo cáo.
+// Lát 33: yêu cầu không mở được kết nối TCP tới Cloudflare thì chưa tới VPS, nên chỉ đếm (connect_failed) và đo tiếp. Mọi
+// lỗi khác (5xx, bị ngắt giữa chừng, hết giờ chờ) vẫn làm hỏng lượt đo qua request_ok.
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 499 }));
 
+const requestOk = new Rate('request_ok');
+const connectFailed = new Counter('connect_failed');
 const createValid = new Rate('create_valid');
 const readValid = new Rate('read_valid');
 const payValid = new Rate('pay_valid');
@@ -33,15 +37,16 @@ export const options = {
     open: { executor: 'per-vu-iterations', vus: VUS, iterations: 1, maxDuration: '5m' },
   },
   thresholds: {
-    http_req_failed: ['rate==0'],
+    request_ok: ['rate==1'],
+    http_req_failed: ['rate<=0.01'], // quá 1% không kết nối được thì lượt đo không còn ý nghĩa
     create_valid: ['rate==1'],
     read_valid: ['rate==1'],
     pay_valid: ['rate==1'],
     // Chỉ để k6 tách số đo theo bước trong tóm tắt (luôn đạt).
-    'http_req_duration{step:view}': ['max>=0'],
-    'http_req_duration{step:create}': ['max>=0'],
-    'http_req_duration{step:mine}': ['max>=0'],
-    'http_req_duration{step:pay}': ['max>=0'],
+    'http_req_duration{step:view,expected_response:true}': ['max>=0'],
+    'http_req_duration{step:create,expected_response:true}': ['max>=0'],
+    'http_req_duration{step:mine,expected_response:true}': ['max>=0'],
+    'http_req_duration{step:pay,expected_response:true}': ['max>=0'],
   },
   summaryTrendStats: ['avg', 'min', 'med', 'p(95)', 'p(99)', 'max'],
 };
@@ -62,11 +67,19 @@ function errorCode(res) {
   }
 }
 
+// true khi yêu cầu chưa mở được kết nối: 1210 lỗi dial, 1211 hết giờ dial, 1212 bị từ chối, 1213 lỗi dial khác (hết giờ trên Windows).
+function notConnected(res) {
+  const failed = res.status === 0 && [1210, 1211, 1212, 1213].includes(res.error_code);
+  if (failed) connectFailed.add(1);
+  else requestOk.add(res.status >= 200 && res.status < 500);
+  return failed;
+}
+
 // GET của bước xem trang và xem đơn: phải là 200.
 function read(path, headers, step) {
   const res = http.get(`${BASE}/api/v1${path}`, { headers, tags: { step } });
-  readValid.add(res.status === 200);
-  if (res.status !== 200) console.warn(`${path} ${res.status}`);
+  if (!notConnected(res)) readValid.add(res.status === 200);
+  if (res.status !== 200) console.warn(`${path} ${res.status} ${res.error_code}`);
   return res;
 }
 
@@ -83,6 +96,7 @@ export default function (data) {
   const res = http.post(`${BASE}/api/v1/me/applications`,
     JSON.stringify({ type: 'NEW', roomTypeId: ROOM_TYPE_ID, termId: TERM_ID }),
     { headers: { ...auth, 'Content-Type': 'application/json' }, tags: { step: 'create' } });
+  if (notConnected(res)) return;
   const quotaFull = res.status === 409 && errorCode(res) === 'QUOTA_EXHAUSTED';
   createValid.add(res.status === 201 || quotaFull);
   if (res.status === 201) create201.add(1);
@@ -96,7 +110,7 @@ export default function (data) {
   const appId = res.json('id');
   read('/me/applications', auth, 'mine');
   const inv = read('/me/invoices', auth, 'mine');
-  if (Math.random() >= PAY_RATIO) return;
+  if (inv.status === 0 || Math.random() >= PAY_RATIO) return; // không xem được hóa đơn: read() đã ghi lỗi
 
   const invoice = inv.status === 200 ? inv.json().find((i) => i.applicationId === appId) : undefined;
   if (!invoice) {
@@ -115,6 +129,7 @@ export default function (data) {
     headers: { Authorization: `Apikey ${__ENV.WEBHOOK_KEY}`, 'Content-Type': 'application/json' },
     tags: { step: 'pay' },
   });
+  if (notConnected(pay)) return;
   payValid.add(pay.status === 200);
   if (pay.status === 200) payOk.add(1);
   else console.warn(`pay ${pay.status}: ${String(pay.body).slice(0, 200)}`);
@@ -132,11 +147,11 @@ function textSummary(data) {
   const v = (name, key) => (m[name] ? m[name].values[key] : 0);
   const ms = (x) => (x === undefined ? '-' : `${Math.round(x)} ms`);
   const lines = [`\nVU: ${VUS}   yêu cầu: ${v('http_reqs', 'count')}   yêu cầu/giây: ${v('http_reqs', 'rate').toFixed(1)}`,
-    `5xx + lỗi mạng: ${(v('http_req_failed', 'rate') * 100).toFixed(2)}%`,
+    `5xx + lỗi mạng: ${v('http_req_failed', 'passes')} yêu cầu, trong đó ${v('connect_failed', 'count')} chưa kết nối được tới Cloudflare`,
     `tạo đơn: 201=${v('create_201', 'count')}  409 hết suất=${v('create_409_quota', 'count')}  khác=${v('create_other', 'count')}`,
     `trả tiền thành công: ${v('pay_ok', 'count')}`];
   for (const step of ['view', 'create', 'mine', 'pay']) {
-    const t = m[`http_req_duration{step:${step}}`];
+    const t = m[`http_req_duration{step:${step},expected_response:true}`];
     if (t && t.values.max !== undefined) {
       lines.push(`${step.padEnd(7)} p50 ${ms(t.values.med)}  p95 ${ms(t.values['p(95)'])}  p99 ${ms(t.values['p(99)'])}  max ${ms(t.values.max)}`);
     }
