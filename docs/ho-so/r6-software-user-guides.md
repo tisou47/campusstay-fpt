@@ -17,7 +17,7 @@ date: December 2026
 
 ## 1. Deliverable Package
 
-Everything is in one repository. A reader needs read access to the private repository; the running system and the Android installer are public.
+Everything is in one repository. The repository is public since 16/12/2026, and so are the running system and the Android installer.
 
 | Artefact | Version / tag | Location | Notes |
 |---|---|---|---|

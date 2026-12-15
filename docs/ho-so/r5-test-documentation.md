@@ -16,6 +16,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 32: four test cases of the AI explanation (TC-221 to TC-224), runs RUN-10 and RUN-11 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 33: import time and check-in day load measured on the production server (TC-225, TC-226), runs RUN-12 to RUN-15; H12 closed |
 | 16/12/2026 | M | Lê Thành Minh Trung | Slice 20e: the three suites run again on the product code of `main` `8a9b986` (RUN-16 to RUN-18); last successful CI run named in section 1.1; OBJ-05 set to partly met until the demonstration is timed; number of business rules corrected in section 7 |
+| 16/12/2026 | M | Lê Thành Minh Trung | CI run of the final product code added (RUN-19) |
 
 Two workbooks are delivered with this report and kept in the repository: `SEP490_Report5_Test_Cases.xlsx`, the register of every committed test case with its results, and `SEP490_Report5_Unit_Test.xlsx`, the component test design of the functions that implement business rules. Both are generated from the data files in `docs/ho-so/du-lieu/` by the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line `// R5: TC-xxx` above the test.
 
@@ -35,7 +36,7 @@ Two workbooks are delivered with this report and kept in the repository: `SEP490
 
 Table: Test environment and tools
 
-The automated runs of this report were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands on every pull request, but GitHub Actions has not started any job since 15/12/2026 because of a failed account payment (Report 2, risk R-04), so no CI run exists for the tested commits; the Test Runs sheet says so in its Evidence column. The last CI run in which the three jobs passed is run 49364748258 on `main` at `d551157` (15/12/2026, 01:48 Vietnam time). The product code changed after it, so the three suites were run once more on the development machine at the product code delivered for the defence (RUN-16 to RUN-18).
+The automated runs RUN-01 to RUN-18 were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands. On 15/12/2026 GitHub Actions did not start any job because of a failed account payment (Report 2, risk R-04), so these runs have no CI link. CI started again on 16/12/2026 and all three jobs passed on the final product code: run 49601536480 on `main` at `97ec5fe` (RUN-19), and once more in run 49606618597 at `ca85916`.
 
 ### 1.2 Test levels and types applied
 
@@ -152,6 +153,7 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-16 | 15/12/2026 | Product code of `main` `8a9b986` | Backend unit and integration tests | 917 | 917 | 0 | 0 |
 | RUN-17 | 15/12/2026 | Product code of `main` `8a9b986` | Web tests | 180 | 180 | 0 | 0 |
 | RUN-18 | 16/12/2026 | Product code of `main` `8a9b986` | Android app tests | 305 | 305 | 0 | 0 |
+| RUN-19 | 16/12/2026 | `main` `97ec5fe`, same product code as RUN-16 to RUN-18 | CI: backend, web and Android app tests | 1,402 | 1,402 | 0 | 0 |
 
 Table: Test runs
 
@@ -159,7 +161,7 @@ The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS,
 
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
 
-RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds.
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps.
 
 ### 3.2 Thresholds of Review 1.1
 
@@ -172,7 +174,7 @@ RUN-16 to RUN-18 repeat the three commands, one after the other, on the product 
 | Number of test cases | ≥ 218 committed | 226 | Yes |
 | Test cases passed | ≥ 75% | 99.6% (225 of 226; the sheet rounds to 100%) | Yes |
 | Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
-| Test cases automated in CI | ≥ 50% | 82.7% (187 of 226; the sheet rounds to 83%) | Yes, automated; see the note on CI |
+| Test cases automated in CI | ≥ 50% | 82.7% (187 of 226; the sheet rounds to 83%) | Yes (RUN-19) |
 | Main demonstration scenarios passed | ≥ 75% | 100% (4 of 4) | Yes |
 | Exception demonstration scenarios passed | ≥ 50% | 100% (4 of 4) | Yes |
 | Committed items covered | ≥ 75% | 100% (98 of 98) | Yes |
@@ -181,13 +183,13 @@ RUN-16 to RUN-18 repeat the three commands, one after the other, on the product 
 
 Table: Thresholds of Review 1.1, from the Test Statistics sheet
 
-All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs on every pull request; on the tested commits they ran on the development machine because CI was blocked (section 1.1).
+All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs; they passed in CI on the final product code (RUN-19).
 
 ### 3.3 Remaining failure and conclusion
 
 One test case fails: TC-211, NFR-01, the response time of the create-application step at 1,000 virtual students (p95 1,658 ms against 1,000 ms; an earlier run of the same day gave about 2.3 s, so the value is best read as about two seconds). It is recorded as an open defect in section 4 and as not met in section 5; the same run shows no place sold beyond the quota and no server error (NFR-02).
 
-Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met on the development machine (RUN-16 to RUN-18) but has no CI evidence for the tested commits. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is the response time of one step at 1,000 students at the same time.
+Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met for the final product code (RUN-19), but PR #51 to #59 were merged while CI was blocked, on the checks run on the development machine. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is the response time of one step at 1,000 students at the same time.
 
 ## 4. Defect Summary
 

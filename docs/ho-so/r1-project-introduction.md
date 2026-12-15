@@ -14,6 +14,7 @@ date: December 2026
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the approved register and the system as built (CampusStay 3.0) |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation of room matches (EI-10) |
 | 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 7; Spring Boot version corrected in section 9 |
+| 16/12/2026 | M | Lê Thành Minh Trung | The repository is public |
 
 ## 1. Project Information
 
@@ -24,7 +25,7 @@ date: December 2026
 | Project code | FA26SE260 |
 | Group name / Class / Semester | FA26SE260 / Software Engineering (SE) / Fall 2026, duration 09/2026 – 03/2027 as registered |
 | Software type (web, mobile, desktop, AI-enabled) | Web application for staff and students, AI-enabled (explains room matches to the manager); Android application for students |
-| Repository link | https://github.com/tisou47/campusstay-fpt (private repository) |
+| Repository link | https://github.com/tisou47/campusstay-fpt (public since 16/12/2026) |
 | Running system link | https://campusstay.bid (demonstration data); Android installer at https://campusstay.bid/app/campusstay.apk |
 | Document folder link | https://github.com/tisou47/campusstay-fpt/tree/main/docs/ho-so (sources and generated Word files of the seven reports) |
 
