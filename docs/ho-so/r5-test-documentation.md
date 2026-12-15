@@ -276,14 +276,16 @@ Coverage is counted by conditions, not by tests: every Must functional requireme
 | Condition | Total | Covered by the register | Covered by other tests | Not covered |
 |---|---|---|---|---|
 | Must functional requirements (Report 3 section 4.3) | 28 | 28 | 0 | 0 |
-| Business rules (Report 3 section 3), one withdrawn | 85 | 74 | 11 | 0 |
+| Business rules in force (Report 3 section 3 lists 86, three of them withdrawn) | 83 | 72 | 11 | 0 |
 | State transitions (Report 3 section 4.4) | 66 | 66 | 0 | 0 |
 | Non-functional requirements with a threshold | 8 | 8 (7 met) | 0 | 0 |
 | Conditions of the component test design | 10 functions | 45 cases | 0 | 0 |
 
 Table: Coverage by condition
 
-The 11 business rules outside the register belong to Should or Could requirements, which are not committed items. They are still tested by automated tests that passed in RUN-01; the BR table names them. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet.
+The 11 business rules outside the register belong to Should or Could requirements, which are not committed items. They are still tested by automated tests that passed in RUN-01; the BR table names them. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet. The rest of the path, from a business rule to its use cases and screens and from a functional requirement to its classes and tables, is in Report 3 section 9 and Report 4 section 4.
+
+The error branches of the four sequence diagrams (Report 4 section 3.2) are tested in the same way. Most are cases of the register. Two are covered only by automated tests outside it: a transfer without a known invoice code (`WebhookIT.unmatchedContents_are200_andTheAccountantMatchesByHand`) and a checkout statement that changed after the student read it (`CheckoutReviewIT.accept_withOldReviewedAt_409`). One branch has no test: the last guard of the allocation commit, when the unique index on bookings refuses a bed that the locks and the changed-data check did not catch.
 
 | FR | UC | Feature | Test cases | Result |
 |---|---|---|---|---|

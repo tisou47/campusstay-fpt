@@ -192,7 +192,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-NK-04 | Door codes and full bank account numbers never go into the audit log. | Constraint | CampusStay: slices 13, 14 | hard | — |
 
 Table: Business rules
-<!-- src: node đếm dòng '| BR-' trong mục 3 của file này → 85; Withdrawn 3 (BR-TT-02, BR-HOAN-02, BR-HOAN-08); Moved to UI 1 (BR-UT-04) -->
+<!-- src: node đếm dòng '| BR-' trong mục 3 của file này → 86; Withdrawn 3 (BR-TT-02, BR-HOAN-02, BR-HOAN-08); Moved to UI 1 (BR-UT-04) -->
 
 ## 4. Functional Requirements
 
