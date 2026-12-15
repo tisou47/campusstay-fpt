@@ -8,7 +8,7 @@ skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
 skinparam ClassFontSize 11
 skinparam ClassAttributeFontSize 11
-title Logical data model (8/8): Allocation runs, audit log, jobs\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+title Logical data model (8/8): Allocation runs, AI, audit log, jobs\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
 left to right direction
 
 entity allocation_batches {
@@ -24,6 +24,14 @@ entity allocation_batches {
   created_by : bigint <<FK>> users
   committed_by : bigint <<FK>> users
   committed_at : timestamptz
+}
+entity ai_explanations {
+  * hash : character <<PK>>
+  --
+  * model : varchar
+  * result : jsonb
+  * input_tokens : bigint
+  * output_tokens : bigint
 }
 entity audit_log {
   * id : bigint <<PK>>

@@ -92,6 +92,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-XP-05 | Đổi phòng do nhân viên làm, phải ghi lý do, chỉ trong kỳ đang mở hoặc đang diễn ra. Giường mới phải cùng giới tính và còn trống. | CampusStay: đặc tả lát 7 §8.1 | — | `StayService.transfer` | Đang chạy |
 | BR-XP-06 | Đổi sang loại phòng khác giá: `PRORATA` thì thu thêm hoặc hoàn phần chênh theo số ngày còn lại; `NONE` thì không tính. Tiền trường nợ sinh viên trước hết trừ vào hóa đơn chênh lệch sinh viên còn nợ. | CampusStay: đặc tả lát 7 §7.2, lát 11 (BA 5.2 A) | `ROOM_DIFF_MODE` | `MoneyPolicy.roomDiff`, `StayService.offsetRoomDiff` | Đang chạy |
 | BR-XP-07 | Trạng thái đơn còn giữ giường lấy từ một danh sách chung. | CampusStay: đặc tả lát 13 | — | `registration/BookingStatuses` | Đang chạy |
+| BR-XP-08 | Lời giải thích ghép phòng do AI viết chỉ để tham khảo, không quyết định việc xếp phòng; dữ liệu gửi đi không có thông tin định danh sinh viên. | CampusStay: đặc tả lát 32 | — | `allocation/ExplanationService`, `ExplanationPrompt` | Đang chạy |
 
 ## Nhận phòng, trả phòng, biên bản, mã cửa, ở quá hạn (`NP`)
 

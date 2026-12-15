@@ -12,6 +12,7 @@ date: December 2026
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the history of the repository up to 15/12/2026 |
+| 15/12/2026 | M | Lê Thành Minh Trung | Added the AI service used by the product (slice 32) |
 
 ## 1. Project Objectives
 
@@ -60,7 +61,7 @@ The iterations are the releases of the product. Each ends with something that ca
 | It2 Version 2 | 11/12 – 13/12/2026 | The system runs at `https://campusstay.bid`; students check in and out themselves and use the Android app | Slices 10–19, PR #10–#33 | Tag `v2.0.0` with app 1.2.1 (13/12) and handover record `docs/BAN-GIAO-V2.md` |
 | It3 Version 3, phase 1 | 13/12 – 14/12/2026 | The business rules follow the FPT Dormitory Handbook: no deposit, utilities per term, refunds by leave reason, credit score, staff accounts | Slices 21–26, PR #34–#42 | Phase 1 design approved by the business analyst; all PRs merged |
 | It4 Version 3, phase 2 | 14/12 – 15/12/2026 | New staff and student screens; app 1.3.0 tested on a real phone | Slices 27–30, PR #43–#49 | Phase 2 design approved; app test record `docs/demo/thu-app-1.3.0.md` |
-| It5 Version 3, phase 3 | from 15/12/2026 | A checked demonstration script, the reports, the AI explanation of roommate matching and new load measurements | Slices 31, 20a merged (PR #50–#52); slices 32, 33, 20b–20e in progress | Demonstration rehearsed on the server; reports accepted by the business analyst |
+| It5 Version 3, phase 3 | from 15/12/2026 | A checked demonstration script, the reports, the AI explanation of roommate matching and new load measurements | Slices 31, 20a–20d merged (PR #50–#55); slice 32 built; slices 33 and 20e to do | Demonstration rehearsed on the server; reports accepted by the business analyst |
 
 Table: Iterations
 
@@ -97,12 +98,12 @@ Table: Responsibilities
 | Hosting | Cloudzone VPS | Production server running the demonstration | 2 vCPU, 4 GB RAM, Ubuntu 24.04 |
 | Network and backup | Cloudflare Tunnel, Cloudflare R2 | Public HTTPS without open ports; nightly off-site backups kept 30 days | — |
 | External services | SePay, VietQR image service, Gmail SMTP, Firebase Cloud Messaging | Bank transfer reports, QR images, email, push notifications | — |
+| AI service in the product | Claude API (Anthropic), model `claude-haiku-5-5` | Explains a room match in the allocation preview | Pay per use, under 0.001 USD a room (estimate) |
 | Testing | JUnit with Testcontainers, Vitest, Flutter test, k6 | Automated tests and load tests | k6 from a development machine |
 | Device | Samsung Galaxy A12 | Test of the Android app on a real phone | Android app 1.3.0 |
 | Reports | pandoc, PlantUML, Word templates v2 of the course | Generate the reports and diagrams | pandoc 3.14, PlantUML 1.2026.10 |
 
 Table: Resources and tools
-<!-- | AI service in the product | Claude API (Anthropic) | Explains roommate matching in the allocation preview | [[PENDING lát 32]] | -->
 
 ## 6. Risks
 
@@ -144,9 +145,9 @@ The team uses an AI coding assistant for most of the writing. The table states w
 | Code generation | Claude Code | Writes the backend, web and Android code of each slice | Lê Thành Minh Trung | Automated tests and CI (section 7); independent review of the branch; check on the screens; pull request review and merge |
 | Test generation | Claude Code | Writes unit, integration, load and security tests | Lê Thành Minh Trung | Tests are run and reviewed with the code; load and security results are written to `docs/k6`, `docs/bao-mat` |
 | Diagrams / documents | Claude Code | Writes PlantUML diagrams and report text from the code and the rules | Lê Thành Minh Trung | Numbers carry their source command in a comment of the Markdown; the build checks traceability of Report 3; the Word files are reviewed by the analyst |
+| Product feature | Claude API | Explains a room match to the dorm manager; never decides it | Lê Thành Minh Trung | Automated tests with a local stand-in for the service: no identifying data is sent, and allocation works when the AI fails; the quality threshold AI-01 of Report 3 is not measured yet |
 
 Table: AI usage and verification
-<!-- | Product feature | Claude API | Explains roommate matching; never decides it | [[PENDING lát 32]] | -->
 <!-- Ước tính mức dùng AI theo từng hoạt động (phần trăm), số liệu lấy ở lát 20e. [[PENDING lát 20e]] -->
 
 **Not done with AI.** Business decisions (rules, thresholds, scope) are taken by the business analyst. Merging pull requests and approving specifications are done by a person. Secrets, API keys, bank and server credentials are entered by a person; the assistant never types them.

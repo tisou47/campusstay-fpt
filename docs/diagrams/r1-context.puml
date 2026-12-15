@@ -16,6 +16,7 @@ rectangle "Accountant" as ACC
 rectangle "Email service\n(SMTP)" as MAIL
 rectangle "Firebase Cloud\nMessaging" as FCM
 rectangle "VietQR image\nservice" as QR
+rectangle "AI service\n(Claude API)" as AI
 
 STU --> S : EI-05 inspection photos
 STF --> S : EI-05 inspection photos
@@ -29,4 +30,6 @@ S --> ACC : EI-08 refund list (CSV)
 S --> MAIL : EI-01 OTP codes, passwords, notices
 S --> FCM : EI-02 push notices
 S --> QR : EI-04 bank account, amount, transfer content
+S --> AI : EI-10 anonymous survey answers, pair scores
+AI --> S : EI-10 explanation of a room match
 @enduml

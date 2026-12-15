@@ -99,6 +99,7 @@ class ExplanationIT extends AllocationTestBase {
         return r.andReturn().getResponse().getContentAsString();
     }
 
+    // R5: TC-221
     @Test
     void nothingIdentifiable_isSent() throws Exception {
         explain(previewId()).andExpect(status().isOk())
@@ -124,6 +125,7 @@ class ExplanationIT extends AllocationTestBase {
         return into;
     }
 
+    // R5: TC-222
     @Test
     void samePreviewAgain_usesTheSavedOne() throws Exception {
         String first = body(explain(previewId()).andExpect(status().isOk()));
@@ -152,6 +154,7 @@ class ExplanationIT extends AllocationTestBase {
         return ExplanationClientTest.failures().filter(a -> !((String) a.get()[0]).startsWith("Bạn 3")); // this room has a third person
     }
 
+    // R5: TC-223
     @ParameterizedTest(name = "{0}")
     @MethodSource("failures")
     void failures_saveNothing_andCommitStillWorks(String name, Consumer<FakeClaude> setUp) throws Exception {
@@ -219,6 +222,7 @@ class ExplanationIT extends AllocationTestBase {
         assertThat(CLAUDE.calls()).isZero();
     }
 
+    // R5: TC-224
     @Test
     void onlyTheManager() throws Exception {
         long batch = previewId();
