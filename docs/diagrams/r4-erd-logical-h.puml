@@ -1,0 +1,78 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (8/8): Allocation runs, audit log, jobs\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity allocation_batches {
+  * id : bigint <<PK>>
+  --
+  * term_id : bigint <<FK>> academic_terms
+  room_type_id : bigint <<FK>> room_types
+  gender : varchar
+  * options : jsonb
+  * status : varchar
+  * snapshot_hash : varchar
+  * result : jsonb
+  created_by : bigint <<FK>> users
+  committed_by : bigint <<FK>> users
+  committed_at : timestamptz
+}
+entity audit_log {
+  * id : bigint <<PK>>
+  --
+  * occurred_at : timestamptz
+  actor_id : bigint
+  actor_roles : varchar
+  * action : varchar
+  * target_type : varchar
+  * target_id : varchar
+  before_state : jsonb
+  after_state : jsonb
+  reason : text
+  * prev_hash : character
+  * hash : character <<UK>>
+}
+entity audit_checks {
+  * id : bigint <<PK>>
+  --
+  * checked_at : timestamptz
+  checked_by : bigint
+  * row_count : bigint
+  last_id : bigint
+  last_hash : character
+  * photo_count : bigint
+  * old_photo_count : bigint
+  * passed : boolean
+  broken_id : bigint
+  error_kind : varchar
+  * bad_photos : jsonb
+}
+entity job_runs {
+  * job_name : varchar <<PK>>
+  --
+  last_run_date : date
+  last_run_at : timestamptz
+  last_result : jsonb
+}
+entity demo_clock {
+  * id : integer <<PK>>
+  --
+  * offset_seconds : bigint
+}
+entity system_settings {
+  * key : varchar <<PK>>
+  --
+  * value : text
+  * value_type : varchar
+  description : text
+}
+
+@enduml

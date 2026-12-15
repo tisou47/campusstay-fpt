@@ -1,0 +1,34 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 4: a check-out is settled (FR-23, FR-24)
+participant "Student accept,\nmanager decision\nor SettlementDueJob" as T
+participant "CheckoutReview\nService" as CR
+participant "Stay\nService" as S
+participant "DamageCharge\nService" as D
+participant "Refund\nService" as RF
+database PostgreSQL as DB
+
+T -> CR : finalizeSettlement(\nbookingId, trigger, seen)
+CR -> S : lock booking,\nrequire CHECKOUT_REVIEW
+alt statement changed since\nthe student saw it
+  CR --> T : 409 STATEMENT_CHANGED
+else dispute open and trigger\nis not DISPUTE_DECIDED
+  CR --> T : 409 DISPUTE_OPEN
+else can settle
+  CR -> S : plan(b, basis, leaveDate, true)
+  CR -> S : apply(plan, "CHECKED_OUT")
+  S -> RF : create(..., "ROOM_FEE", ...)
+  S -> DB : damage and overstay\ninvoices, due in 14 days
+  S -> DB : booking CHECKED_OUT
+  CR -> D : issue(b, done)
+  CR -> DB : final_statement,\naudit SETTLEMENT
+  CR --> T : Settlement
+end
+@enduml

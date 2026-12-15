@@ -1,0 +1,85 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (1/8): Rooms and terms\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+
+
+entity buildings {
+  * id : bigint <<PK>>
+  --
+  * code : varchar <<UK>>
+  * name : varchar
+  note : text
+  * active : boolean
+}
+entity room_types {
+  * id : bigint <<PK>>
+  --
+  * code : varchar <<UK>>
+  * name : varchar
+  * capacity : integer
+  * has_air_conditioner : boolean
+  description : text
+  * elec_quota_kwh_per_bed_month : numeric
+  * water_quota_m3_per_bed_month : numeric
+  * active : boolean
+  * elec_quota_kwh_per_room_term : numeric
+  * water_quota_m3_per_room_term : numeric
+}
+entity rooms {
+  * id : bigint <<PK>>
+  --
+  * building_id : bigint <<FK>> <<UK>>
+  * room_type_id : bigint <<FK>>
+  * floor : integer
+  * room_number : varchar <<UK>>
+  * gender : varchar
+  * status : varchar
+  note : text
+  door_code_enc : text
+  door_code_updated_at : timestamptz
+  door_code_updated_by : bigint
+}
+entity bed_spaces {
+  * id : bigint <<PK>>
+  --
+  * room_id : bigint <<FK>> <<UK>>
+  * label : varchar <<UK>>
+  * status : varchar
+  note : text
+}
+entity academic_terms {
+  * id : bigint <<PK>>
+  --
+  * season : varchar <<UK>>
+  * year : integer <<UK>>
+  * code : varchar <<UK>>
+  * name : varchar
+  * start_date : date
+  * end_date : date
+  renewal_open_at : timestamptz
+  renewal_close_at : timestamptz
+  registration_open_at : timestamptz
+  registration_close_at : timestamptz
+  * status : varchar
+}
+entity term_room_prices {
+  * term_id : bigint <<PK>> <<FK>>
+  * room_type_id : bigint <<PK>> <<FK>>
+  --
+  * price : numeric
+}
+
+rooms ||--o{ bed_spaces : room_id
+buildings ||--o{ rooms : building_id
+room_types ||--o{ rooms : room_type_id
+room_types ||--o{ term_room_prices : room_type_id
+academic_terms ||--o{ term_room_prices : term_id
+@enduml

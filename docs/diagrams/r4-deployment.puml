@@ -1,0 +1,34 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam wrapWidth 330
+skinparam NodeBackgroundColor #FFF4EC
+skinparam NodeBorderColor #333333
+title CampusStay deployment (production)
+
+node "<<device>>\nStaff PC\nbrowser" as pc
+node "<<device>>\nAndroid phone\napp-release.apk" as phone
+cloud "Cloudflare edge\ncampusstay.bid" as cf
+
+node "<<device>> VPS Ubuntu 24.04, 2 vCPU, 4 GB\nfirewall: inbound 22 only\n<<executionEnvironment>> Docker Engine,\nnetwork 172.30.0.0/24, no port published" as vps {
+  node "<<container>>\ncloudflared 2026.12.0, 128 MB" as tunnel
+  node "<<container>> nginx :80\nnginx:stable-alpine, 128 MB\nReact dist/, deploy/app/*.apk" as nginx
+  node "<<container>> backend :8080\neclipse-temurin:21-jre, 1536 MB\napp.jar; volume uploads" as be
+  node "<<container>> postgres :5432\npostgres:16-alpine, 768 MB\ncampusstay_fpt; volume pgdata" as pg
+  node "<<executionEnvironment>> cron 02:00\ndeploy/backup.sh, rclone" as backup
+}
+
+cloud "Cloudflare R2\ncampusstay-backup" as r2
+cloud "SMTP (Gmail), FCM,\nSePay, VietQR" as ext
+
+pc -down-> cf : HTTPS 443
+phone -down-> cf : HTTPS 443
+tunnel -left-> cf : outbound tunnel,\nHTTP/2 over TCP
+tunnel -down-> nginx : HTTP 80
+nginx -down-> be : HTTP 8080, /api/
+be -down-> pg : JDBC 5432
+be -left-> ext : SMTP 587,\nHTTPS 443
+backup -up-> pg : pg_dump -Fc
+backup -left-> r2 : HTTPS 443
+@enduml

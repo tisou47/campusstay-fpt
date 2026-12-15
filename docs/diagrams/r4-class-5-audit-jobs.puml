@@ -1,0 +1,72 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+skinparam NoteFontSize 11
+hide empty members
+hide circle
+title Core classes (5/5): jobs, clock and audit log
+
+class JobScheduler <<Component>> {
+  ~tick()  @Scheduled 60 s
+}
+class JobRunner <<Service>> {
+  +tick(from, wait): JobReport
+}
+interface DailyJob <<interface>> {
+  +name(): String
+  +run(day): List<String>
+}
+interface InstantJob <<interface>> {
+  +name(): String
+  +run(now): Optional<String>
+}
+class "5 daily jobs" as Daily <<DailyJob>> {
+  TermStatusJob, NoShowJob,
+  RolloverJob, DebtReminderJob,
+  AuditCheckJob
+  .. BR ..
+  BR-KY-05 (TermStatusJob)
+}
+class "4 instant jobs" as Instant <<InstantJob>> {
+  ExpireHoldsJob, CheckInReportJob,
+  OverstayJob, SettlementDueJob
+}
+class BusinessClock <<Clock>> {
+  +offset(): Duration
+  +setOffset(offset)
+  +instant(): Instant
+  .. BR ..
+  BR-KY-06 (demo clock)
+}
+class DemoClockService <<Service>> {
+  +advance(hours, days): JobReport
+}
+class AuditService <<Service>> {
+  +record(action, target, before, after, reason)
+  .. BR ..
+  BR-NK-01, BR-NK-02, BR-NK-04
+  (called by every service that
+  changes data, same transaction)
+}
+class AuditCheckService <<Service>> {
+  +run(checkedBy): CheckView
+  .. BR ..
+  BR-NK-03
+}
+
+JobScheduler -down-> JobRunner
+JobRunner -down-> DailyJob
+JobRunner -down-> InstantJob
+Daily .up.|> DailyJob
+Instant .up.|> InstantJob
+JobRunner -right-> BusinessClock
+DemoClockService -up-> BusinessClock
+DemoClockService -left-> JobRunner
+Daily -down-> AuditCheckService : AuditCheckJob
+AuditCheckService -[hidden]right- AuditService
+@enduml

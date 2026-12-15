@@ -1,0 +1,42 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+title Conceptual data model (1/2): beds, registration, money
+left to right direction
+
+entity "Building" as building
+entity "Room type" as rtype
+entity "Room" as room
+entity "Bed" as bed
+entity "Term" as term
+entity "Student" as student
+entity "Application" as app
+entity "Roommate group" as grp
+entity "Allocation run" as run
+entity "Booking" as booking
+entity "Invoice" as invoice
+entity "Bank transfer" as transfer
+entity "Refund item" as refund
+
+building ||--|{ room : contains
+rtype ||--o{ room : classifies
+room ||--|{ bed : has
+term }o--o{ rtype : sets a price for
+student ||--o{ app : submits
+term ||--o{ app : receives
+app }o--|| rtype : asks for
+grp |o--|{ app : gathers
+term ||--o{ run : is allocated by
+app ||--o| booking : results in
+booking }o--|| bed : occupies
+student ||--o{ booking : stays through
+app ||--o| invoice : is billed by
+student ||--o{ invoice : owes
+invoice |o--o{ transfer : is paid by
+student ||--o{ refund : is owed
+@enduml

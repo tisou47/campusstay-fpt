@@ -1,0 +1,41 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 3: the manager commits an allocation preview (FR-15, FR-16)
+actor Manager
+participant "Allocation\nService" as S
+participant "Allocation\nLoader" as L
+participant "Quota\nService" as Q
+participant "Allocation\nMailer" as M
+database PostgreSQL as DB
+
+Manager -> S : POST /admin/allocation-\nbatches/{id}/commit
+S -> DB : lock batch FOR UPDATE
+S -> S : requireAllocatable(...)
+S -> Q : lock every bucket\nof the scope
+S -> L : load(scope, true)
+alt snapshot hash differs from\nthe preview
+  S -> DB : batch STALE
+  S --> Manager : 409 STALE_PREVIEW
+else hash unchanged
+  loop each placement
+    S -> DB : INSERT bookings ASSIGNED
+    S -> DB : application ALLOCATED
+  end
+  S -> DB : batch COMMITTED
+  alt a bed was booked meanwhile\n(unique index violated)
+    S -> DB : roll back, batch STALE
+    S --> Manager : 409 STALE_PREVIEW
+  else committed
+    S -> M : sendResults(applicationIds)
+    M ->> M : one email per student\n(background thread)
+    S --> Manager : 200 BatchView
+  end
+end
+@enduml

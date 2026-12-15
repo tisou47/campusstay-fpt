@@ -1,0 +1,55 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+skinparam NoteFontSize 11
+hide empty members
+hide circle
+title Core classes (3/5): allocation
+
+class AllocationController <<Controller>>
+class AllocationService <<Service>> {
+  +preview(termId, r, userId): BatchView
+  +commit(batchId, userId): BatchView
+  +discard(batchId): BatchView
+  +assign(applicationId, bedSpaceId)
+  -requireAllocatable(termId, renewalClosed)
+  .. BR ..
+  BR-XP-03 (snapshot hash, STALE),
+  BR-XP-04 (manual assignment)
+}
+class AllocationLoader <<Component>> {
+  ~load(scope, lockApplications)
+}
+class Allocator <<utility>> {
+  +{static} allocate(in, options): ClusterResult
+  -{static} bestFit(rooms, n): RoomState
+  -{static} fill(run, r, singles, taken, reason)
+  .. BR ..
+  BR-XP-01 (paid order, groups
+  kept in one room)
+}
+class Compatibility <<utility>> {
+  +{static} score(a, b, w): Pair
+  .. BR ..
+  BR-XP-02 (lifestyle, cohort,
+  major weights)
+}
+class AllocationMailer <<Component>> {
+  ~sendResults(applicationIds)
+}
+class QuotaService <<Service>> {
+  +lock(termId, roomTypeId, gender)
+}
+
+AllocationController -down-> AllocationService
+AllocationService -down--> AllocationLoader
+AllocationService -down-> Allocator
+Allocator -down-> Compatibility
+AllocationService -down-> AllocationMailer
+AllocationService -down--> QuotaService
+@enduml

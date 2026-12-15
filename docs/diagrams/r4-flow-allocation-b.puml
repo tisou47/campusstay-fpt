@@ -1,0 +1,17 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 150
+skinparam dpi 160
+title Allocator.allocate (2/3): numbers match the pseudocode lines
+(B)
+while (10 Another room with occupants and a free bed?) is (yes)
+  :11 fill(room), see (3/3);
+endwhile (no)
+while (12 Another empty room, and a single waiting?) is (yes)
+  :13 Seat the earliest-paid waiting single as the seed;
+  :14 fill(room), see (3/3);
+endwhile (no)
+:15 Mark every single still waiting NO_BED;
+:16 Return placements, exceptions, rooms and report;
+stop
+@enduml

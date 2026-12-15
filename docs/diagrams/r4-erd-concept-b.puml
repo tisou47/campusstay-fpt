@@ -1,0 +1,44 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+title Conceptual data model (2/2): stay, utilities, discipline, audit
+left to right direction
+
+entity "Student" as student
+entity "Staff member" as staff
+entity "Term" as term
+entity "Room" as room
+entity "Booking" as booking
+entity "Inspection record" as record
+entity "Damage charge" as damage
+entity "Dispute" as dispute
+entity "Checkout settlement" as settle
+entity "Invoice" as invoice
+entity "Refund item" as refund
+entity "Meter reading" as reading
+entity "Utility run" as urun
+entity "Violation" as violation
+entity "Staff task" as task
+entity "Audit entry" as audit
+
+student ||--o{ booking : stays through
+booking ||--o{ record : is inspected in
+booking ||--o{ damage : causes
+damage }o--|{ booking : is shared by
+booking ||--o{ dispute : is contested by
+booking ||--o| settle : is closed by
+booking ||--o{ invoice : is charged by
+booking |o--o{ refund : gives back
+room ||--o{ reading : is metered by
+term ||--o| urun : is billed by
+urun ||--o{ invoice : issues
+student ||--o{ violation : commits
+staff ||--o{ violation : records
+room ||--o{ task : needs
+staff |o--o{ audit : performs
+@enduml

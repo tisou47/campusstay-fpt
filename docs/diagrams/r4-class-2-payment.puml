@@ -1,0 +1,60 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+skinparam NoteFontSize 11
+hide empty members
+hide circle
+title Core classes (2/5): payment
+
+class WebhookController <<Controller>> {
+  ~receive(gateway, headers, body)
+}
+interface PaymentGatewayAdapter <<interface>> {
+  +gateway(): String
+  +verify(headers): boolean
+  +parse(body): Optional<Incoming>
+}
+class SepayAdapter <<Component>> {
+  .. BR ..
+  BR-TT-05: header
+  Authorization: Apikey
+}
+class PaymentService <<Service>> {
+  +receive(gateway, gatewayTxId, amount, ...)
+  +match(transactionId, invoiceId)
+  +markRefunded(transactionId, ...)
+  -apply(transactionId, invoiceId)
+  .. BR ..
+  BR-TT-05, BR-TT-06, BR-TT-07
+}
+class RegistrationService <<Service>> {
+  +lockForPayment(applicationId)
+  +markPaid(applicationId)
+  +settleLate(applicationId)
+}
+class InvoiceService <<Service>> {
+  ~refundAll(invoiceId)
+  +writeOff(invoiceId, reason)
+  .. BR ..
+  BR-BT-06 (write-off)
+}
+enum InvoiceStatus <<enumeration>> {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+WebhookController -right-> "1..*" PaymentGatewayAdapter
+SepayAdapter .up.|> PaymentGatewayAdapter
+WebhookController -down-> PaymentService
+PaymentService -down-> RegistrationService
+PaymentService -down-> InvoiceService
+InvoiceService .down.> InvoiceStatus
+
+@enduml

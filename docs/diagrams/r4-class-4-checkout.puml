@@ -1,0 +1,74 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+skinparam NoteFontSize 11
+hide empty members
+hide circle
+title Core classes (4/5): check-out and settlement
+
+class DisputeService <<Service>> {
+  +dispute(studentId, bookingId, reason)
+  +decide(bookingId, in): Settlement
+  .. BR ..
+  BR-BT-04, BR-BT-05
+}
+class CheckoutReviewService <<Service>> {
+  +confirm(bookingId, in): ReviewDetail
+  +staffCheckOut(bookingId, in): Settlement
+  +finalizeSettlement(bookingId, trigger, seen)
+  .. BR ..
+  BR-NP-07 (statement, dispute window)
+}
+class DamageChargeService <<Service>> {
+  +draft(leaver, finalItems)
+  +create(leaver, drafts)
+  +issue(leaver, done)
+  .. BR ..
+  BR-BT-01, BR-BT-02
+}
+class DamageSplit <<utility>> {
+  ~{static} equal(total, bookingIds)
+  ~{static} scale(newTotal, oldShares, bookingIds)
+  .. BR ..
+  BR-BT-03 (largest remainder)
+}
+class StayService <<Service>> {
+  +checkOut(bookingId, input): Settlement
+  +plan(b, basis, leaveDate, lock): SettlementPlan
+  +apply(p, finalStatus): Settlement
+  .. BR ..
+  BR-NP-12, BR-HOAN-07
+}
+class MoneyPolicy <<utility>> {
+  ~{static} prorata(amount, remaining, total, percent)
+  ~{static} overstay(price, termDays, days, rate)
+  .. BR ..
+  BR-HOAN-01, BR-NP-09
+}
+enum LeaveReason <<enumeration>> {
+  VOLUNTARY
+  DISCIPLINE
+  SCHOOL
+  .. BR ..
+  BR-HOAN-03 to BR-HOAN-05
+}
+class RefundService <<Service>> {
+  ~create(studentId, bookingId, kind, amount, reason)
+  +markRefunded(id, refundedOn, reference, note)
+  .. BR ..
+  BR-TT-08, BR-HOAN-11
+}
+
+DisputeService -down-> CheckoutReviewService
+CheckoutReviewService -down-> StayService
+CheckoutReviewService -down-> DamageChargeService
+DamageChargeService -down-> DamageSplit
+StayService -down--> MoneyPolicy
+StayService -down-> LeaveReason
+StayService -down---> RefundService
+@enduml

@@ -1,0 +1,93 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (7/8): Utilities\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity utility_periods {
+  * id : bigint <<PK>>
+  --
+  * month : date <<UK>>
+  * status : varchar
+  elec_price : numeric
+  water_price : numeric
+  preview_hash : varchar
+  previewed_at : timestamptz
+  issued_at : timestamptz
+  issued_by : bigint
+  created_by : bigint
+}
+entity meter_readings {
+  * id : bigint <<PK>>
+  --
+  * period_id : bigint <<FK>> <<UK>>
+  * room_id : bigint <<FK>> rooms <<UK>>
+  * elec_prev : numeric
+  * elec_curr : numeric
+  * water_prev : numeric
+  * water_curr : numeric
+  * meter_replaced : boolean
+  note : text
+  entered_by : bigint
+  * entered_at : timestamptz
+}
+entity utility_runs {
+  * id : bigint <<PK>>
+  --
+  * term_id : bigint <<FK>> academic_terms <<UK>>
+  * status : varchar
+  split_mode : varchar
+  elec_price : numeric
+  water_price : numeric
+  preview_hash : varchar
+  previewed_at : timestamptz
+  issued_at : timestamptz
+  issued_by : bigint
+  created_by : bigint
+}
+entity utility_room_results {
+  * id : bigint <<PK>>
+  --
+  period_id : bigint <<FK>>
+  * room_id : bigint <<FK>> rooms
+  * days : integer
+  * total_nights : bigint
+  * elec_used : numeric
+  * water_used : numeric
+  * elec_quota : numeric
+  * water_quota : numeric
+  * elec_excess : numeric
+  * water_excess : numeric
+  * elec_price : numeric
+  * water_price : numeric
+  * elec_amount : numeric
+  * water_amount : numeric
+  * total : numeric
+  run_id : bigint <<FK>>
+}
+entity utility_shares {
+  * id : bigint <<PK>>
+  --
+  period_id : bigint <<FK>>
+  * room_id : bigint <<FK>> rooms
+  * booking_id : bigint <<FK>> bookings
+  * student_id : bigint <<FK>> students
+  * nights : bigint
+  * amount : numeric
+  invoice_id : bigint <<FK>> invoices
+  run_id : bigint <<FK>>
+}
+
+utility_periods ||--o{ meter_readings : period_id
+utility_periods |o--o{ utility_room_results : period_id
+utility_runs |o--o{ utility_room_results : run_id
+utility_periods |o--o{ utility_shares : period_id
+utility_runs |o--o{ utility_shares : run_id
+@enduml

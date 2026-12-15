@@ -1,0 +1,50 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam wrapWidth 170
+skinparam componentStyle uml2
+skinparam ComponentBackgroundColor #FFF4EC
+skinparam ComponentBorderColor #333333
+skinparam DatabaseBackgroundColor #FFF4EC
+skinparam InterfaceBorderColor #333333
+title CampusStay components
+' Lát 32 thêm dịch vụ AI (Claude API) khi có trong code.
+
+actor "Staff\n(4 roles)" as staff
+actor "Student" as student
+
+rectangle "CampusStay system" {
+  component "Web app\nReact 19, Ant Design 6\nStaff screens,\nstudent web" as web
+  component "Android app\nFlutter (Dart)\nStudent self-service,\ncamera" as app
+  component "Edge proxy\ncloudflared + nginx\nTLS tunnel, static files,\n/api proxy, rate limit" as edge
+  () "REST /api/v1" as rest
+  component "Backend API\nSpring Boot 4.2, Java 21\nBusiness rules,\nscheduler every 60 s" as api
+  () "Webhook" as hook
+  database "PostgreSQL 16\nAll data,\naudit hash chain" as db
+  component "Backup job\nbackup.sh, cron 02:00\nDatabase and photos" as backup
+}
+
+cloud "VietQR image" as vietqr
+cloud "SePay" as sepay
+cloud "Email (SMTP)" as smtp
+cloud "Firebase Cloud\nMessaging" as fcm
+cloud "Cloudflare R2" as r2
+
+staff --> web : HTTPS
+student --> web : HTTPS
+student --> app
+web ..> edge : HTTPS, sync
+app ..> edge : HTTPS, sync
+edge ..> rest : HTTP :8080, sync
+rest -- api
+hook - api
+sepay ..> hook : HTTPS POST, sync
+api ..> db : JDBC :5432, sync
+api ..> smtp : SMTP, async
+api ..> fcm : HTTPS, after commit
+app ..> vietqr : HTTPS image
+web ..> vietqr : HTTPS image
+backup .right.> db : pg_dump\nnightly
+backup ..> r2 : HTTPS (rclone)
+@enduml
