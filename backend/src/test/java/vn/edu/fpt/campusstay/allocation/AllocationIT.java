@@ -299,7 +299,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 15. manual assignment
 
-    // R5: TC-164, TC-166
+    // R5: TC-166
     @Test
     void manualAssign_rightCluster_booksAndStalesPreviews_wrongBedIsRejected() throws Exception {
         long r6 = roomType("R6", 6);
@@ -331,6 +331,17 @@ class AllocationIT extends AllocationTestBase {
         assertThat(count("SELECT count(*) FROM bookings WHERE application_id = ? AND status = 'ASSIGNED'", members[0])).isEqualTo(1);
         assertThat(batchStatus(batch)).isEqualTo("STALE");
         verify(mailSender, times(1)).send(any(SimpleMailMessage.class));
+    }
+
+    // R5: TC-164
+    @Test
+    void manualAssign_unpaidApplication_isRejected_noBooking() throws Exception {
+        long room = room(r4, "101", Gender.MALE);
+        long unpaid = app(student("SE180001", Gender.MALE), r4, "PENDING_PAYMENT", null);
+        postAs(manager, "/admin/applications/" + unpaid + "/assign", "{\"bedSpaceId\":" + bed(room, "B1") + "}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        assertThat(appStatus(unpaid)).isEqualTo("PENDING_PAYMENT");
+        assertThat(count("SELECT count(*) FROM bookings WHERE application_id = ?", unpaid)).isZero();
     }
 
     // ---------------------------------------------------------------- 16. permissions

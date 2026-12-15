@@ -110,7 +110,7 @@ class TransferIT extends OperationsTestBase {
         assertThat(bookingStatus(first)).isEqualTo("TRANSFERRED");
     }
 
-    // R5: TC-076, TC-179
+    // R5: TC-076
     @Test
     void targetRules_genderTakenUnavailable_reason_role() throws Exception {
         long female = room(r4, "301", Gender.FEMALE);
@@ -132,6 +132,15 @@ class TransferIT extends OperationsTestBase {
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT' WHERE id = ?").param(booking).update();
         transfer(manager, booking, bed(r4Room, "B2")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+    }
+
+    // R5: TC-179
+    @Test
+    void overstayBooking_cannotBeTransferred() throws Exception {
+        jdbc.sql("UPDATE bookings SET status = 'OVERSTAY' WHERE id = ?").param(booking).update();
+        transfer(manager, booking, bed(r4Room, "B2")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        assertThat(bookingStatus(booking)).isEqualTo("OVERSTAY");
     }
 
     @Test
