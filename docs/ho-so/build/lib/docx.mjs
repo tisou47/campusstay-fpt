@@ -63,6 +63,49 @@ function styleTables(xml) {
     .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/>'))
 }
 
+// Chỉ mẫu R3 có kiểu Caption; mẫu nào thiếu kiểu nào thì thêm đúng định nghĩa của mẫu R3.
+const R3_STYLES = {
+  Caption: '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="60" w:after="200" w:line="360" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Times New Roman" w:hAnsi="Arial" w:cs="Times New Roman"/><w:b/><w:iCs/><w:color w:val="44546A" w:themeColor="text2"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>',
+  Bang0: '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Bang0"><w:name w:val="Bang"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="80" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Tahoma" w:eastAsia="Times New Roman" w:hAnsi="Tahoma" w:cs="Tahoma"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:lang w:val="en-US"/></w:rPr></w:style>',
+}
+
+const TOF_STYLE = '<w:style w:type="paragraph" w:styleId="TableofFigures"><w:name w:val="table of figures"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="0"/><w:jc w:val="left"/></w:pPr></w:style>'
+
+const field = (instr, result) => '<w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
+  `<w:r><w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>` +
+  `<w:r><w:t>${result}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`
+
+/** Chú thích hình, bảng: kiểu Caption, số là trường SEQ để Word lập được mục lục; hình canh giữa và dính với chú thích bên dưới. */
+export function captions(xml) {
+  return xml
+    .replace(/<w:pPr><w:pStyle w:val="(Image|Table)Caption" \/><\/w:pPr><w:r><w:t xml:space="preserve">(Figure|Table) (\d+)/g,
+      (_, kind, label, n) => `<w:pPr><w:pStyle w:val="Caption"/>${kind === 'Table' ? '<w:keepNext/>' : ''}</w:pPr>` +
+        `<w:r><w:t xml:space="preserve">${label} </w:t></w:r>${field(`SEQ ${label} \\* ARABIC`, n)}<w:r><w:t xml:space="preserve">`)
+    .replace(/<w:pStyle w:val="CaptionedFigure" \/>/g, '<w:keepNext/><w:jc w:val="center"/>')
+}
+
+/** Mục lục hình và mục lục bảng, đặt ngay sau mục lục của mẫu; loại nào không có thì bỏ. */
+export function captionLists(prefix, body) {
+  const lists = [['Figure', 'List of Figures'], ['Table', 'List of Tables']]
+    .filter(([label]) => body.includes(` SEQ ${label} `))
+    .map(([label, title]) => `<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${title}</w:t></w:r></w:p>` +
+      `<w:p>${field(`TOC \\h \\z \\c "${label}"`, 'Right-click here and choose Update Field to build this list.')}</w:p>`).join('')
+  if (!prefix.includes('</w:sdt>')) throw new Error('Mẫu không có mục lục để đặt mục lục hình và bảng')
+  return prefix.replace('</w:sdt>', () => '</w:sdt>' + lists)
+}
+
+/** Canh đều hai bên: đặt ở Normal nên thân bài, chữ trong bảng đều theo; chỗ mẫu canh giữa vẫn giữ. */
+export function bodyStyles(styles) {
+  let out = styles.replace(/(<w:style [^>]*w:styleId="Normal"[^>]*>(?:(?!<w:pPr>)[\s\S])*?)(<\/w:style>)/, '$1<w:pPr><w:jc w:val="both"/></w:pPr>$2')
+  if (out === styles) throw new Error('Mẫu không có kiểu Normal như mong đợi')
+  // Dòng mục lục canh đều thì giãn chữ: mục lục và mục lục hình, bảng canh trái.
+  out = out.replace(/<w:style [^>]*w:styleId="TOC[1-9]"[^>]*>[\s\S]*?<\/w:style>/g, (s) => s.includes('</w:pPr>')
+    ? s.replace('</w:pPr>', '<w:jc w:val="left"/></w:pPr>')
+    : s.replace(/(<w:rPr>|<\/w:style>)/, '<w:pPr><w:jc w:val="left"/></w:pPr>$1'))
+  const missing = Object.entries({ ...R3_STYLES, TableofFigures: TOF_STYLE }).filter(([id]) => !styles.includes(`w:styleId="${id}"`)).map(([, xml]) => xml).join('')
+  return out.replace('</w:styles>', () => missing + MARKER_STYLE + '</w:styles>')
+}
+
 const MARKER_STYLE = '<w:style w:type="character" w:customStyle="1" w:styleId="Marker"><w:name w:val="Marker"/><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="FFFF00"/></w:rPr></w:style>'
 
 
@@ -114,12 +157,13 @@ export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, chang
     doc = doc.replace(/<w:document[^>]*>/, tplRoot.replace(/>$/, extra + '>'))
     const bodyAt = doc.indexOf('>', doc.indexOf('<w:body')) + 1
     // Thân bài của mẫu dùng Normal; Body Text của mẫu là Times New Roman nên bỏ kiểu pandoc gán cho các đoạn sau đoạn đầu.
-    doc = doc.slice(0, bodyAt) + prefix + fitImages(styleTables(doc.slice(bodyAt))).replace(/<w:pStyle w:val="BodyText" \/>/g, '')
+    const body = captions(fitImages(styleTables(doc.slice(bodyAt)))).replace(/<w:pStyle w:val="BodyText" \/>/g, '')
+    doc = doc.slice(0, bodyAt) + captionLists(prefix, body) + body
     files['word/document.xml'] = strToU8(doc)
 
     let styles = strFromU8(files['word/styles.xml'])
     styles = styles.replace(/<w:style w:type="character" w:customStyle="1" w:styleId="Marker">[\s\S]*?<\/w:style>/, '')
-    files['word/styles.xml'] = strToU8(styles.replace('</w:styles>', MARKER_STYLE + '</w:styles>'))
+    files['word/styles.xml'] = strToU8(bodyStyles(styles))
 
     // Word hỏi cập nhật mục lục khi mở file.
     let settings = strFromU8(files['word/settings.xml'])

@@ -124,3 +124,23 @@ test('table header row uses the template header colour', async () => {
   assert.match(body, /w:fill="FFE8E1"/)
   assert.ok(!body.includes('w:fill="F2F2F2"'))
 })
+
+test('text is justified, captions are numbered fields and both lists follow the table of contents', async () => {
+  const dir = setup()
+  const out = join(dir, 'o')
+  await build(opts(dir, out))
+  for (const f of ['SEP490_Report3_Software_Requirement_Specification.docx', 'SEP490_Report7_Final_Project_Report.docx']) {
+    const files = unzipSync(new Uint8Array(readFileSync(join(out, f))))
+    const styles = strFromU8(files['word/styles.xml'])
+    assert.match(styles.match(/<w:style [^>]*w:styleId="Normal"[\s\S]*?<\/w:style>/)[0], /<w:jc w:val="both"\/>/)
+    for (const id of ['TOC1', 'TableofFigures']) assert.match(styles.match(new RegExp('<w:style [^>]*w:styleId="' + id + '"[\\s\\S]*?</w:style>'))[0], /<w:jc w:val="left"\/>/, id)
+    for (const id of ['Caption', 'Bang0']) assert.equal(styles.split(`w:styleId="${id}"`).length, 2, `${f}: ${id}`)
+    const xml = strFromU8(files['word/document.xml'])
+    assert.ok(!/(Image|Table)Caption"/.test(xml), f)
+    const order = ['</w:sdt>', 'TOC \\h \\z \\c "Figure"', 'TOC \\h \\z \\c "Table"', 'SEQ Table', 'SEQ Figure'].map((s) => xml.indexOf(s))
+    assert.ok(order.every((x, i) => x > (order[i - 1] ?? -1)), `${f}: ${order}`)
+    // Chú thích bảng nằm trên bảng, chú thích hình nằm dưới hình.
+    assert.match(xml.slice(xml.indexOf('SEQ Table')), /^(?:(?!<w:p>)[\s\S])*<\/w:p>\s*<w:tbl>/)
+    assert.ok(xml.indexOf('</w:drawing>', order[3]) < order[4])
+  }
+})

@@ -87,8 +87,11 @@ function columnWidths(text) {
 
 /** Gỡ ghi chú, tô vàng chỗ đánh dấu, đánh số hình và bảng. `counters` được cập nhật để R7 đánh số xuyên suốt. */
 export function toPandoc(body, counters) {
-  return columnWidths(body.replace(/\r\n/g, '\n'))
-    .replace(/[ \t]*<!--[\s\S]*?-->[ \t]*\n?/g, '')
+  // Ghi chú đứng riêng dòng mất cả dòng; ghi chú cuối đoạn giữ dấu xuống dòng để không dính đoạn sau.
+  const text = body.replace(/\r\n/g, '\n')
+    .replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*\n?/gm, '')
+    .replace(/[ \t]*<!--[\s\S]*?-->/g, '')
+  return columnWidths(text)
     .replace(MARKER, (_, inner) => `[\\[\\[${inner}\\]\\]]{custom-style="Marker"}`)
     .replace(/^!\[([^\]]*)\]\(/gm, (_, cap) => `![Figure ${++counters.fig}. ${cap}](`)
     .replace(/^Table: /gm, () => `Table: Table ${++counters.tab}. `)

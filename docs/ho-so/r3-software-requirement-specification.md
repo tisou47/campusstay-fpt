@@ -12,7 +12,7 @@ date: December 2026
 
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
-| 15/12/2026 | A | [[TEAM: T09 Person in charge of Report 3]] | First version, written from the code of CampusStay 3.0 and the business rule catalogue |
+| 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0 and the business rule catalogue |
 
 ## 1. Introduction
 
@@ -24,9 +24,9 @@ The requirements describe the system as built: they were written from the source
 
 ### 1.2 Scope
 
-The scope, the core workflows WF-01 to WF-04 and the items left out are defined in Report 1 section 5 `[[PENDING lát 20b]]`. In short, CampusStay covers one dormitory term from end to end: students register or renew and pay by bank transfer, the manager allocates rooms, staff check students in and out with an inspection record, utilities are billed once per term, and accountants follow refunds and debts. A web application serves staff and students; an Android application serves students.
+The scope, the core workflows WF-01 to WF-04 and the items left out are defined in Report 1 section 5. In short, CampusStay covers one dormitory term from end to end: students register or renew and pay by bank transfer, the manager allocates rooms, staff check students in and out with an inspection record, utilities are billed once per term, and accountants follow refunds and debts. A web application serves staff and students; an Android application serves students.
 
-Figure: Context diagram, see Report 1 section 3 `[[PENDING lát 20d]]`.
+The context diagram is in Report 1 section 3.
 
 ### 1.3 Definitions
 
@@ -81,7 +81,7 @@ Actors are roles, not people. The five human roles are the values of the `Role` 
 | Firebase Cloud Messaging | Secondary, external system | Delivers push notifications to the Android app (`PushClient`). Without a key push is off and the in-app list still has every notice. | Receive push messages from CampusStay. | On each notice to a student. |
 | SePay | Secondary, external system | Watches the dormitory bank account and calls the payment webhook with each incoming transfer, signed with a secret key (`SepayAdapter`). | Report incoming transfers. | On each bank transfer. |
 | VietQR image service | Secondary, external system | Draws the QR code for a transfer; the server builds the image address with bank, account, amount and transfer content. | Return a QR image. | Each time an unpaid invoice is shown. |
-| AI service (Claude API) | Secondary, external system | Explains why students were matched into a room. `[[PENDING lát 32]]` | Return an explanation. | `[[PENDING lát 32]]` |
+<!-- | AI service (Claude API) | Secondary, external system | Explains why students were matched into a room. `[[PENDING lát 32]]` | Return an explanation. | `[[PENDING lát 32]]` | -->
 | Scheduler (time) | Time actor | `JobScheduler` runs every 60 seconds. It runs the daily jobs once for each business day not yet done and the instant jobs on every run (section 4.5). | Expire holds, move term status, mark no-shows and overstays, send reminders, check the audit log. | Every minute. |
 
 Table: Actors
@@ -799,6 +799,7 @@ Table: Statuses without a diagram
 
 Table: Non-screen functions
 
+<!-- Lát 32 mở lại mục này.
 ### 4.6 AI Feature Requirements
 
 | Field | AI-01 Explain a room match |
@@ -811,6 +812,7 @@ Table: Non-screen functions
 | Related | UC-14, BR-XP-02 |
 
 Table: AI-01 specification
+-->
 
 ## 5. User Interface Requirements
 
@@ -910,7 +912,7 @@ Table: General interface requirements
 
 ## 6. External Interface Requirements
 
-Each row is one data flow between CampusStay and something outside it; they are the arrows of the context diagram in Report 1 `[[PENDING lát 20d]]`.
+Each row is one data flow between CampusStay and something outside it; they are the arrows of the context diagram in Report 1.
 <!-- src: backend/src/main/resources/application.yml (spring.mail, app.firebase.key, app.payment.sepay.webhook-key, app.upload-dir); WebhookController; SepayAdapter.verify; InvoiceService (VietQR URL); StudentImportService; RefundService.queueCsv; grep -rh "subject" backend/src/main/java -->
 
 | ID | Interface | Direction | Data and format | Rules |
@@ -924,7 +926,7 @@ Each row is one data flow between CampusStay and something outside it; they are 
 | EI-07 | Meter readings | In | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
 | EI-08 | Refund list for the bank | Out | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Exported by the accountant; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
 | EI-09 | Debt list | Out | CSV of overdue invoices with the filters on screen | Manager and accountant only (BR-BT-06). |
-| EI-10 | AI explanation (Claude API) | Out and in | `[[PENDING lát 32]]` | `[[PENDING lát 32]]` |
+<!-- | EI-10 | AI explanation (Claude API) | Out and in | `[[PENDING lát 32]]` | `[[PENDING lát 32]]` | -->
 
 Table: External interfaces
 
@@ -943,8 +945,8 @@ Only qualities that were measured, or whose threshold was committed before measu
 | NFR-04 | Security: authenticity of student sign-in | OTP lives 5 minutes, at most 5 wrong tries, 60 seconds between codes, at most 5 codes an hour; the answer for an unknown student code looks the same as for a known one | Automated integration tests | Passing in the build | BR-TK-02; `OtpIT`, `OtpTimingIT` |
 | NFR-05 | Security: accountability of sessions | Staff web session 8 hours, student app session 30 days; locking an account or changing roles ends its sessions at once | Automated integration tests | Passing in the build | BR-TK-03; `TokenVersionIT` |
 | NFR-06 | Security: integrity of the audit log | Every edit, deletion or broken link in the hash chain and every changed or missing inspection photo is found; checking 50,000 entries takes less than 5 seconds | Automated integration test on a generated chain of 50,000 rows | Passing in the build | BR-NK-02, BR-NK-03; `AuditCheckIT`, `AuditCheckPerfIT` |
-| NFR-07 | Performance efficiency: capacity of student import | Time to import a file of 5,000 students; no threshold was committed before measuring | Production server | `[[PENDING lát 33]]` | BR-TK-06 |
-| NFR-08 | Performance efficiency: check-in day load | Response time of check-in at the front desk and in the app on the first day of a term; no threshold was committed before measuring | Production server | `[[PENDING lát 33]]` | Phase 3 design, slice 33 |
+| NFR-07 | Performance efficiency: capacity of student import | Time to import a file of 5,000 students; no threshold was committed before measuring | Production server | Not measured yet <!-- `[[PENDING lát 33]]` --> | BR-TK-06 |
+| NFR-08 | Performance efficiency: check-in day load | Response time of check-in at the front desk and in the app on the first day of a term; no threshold was committed before measuring | Production server | Not measured yet <!-- `[[PENDING lát 33]]` --> | Phase 3 design, slice 33 |
 
 Table: Non-functional requirements
 

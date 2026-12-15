@@ -4,6 +4,8 @@ Danh sách này dành cho BA. Trong các file `docs/ho-so/r*.md`, chỗ nhóm ph
 
 Cách điền: sửa thẳng chỗ đánh dấu trong file Markdown (thay cả `[[TEAM: …]]` bằng nội dung thật), rồi ghi ngày vào cột "Đã điền". Viết bằng tiếng Anh như phần còn lại của report.
 
+**BA 15/12/2026:** vì gấp, phần của nhóm được điền từ code và tài liệu dự án; ô cần tên người ghi "Lê Thành Minh Trung"; thứ không suy ra được từ repo thì bỏ khỏi report. Cột "Đã điền" ghi cách đã xử lý.
+
 Chỗ đánh dấu `[[PENDING lát N]]` không nằm ở đây: đó là phần chờ lát N làm xong, không phải việc của nhóm.
 
 | Mã | Report | Mục | Cần gì | Ví dụ | Đã điền |
@@ -13,7 +15,7 @@ Chỗ đánh dấu `[[PENDING lát N]]` không nằm ở đây: đó là phần 
 | T03 | R2 | 4. Team & Responsibilities | Ai làm, ai review từng phần | "Report 3: written by A, reviewed by B" | |
 | T04 | R2 | 11. Project Records | Link biên bản họp, nếu có | Link Google Drive hoặc issue | |
 | T05 | R5 | 6. Validation Results | Người tham gia UAT và phản hồi của họ | "2 dorm staff members at Tân Uyên, 20/12/2026: …" | |
-| T06 | R7 | VIII.4 Individual Contribution | Đóng góp từng người (repo chỉ có một tài khoản commit, nên nhóm tự khai) | "A: 30% — allocation, payment, R4" | |
-| T07 | R7 | Acknowledgement | Lời cảm ơn | Cảm ơn GVHD, Ban quản lý KTX | |
+| T06 | R7 | VIII.4 Individual Contribution | Đóng góp từng người (repo chỉ có một tài khoản commit, nên nhóm tự khai) | "A: 30% — allocation, payment, R4" | 15/12: ghi "Lê Thành Minh Trung"; lát 20e xem lại |
+| T07 | R7 | Acknowledgement | Lời cảm ơn | Cảm ơn GVHD, Ban quản lý KTX | 15/12: viết chung, cảm ơn GVHD |
 | T08 | R1–R7 | Trang bìa | Tên cơ sở in trên bìa. Script đang để "Ho Chi Minh City" (khóa `campus:` đầu mỗi file `r*.md`); sửa khóa đó nếu bìa phải ghi khác | "FPT University Ho Chi Minh City" | |
-| T09 | R3 | Record of Changes | Người phụ trách lần nộp Report 3 | "Nguyễn Văn A" | |
+| T09 | R3 | Record of Changes | Người phụ trách lần nộp Report 3 | "Nguyễn Văn A" | 15/12: "Lê Thành Minh Trung" |
