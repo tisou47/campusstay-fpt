@@ -4,6 +4,7 @@
 - Hệ thống: `https://campusstay.bid` (bản `main` sau lát 11, profile `demo`)
 - Công cụ: k6 v2.4.0. Script `loadtest/registration.js`, chạy bằng `loadtest/run.sh`
 - Đặc tả: [lát 12](../superpowers/specs/2026-12-11-lat-12-k6-dang-ky.md)
+- **Đo lại ngày 15/12/2026 chưa tới bậc 1.000 ([mục 9](#9-đo-lại-ngày-15122026-chưa-hoàn-tất)).** Các mục 1 đến 7 là kết quả ngày 11/12, giữ nguyên.
 - Số liệu gốc: [do-2026-12-11/](do-2026-12-11/). Thư mục này có log chạy, hậu kiểm, số máy chủ và đầu ra k6 của từng bậc; bảng tổng hợp CPU theo từng mẫu ở `tong-hop.txt`.
 
 ## 1. Kết luận
@@ -176,4 +177,42 @@ Xem `docs/TRIEN-KHAI.md`, mục 7. Tóm tắt: trên máy đo đã cài k6, ch�
 K6="/c/Program Files/k6/k6.exe" bash loadtest/run.sh            # 100 300 600 1000
 ```
 
-Script tự làm các bước: sao lưu, đổi tạm khóa webhook, nạp dữ liệu, đo từng bậc, hậu kiểm, trả khóa thật, đặt lại demo và xóa token.
+Script tự làm các bước: sao lưu, đổi tạm khóa webhook, nạp dữ liệu, đo từng bậc, hậu kiểm, trả khóa thật, phục hồi demo từ bản sao lưu và xóa token. (Trước lát 33, script đặt lại demo về dữ liệu mẫu.)
+
+## 9. Đo lại ngày 15/12/2026 (chưa hoàn tất)
+
+Mục đích: lấy số mới cho NFR-01, NFR-02 trên bản `main` `8d35b36` (Spring Boot 4), vì số ngày 11/12 đo trên bản sau lát 11. Kịch bản, dữ liệu và ngưỡng như mục 3. **Không lần nào tới được bậc 1.000**, nên kết quả chính thức của NFR-01 và NFR-02 vẫn là số ngày 11/12.
+
+### 9.1 Bốn lần chạy
+
+| Lần | Giờ | Mạng máy đo | Dừng ở bậc | Yêu cầu hỏng | Lỗi |
+|---|---|---|---:|---:|---|
+| [1](do-2026-12-15/dang-ky-1/) | 20:29 | Điện thoại | 300 | 1 / 1.345 | Không mở được kết nối tới Cloudflare |
+| [2](do-2026-12-15/dang-ky-2/) | 20:33 | Điện thoại | 600 | 2 / 2.457 | Không mở được kết nối tới Cloudflare |
+| [3](do-2026-12-15/dang-ky-3/) | 20:48 | Điện thoại | 100 | 1 / 447 | Kết nối bị ngắt khi đang tạo đơn |
+| [4](do-2026-12-15/dang-ky-4/) | 23:14 | Wi-Fi nhà | 600 | 2 / 2.459 | Phản hồi bị đứt khi mở trang đăng ký |
+
+Cả bốn lần, log nginx không có 5xx và không có dòng nào của các yêu cầu hỏng, nên chúng chưa tới nginx. Chỗ đứt nằm giữa máy đo và nginx: mạng của máy đo, Cloudflare, hoặc `cloudflared` trên VPS. Ở lần 4, log của `cloudflared` không có lỗi nào trong lúc đo bậc 600. **Nguyên nhân chính xác chưa xác định được.**
+
+Script dừng đúng theo thiết kế: một yêu cầu hỏng là dừng, kể cả khi lỗi nằm trên đường mạng.
+
+**Quy tắc dừng đã đổi một lần, sau lần 2 và trước lần 3**, được BA đồng ý: yêu cầu *không mở được kết nối* thì đếm và đo tiếp, quá 1% yêu cầu hỏng thì dừng. Lỗi của lần 3 và 4 thuộc loại khác nên vẫn dừng. Quy tắc không được nới thêm lần nữa. Ngưỡng NFR-01 và NFR-02 không đổi.
+
+### 9.2 Số đo được
+
+Lần 4, từ mạng nhà như ngày 11/12. Thời gian là p50 / p95 / p99 của bước tạo đơn, phía k6, đơn vị mili giây.
+
+| VU | 15/12, lần 4 | 11/12 | Tạo đơn/giây (đỉnh), lần 4 | Tổng CPU cao nhất, lần 4 |
+|---:|---|---|---:|---:|
+| 100 | 131 / 254 / 314 | 139 / 193 / 331 | 18 | 121% |
+| 300 | 120 / 171 / 198 | 135 / 225 / 298 | 39 | 159% |
+| 600 | 137 / 332 / 464 | 149 / 329 / 394 | 84 | 173% |
+| 1.000 | không đo được | 494 / 1.658 / 2.163 | – | – |
+
+- Tới 600 sinh viên, p95 của bản mới cùng cỡ với ngày 11/12. Đây **không phải** bằng chứng cho bậc 1.000, nơi ngày 11/12 không đạt.
+- Bậc 600 của lần 2 và lần 4 bán đúng 500 suất (250 nam, 250 nữ) và từ chối 100 người còn lại. Hậu kiểm của mọi bậc đã chạy trong cả bốn lần đều không có vi phạm.
+- Sau mỗi lần, demo được phục hồi từ bản sao lưu lấy ngay trước đó, số dòng của 7 bảng chính như trước.
+
+### 9.3 Muốn có số ở bậc 1.000
+
+Nên đo từ một máy có mạng dây hoặc một máy chủ khác, và lưu thêm log của `cloudflared` để biết yêu cầu đứt ở đâu.

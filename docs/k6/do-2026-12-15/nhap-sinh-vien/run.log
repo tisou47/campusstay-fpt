@@ -1,0 +1,12 @@
+[20:27:37] Bắt đầu: 5000 dòng mỗi file, kết quả ở loadtest/out/import-20261215-202737
+[20:27:40] 1. Sao lưu
+[20:27:47] 2. Tạo quản lý ảo, sinh file, ký token
+[20:27:52] 3. Đo
+[20:28:01] 1-xlsx-thu         máy chủ   2.34 giây   máy đo   3.14 giây   Đạt
+[20:28:18] 2-xlsx-luu         máy chủ   5.24 giây   máy đo   5.78 giây   Đạt
+[20:28:31] 3-xlsx-lai         máy chủ   1.07 giây   máy đo   1.63 giây   Đạt
+[20:28:44] 4a-csv-thu         máy chủ   0.19 giây   máy đo   0.95 giây   Đạt
+[20:28:53] 4b-csv-luu         máy chủ   3.39 giây   máy đo   4.39 giây   Đạt
+[20:28:54] Xong, kết quả ở loadtest/out/import-20261215-202737
+[20:28:55] Phục hồi bản 20261215-2027
+[20:29:05] Đã phục hồi và xóa campusstay_fpt_truoc_20261215202851, số dòng như trước khi đo

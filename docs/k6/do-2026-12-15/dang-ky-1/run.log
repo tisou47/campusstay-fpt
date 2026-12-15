@@ -1,0 +1,122 @@
+[20:29:06] Bắt đầu: bậc 100 300 600 1000, kết quả ở loadtest/out/20261215-202906
+[20:29:10] 1. Sao lưu
+[20:29:17] 2. Khóa webhook tạm
+ Container campusstay-postgres-1 Running 
+ Container campusstay-backend-1 Recreate 
+ Container campusstay-backend-1 Recreated 
+ Container campusstay-postgres-1 Waiting 
+ Container campusstay-postgres-1 Healthy 
+ Container campusstay-backend-1 Starting 
+ Container campusstay-backend-1 Started 
+[20:29:33] === Bậc warmup (50 VU) ===
+[20:29:33] 3. Nạp / đặt lại dữ liệu kiểm thử
+[20:29:36] 4. Ký token (hạn 1 giờ)
+[20:29:38] 5. k6
+VU: 50   yêu cầu: 227   yêu cầu/giây: 9.0
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=50  409 hết suất=0  khác=0
+trả tiền thành công: 27
+view    p50 1277 ms  p95 1627 ms  p99 1643 ms  max 1649 ms
+create  p50 218 ms  p95 338 ms  p99 478 ms  max 540 ms
+mine    p50 182 ms  p95 358 ms  p99 471 ms  max 582 ms
+pay     p50 178 ms  p95 604 ms  p99 627 ms  max 632 ms
+Mọi ngưỡng đạt.
+
+running (0m25.2s), 00/50 VUs, 50 complete and 0 interrupted iterations
+open ✓ [ 100% ] 50 VUs  0m25.2s/5m0s  50/50 iters, 1 per VU
+[20:30:06] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|23
+info: paid|27
+info: transactions|27
+info: held MALE / beds 250|25
+info: held FEMALE / beds 250|25
+info: beds|500
+nginx tạo đơn      n=50    p50=39 ms p95=88 ms p99=128 ms max=128 ms
+nginx mọi yêu cầu n=227   p50=29 ms p95=1276 ms p99=1407 ms max=1480 ms
+nginx 5xx: 0
+[20:30:11] === Bậc 100 (100 VU) ===
+[20:30:11] 3. Nạp / đặt lại dữ liệu kiểm thử
+[20:30:13] 4. Ký token (hạn 1 giờ)
+[20:30:16] 5. k6
+VU: 100   yêu cầu: 450   yêu cầu/giây: 17.6
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=100  409 hết suất=0  khác=0
+trả tiền thành công: 50
+view    p50 889 ms  p95 1148 ms  p99 1215 ms  max 1220 ms
+create  p50 185 ms  p95 299 ms  p99 415 ms  max 448 ms
+mine    p50 167 ms  p95 265 ms  p99 387 ms  max 463 ms
+pay     p50 172 ms  p95 309 ms  p99 379 ms  max 410 ms
+Mọi ngưỡng đạt.
+
+running (0m25.6s), 000/100 VUs, 100 complete and 0 interrupted iterations
+open ✓ [ 100% ] 100 VUs  0m25.6s/5m0s  100/100 iters, 1 per VU
+[20:30:45] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|50
+info: paid|50
+info: transactions|50
+info: held MALE / beds 250|50
+info: held FEMALE / beds 250|50
+info: beds|500
+nginx tạo đơn      n=100   p50=26 ms p95=46 ms p99=58 ms max=322 ms
+nginx mọi yêu cầu n=450   p50=19 ms p95=797 ms p99=970 ms max=1039 ms
+nginx 5xx: 0
+[20:30:49] === Bậc 300 (300 VU) ===
+[20:30:49] 3. Nạp / đặt lại dữ liệu kiểm thử
+[20:30:52] 4. Ký token (hạn 1 giờ)
+[20:30:55] 5. k6
+VU: 300   yêu cầu: 1345   yêu cầu/giây: 52.5
+5xx + lỗi mạng: 0.07%
+tạo đơn: 201=300  409 hết suất=0  khác=0
+trả tiền thành công: 145
+view    p50 1308 ms  p95 1920 ms  p99 2044 ms  max 2308 ms
+create  p50 187 ms  p95 350 ms  p99 395 ms  max 430 ms
+mine    p50 164 ms  p95 245 ms  p99 375 ms  max 641 ms
+pay     p50 173 ms  p95 267 ms  p99 371 ms  max 397 ms
+NGƯỠNG KHÔNG ĐẠT: read_valid, http_req_failed
+
+running (0m25.6s), 000/300 VUs, 300 complete and 0 interrupted iterations
+open ✓ [ 100% ] 300 VUs  0m25.6s/5m0s  300/300 iters, 1 per VU
+time="2026-12-15T20:31:21+07:00" level=error msg="thresholds on metrics 'http_req_failed, read_valid' have been crossed"
+[20:31:23] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|155
+info: paid|145
+info: transactions|145
+info: held MALE / beds 250|150
+info: held FEMALE / beds 250|150
+info: beds|500
+nginx tạo đơn      n=300   p50=26 ms p95=113 ms p99=238 ms max=269 ms
+nginx mọi yêu cầu n=1344  p50=19 ms p95=1386 ms p99=1613 ms max=1867 ms
+nginx 5xx: 0
+[20:31:27] DỪNG ở bậc 300: k6 thoát 99, vi phạm hậu kiểm: không, 5xx phía nginx: 0
+[20:31:28] Trả khóa webhook thật
+ Container campusstay-postgres-1 Running 
+ Container campusstay-backend-1 Recreate 
+ Container campusstay-backend-1 Recreated 
+ Container campusstay-postgres-1 Waiting 
+ Container campusstay-postgres-1 Healthy 
+ Container campusstay-backend-1 Starting 
+ Container campusstay-backend-1 Started 
+[20:31:30] LỖI: GIỮ dữ liệu kiểm thử trên demo để điều tra. Xong thì chạy trên VPS: deploy/restore.sh 20261215-2029
+[20:32:14] Phục hồi bản 20261215-2029
+[20:32:24] Đã phục hồi và xóa campusstay_fpt_truoc_20261215203210, số dòng như trước khi đo

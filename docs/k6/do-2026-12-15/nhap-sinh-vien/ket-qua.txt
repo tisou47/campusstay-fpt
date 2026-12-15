@@ -1,0 +1,5 @@
+[20:28:01] 1-xlsx-thu         máy chủ   2.34 giây   máy đo   3.14 giây   Đạt
+[20:28:18] 2-xlsx-luu         máy chủ   5.24 giây   máy đo   5.78 giây   Đạt
+[20:28:31] 3-xlsx-lai         máy chủ   1.07 giây   máy đo   1.63 giây   Đạt
+[20:28:44] 4a-csv-thu         máy chủ   0.19 giây   máy đo   0.95 giây   Đạt
+[20:28:53] 4b-csv-luu         máy chủ   3.39 giây   máy đo   4.39 giây   Đạt

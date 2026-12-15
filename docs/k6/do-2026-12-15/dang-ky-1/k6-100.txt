@@ -1,0 +1,103 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/registration.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 5m30s max duration (incl. graceful stop):
+              * open: 1 iterations for each of 100 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m01.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m02.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m02.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m03.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m03.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m04.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m04.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m05.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m05.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m06.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m06.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m07.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m07.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m08.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m08.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m09.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m09.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m10.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m10.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m11.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m11.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m12.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m12.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m13.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m13.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m14.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m14.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m15.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 100 VUs  0m15.0s/5m0s  000/100 iters, 1 per VU
+
+running (0m16.0s), 096/100 VUs, 4 complete and 0 interrupted iterations
+open   [   4% ] 100 VUs  0m16.0s/5m0s  004/100 iters, 1 per VU
+
+running (0m17.0s), 088/100 VUs, 12 complete and 0 interrupted iterations
+open   [  12% ] 100 VUs  0m17.0s/5m0s  012/100 iters, 1 per VU
+
+running (0m18.0s), 077/100 VUs, 23 complete and 0 interrupted iterations
+open   [  23% ] 100 VUs  0m18.0s/5m0s  023/100 iters, 1 per VU
+
+running (0m19.0s), 072/100 VUs, 28 complete and 0 interrupted iterations
+open   [  28% ] 100 VUs  0m19.0s/5m0s  028/100 iters, 1 per VU
+
+running (0m20.0s), 064/100 VUs, 36 complete and 0 interrupted iterations
+open   [  36% ] 100 VUs  0m20.0s/5m0s  036/100 iters, 1 per VU
+
+running (0m21.0s), 056/100 VUs, 44 complete and 0 interrupted iterations
+open   [  44% ] 100 VUs  0m21.0s/5m0s  044/100 iters, 1 per VU
+
+running (0m22.0s), 043/100 VUs, 57 complete and 0 interrupted iterations
+open   [  57% ] 100 VUs  0m22.0s/5m0s  057/100 iters, 1 per VU
+
+running (0m23.0s), 030/100 VUs, 70 complete and 0 interrupted iterations
+open   [  70% ] 100 VUs  0m23.0s/5m0s  070/100 iters, 1 per VU
+
+running (0m24.0s), 021/100 VUs, 79 complete and 0 interrupted iterations
+open   [  79% ] 100 VUs  0m24.0s/5m0s  079/100 iters, 1 per VU
+
+running (0m25.0s), 011/100 VUs, 89 complete and 0 interrupted iterations
+open   [  89% ] 100 VUs  0m25.0s/5m0s  089/100 iters, 1 per VU
+
+VU: 100   yêu cầu: 450   yêu cầu/giây: 17.6
+5xx + lỗi mạng: 0.00%
+tạo đơn: 201=100  409 hết suất=0  khác=0
+trả tiền thành công: 50
+view    p50 889 ms  p95 1148 ms  p99 1215 ms  max 1220 ms
+create  p50 185 ms  p95 299 ms  p99 415 ms  max 448 ms
+mine    p50 167 ms  p95 265 ms  p99 387 ms  max 463 ms
+pay     p50 172 ms  p95 309 ms  p99 379 ms  max 410 ms
+Mọi ngưỡng đạt.
+
+running (0m25.6s), 000/100 VUs, 100 complete and 0 interrupted iterations
+open ✓ [ 100% ] 100 VUs  0m25.6s/5m0s  100/100 iters, 1 per VU

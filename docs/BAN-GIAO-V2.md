@@ -65,7 +65,7 @@ Biên bản này ghi phiên bản 2 **có gì, chưa có gì, lỗi nào chưa s
 | **T2** | **Giờ demo trôi theo ngày thật, kể cả khi phục hồi bản sao lưu.** Đợt gia hạn đóng lúc 17:00 ngày 05/11 giờ demo, tức khoảng **08:30 sáng 14/12/2026** giờ thật | Sau lúc đó, phục hồi mốc `20261213-0013` không demo được gia hạn nữa | Lệnh `demo-mark.sh`: lưu giờ demo cùng mốc, phục hồi thì tính lại độ lệch (đặc tả lát 19 mục 6). Cách tạm: `deploy/demo-reset.sh` đưa giờ về 08:00 ngày 03/11, nhưng phải đổi lại email và mã cửa |
 | **T3** | **Đã xong ngày 13/12.** VPS đã có bản sửa lỗi treo của #30 (trước đó khoảng 10 lượt mở phòng trùng nhau làm cả hệ thống đứng 30 giây) | Mới xác nhận hết lỗi ở máy dev, chưa thử đông người trên VPS | Kiểm cùng lúc với T5 |
 | **T4** | **Chưa kiểm thử bảo mật trên site thật.** Danh sách đã soạn ở đặc tả lát 19 mục 4, chưa chạy | Chưa có bằng chứng cho báo cáo; lỗi quyền nếu có thì chưa biết | Chạy danh sách, lỗi nghiêm trọng sửa ngay |
-| **T5** | **Chưa đo tải ngày nhận phòng trên VPS.** `loadtest/run-checkin.sh` mới thử từng phần trên máy dev. Ở đó 300 người bấm cùng một khoảnh khắc thì chỉ 90 người xong, vì máy từ chối kết nối | Chưa có số liệu kịch bản 2 | Hẹn giờ, chạy khoảng 20 phút ([TRIEN-KHAI.md](TRIEN-KHAI.md) mục 7) |
+| **T5** | **Đã xong ngày 15/12 (lát 33).** Đã đo tải ngày nhận phòng trên VPS: 300 sinh viên trong 3 phút đều xong, p95 phía máy chủ dưới 40 ms | Đo từ một máy dùng mạng điện thoại; chưa đo quầy nhân viên | [Báo cáo](k6/BAO-CAO-NHAN-PHONG.md) |
 
 ## 5. Việc chuyển sang phiên bản 3
 
@@ -91,7 +91,7 @@ Chưa bắt đầu. Bảng đối chiếu đầy đủ ở [đặc tả lát 19]
 
 | Việc | Trạng thái |
 |---|---|
-| Đo tải ngày nhận phòng và viết báo cáo | Có script, chưa chạy trên VPS (T5) |
+| Đo tải ngày nhận phòng và viết báo cáo | Đã xong ở lát 33 ([báo cáo](k6/BAO-CAO-NHAN-PHONG.md)) |
 | Kiểm thử bảo mật | Có danh sách, chưa chạy (T4) |
 | Hướng dẫn cho nhân viên quầy, quản lý, kế toán | Chưa viết. Dạng Markdown có ảnh, dùng lại cho Report 6 |
 | Lệnh đặt mốc demo | Chưa viết (T2) |
@@ -156,7 +156,7 @@ Cột **Nguồn**: "Code" nghĩa là đã đọc lại mã ngày 13/12 và lỗi
 | 6 | Lỗi cấu hình hiện tên khóa gốc (`HOLD_HOURS`). Nhãn ở form đã là tiếng Việt | Code |
 | 7 | CI chưa chạy lint của web | Code |
 | 8 | Số phòng sắp theo chữ: 101, 1001, 102 | Code |
-| 9 | Chưa đo thời gian nhập 5.000 sinh viên | PR #2 |
+| 9 | ~~Chưa đo thời gian nhập 5.000 sinh viên~~ Đã đo ở lát 33: chậm nhất 5,24 giây ([báo cáo](k6/BAO-CAO-NHAP-SINH-VIEN.md)) | PR #2 |
 | 10 | File Excel nhiều dòng trống đã định dạng có thể bị báo vượt 5.000 dòng | Code |
 | 11 | CSV không phải UTF-8 hoặc dùng dấu chấm phẩy chỉ nhận thông báo chung | PR #2 |
 | 13 | Xóa sinh viên từ trang chi tiết: trang vẫn hiện người vừa xóa | Code |
@@ -242,7 +242,7 @@ Cột **Nguồn**: "Code" nghĩa là đã đọc lại mã ngày 13/12 và lỗi
 | H9 | Một VPS, không dự phòng. Hỏng thì phục hồi từ R2 sang máy mới | Thiết kế |
 | H10 | Hướng dẫn đổi khóa R2 và mật khẩu database để lại bí mật trong lịch sử lệnh | PR #10 |
 | H11 | `DemoSeedIT` thỉnh thoảng hỏng vì lệch đồng hồ 0,12 giây; chạy lại thì qua | PR #10, #15 |
-| H12 | Vài lỗi nhỏ của script đo tải đăng ký | PR #12 |
+| H12 | ~~Vài lỗi nhỏ của script đo tải đăng ký~~ Đã sửa ở lát 33 | PR #12 |
 | H13 | Nhiều GB ảnh thì nút "Kiểm tra toàn vẹn" có thể báo quá giờ dù kết quả vẫn được lưu | Báo cáo lát 15 |
 
 ### 7.8 Giới hạn của thiết kế

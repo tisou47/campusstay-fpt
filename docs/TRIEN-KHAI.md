@@ -382,9 +382,9 @@ Giới hạn theo IP ở `deploy/nginx/default.conf`: xin mã OTP và nhập mã
 
 ## 7. Đo tải (k6)
 
-Kết quả lần đo đầu: [docs/k6/BAO-CAO-DANG-KY.md](k6/BAO-CAO-DANG-KY.md). Đo **từ máy đo** (máy dev), không chạy trên VPS. Cả ba script đều sao lưu ở đầu và **phục hồi bản đó** ở cuối, rồi so số dòng trước và sau. Ai thao tác trên demo trong lúc đo sẽ mất phần đó, nên không đo khi đang có người dùng. **Không sửa `.env` trên VPS trong lúc đo**: script trả lại bản chép lúc bắt đầu. Cần còn ít nhất 3 GB trên đĩa VPS. Script từ chối chạy khi demo còn dữ liệu của lần đo hỏng trước: phục hồi bản sao lưu của lần đó rồi chạy lại. Giờ demo sau khi đo trở về lúc sao lưu.
+Kết quả: [đợt đăng ký](k6/BAO-CAO-DANG-KY.md), [ngày nhận phòng](k6/BAO-CAO-NHAN-PHONG.md), [nhập 5.000 sinh viên](k6/BAO-CAO-NHAP-SINH-VIEN.md). Đo **từ máy đo** (máy dev), không chạy trên VPS. Cả ba script đều sao lưu ở đầu và **phục hồi bản đó** ở cuối, rồi so số dòng trước và sau. Ai thao tác trên demo trong lúc đo sẽ mất phần đó, nên không đo khi đang có người dùng. **Không sửa `.env` trên VPS trong lúc đo**: script trả lại bản chép lúc bắt đầu. Cần còn ít nhất 3 GB trên đĩa VPS. Script từ chối chạy khi demo còn dữ liệu của lần đo hỏng trước: phục hồi bản sao lưu của lần đó rồi chạy lại. Giờ demo sau khi đo trở về lúc sao lưu.
 
-Chuẩn bị trên máy đo (một lần): cài k6 (`winget install GrafanaLabs.k6`), có Git Bash, `openssl`, và khóa SSH `~/.ssh/campusstay_vps` vào user `deploy`.
+Chuẩn bị trên máy đo (một lần): cài k6 (`winget install GrafanaLabs.k6`), có Git Bash, `openssl`, và khóa SSH `~/.ssh/campusstay_vps` vào user `deploy`. Trước mỗi lần đo, kiểm máy đo **không dùng mạng phát từ điện thoại** (địa chỉ `172.20.10.x` là điểm phát iPhone); nên dùng mạng dây.
 
 ### Đo tải đợt đăng ký
 
@@ -400,6 +400,8 @@ K6="/c/Program Files/k6/k6.exe" bash loadtest/run.sh 100         # chỉ một b
 4. Xong: trả `.env` gốc, phục hồi bản sao lưu ở bước 1 (`deploy/restore.sh`), xóa file token.
 
 Kết quả nằm ở `loadtest/out/<thời điểm>/` (không commit).
+
+Yêu cầu không mở được kết nối tới Cloudflare thì chỉ được đếm, quá 1% yêu cầu hỏng mới dừng. Mọi lỗi khác, kể cả kết nối bị ngắt giữa chừng, dừng ngay.
 
 **Nếu dừng giữa chừng** (hậu kiểm có vi phạm, có 5xx, k6 không đạt ngưỡng): script vẫn trả khóa thật nhưng **giữ dữ liệu kiểm thử** để điều tra và in ra lệnh phục hồi. Điều tra xong thì chạy lệnh đó: `deploy/restore.sh <bản>`.
 
@@ -431,7 +433,7 @@ Mỗi sinh viên ảo gọi đúng các API app gọi: nhận phòng, xem mã c�
 ### Đo nhập 5.000 sinh viên
 
 ```bash
-bash loadtest/run-import.sh             # năm lượt nhập, khoảng 5 phút
+bash loadtest/run-import.sh             # năm lượt nhập, khoảng 2 phút
 ```
 
 Gọi đúng API của màn Nhập danh sách bằng token của một quản lý ảo, file sinh tự động, email dạng `nhap…@loadtest.invalid`. Lượt quá 30 giây được ghi "Không đạt" và đo tiếp. **Nếu dừng vì 504**, backend có thể vẫn đang lưu: chờ nó xong rồi mới chạy lệnh phục hồi mà script in ra.

@@ -1,0 +1,108 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: loadtest/registration.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 600 max VUs, 5m30s max duration (incl. graceful stop):
+              * open: 1 iterations for each of 600 VUs (maxDuration: 5m0s, gracefulStop: 30s)
+
+
+running (0m00.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m00.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m01.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m01.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m02.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m02.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m03.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m03.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m04.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m04.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m05.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m05.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m06.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m06.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m07.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m07.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m08.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m08.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m09.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m09.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m10.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m10.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m11.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m11.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m12.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m12.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m13.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m13.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m14.9s), 600/600 VUs, 0 complete and 0 interrupted iterations
+open   [   0% ] 600 VUs  0m14.9s/5m0s  000/600 iters, 1 per VU
+
+running (0m15.9s), 583/600 VUs, 17 complete and 0 interrupted iterations
+open   [   3% ] 600 VUs  0m15.9s/5m0s  017/600 iters, 1 per VU
+
+running (0m16.9s), 538/600 VUs, 62 complete and 0 interrupted iterations
+open   [  10% ] 600 VUs  0m16.9s/5m0s  062/600 iters, 1 per VU
+
+running (0m17.9s), 477/600 VUs, 123 complete and 0 interrupted iterations
+open   [  20% ] 600 VUs  0m17.9s/5m0s  123/600 iters, 1 per VU
+
+running (0m18.9s), 403/600 VUs, 197 complete and 0 interrupted iterations
+open   [  33% ] 600 VUs  0m18.9s/5m0s  197/600 iters, 1 per VU
+
+running (0m19.9s), 353/600 VUs, 247 complete and 0 interrupted iterations
+open   [  41% ] 600 VUs  0m19.9s/5m0s  247/600 iters, 1 per VU
+
+running (0m20.9s), 299/600 VUs, 301 complete and 0 interrupted iterations
+open   [  50% ] 600 VUs  0m20.9s/5m0s  301/600 iters, 1 per VU
+time="2026-12-15T20:36:02+07:00" level=warning msg="Request Failed" error="Get \"https://campusstay.bid/api/v1/me/registration\": dial tcp 104.21.13.110:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."
+time="2026-12-15T20:36:02+07:00" level=warning msg="Request Failed" error="Get \"https://campusstay.bid/api/v1/me/registration\": dial tcp 172.67.155.223:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."
+time="2026-12-15T20:36:02+07:00" level=warning msg="/me/registration 0" source=console
+time="2026-12-15T20:36:02+07:00" level=warning msg="/me/registration 0" source=console
+
+running (0m21.9s), 234/600 VUs, 366 complete and 0 interrupted iterations
+open   [  61% ] 600 VUs  0m21.9s/5m0s  366/600 iters, 1 per VU
+
+running (0m22.9s), 174/600 VUs, 426 complete and 0 interrupted iterations
+open   [  71% ] 600 VUs  0m22.9s/5m0s  426/600 iters, 1 per VU
+
+running (0m23.9s), 104/600 VUs, 496 complete and 0 interrupted iterations
+open   [  83% ] 600 VUs  0m23.9s/5m0s  496/600 iters, 1 per VU
+
+running (0m24.9s), 015/600 VUs, 585 complete and 0 interrupted iterations
+open   [  98% ] 600 VUs  0m24.9s/5m0s  585/600 iters, 1 per VU
+
+VU: 600   yêu cầu: 2457   yêu cầu/giây: 97.7
+5xx + lỗi mạng: 0.08%
+tạo đơn: 201=500  409 hết suất=100  khác=0
+trả tiền thành công: 257
+view    p50 2408 ms  p95 3396 ms  p99 3579 ms  max 3731 ms
+create  p50 195 ms  p95 343 ms  p99 448 ms  max 981 ms
+mine    p50 174 ms  p95 284 ms  p99 374 ms  max 969 ms
+pay     p50 180 ms  p95 291 ms  p99 395 ms  max 538 ms
+NGƯỠNG KHÔNG ĐẠT: http_req_failed, read_valid
+
+running (0m25.2s), 000/600 VUs, 600 complete and 0 interrupted iterations
+open ✓ [ 100% ] 600 VUs  0m25.2s/5m0s  600/600 iters, 1 per VU
+time="2026-12-15T20:36:08+07:00" level=error msg="thresholds on metrics 'http_req_failed, read_valid' have been crossed"

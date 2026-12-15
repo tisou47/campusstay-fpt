@@ -1,0 +1,155 @@
+[23:14:03] Bắt đầu: bậc 100 300 600 1000, kết quả ở loadtest/out/20261215-231403
+[23:14:06] 1. Sao lưu
+[23:14:11] 2. Khóa webhook tạm
+ Container campusstay-postgres-1 Running 
+ Container campusstay-backend-1 Recreate 
+ Container campusstay-backend-1 Recreated 
+ Container campusstay-postgres-1 Waiting 
+ Container campusstay-postgres-1 Healthy 
+ Container campusstay-backend-1 Starting 
+ Container campusstay-backend-1 Started 
+[23:14:27] === Bậc warmup (50 VU) ===
+[23:14:27] 3. Nạp / đặt lại dữ liệu kiểm thử
+[23:14:29] 4. Ký token (hạn 1 giờ)
+[23:14:30] 5. k6
+VU: 50   yêu cầu: 223   yêu cầu/giây: 8.7
+5xx + lỗi mạng: 0 yêu cầu, trong đó 0 chưa kết nối được tới Cloudflare
+tạo đơn: 201=50  409 hết suất=0  khác=0
+trả tiền thành công: 23
+view    p50 1215 ms  p95 1428 ms  p99 1444 ms  max 1446 ms
+create  p50 140 ms  p95 210 ms  p99 256 ms  max 275 ms
+mine    p50 124 ms  p95 164 ms  p99 185 ms  max 210 ms
+pay     p50 129 ms  p95 173 ms  p99 183 ms  max 185 ms
+Mọi ngưỡng đạt.
+
+running (0m25.5s), 00/50 VUs, 50 complete and 0 interrupted iterations
+open ✓ [ 100% ] 50 VUs  0m25.5s/5m0s  50/50 iters, 1 per VU
+[23:14:57] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|27
+info: paid|23
+info: transactions|23
+info: held FEMALE / beds 250|25
+info: held MALE / beds 250|25
+info: beds|500
+nginx tạo đơn      n=50    p50=32 ms p95=67 ms p99=174 ms max=174 ms
+nginx mọi yêu cầu n=223   p50=24 ms p95=1249 ms p99=1315 ms max=1326 ms
+nginx 5xx: 0
+[23:14:59] === Bậc 100 (100 VU) ===
+[23:14:59] 3. Nạp / đặt lại dữ liệu kiểm thử
+[23:15:00] 4. Ký token (hạn 1 giờ)
+[23:15:01] 5. k6
+VU: 100   yêu cầu: 459   yêu cầu/giây: 18.0
+5xx + lỗi mạng: 0 yêu cầu, trong đó 0 chưa kết nối được tới Cloudflare
+tạo đơn: 201=100  409 hết suất=0  khác=0
+trả tiền thành công: 59
+view    p50 218 ms  p95 583 ms  p99 600 ms  max 603 ms
+create  p50 131 ms  p95 254 ms  p99 314 ms  max 2604 ms
+mine    p50 117 ms  p95 196 ms  p99 314 ms  max 708 ms
+pay     p50 119 ms  p95 169 ms  p99 197 ms  max 204 ms
+Mọi ngưỡng đạt.
+
+running (0m25.4s), 000/100 VUs, 100 complete and 0 interrupted iterations
+open ✓ [ 100% ] 100 VUs  0m25.4s/5m0s  100/100 iters, 1 per VU
+[23:15:28] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|41
+info: paid|59
+info: transactions|59
+info: held MALE / beds 250|50
+info: held FEMALE / beds 250|50
+info: beds|500
+nginx tạo đơn      n=100   p50=23 ms p95=96 ms p99=150 ms max=166 ms
+nginx mọi yêu cầu n=459   p50=17 ms p95=295 ms p99=460 ms max=470 ms
+nginx 5xx: 0
+[23:15:30] === Bậc 300 (300 VU) ===
+[23:15:30] 3. Nạp / đặt lại dữ liệu kiểm thử
+[23:15:31] 4. Ký token (hạn 1 giờ)
+[23:15:32] 5. k6
+VU: 300   yêu cầu: 1361   yêu cầu/giây: 53.3
+5xx + lỗi mạng: 0 yêu cầu, trong đó 0 chưa kết nối được tới Cloudflare
+tạo đơn: 201=300  409 hết suất=0  khác=0
+trả tiền thành công: 161
+view    p50 139 ms  p95 416 ms  p99 483 ms  max 506 ms
+create  p50 120 ms  p95 171 ms  p99 198 ms  max 712 ms
+mine    p50 106 ms  p95 150 ms  p99 219 ms  max 1688 ms
+pay     p50 109 ms  p95 153 ms  p99 175 ms  max 216 ms
+Mọi ngưỡng đạt.
+
+running (0m25.6s), 000/300 VUs, 300 complete and 0 interrupted iterations
+open ✓ [ 100% ] 300 VUs  0m25.6s/5m0s  300/300 iters, 1 per VU
+[23:15:59] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|139
+info: paid|161
+info: transactions|161
+info: held MALE / beds 250|150
+info: held FEMALE / beds 250|150
+info: beds|500
+nginx tạo đơn      n=300   p50=22 ms p95=49 ms p99=59 ms max=78 ms
+nginx mọi yêu cầu n=1361  p50=15 ms p95=67 ms p99=246 ms max=309 ms
+nginx 5xx: 0
+[23:16:01] === Bậc 600 (600 VU) ===
+[23:16:01] 3. Nạp / đặt lại dữ liệu kiểm thử
+[23:16:02] 4. Ký token (hạn 1 giờ)
+[23:16:03] 5. k6
+VU: 600   yêu cầu: 2459   yêu cầu/giây: 97.7
+5xx + lỗi mạng: 2 yêu cầu, trong đó 0 chưa kết nối được tới Cloudflare
+tạo đơn: 201=500  409 hết suất=100  khác=0
+trả tiền thành công: 259
+view    p50 147 ms  p95 405 ms  p99 477 ms  max 853 ms
+create  p50 137 ms  p95 332 ms  p99 464 ms  max 569 ms
+mine    p50 109 ms  p95 206 ms  p99 303 ms  max 724 ms
+pay     p50 116 ms  p95 213 ms  p99 296 ms  max 316 ms
+NGƯỠNG KHÔNG ĐẠT: read_valid, request_ok
+
+running (0m25.2s), 000/600 VUs, 600 complete and 0 interrupted iterations
+open ✓ [ 100% ] 600 VUs  0m25.2s/5m0s  600/600 iters, 1 per VU
+time="2026-12-15T23:16:29+07:00" level=error msg="thresholds on metrics 'read_valid, request_ok' have been crossed"
+[23:16:29] 6. Hậu kiểm
+oversold|0
+multiple_active|0
+invoice_without_application|0
+application_without_invoice|0
+tx_not_one_invoice|0
+invoice_double_paid|0
+paid_status_mismatch|0
+info: holding|241
+info: paid|259
+info: transactions|259
+info: held MALE / beds 250|250
+info: held FEMALE / beds 250|250
+info: beds|500
+nginx tạo đơn      n=600   p50=37 ms p95=237 ms p99=365 ms max=441 ms
+nginx mọi yêu cầu n=2461  p50=24 ms p95=138 ms p99=256 ms max=441 ms
+nginx 5xx: 0
+[23:16:31] DỪNG ở bậc 600: k6 thoát 99, vi phạm hậu kiểm: không, 5xx phía nginx: 0
+[23:16:32] Trả khóa webhook thật
+ Container campusstay-postgres-1 Running 
+ Container campusstay-backend-1 Recreate 
+ Container campusstay-backend-1 Recreated 
+ Container campusstay-postgres-1 Waiting 
+ Container campusstay-postgres-1 Healthy 
+ Container campusstay-backend-1 Starting 
+ Container campusstay-backend-1 Started 
+[23:16:34] LỖI: GIỮ dữ liệu kiểm thử trên demo để điều tra. Xong thì chạy trên VPS: deploy/restore.sh 20261215-2314
+[23:17:50] Phục hồi bản 20261215-2314
+[23:17:58] Đã phục hồi và xóa campusstay_fpt_truoc_20261215231747, số dòng như trước khi đo

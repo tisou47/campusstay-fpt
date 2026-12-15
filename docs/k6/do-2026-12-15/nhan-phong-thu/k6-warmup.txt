@@ -1,0 +1,12 @@
+
+VU: 50   yêu cầu: 2063   yêu cầu/giây: 39.6
+nhận phòng xong: 50/50   lỗi: 0.00%
+cả hành trình  p50 10326 ms  p95 16420 ms  p99 19912 ms  max 21556 ms
+refresh   p50 347 ms  p95 577 ms  p99 879 ms  max 1283 ms
+checkin   p50 348 ms  p95 528 ms  p99 975 ms  max 998 ms
+doorcode  p50 315 ms  p95 473 ms  p99 996 ms  max 1024 ms
+token     p50 333 ms  p95 498 ms  p99 589 ms  max 613 ms
+photo     p50 2851 ms  p95 6169 ms  p99 9295 ms  max 10236 ms
+submit    p50 367 ms  p95 477 ms  p99 599 ms  max 611 ms
+photo, không tính thời gian gửi  p50 789 ms  p95 1629 ms  p99 2200 ms  max 2526 ms
+Mọi ngưỡng đạt.

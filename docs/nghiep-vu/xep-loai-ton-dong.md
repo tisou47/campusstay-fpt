@@ -97,7 +97,7 @@ Không còn câu hỏi mở.
 | T2 | Giờ demo trôi theo giờ thật, kể cả khi phục hồi bản sao lưu | Lỗi thật | Code | Không BR. `demo_clock` chỉ lưu độ lệch. `deploy/demo-mark.sh` đưa giờ demo về mốc (mặc định 03/11/2026 08:00) mà không xóa dữ liệu, từ chối khi đã bấm Tua, khi giờ demo đã quá 2 ngày sau mốc hay khi mốc nằm sau giờ demo; `restore.sh` đọc giờ tạo bản dump và giữ đúng giờ demo lúc sao lưu. Test `DemoMarkSqlIT`, `deploy/test/demo-mark-test.sh` | Đã sửa ở lát 31 |
 | T3 | Lỗi treo khi nhiều người mở phòng cùng lúc | Đã hết | Code | Sửa ở commit `67f3e9a` (PR #30): `MyRoomService.myRoom` chạy trong một transaction. VPS chạy `e44712b` có bản sửa. Kiểm đông người cùng lúc với T5 | — |
 | T4 | Chưa kiểm thử bảo mật trên site thật | Lỗi thật | PR | Việc chưa làm trên VPS, không có gì trong code để kiểm. Thiếu bằng chứng theo thiết kế gđ1 §2 mục tiêu 4. Chạy danh sách ở đặc tả lát 19 mục 4, lỗi tìm được sửa trong lát | 22 |
-| T5 | Chưa đo tải ngày nhận phòng trên VPS | Chấp nhận | Code | BA dời đo tải sang giai đoạn 3. `loadtest/run-checkin.sh` đã có | GĐ3 |
+| T5 | Chưa đo tải ngày nhận phòng trên VPS | Chấp nhận | Code | BA dời đo tải sang giai đoạn 3. `loadtest/run-checkin.sh` đã có | Đã đo ở lát 33: 300 sinh viên trong 3 phút, đạt ngưỡng ([báo cáo](../k6/BAO-CAO-NHAN-PHONG.md)) |
 
 ### 7.1 Nên sửa trước
 
@@ -125,7 +125,7 @@ Không còn câu hỏi mở.
 | 6 | Lỗi cấu hình hiện tên khóa gốc (`HOLD_HOURS`) | Giao diện | Code | `SettingsService.update` trả lỗi theo từng khóa, đúng. Màn phải đổi khóa thành nhãn | Đã sửa ở lát 28: lỗi hiện ngay dưới ô có nhãn tiếng Việt, không còn tên khóa gốc |
 | 7 | CI chưa chạy lint của web | Lỗi thật | Code | Không BR. `.github/workflows/ci.yml` chỉ chạy `npm test`, `npm run build`. Thêm `npm run lint` | Đã sửa ở lát 26 (CI chạy `npm run lint`) |
 | 8 | Số phòng sắp theo chữ: 101, 1001, 102 | Lỗi thật | Code | Không BR. `RoomRepository` đã sắp đúng, nhưng mọi chỗ khác sắp `room_number` dạng chữ (`StayService`, `AllocationService`, `Allocator`, `ReadingService`, `UtilityService`, `UtilityPeriodService`, `UtilityLoader`, `InvoiceService`). Dùng chung thứ tự độ dài rồi số phòng | Đã sửa ở lát 26 (`UtilityReadingIT.sheetListsRoomsByNumberValue`) |
-| 9 | Chưa đo thời gian nhập 5.000 sinh viên | Chấp nhận | PR | Việc đo, chưa phải lỗi. Đo trên VPS cùng đợt đo tải | GĐ3 |
+| 9 | Chưa đo thời gian nhập 5.000 sinh viên | Chấp nhận | PR | Việc đo, chưa phải lỗi. Đo trên VPS cùng đợt đo tải | Đã đo ở lát 33: lượt chậm nhất 5,24 giây, sau khi sửa cách nhập ([báo cáo](../k6/BAO-CAO-NHAP-SINH-VIEN.md)) |
 | 10 | Excel nhiều dòng trống đã định dạng bị báo vượt 5.000 dòng | Lỗi thật | Code | Vi phạm BR-TK-06. `StudentImportService` đếm `getPhysicalNumberOfRows`, tính cả dòng trống. Đếm sau khi bỏ dòng trống, như CSV | Đã sửa ở lát 26 (`StudentImportIT.xlsxWithManyFormattedBlankRows_isAccepted`) |
 | 11 | CSV không phải UTF-8 hoặc dùng dấu chấm phẩy chỉ nhận thông báo chung | Lỗi thật | Code | Không BR. `StudentImportService.read` giải mã UTF-8 cứng; tiêu đề "Họ tên" lệch nên chỉ báo "Dòng 1 phải là tiêu đề". Không làm sai dữ liệu. Nhận ra hai trường hợp này và báo đúng nguyên nhân | Đã sửa ở lát 26 (`StudentImportIT.csvInWindows1258_namesEncoding`) |
 | 13 | Xóa sinh viên từ trang chi tiết: trang vẫn hiện người vừa xóa | Giao diện | Code | API xóa đúng; màn chỉ làm mới danh sách | Đã sửa ở lát 28: xóa từ trang chi tiết thì về danh sách, không còn hiện người vừa xóa |
@@ -212,7 +212,7 @@ Không còn câu hỏi mở.
 | H9 | Một VPS, không dự phòng | Chấp nhận | PR | Thiết kế, không kiểm được bằng code. Đã diễn tập phục hồi từ R2 (lát 10) | — |
 | H10 | Hướng dẫn đổi khóa R2 và mật khẩu database để lại bí mật trong lịch sử lệnh | Lỗi thật | Code | Không BR. `docs/TRIEN-KHAI.md` dòng 277, 279 ghi bí mật trên dòng lệnh. Đổi sang đọc từ biến nhập ẩn | Đã sửa ở lát 26 (`grep` không còn bí mật trên dòng lệnh, lệnh đổi mật khẩu đã chạy thử) |
 | H11 | `DemoSeedIT` thỉnh thoảng hỏng vì lệch đồng hồ 0,12 giây | Lỗi thật | Code | Không BR, test chập chờn làm CI đỏ giả. So sánh có dung sai | Đã sửa ở lát 26 (`DemoSeedIT.clockPinnedAtSeedAnchor`) |
-| H12 | Vài lỗi nhỏ của script đo tải đăng ký | Lỗi thật | PR | Không BR. Script đo tải chỉ chạy được trên VPS; sửa khi đo lại | GĐ3 |
+| H12 | Vài lỗi nhỏ của script đo tải đăng ký | Lỗi thật | PR | Không BR. Script đo tải chỉ chạy được trên VPS; sửa khi đo lại | Đã sửa ở lát 33, có `loadtest/test/script-test.sh` |
 | H13 | Nhiều GB ảnh thì "Kiểm tra toàn vẹn" có thể báo quá giờ dù kết quả vẫn lưu | Chấp nhận | Code | Kết quả vẫn lưu và kiểm hằng ngày vẫn chạy (`AuditCheckJob`). Ảnh demo nhỏ | — |
 | 83 | Gọi `demo-reset.sh` qua SSH mà output bị pipe vào lệnh đóng sớm (`head`) thì script dừng giữa chừng, sau khi đã tắt stack | Lỗi thật | Code | Không BR, có thể để demo tắt hẳn. `set -e` cùng tín hiệu PIPE dừng script sau `down -v`. Bỏ qua PIPE/HUP, ghi log qua `tee -p`, `trap EXIT` bật lại stack | Đã sửa ở lát 26 (`deploy/test/demo-reset-test.sh`) |
 

@@ -1,0 +1,15 @@
+checked_in_not_expected|0
+records_not_expected|0
+bed_two_stays|0
+student_two_records|0
+record_without_2_photos|0
+photo_on_two_records|0
+photo_of_other_booking|0
+used_token_not_one_photo|0
+photo_hash_not_in_audit|0
+door_code_views_not_expected|0
+submits_not_in_audit|0
+audit_content_broken|0
+audit_link_broken|0
+info: audit rows|1738
+info: photos|800

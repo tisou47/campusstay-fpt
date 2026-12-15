@@ -1,0 +1,6 @@
+backend nhận phòng  n=50    p50=13 ms p95=25 ms p99=32 ms max=32 ms
+backend xem mã cửa  n=50    p50=11 ms p95=16 ms p99=22 ms max=22 ms
+backend lưu ảnh     n=100   p50=24 ms p95=33 ms p99=41 ms max=41 ms
+backend gửi biên bản n=50    p50=18 ms p95=25 ms p99=34 ms max=34 ms
+backend mọi lượt đọc n=1750  p50=9 ms p95=20 ms p99=27 ms max=31 ms
+nginx 5xx: 0
