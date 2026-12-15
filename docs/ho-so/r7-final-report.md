@@ -19,13 +19,13 @@ FPT University is opening a new campus in Tân Uyên whose dormitory has rules b
 
 CampusStay FPT is a dormitory management system for students and staff, with a web application and an Android application for students. It runs a whole term through four workflows: registering for a bed and paying the term fee, allocating rooms, checking in and out with photo records, and billing electricity and water. The system is running at campusstay.bid with demonstration data.
 
-The result was checked with 226 committed test cases, of which 225 passed, and with eight demonstration scenarios, all passed. When 1,000 virtual students applied for 500 places within ten seconds on the production server, exactly 500 places were sold and no request met a server error. Importing 5,000 students took at most 5.24 seconds, and 95% of check-ins took 28 milliseconds or less on the server while 300 students checked in within three minutes.
+The result was checked with 226 test cases, of which 225 passed, and with eight demonstration scenarios, all passed, which an AI agent ran on a local computer. In a load test of an earlier version, when 1,000 virtual students applied for 500 places within ten seconds on the production server, exactly 500 places were sold and no request met a server error. Importing 5,000 students took at most 5.24 seconds, and 95% of check-ins took 28 milliseconds or less on the server while 300 students checked in within three minutes.
 
-One of the five objectives was not met: with 1,000 students applying together, 95% of applications were answered within 1,658 milliseconds, against a target of 1,000. With 600 students the same measure was 329 milliseconds. No student or dormitory staff member has tested the system yet, and the quality of the written explanations that an artificial intelligence service gives for room matches has not been measured. Both are the first steps of future work.
+Of the five objectives, three were met, one was partly met and one was not met. The demonstration script runs from start to end, but it has not been timed with a presenter. With 1,000 students applying together, 95% of applications were answered within 1,658 milliseconds, against a target of 1,000; with 600 students the same measure was 329 milliseconds. No student or dormitory staff member has tested the system yet, and the quality of the written explanations that an artificial intelligence service gives for room matches has not been measured. Both are the first steps of future work.
 
 # Acknowledgement
 
-We thank our supervisor, Thân Thị Ngọc Vân, for the guidance throughout the project, and the lecturers and friends who gave us their time and advice.
+We thank our supervisor, Thân Thị Ngọc Vân, for guiding this project.
 
 # Definition and Acronyms
 
@@ -54,11 +54,11 @@ The objectives are those of chapter I section 6, and the results those of chapte
 
 | Objective | Target | Result | Status (met / partly / not met) | Evidence |
 |---|---|---|---|---|
-| OBJ-01 Never sell a place beyond the quota at the registration peak | 0 places oversold and 0 server errors with 1,000 students applying together for 500 places | 500 places sold, 0 oversold, 0 server errors (11/12/2026) | Met | NFR-02, TC-212; `docs/k6/BAO-CAO-DANG-KY.md` |
-| OBJ-02 Answer the registration step fast enough at the peak | 95th percentile ≤ 1,000 ms at 1,000 virtual students | 1,658 ms at 1,000 students; 329 ms at 600 (11/12/2026). Four repeats on 15/12/2026 stopped before 1,000 students | **Not met** | NFR-01, TC-211; `docs/k6/BAO-CAO-DANG-KY.md`; limitation 1 in section 2 |
+| OBJ-01 Never sell a place beyond the quota at the registration peak | 0 places oversold and 0 server errors with 1,000 students applying together for 500 places | 500 places sold, 0 oversold, 0 server errors (11/12/2026, on the version after slice 11). On the current version the test reached 600 students, again with exactly 500 places sold (15/12/2026) | Met | NFR-02, TC-212; `docs/k6/BAO-CAO-DANG-KY.md` |
+| OBJ-02 Answer the registration step fast enough at the peak | 95th percentile ≤ 1,000 ms at 1,000 virtual students | 1,658 ms at 1,000 students and 329 ms at 600 (11/12/2026, on the version after slice 11); an earlier run of the same day gave about 2.3 s at 1,000. Four repeats on the current version (15/12/2026) stopped before 1,000 students; at 600 the result was 332 ms | **Not met** | NFR-01, TC-211; `docs/k6/BAO-CAO-DANG-KY.md`; limitation 1 in section 2 |
 | OBJ-03 Confirm payments without staff action | 100% of transfers with the right content settle their invoice; 0 recorded twice | All tests of the bank webhook pass: the invoice is settled, and a transfer reported again is not recorded twice. No real transfer is part of the tests | Met | `WebhookIT`, `PaymentIT`; DS-01a |
 | OBJ-04 Make every end-of-stay charge traceable and detect tampering | All edits, deletions and changed photos found; 50,000 entries checked in < 5 s | Every change made by the tests was found; the 50,000-entry check passes its 5 s limit | Met | NFR-06, TC-216; `AuditCheckIT`, `AuditCheckPerfIT`; DS-03a, DS-03b |
-| OBJ-05 Run the four core workflows end to end on their dates | All steps of the demonstration script, within 20 minutes | All steps run from fresh demonstration data; 8 of 8 scenarios passed. An AI agent went through the 12 steps in about 16 minutes without narration (15/12/2026); with narration the script is planned for about 19 minutes and has not been timed with a presenter | Met | `DemoScriptIT`; `docs/demo/chay-thu-lat-31.md`; chapter VI section 6 |
+| OBJ-05 Run the four core workflows end to end on their dates | All steps of the demonstration script, within 20 minutes | All steps run from fresh demonstration data; 8 of 8 scenarios passed. An AI agent went through the script in about 16 minutes without narration (15/12/2026); step 4 is only spoken and was skipped. The 20 minutes are not confirmed: with narration the script is planned for about 19 minutes and has not been timed with a presenter | Partly | `DemoScriptIT`; `docs/demo/chay-thu-lat-31.md`; chapter VI section 6 |
 
 Table: Objectives and measured results
 
@@ -66,7 +66,7 @@ Table: Objectives and measured results
 
 | Limitation | Category | Impact | Priority | Next step |
 |---|---|---|---|---|
-| 1. The registration step is too slow when 1,000 students apply within ten seconds (OBJ-02). The two CPU cores of the server were fully used at that load | Technology | Some students wait up to about two seconds at the opening; no place is oversold and no request fails. The target holds up to 600 students | High | Move the server to 4 vCPU, count only the requested room type and gender while the quota lock is held, then repeat the 1,000-student test from a stable network |
+| 1. The registration step is too slow when 1,000 students apply within ten seconds (OBJ-02). The two CPU cores of the server were fully used at that load | Technology | Some students wait two seconds or more at the opening; no place is oversold and no request fails. The target holds up to 600 students | High | Move the server to 4 vCPU, count only the requested room type and gender while the quota lock is held, then repeat the 1,000-student test from a stable network |
 | 2. No student or dormitory staff member has tested the system. The eight scenarios were run by an AI agent through the browser (chapter VI section 6) | Testing | The workflows are known to run as designed; it is not known whether real users find them clear, or whether a front desk could work with them at the start of a term | High | Acceptance test of the eight scenarios with dormitory staff and students, with their problems recorded as defects, before any real use |
 | 3. The quality of the AI explanation was not measured with the real service (AI-01, chapter III section 4.6). Its tests use a local stand-in | Data | An explanation could contradict the survey answers without the system noticing. Allocation is not affected, because the explanation is written after the result and changes nothing | Medium | Enter the service key, ask for the explanations of 10 rooms, and accept the feature only if 10 of 10 do not contradict the answers and 9 of 10 arrive within 20 seconds |
 
@@ -80,7 +80,7 @@ Most of the writing in this project was done by an AI coding assistant under the
 |---|---|---|---|
 | Requirements and business rules | Claude Code | 70%: drafts the text | Lê Thành Minh Trung, who supplied the sources and decided every rule, threshold and scope item |
 | System and database design | Claude Code | 85%: proposes options and writes the design | Lê Thành Minh Trung, who chose the option and approved the specification |
-| Backend, web and Android code | Claude Code | 95% | Lê Thành Minh Trung, who checked the screens, tried the app on a phone and merged |
+| Backend, web and Android code | Claude Code | 95% | Lê Thành Minh Trung, who checked the screens, did three of the checks of the app on a phone and merged |
 | Tests and load tests | Claude Code | 95%: writes and runs them | Lê Thành Minh Trung, who approved the thresholds before measuring and permitted each run on the server |
 | Diagrams, reports and slides | Claude Code | 90% | Lê Thành Minh Trung, who set the format and read the Word files |
 | Code review | Claude Code, in a separate review session | 90% | Lê Thành Minh Trung, who decided whether to merge |
@@ -98,20 +98,20 @@ Table: AI inside the product
 
 **Differences from the policy.** Chapter II section 8 says that the output is checked by automated checks on GitHub and by pull request review. In practice:
 
-- No pull request has a review by a person recorded on GitHub: 58 pull requests were merged with 0 reviews. The review of each branch was done by a separate AI session, and a person decided to merge.
-- The automated checks on GitHub have not started since 15/12/2026 because of a failed account payment. PR #51 to #58 were merged on the results of the same checks run on the development machine.
-- The manual test cases and the demonstration scenarios of chapter VI were run by an AI agent through the browser, not by a person.
+- No pull request has a review by a person recorded on GitHub: 58 pull requests were merged with 0 reviews. Most branches were reviewed by a separate AI session, but not every pull request records such a review. A person decided to merge.
+- The automated checks on GitHub have not started since 15/12/2026 because of a failed account payment. PR #51 to #58 were merged without them. Each of these pull requests records the checks run on the development machine for the parts it changed; those with only documents ran only the tests of the report tool. The backend, web and Android tests all passed again on the final product code (chapter VI section 3.1, RUN-16 to RUN-18).
+- The manual test cases and the demonstration scenarios of chapter VI were run by an AI agent through the browser, not by a person. Most checks of the Android app on a phone (`docs/demo/thu-app-1.3.0.md`) were also run by the AI agent over a USB cable.
 
 **What the team must be able to explain.** Whatever the tool wrote, the team answers for it. The parts it must be able to explain without help are the business rules and their sources (chapter III section 3), the room allocation algorithm and the compatibility score (chapter V section 3.3), the way money moves from an invoice to a bank transfer, a refund or a debt (chapter III sections 4.1 and 4.4), and the data model (chapter V section 2).
 
 ## 4. Individual Contribution
 
-The figures were taken on 15/12/2026 from `main` at `8a9b986`, with `git rev-list --count` for commits and the GitHub command line (`gh pr list`, `gh issue list`) for the rest. Every commit and pull request was made with one shared account, `tisou47`, so **the repository cannot separate the contribution of each member**. The table gives the figures of the account and does not divide them among the members. Responsibilities are in chapter II section 4.
+The figures were taken on 15/12/2026 from `main` at `8a9b986`, with `git rev-list --count` for commits and the GitHub command line (`gh pr list`, `gh issue list`) for the rest. Every commit and pull request was made with one account, `tisou47`, so **the repository cannot separate the contribution of each member**. The table gives the figures of the account and does not divide them among the members. Chapter II section 4 names the leader as the person accountable for each work item; it is not a record of who did the work.
 <!-- src: git rev-list --count 8a9b986 → 516; --no-merges → 456; gh pr list --state all --limit 200 --json state,reviews → 58 MERGED, 0 review; gh issue list --state all → 0; git shortlog -sne 8a9b986 → một tác giả. BA 15/12/2026: không cung cấp phần việc từng người (K2). -->
 
 | Member | Main areas | Commits | PRs merged | PRs reviewed | Issues closed |
 |------------------------------|------------------|--------------|------------|-------------|----------------|
-| Lê Thành Minh Trung, Nguyễn Xuân Lộc, Trần Võ Quang Duy, Võ Minh Luân (shared account `tisou47`) | Not separated by the repository | 516, of which 60 are merges | 58 | 0 | 0 (the issue tracker is not used) |
+| Lê Thành Minh Trung, Nguyễn Xuân Lộc, Trần Võ Quang Duy, Võ Minh Luân (one account, `tisou47`) | Not separated by the repository | 516, of which 60 are merges | 58 | 0 | 0 (the issue tracker is not used) |
 
 Table: Contribution recorded by the repository
 

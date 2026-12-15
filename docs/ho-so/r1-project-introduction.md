@@ -13,7 +13,7 @@ date: December 2026
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the approved register and the system as built (CampusStay 3.0) |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation of room matches (EI-10) |
-| 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 7 |
+| 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 7; Spring Boot version corrected in section 9 |
 
 ## 1. Project Information
 
@@ -160,7 +160,7 @@ Table: Work packages
 
 ## 9. Applied Theory & Practice
 
-- Apply Spring Boot 3 with Java 21 and PostgreSQL 16 to the backend REST API, with Flyway migrations for the database schema.
+- Apply Spring Boot 4 with Java 21 and PostgreSQL 16 to the backend REST API, with Flyway migrations for the database schema.
 - Apply React with TypeScript and Ant Design to the staff and student web application.
 - Apply Flutter to the student Android application.
 - Apply a rule-based allocation engine to room assignment: earlier payment first, roommate groups kept together, single students matched by a weighted compatibility score (BR-XP-01, BR-XP-02).
