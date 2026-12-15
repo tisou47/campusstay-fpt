@@ -14,7 +14,7 @@ Chỗ đánh dấu `[[PENDING lát N]]` không nằm ở đây: đó là phần 
 | T02 | R1 | 10. Changes from Approved Register | Ngày GVHD đồng ý từng thay đổi so với phiếu đăng ký | "Supervisor approved on 20/10/2026 in the weekly meeting" | |
 | T03 | R2 | 4. Team & Responsibilities | Ai làm, ai review từng phần | "Report 3: written by A, reviewed by B" | |
 | T04 | R2 | 11. Project Records | Link biên bản họp, nếu có | Link Google Drive hoặc issue | |
-| T05 | R5 | 6. Validation Results | Người tham gia UAT và phản hồi của họ | "2 dorm staff members at Tân Uyên, 20/12/2026: …" | |
+| T05 | R5 | 6. Validation Results | Người tham gia UAT và phản hồi của họ | "2 dorm staff members at Tân Uyên, 20/12/2026: …" | 15/12/2026: không có người dùng thật (BA duyệt, đặc tả lát 20c §2 mục 2). R5 mục 6 ghi kết quả 8 kịch bản demo do agent AI chạy qua trình duyệt ngày 15/12/2026, nêu hạn chế; không ghi người tham gia, không trích phản hồi |
 | T06 | R7 | VIII.4 Individual Contribution | Đóng góp từng người (repo chỉ có một tài khoản commit, nên nhóm tự khai) | "A: 30% — allocation, payment, R4" | 15/12: ghi "Lê Thành Minh Trung"; lát 20e xem lại |
 | T07 | R7 | Acknowledgement | Lời cảm ơn | Cảm ơn GVHD, Ban quản lý KTX | 15/12: viết chung, cảm ơn GVHD |
 | T08 | R1–R7 | Trang bìa | Tên cơ sở in trên bìa. Script đang để "Ho Chi Minh City" (khóa `campus:` đầu mỗi file `r*.md`); sửa khóa đó nếu bìa phải ghi khác | "FPT University Ho Chi Minh City" | |
