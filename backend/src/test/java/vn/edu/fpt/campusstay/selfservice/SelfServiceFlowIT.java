@@ -28,6 +28,7 @@ class SelfServiceFlowIT extends SelfServiceTestBase {
     static final Instant DEC_11 = Instant.parse("2026-12-11T03:00:00Z");
     static final Instant DEC_12 = Instant.parse("2026-12-12T03:00:00Z");
 
+    // R5: TC-029, TC-143
     @Test
     void wholeLoop() throws Exception {
         setting(vn.edu.fpt.campusstay.settings.SettingKey.REFUND_PERCENT_VOLUNTARY, "50"); // tỷ lệ là cấu hình (lát 23); test giữ số của 50%

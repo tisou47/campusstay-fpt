@@ -33,6 +33,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 9. preview writes nothing else
 
+    // R5: TC-192
     @Test
     void preview_writesOnlyTheBatch() throws Exception {
         long room = room(r4, "101", Gender.MALE);
@@ -72,6 +73,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 10. commit
 
+    // R5: TC-160
     @Test
     void commit_createsBookings_allocates_andMailsEachStudent() throws Exception {
         long room = room(r4, "101", Gender.MALE);
@@ -115,6 +117,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- renewal window (BA ruling on PR #6)
 
+    // R5: TC-062
     @Test
     void previewAndCommit_whileRenewalWindowIsOpen_are422() throws Exception {
         long room = room(r4, "101", Gender.MALE);
@@ -135,6 +138,7 @@ class AllocationIT extends AllocationTestBase {
         assertThat(appStatus(a1)).isEqualTo("ALLOCATED");
     }
 
+    // R5: TC-193
     @Test
     void previewAndCommit_afterRenewalWindowClosed_work() throws Exception {
         room(r4, "101", Gender.MALE);
@@ -152,6 +156,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 11. stale preview
 
+    // R5: TC-196
     @Test
     void stale_whenAnotherApplicationGetsPaid() throws Exception {
         room(r4, "101", Gender.MALE);
@@ -167,6 +172,7 @@ class AllocationIT extends AllocationTestBase {
         assertThat(batchStatus(batch)).isEqualTo("STALE");
     }
 
+    // R5: TC-194
     @Test
     void stale_whenABedGoesToMaintenance() throws Exception {
         long room = room(r4, "101", Gender.MALE);
@@ -208,6 +214,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 12. concurrent commit
 
+    // R5: TC-197
     @Test
     void concurrentCommits_onlyOneWins_noDuplicateBookings() throws Exception {
         room(r4, "101", Gender.MALE);
@@ -240,6 +247,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 13. one live preview per term
 
+    // R5: TC-195
     @Test
     void newPreview_discardsTheOldOne_andADiscardedBatchCannotCommit() throws Exception {
         room(r4, "101", Gender.MALE);
@@ -291,6 +299,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 15. manual assignment
 
+    // R5: TC-164, TC-166
     @Test
     void manualAssign_rightCluster_booksAndStalesPreviews_wrongBedIsRejected() throws Exception {
         long r6 = roomType("R6", 6);
@@ -326,6 +335,7 @@ class AllocationIT extends AllocationTestBase {
 
     // ---------------------------------------------------------------- 16. permissions
 
+    // R5: TC-063
     @Test
     void permissions_staffCannotPreview_studentSeesOnlyOwnRoom_withoutSurveyOrScore() throws Exception {
         long room = room(r4, "101", Gender.MALE);

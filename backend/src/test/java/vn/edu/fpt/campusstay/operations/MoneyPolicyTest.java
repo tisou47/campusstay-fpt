@@ -22,6 +22,7 @@ class MoneyPolicyTest {
         assertThat(MoneyPolicy.remaining(START, END, LocalDate.parse("2027-05-10"))).isZero();
     }
 
+    // R5: TC-081
     @Test
     void prorata_roundsDownToTheThousand() {
         // 3,000,000 × 60/116 × 50% = 775,862.07 → 775,000
@@ -32,6 +33,7 @@ class MoneyPolicyTest {
         assertThat(MoneyPolicy.prorata(BigDecimal.ZERO, 60, 116, 50)).isEqualByComparingTo("0");
     }
 
+    // R5: TC-073
     @Test
     void roomDiff_signedAndRoundedTowardZero() {
         // (4,200,000 − 3,000,000) × 60/116 = 620,689.66 → 620,000
@@ -54,6 +56,7 @@ class MoneyPolicyTest {
         assertThat(MoneyPolicy.overstayDays(grace, LocalDate.parse("2027-01-05"))).isEqualTo(3);
     }
 
+    // R5: TC-080
     @Test
     void overstay_dayRateRoundedThenTimesRate() {
         // 3,000,000 / 115 = 26,086.9 → 26,000 a day; × 3 days × 1.5 = 117,000; × 1 day × 1.5 = 39,000

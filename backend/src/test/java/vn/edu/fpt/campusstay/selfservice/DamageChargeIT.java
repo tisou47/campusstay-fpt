@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Slice 14 spec 3: damage charges made when the clerk confirms, split among those staying, invoiced at settlement. */
 class DamageChargeIT extends DamageTestBase {
 
+    // R5: TC-198
     @Test
     void sharedItemSplitAmongEveryoneStaying() throws Exception {
         checkInRecord(bc);
@@ -144,6 +145,7 @@ class DamageChargeIT extends DamageTestBase {
                         WHERE i.student_id = ? AND i.kind = 'DAMAGE' ORDER BY i.id""").param(student).query(String.class).list();
     }
 
+    // R5: TC-202
     @Test
     void settlementIssuesRoommateInvoices() throws Exception {
         aLeavesWithBrokenAirCon();
@@ -183,6 +185,7 @@ class DamageChargeIT extends DamageTestBase {
     }
 
     /** Lát 23, lỗi 69: phần đã miễn của người rời không trỏ tới hóa đơn bồi thường của khoản khác. */
+    // R5: TC-204
     @Test
     void issue_waivedLeaverShare_hasNoInvoice() throws Exception {
         checkInRecord(bc);

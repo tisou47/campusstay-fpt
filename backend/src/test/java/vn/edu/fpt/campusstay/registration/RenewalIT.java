@@ -73,6 +73,7 @@ class RenewalIT extends RegistrationTestBase {
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("GROUP_NOT_ALLOWED"));
     }
 
+    // R5: TC-012
     @Test
     void bedInMaintenance_blocksRenewal_butSameTypeNewIsAllowedInRenewalWindow() throws Exception {
         anLivesInB2();
@@ -111,6 +112,7 @@ class RenewalIT extends RegistrationTestBase {
                 .andExpect(jsonPath("$.code").value("RENEWAL_BED_UNAVAILABLE"));
     }
 
+    // R5: TC-013
     @Test
     void noBookingInTheImmediatelyPreviousTerm_cannotRenew() throws Exception {
         r4 = roomType("R4", 4);
@@ -130,6 +132,7 @@ class RenewalIT extends RegistrationTestBase {
         applyNew(binh, r4).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("OUTSIDE_WINDOW"));
     }
 
+    // R5: TC-011
     @Test
     void renewalOutsideItsWindow_isRejected() throws Exception {
         anLivesInB2();

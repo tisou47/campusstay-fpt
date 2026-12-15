@@ -117,6 +117,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         return jdbc.sql("SELECT status FROM deposits WHERE student_id = ?").param(a).query(String.class).single();
     }
 
+    // R5: TC-176
     @Test
     void confirmProducesStatement() throws Exception {
         selfCheckOut();
@@ -214,6 +215,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 .andExpect(status().isForbidden());
     }
 
+    // R5: TC-177
     @Test
     void acceptOnce() throws Exception {
         selfCheckOut();
@@ -271,6 +273,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
         assertThat(count("SELECT count(*) FROM checkout_settlements")).isEqualTo(1);
     }
 
+    // R5: TC-175
     @Test
     void staffCheckOut() throws Exception {
         clock.set(DEC_11);
@@ -370,6 +373,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
 
     // ---- lát 23, lỗi 58 và 59
 
+    // R5: TC-036
     @Test
     void accept_withCurrentReviewedAt_settles() throws Exception {
         selfCheckOut();

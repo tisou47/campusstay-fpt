@@ -79,6 +79,7 @@ class CreditGateIT extends RegistrationTestBase {
         assertThat(applications()).isZero();
     }
 
+    // R5: TC-010
     @Test
     void scoreEqualMin_allowed() throws Exception {
         long equal = student("SE180001", Gender.MALE);

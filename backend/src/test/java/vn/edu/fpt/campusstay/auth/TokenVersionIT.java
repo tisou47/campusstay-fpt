@@ -52,6 +52,7 @@ class TokenVersionIT extends IntegrationTest {
         me(legacy).andExpect(status().isUnauthorized());
     }
 
+    // R5: TC-215
     @Test
     void bumpingVersion_rejectsOldToken() throws Exception {
         String old = jwtService.issue(user).token();

@@ -67,6 +67,7 @@ class DailyJobIT extends RegistrationTestBase {
         assertThat(lastRun("TERM_STATUS")).isEqualTo(LocalDate.parse("2027-01-01"));
     }
 
+    // R5: TC-146
     @Test
     void advance10Days_acrossStart_activeOnStartDay() {
         tick();
@@ -108,6 +109,7 @@ class DailyJobIT extends RegistrationTestBase {
         assertThat(termStatus(summer)).isEqualTo("DRAFT");
     }
 
+    // R5: TC-137, TC-147
     @Test
     void advance200Days_openActiveClosedInOrder() {
         tick();
@@ -121,6 +123,7 @@ class DailyJobIT extends RegistrationTestBase {
         assertThat(termStatus(spring)).isEqualTo("CLOSED");
     }
 
+    // R5: TC-135
     @Test
     void failOnDay3_lastRunStopsAtDay2_nextTickResumes() {
         tick(); // 2027-01-01

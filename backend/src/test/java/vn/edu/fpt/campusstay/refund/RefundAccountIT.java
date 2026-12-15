@@ -49,6 +49,7 @@ class RefundAccountIT extends OperationsTestBase {
         assertThat(jdbc.sql("SELECT account_no FROM refund_accounts").query(String.class).single()).isEqualTo("9876543210");
     }
 
+    // R5: TC-110
     @Test
     void invalidAccountsRejected() throws Exception {
         for (String body : List.of(
@@ -97,6 +98,7 @@ class RefundAccountIT extends OperationsTestBase {
     }
 
     /** Lát 26 dòng 82: the bank sent an exported refund back; the account opens again for the student to fix. */
+    // R5: TC-107
     @Test
     void bouncedRefund_unlocksAccount() throws Exception {
         put(ACCOUNT);
@@ -133,6 +135,7 @@ class RefundAccountIT extends OperationsTestBase {
         locked();
     }
 
+    // R5: TC-111
     @Test
     void bounceTwice_orRefunded_returns409_andChangesNothing() throws Exception {
         put(ACCOUNT);
@@ -149,6 +152,7 @@ class RefundAccountIT extends OperationsTestBase {
         assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'REFUND_BOUNCED'").query(Long.class).single()).isEqualTo(1);
     }
 
+    // R5: TC-112
     @Test
     void bounceShortReason_returns400_staff403_unknown404() throws Exception {
         put(ACCOUNT);

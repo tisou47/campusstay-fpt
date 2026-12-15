@@ -32,6 +32,7 @@ class RefundFixesIT extends OperationsTestBase {
         return "{\"refundedOn\":\"" + day + "\",\"reference\":\"" + reference + "\"}";
     }
 
+    // R5: TC-109
     @Test
     void refund_futureDate_422() throws Exception {
         long id = refund();
@@ -41,6 +42,7 @@ class RefundFixesIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM refunds WHERE refunded_at IS NOT NULL")).isZero();
     }
 
+    // R5: TC-108
     @Test
     void refund_today_ok() throws Exception {
         long id = refund();

@@ -99,6 +99,7 @@ class AuditCheckIT extends OperationsTestBase {
         assertPasses();
     }
 
+    // R5: TC-123
     @Test
     void idGapPasses() {
         jdbc.sql("SELECT nextval('audit_log_id_seq')").query(Long.class).single();
@@ -141,6 +142,7 @@ class AuditCheckIT extends OperationsTestBase {
         assertBroken("LINK", 4L);
     }
 
+    // R5: TC-122
     @Test
     void deletedMiddleRow() {
         tamper("DELETE FROM audit_log WHERE id = 3");
@@ -204,6 +206,7 @@ class AuditCheckIT extends OperationsTestBase {
         assertThat(c.photoCount()).isEqualTo(2);
     }
 
+    // R5: TC-124
     @Test
     void photoByteChanged_evenWithUploadedFilesChangedToo() throws Exception {
         photo();

@@ -47,6 +47,7 @@ class TermIT extends InventoryTestBase {
         assertThat(terms.previousTerm(spring)).isEmpty();
     }
 
+    // R5: TC-048
     @Test
     void duplicateSeasonYear_returns409() throws Exception {
         postJson("/terms", fall2026()).andExpect(status().isCreated());
@@ -74,6 +75,7 @@ class TermIT extends InventoryTestBase {
                 .andExpect(jsonPath("$.code").value("INVALID_DATES"));
     }
 
+    // R5: TC-046
     @Test
     void overlappingTerm_returns409TermOverlap() throws Exception {
         postJson("/terms", fall2026()).andExpect(status().isCreated());
@@ -83,6 +85,7 @@ class TermIT extends InventoryTestBase {
                 .andExpect(jsonPath("$.code").value("TERM_OVERLAP"));
     }
 
+    // R5: TC-150
     @Test
     void statusBackwardOrSkip_returns422() throws Exception {
         long term = id(postJson("/terms", spring2027()).andExpect(status().isCreated()));
@@ -97,6 +100,7 @@ class TermIT extends InventoryTestBase {
                 .andExpect(jsonPath("$.code").value("INVALID_TRANSITION"));
     }
 
+    // R5: TC-151
     @Test
     void openWithoutMilestones_returns422InvalidDates() throws Exception {
         long term = id(postJson("/terms", fall2026()).andExpect(status().isCreated()));
@@ -119,6 +123,7 @@ class TermIT extends InventoryTestBase {
                 .andExpect(jsonPath("$.details.roomTypes[*].code").value(contains("R4")));
     }
 
+    // R5: TC-152
     @Test
     void deleteOnlyWhileDraft() throws Exception {
         long term = id(postJson("/terms", spring2027()).andExpect(status().isCreated()));
@@ -139,6 +144,24 @@ class TermIT extends InventoryTestBase {
 
         putJson("/terms/" + term, spring2027()).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TERM_NOT_EDITABLE"));
+    }
+
+    // R5: TC-148
+    @Test
+    void manualForward_openActiveClosed_oneStepAtATime() throws Exception {
+        long term = id(postJson("/terms", spring2027()).andExpect(status().isCreated()));
+        for (String s : new String[]{"OPEN", "ACTIVE", "CLOSED"}) {
+            postJson("/terms/" + term + "/status", "{\"status\":\"" + s + "\"}").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value(s));
+        }
+    }
+
+    // R5: TC-149
+    @Test
+    void deleteDraftWithoutApplications_removesIt() throws Exception {
+        long term = id(postJson("/terms", spring2027()).andExpect(status().isCreated()));
+        deleteJson("/terms/" + term).andExpect(status().isNoContent());
+        getJson("/terms").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
 
     static String termJson(String season, int year, String start, String end, String milestones) {

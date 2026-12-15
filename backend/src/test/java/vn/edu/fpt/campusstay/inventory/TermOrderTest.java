@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class TermOrderTest {
 
+    // R5: TC-045
     @Test
     void previous_crossesYearBoundary() {
         assertThat(TermOrder.previous(Season.SPRING, 2027)).isEqualTo(new TermOrder.Key(Season.FALL, 2026));

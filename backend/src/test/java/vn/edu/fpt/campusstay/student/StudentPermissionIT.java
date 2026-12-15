@@ -36,6 +36,7 @@ class StudentPermissionIT extends StudentTestBase {
         call(student, "GET", "/admin/survey-questions", null).andExpect(status().isForbidden());
     }
 
+    // R5: TC-014
     @Test
     void staff_cannotUseStudentPortal() throws Exception {
         String staff = bearer(Role.DORM_STAFF);
@@ -58,6 +59,7 @@ class StudentPermissionIT extends StudentTestBase {
                 .isEmpty();
     }
 
+    // R5: TC-056
     @Test
     void dormStaff_readsButCannotWriteStudentsOrQuestions() throws Exception {
         long id = createStudent("SE180123", "an@fpt.edu.vn");

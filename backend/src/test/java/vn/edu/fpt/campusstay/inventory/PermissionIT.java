@@ -31,6 +31,7 @@ class PermissionIT extends InventoryTestBase {
         return mvc.perform(request.header("Authorization", token));
     }
 
+    // R5: TC-049
     @Test
     void staffReads_butCannotWrite() throws Exception {
         String staff = bearer(Role.DORM_STAFF);

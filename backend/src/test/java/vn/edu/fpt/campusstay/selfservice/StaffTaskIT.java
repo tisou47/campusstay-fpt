@@ -48,6 +48,7 @@ class StaffTaskIT extends SelfServiceTestBase {
         }
     }
 
+    // R5: TC-130
     @Test
     void doorCodeTaskOncePerRoom() {
         setUp();
@@ -60,6 +61,7 @@ class StaffTaskIT extends SelfServiceTestBase {
                 .isEqualTo(NOW.plus(Duration.ofHours(24)));
     }
 
+    // R5: TC-131
     @Test
     void roomCheckClosesWhenBothDone_inEitherOrder() {
         setUp();
@@ -77,6 +79,7 @@ class StaffTaskIT extends SelfServiceTestBase {
         assertThat(task(second)).containsEntry("status", "DONE").containsEntry("done_by", 78L);
     }
 
+    // R5: TC-133
     @Test
     void overdue_filters_permissions() throws Exception {
         setUp();

@@ -40,6 +40,7 @@ class OverstayJobIT extends SelfServiceTestBase {
         return count("SELECT count(*) FROM notifications WHERE student_id = ? AND title = 'Bạn đang ở quá hạn trả phòng'", a);
     }
 
+    // R5: TC-172
     @Test
     void marksAtGraceEnd() {
         tickAt(GRACE_END.minusSeconds(1));

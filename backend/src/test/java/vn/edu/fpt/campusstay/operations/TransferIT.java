@@ -56,6 +56,7 @@ class TransferIT extends OperationsTestBase {
                 "{\"bedSpaceId\":%d,\"reason\":\"Phòng cũ ồn\"}".formatted(bedId));
     }
 
+    // R5: TC-171
     @Test
     void upToAPricierRoom_oldTransferred_newLinked_roomDiffInvoice() throws Exception {
         long newId = ((Number) read(transfer(manager, booking, bed(r2Room, "B2")).andExpect(status().isOk())
@@ -78,6 +79,7 @@ class TransferIT extends OperationsTestBase {
         call(token(student), "GET", "/me/invoices", null).andExpect(jsonPath("$[?(@.kind == 'ROOM_DIFF')]", hasSize(1)));
     }
 
+    // R5: TC-074
     @Test
     void downToACheaperRoom_roomDiffRefund() throws Exception {
         long onR2 = booking(student("SE180002", Gender.MALE), bed(r2Room, "B1"), spring, "CHECKED_IN");
@@ -89,6 +91,7 @@ class TransferIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM invoices")).isZero();
     }
 
+    // R5: TC-075
     @Test
     void modeNone_noInvoiceNoRefund() throws Exception {
         setting(SettingKey.ROOM_DIFF_MODE, "NONE");
@@ -107,6 +110,7 @@ class TransferIT extends OperationsTestBase {
         assertThat(bookingStatus(first)).isEqualTo("TRANSFERRED");
     }
 
+    // R5: TC-076, TC-179
     @Test
     void targetRules_genderTakenUnavailable_reason_role() throws Exception {
         long female = room(r4, "301", Gender.FEMALE);
@@ -141,6 +145,7 @@ class TransferIT extends OperationsTestBase {
     }
 
     /** Two managers move two students into the same free bed at the same moment: one wins. */
+    // R5: TC-077
     @Test
     void twoTransfersIntoOneBed_inParallel_onlyOneSucceeds() throws Exception {
         long other = booking(student("SE180002", Gender.MALE), bed(r4Room, "B2"), spring, "CHECKED_IN");

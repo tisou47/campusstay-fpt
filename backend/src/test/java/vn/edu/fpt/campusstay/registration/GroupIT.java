@@ -42,6 +42,7 @@ class GroupIT extends RegistrationTestBase {
                 {"type":"NEW","roomTypeId":%d,"group":{"code":"%s"}}""".formatted(roomTypeId, code));
     }
 
+    // R5: TC-016
     @Test
     void createThenJoinByCode_membersSeeEachOther() throws Exception {
         setUpTypes();

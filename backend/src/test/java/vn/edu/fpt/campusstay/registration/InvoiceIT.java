@@ -24,6 +24,7 @@ class InvoiceIT extends PaymentTestBase {
         price(spring, r4, 2_500_000);
     }
 
+    // R5: TC-182
     @Test
     void newStudentWithoutDeposit_getsRoomAndDepositLines_atTodaysPrices() throws Exception {
         long anId = student("SE180001", Gender.MALE);
@@ -87,6 +88,7 @@ class InvoiceIT extends PaymentTestBase {
         assertThat(money(invoiceOf(app).get("amount"))).isEqualByComparingTo("2500000");
     }
 
+    // R5: TC-185
     @Test
     void cancellingAnUnpaidApplication_cancelsItsInvoice() throws Exception {
         String an = token(student("SE180001", Gender.MALE));

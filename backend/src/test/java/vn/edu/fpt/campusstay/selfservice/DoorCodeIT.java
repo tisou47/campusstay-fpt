@@ -61,6 +61,7 @@ class DoorCodeIT extends SelfServiceTestBase {
                 .andExpect(jsonPath("$.hasCode").value(true)).andExpect(jsonPath("$.code").doesNotExist());
     }
 
+    // R5: TC-132
     @Test
     void invalidCode() throws Exception {
         setUp();
@@ -83,6 +84,7 @@ class DoorCodeIT extends SelfServiceTestBase {
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'DOOR_CODE_VIEW'")).isEqualTo(2);
     }
 
+    // R5: TC-180
     @ParameterizedTest
     @ValueSource(strings = {"ASSIGNED", "CHECKOUT_PENDING", "CHECKOUT_REVIEW", "CHECKED_OUT"})
     void hiddenUnlessCheckedIn(String bookingStatus) throws Exception {

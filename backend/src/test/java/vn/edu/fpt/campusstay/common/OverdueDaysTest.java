@@ -18,6 +18,7 @@ class OverdueDaysTest {
         assertThat(OverdueDays.between(vn("2026-12-01T10:00:00"), vn("2026-12-01T12:00:00"))).isEqualTo(1);
     }
 
+    // R5: TC-136
     @Test
     void crossMidnight_tenMinutesLate_isOne() {
         assertThat(OverdueDays.between(vn("2026-12-01T23:55:00"), vn("2026-12-02T00:05:00"))).isEqualTo(1);

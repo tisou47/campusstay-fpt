@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Spec §9 and test 11: "Cần hoàn" shows transaction refunds and the refunds table; "Đã hoàn" clears one. */
 class RefundIT extends OperationsTestBase {
 
+    // R5: TC-106
     @Test
     void queueMergesBothSources_andMarkingRemovesIt() throws Exception {
         long s = student("SE180001", Gender.MALE);

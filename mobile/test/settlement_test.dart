@@ -258,6 +258,7 @@ void main() {
   });
 
   group('khiếu nại', () {
+    // R5: TC-039
     testWidgets('19 ký tự thì chưa gửi được, 20 thì được; đếm như máy chủ', (tester) async {
       await open(tester);
       await tapText(tester, 'Khiếu nại');

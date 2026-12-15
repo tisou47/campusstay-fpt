@@ -160,6 +160,7 @@ class MyStaysIT extends DamageTestBase {
         stays(b).andExpect(jsonPath("$[0].sharedDamages.length()").value(0)); // an invoice now
     }
 
+    // R5: TC-035
     @Test
     void otherStudent_seesNothingOfMine() throws Exception {
         long other = student("SE140009", vn.edu.fpt.campusstay.common.Gender.MALE);

@@ -30,6 +30,7 @@ class UtilitySplitTest {
                 BigDecimal.valueOf(12), BigDecimal.valueOf(2500), BigDecimal.valueOf(10000), stays);
     }
 
+    // R5: TC-101
     @Test
     void spec44_nights() {
         // A, B, D 116 nights each, C 55 (left 01/11): 403 nights. 180.000 × 116 / 403 = 51.811 r 167; × 55 / 403 = 24.565
@@ -75,6 +76,7 @@ class UtilitySplitTest {
         assertThat(r.total()).isEqualTo(80_000);
     }
 
+    // R5: TC-102
     @Test
     void underQuota_zero() {
         UtilitySplit.Result r = UtilitySplit.split(room("199", "11.9", stays(116, 116)), UtilitySplit.Mode.NIGHTS);
@@ -125,6 +127,7 @@ class UtilitySplitTest {
         }
     }
 
+    // R5: TC-103
     @Test
     void largestRemainder_threeEqual() {
         long[] out = UtilitySplit.largestRemainder(100_000, new long[]{10, 10, 10}, new long[]{7, 3, 5});

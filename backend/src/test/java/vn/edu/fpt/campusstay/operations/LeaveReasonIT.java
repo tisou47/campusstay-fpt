@@ -50,6 +50,7 @@ class LeaveReasonIT extends OperationsTestBase {
         assertThat(bookingStatus(booking)).isEqualTo("CHECKED_OUT");
     }
 
+    // R5: TC-082
     @Test
     void school_byManager_refundsHalfPrice() throws Exception {
         leave(manager, "SCHOOL").andExpect(status().isOk()).andExpect(jsonPath("$.roomRefundAmount").value(2_100_000));
@@ -62,6 +63,7 @@ class LeaveReasonIT extends OperationsTestBase {
         assertThat(roomRefund()).isZero();
     }
 
+    // R5: TC-084
     @Test
     void school_byClerk_403() throws Exception {
         call(staff, "POST", "/admin/bookings/" + booking + "/check-out/preview", body("SCHOOL"))

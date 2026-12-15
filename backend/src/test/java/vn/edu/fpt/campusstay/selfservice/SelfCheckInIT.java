@@ -72,6 +72,7 @@ class SelfCheckInIT extends SelfServiceTestBase {
                 .andExpect(jsonPath("$.code").value("TERM_NOT_OPEN"));
     }
 
+    // R5: TC-034
     @ParameterizedTest
     @ValueSource(strings = {"CHECKED_IN", "CHECKOUT_PENDING", "CHECKOUT_REVIEW", "OVERSTAY"})
     void bedStillOccupied(String previousStatus) throws Exception {
@@ -105,6 +106,7 @@ class SelfCheckInIT extends SelfServiceTestBase {
         assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'INSPECTION_SUBMIT'")).isEqualTo(1);
     }
 
+    // R5: TC-031
     @Test
     void recordRules() throws Exception {
         setUp("CHECKED_IN");
@@ -154,6 +156,7 @@ class SelfCheckInIT extends SelfServiceTestBase {
                 .andExpect(jsonPath("$.photoIds.length()").value(19));
     }
 
+    // R5: TC-032
     @Test
     void twentySixPhotos_rejected() throws Exception {
         setUp("CHECKED_IN");

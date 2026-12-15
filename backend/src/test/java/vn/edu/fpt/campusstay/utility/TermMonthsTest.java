@@ -18,6 +18,7 @@ class TermMonthsTest {
         return java.util.stream.IntStream.rangeClosed(from, to).mapToObj(m -> YearMonth.of(year, m)).toList();
     }
 
+    // R5: TC-096
     @Test
     void fall_septToDec() {
         assertThat(TermMonths.of(fall, List.of(fall, spring))).isEqualTo(months(2026, 9, 12));

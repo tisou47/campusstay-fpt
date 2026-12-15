@@ -79,6 +79,7 @@ class PasswordChangeIT extends IntegrationTest {
         }
     }
 
+    // R5: TC-117
     @Test
     void expiredTempPassword_isRefused() throws Exception {
         jdbc.sql("UPDATE users SET temp_password_expires_at = now() - interval '1 second' WHERE id = ?")
@@ -99,6 +100,7 @@ class PasswordChangeIT extends IntegrationTest {
         login(NEW).andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(false));
     }
 
+    // R5: TC-116
     @Test
     void changePassword_rejectsWeak() throws Exception {
         String t = token(login(TEMP));

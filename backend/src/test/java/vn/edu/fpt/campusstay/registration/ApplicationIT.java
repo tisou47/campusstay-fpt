@@ -25,6 +25,7 @@ class ApplicationIT extends RegistrationTestBase {
         price(spring, r2, 1_500_000);
     }
 
+    // R5: TC-017, TC-153
     @Test
     void newApplication_holdsSlot_untilHoldHours() throws Exception {
         twoBedsEachGender();
@@ -47,6 +48,7 @@ class ApplicationIT extends RegistrationTestBase {
         applyNew(an, r2).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_APPLIED"));
     }
 
+    // R5: TC-018
     @Test
     void maleAndFemaleQuotas_areSeparate() throws Exception {
         twoBedsEachGender();
@@ -81,6 +83,7 @@ class ApplicationIT extends RegistrationTestBase {
         assertThat(remaining(an, r2, Gender.MALE)).isEqualTo(1);
     }
 
+    // R5: TC-020
     @Test
     void windowsAndConditions() throws Exception {
         twoBedsEachGender();
@@ -112,6 +115,7 @@ class ApplicationIT extends RegistrationTestBase {
         call(an, "GET", "/me/registration", null).andExpect(jsonPath("$.term").doesNotExist());
     }
 
+    // R5: TC-162
     @Test
     void studentCancelsPending_slotReturns_butCannotCancelPaid() throws Exception {
         twoBedsEachGender();
@@ -128,6 +132,7 @@ class ApplicationIT extends RegistrationTestBase {
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("CANNOT_CANCEL"));
     }
 
+    // R5: TC-021
     @Test
     void cancellingSomeoneElsesApplication_is404() throws Exception {
         twoBedsEachGender();
