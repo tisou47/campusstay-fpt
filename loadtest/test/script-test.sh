@@ -25,6 +25,7 @@ case "$cmd" in
       *"giờ demo"*) if [ -f "$T/restored" ]; then echo "students|${AFTER:-60}"; else echo "students|60"; fi; echo "info: giờ demo|$RANDOM" ;;
       *TERM_ID*) printf 'TERM_ID=1\nROOM_TYPE_ID=2\n' ;;
       *json_agg*) echo '[{"booking":1,"room":1}]' ;;
+      *"student_code BETWEEN"*) echo 0 ;;
       *AS\ violations*) echo "kiem|0" ;;
     esac ;;
 esac
@@ -37,7 +38,7 @@ FAKE
 cat > "$tmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 case "$*" in
-  *students/import*) printf '%s 1.5' "${HTTP:-200}" ;;
+  *students/import*) touch "$T/imported"; printf '%s 1.5' "${HTTP:-200}" ;;
   *) printf 401 ;;
 esac
 FAKE
@@ -104,5 +105,13 @@ check "chỉ giữ dòng access log" '[ "$(cat "$tmp"/loadtest/out/*/nginx-100.l
 echo "(g) số dòng sau phục hồi khác trước"
 AFTER=61 run run.sh 100
 check "thoát khác 0" '[ "$code" != 0 ]'
+
+echo "(e) run-import.sh: nginx trả 504 khi đang nhập (backend có thể vẫn đang lưu)"
+HTTP=504 run run-import.sh
+check "đã gọi API nhập" '[ -e "$tmp/imported" ]'
+check "thoát khác 0" '[ "$code" != 0 ]'
+check "không phục hồi đè lên lượt đang chạy" '! grep -q "restore.sh" "$tmp/cmds"'
+check "in lệnh phục hồi tay" 'grep -q "deploy/restore.sh 20261215-1000" "$tmp/out"'
+check "xóa token" '! ls "$tmp"/loadtest/out/*token* 2>/dev/null'
 
 echo; [ "$fails" = 0 ] && echo "Tất cả đạt." || { echo "$fails kiểm tra hỏng."; exit 1; }
