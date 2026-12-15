@@ -3,8 +3,8 @@ F-01,Feature,"UC-01 Sign in with OTP (FR-01, FR-03)",WF-01,Lê Thành Minh Trung
 F-02,Feature,"UC-03 Renew the current bed (FR-05, FR-06)",WF-01,Lê Thành Minh Trung
 F-03,Feature,"UC-04 Register for a new bed (FR-05, FR-07, FR-09)",WF-01,Lê Thành Minh Trung
 F-04,Feature,"UC-06 Pay an invoice by VietQR (FR-10, FR-11, FR-12)",WF-01,Lê Thành Minh Trung
-F-05,Feature,"UC-08 Check in and out with own inspection record (FR-20)",WF-03,Lê Thành Minh Trung
-F-06,Feature,"UC-09 Review the checkout statement and dispute (FR-23)",WF-03,Lê Thành Minh Trung
+F-05,Feature,"UC-08 Check in and out with own inspection record (FR-20). Main and alternative flow tested at API and widget level only: the flow runs in the Android app and no phone was available",WF-03,Lê Thành Minh Trung
+F-06,Feature,"UC-09 Review the checkout statement and dispute (FR-23). Main and alternative flow tested at API and widget level only: the flow runs in the Android app and no phone was available",WF-03,Lê Thành Minh Trung
 F-07,Feature,"UC-12 Set up a term with dates and prices (FR-37, FR-38)",WF-01,Lê Thành Minh Trung
 F-08,Feature,"UC-13 Import students (FR-39)",,Lê Thành Minh Trung
 F-09,Feature,"UC-14 Run room allocation (FR-14, FR-15)",WF-02,Lê Thành Minh Trung

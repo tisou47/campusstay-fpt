@@ -12,6 +12,7 @@ date: December 2026
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, with the test runs of 15/12/2026 on `main` at `a49b8ce` |
+| 15/12/2026 | A | Lê Thành Minh Trung | Round 2: manual system tests of F-13 and F-16, own tests for TR-20 and TR-35, reason for F-05 and F-06 |
 
 Two workbooks are delivered with this report and kept in the repository: `SEP490_Report5_Test_Cases.xlsx`, the register of every committed test case with its results, and `SEP490_Report5_Unit_Test.xlsx`, the component test design of the functions that implement business rules. Both are generated from the data files in `docs/ho-so/du-lieu/` by the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line `// R5: TC-xxx` above the test.
 
@@ -39,12 +40,12 @@ The automated runs of this report were made on a Windows 11 development machine 
 |---|---|---|---|
 | Component | One pure function: money rules, utility and damage splits, dates, codes, allocation score | Backend unit tests; the Unit Test workbook | 21 |
 | Integration | One API endpoint with the database: data rules, wrong input, permissions, state transitions, the end-to-end API script of the demonstration | Backend integration tests on PostgreSQL in Testcontainers; web and app widget tests with a fake API | 155 |
-| System | A use case through the user interface, an end-to-end workflow, a non-functional requirement | Manual tests in the browser (30), the load and security tests (3), automated end-to-end and NFR tests (7) | 40 |
+| System | A use case through the user interface, an end-to-end workflow, a non-functional requirement | Manual tests in the browser (34), the load and security tests (3), automated end-to-end and NFR tests (7) | 44 |
 | Acceptance | Demonstration scenarios of each workflow, main and exception; not counted as test cases | Manual, on the local stack with demonstration data | 8 scenarios |
 
 Table: Test levels applied
 
-The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (32), equivalence partitioning (36), boundary value analysis (41), decision table (15), state transition testing (67), error guessing (22), and load or security test for the measured non-functional requirements (3).
+The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (35), equivalence partitioning (36), boundary value analysis (41), decision table (16), state transition testing (67), error guessing (22), and load or security test for the measured non-functional requirements (3).
 
 ### 1.3 Test data
 
@@ -69,25 +70,25 @@ Table: Areas not tested
 
 ### 2.1 Committed items
 
-The Commitment sheet lists 96 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 6 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 6 = 216 committed test cases.
+The Commitment sheet lists 96 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 6 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 6 = 216 committed test cases; the register holds 220, because four features got system tests in a second round (below).
 
 | Kind | Items | Test cases required | Test cases written | Passed |
 |---|---|---|---|---|
-| Mandatory feature (F-01 to F-20) | 20 | 140 | 140 | 140 |
+| Mandatory feature (F-01 to F-20) | 20 | 140 | 144 | 144 |
 | Main workflow (WF-01 to WF-04) | 4 | 4 | 4 | 4 |
 | State transition (TR-01 to TR-66) | 66 | 66 | 66 | 66 |
 | Non-functional requirement (NFR-01 to NFR-06) | 6 | 6 | 6 | 5 |
-| Total | 96 | 216 | 216 | 215 |
+| Total | 96 | 216 | 220 | 219 |
 
 Table: Committed items and their test cases
 
-Every item has its required tests (Commitment sheet, column Covered: 96 of 96). Each mandatory feature has seven test cases: one for the main path and one for an alternative flow at system level, three for data and rules, and two for wrong input and permissions. Where a feature has no screen of its own (F-05 and F-06 are flows of the Android app; F-13 and F-16 need a disputed statement or a refund item that the browser alone cannot produce from the demonstration data), its main path and alternative flow are tested through the API at integration level instead of in the browser; this is why the System level count is 40 and not the 50 of the course minimum (section 3).
+Every item has its required tests (Commitment sheet, column Covered: 96 of 96). Each mandatory feature has seven test cases: one for the main path and one for an alternative flow at system level, three for data and rules, and two for wrong input and permissions. Two features still have their main path and alternative flow only at integration and widget level: F-05 (check in and out with an own record) and F-06 (review and dispute the statement) run in the Android app, and no phone was available for this round, so they have no system test through the user interface. The Commitment sheet gives this reason in the item text. This is why the System level count is 44 and not the 50 of the course minimum (section 3). F-13 (decide a dispute) and F-16 (record a refund) had the same gap in the first round; in round 2 (RUN-09) their main path and alternative flow were run in the browser as TC-217 to TC-220, on data prepared through the API: a checkout with a damage charge disputed by the student, and two refunds of students who left for a school reason. Their earlier API tests (TC-085, TC-086, TC-106, TC-107) stay in the register as rule tests.
 
-Two state transitions had no test before this report and got one in `TermIT`: TR-04, a term moved forward by hand one step at a time (`manualForward_openActiveClosed_oneStepAtATime`), and TR-05, deleting a draft term without applications (`deleteDraftWithoutApplications_removesIt`). Two transition tests cover their transition only in part, noted in the Note column: TR-20 is tested with an application that already has a bed, not with an unpaid one, and TR-35 is tested for a checked-out booking, not for an overstaying one. Much of the test code was written with the help of an AI assistant. When the TC IDs were assigned, each automated test case was checked to point to a test method that exists, and its name and assertions were matched to the rule in the Covers column.
+Two state transitions had no test before this report and got one in `TermIT`: TR-04, a term moved forward by hand one step at a time (`manualForward_openActiveClosed_oneStepAtATime`), and TR-05, deleting a draft term without applications (`deleteDraftWithoutApplications_removesIt`). Two transition tests covered their transition only in part in the first round, and got their own test in round 2 (RUN-08): TR-20, assigning an unpaid application (`AllocationIT.manualAssign_unpaidApplication_isRejected_noBooking`), and TR-35, transferring an overstaying booking (`TransferIT.overstayBooking_cannotBeTransferred`). When the TC IDs were assigned, each automated test case was checked to point to a test method that exists, and its name and assertions were matched to the rule in the Covers column.
 
 ### 2.2 Key test cases
 
-The register has one row for each of the 216 test cases. The tables below show the seven test cases of one mandatory feature, room allocation (F-09, UC-14), and of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
+The register has one row for each of the 220 test cases. The tables below show the seven test cases of one mandatory feature, room allocation (F-09, UC-14), and of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
 
 | TC ID | Description | Type | Level | Technique | Auto | Result |
 |---|---|---|---|---|---|---|
@@ -132,6 +133,8 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-05 | 15/12/2026 | `main` `a49b8ce` | Manual system tests and demonstration scenarios | 38 | 38 | 0 | 0 |
 | RUN-06 | 11/12/2026 | `main` after slice 11 | Load test, NFR-01 and NFR-02 | 2 | 1 | 1 | 0 |
 | RUN-07 | 13/12/2026 | Development branch of slice 22; production at `1ca7a2c` | Security test, NFR-03 | 73 | 51 | 0 | 22 |
+| RUN-08 | 15/12/2026 | `a49b8ce` product code with the two new tests of round 2 | Backend `AllocationIT`, `TransferIT` | 29 | 29 | 0 | 0 |
+| RUN-09 | 15/12/2026 | `a49b8ce` product code | Manual system tests of F-13 and F-16, round 2 | 4 | 4 | 0 | 0 |
 
 Table: Test runs
 
@@ -145,15 +148,15 @@ The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS,
 | Use cases completed, number | ≥ 20 | 31 | Yes |
 | Open Critical defects | ≤ 1 | 0 | Yes |
 | Open Major defects | ≤ 3 | 1 | Yes |
-| Number of test cases | ≥ 216 committed | 216 | Yes |
-| Test cases passed | ≥ 75% | 99.5% (215 of 216; the sheet rounds to 100%) | Yes |
+| Number of test cases | ≥ 216 committed | 220 | Yes |
+| Test cases passed | ≥ 75% | 99.5% (219 of 220; the sheet rounds to 100%) | Yes |
 | Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
-| Test cases automated in CI | ≥ 50% | 84.7% (183 of 216; the sheet rounds to 85%) | Yes, automated; see the note on CI |
+| Test cases automated in CI | ≥ 50% | 83.2% (183 of 220; the sheet rounds to 83%) | Yes, automated; see the note on CI |
 | Main demonstration scenarios passed | ≥ 75% | 100% (4 of 4) | Yes |
 | Exception demonstration scenarios passed | ≥ 50% | 100% (4 of 4) | Yes |
 | Committed items covered | ≥ 75% | 100% (96 of 96) | Yes |
 | Component and API tests, combined minimum | 60 + 106 = 166 | 21 + 155 = 176 | Yes |
-| System tests, minimum | 2 per feature, 1 per NFR, 1 per workflow: 50 | 40 | No: see section 2.1 |
+| System tests, minimum | 2 per feature, 1 per NFR, 1 per workflow: 50 | 44 | No: F-05 and F-06 need an Android phone (section 2.1) |
 
 Table: Thresholds of Review 1.1, from the Test Statistics sheet
 
@@ -281,8 +284,8 @@ The 11 business rules outside the register belong to Should or Could requirement
 | FR-22 | UC-18 | F-12 | TC-078, TC-079, TC-080 and 4 more | Passed |
 | FR-23 | UC-09 | F-06 | TC-036, TC-037, TC-038 and 4 more | Passed |
 | FR-24 | UC-18 | F-12 | TC-078, TC-079, TC-080 and 4 more | Passed |
-| FR-25 | UC-20 | F-13 | TC-085, TC-086, TC-087 and 4 more | Passed |
-| FR-29 | UC-25 | F-16 | TC-106, TC-107, TC-108 and 4 more | Passed |
+| FR-25 | UC-20 | F-13 | TC-085, TC-086, TC-087 and 6 more | Passed |
+| FR-29 | UC-25 | F-16 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | FR-31 | UC-22 | F-14 | TC-092, TC-093, TC-094 and 4 more | Passed |
 | FR-32 | UC-23 | F-15 | TC-099, TC-100, TC-101 and 4 more | Passed |
 | FR-37 | UC-12 | F-07 | TC-043, TC-044, TC-045 and 4 more | Passed |
@@ -317,7 +320,7 @@ Table: Must functional requirements and their test cases
 | BR-TT-05 | FR-11, FR-30 | TC-022, TC-024, TC-025 and 3 more | Passed |
 | BR-TT-06 | FR-11 | TC-183, TC-184, TC-189 and 6 more | Passed |
 | BR-TT-07 | FR-12 | TC-158, TC-159, TC-023 | Passed |
-| BR-TT-08 | FR-29 | TC-106, TC-107, TC-108 and 4 more | Passed |
+| BR-TT-08 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | BR-TT-09 | FR-21, FR-32 | TC-104, TC-207, TC-209 and 4 more | Passed |
 | BR-TT-10 | FR-47 | Outside the register: `WebhookIT`, `DemoSeedIT` (simulator absent outside demo) | Passed in RUN-01 |
 | BR-XP-01 | FR-14 | TC-059, TC-192, TC-057 and 2 more | Passed |
@@ -342,8 +345,8 @@ Table: Must functional requirements and their test cases
 | BR-BT-01 | FR-22, FR-48 | TC-198, TC-078, TC-083 | Passed |
 | BR-BT-02 | FR-22 | TC-078, TC-083 | Passed |
 | BR-BT-03 | FR-22 | TC-087, TC-088, TC-198 and 2 more | Passed |
-| BR-BT-04 | FR-23, FR-25 | TC-038, TC-039, TC-040 and 15 more | Passed |
-| BR-BT-05 | FR-25 | TC-085, TC-086, TC-091 | Passed |
+| BR-BT-04 | FR-23, FR-25 | TC-038, TC-039, TC-040 and 17 more | Passed |
+| BR-BT-05 | FR-25 | TC-085, TC-086, TC-091 and 2 more | Passed |
 | BR-BT-06 | FR-33, FR-34, FR-44, FR-45 | TC-186, TC-187, TC-190 and 4 more | Passed |
 | BR-HOAN-01 | FR-24 | TC-081, TC-078 | Passed |
 | BR-HOAN-02 | withdrawn | — | — |
@@ -353,10 +356,10 @@ Table: Must functional requirements and their test cases
 | BR-HOAN-06 | FR-44 | TC-134, TC-135, TC-139, TC-140 | Passed |
 | BR-HOAN-07 | FR-22 | TC-079, TC-175, TC-078, TC-083 | Passed |
 | BR-HOAN-08 | withdrawn | — | — |
-| BR-HOAN-09 | FR-27, FR-29 | TC-106, TC-107, TC-108 and 4 more | Passed |
+| BR-HOAN-09 | FR-27, FR-29 | TC-220, TC-106, TC-107 and 6 more | Passed |
 | BR-HOAN-10 | FR-28 | Outside the register: `RefundProgressIT` | Passed in RUN-01 |
-| BR-HOAN-11 | FR-29 | TC-106, TC-107, TC-108 and 4 more | Passed |
-| BR-HOAN-12 | FR-29 | TC-106, TC-107, TC-108 and 4 more | Passed |
+| BR-HOAN-11 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
+| BR-HOAN-12 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | BR-DN-01 | FR-31 | TC-093, TC-094, TC-095 and 3 more | Passed |
 | BR-DN-02 | FR-32 | TC-100, TC-206, TC-099, TC-105 | Passed |
 | BR-DN-03 | FR-32 | TC-102, TC-099, TC-105 | Passed |
