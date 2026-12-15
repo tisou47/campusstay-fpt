@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Đặt lại demo trên VPS: xóa volume database và ảnh, khởi động lại stack (profile demo nạp lại dữ liệu mẫu).
-# Giữ nguyên .env. Dùng: deploy/demo-reset.sh [--force]   (--force: không hỏi xác nhận)
+# Giữ nguyên .env và các lời giải thích của AI (lát 32). Dùng: deploy/demo-reset.sh [--force]   (--force: không hỏi xác nhận)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,6 +14,8 @@ done
 
 ENV_FILE=${ENV_FILE:-.env}
 LOG_FILE=${LOG_FILE:-deploy/demo-reset.log}
+AI_FILE=${AI_FILE:-deploy/ai-explanations.sql}
+AI_LOAD_TRIES=${AI_LOAD_TRIES:-60}
 env_val() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
 compose() { docker compose --env-file "$ENV_FILE" -f docker-compose.prod.yml "$@"; }
 
@@ -39,10 +41,35 @@ echo "== $(date '+%F %T') đặt lại demo"
 stopped=false
 trap 'if [ "$stopped" = true ]; then echo "Bật lại stack sau lỗi..."; compose up -d || true; fi' EXIT
 
+# Lát 32: giữ lời giải thích của AI đã bấm sẵn. Hỏng ở phần này chỉ cảnh báo, không chặn việc đặt lại.
+db_user=$(env_val DB_USER)
+if compose exec -T postgres pg_dump -U "$db_user" -d campusstay_fpt --data-only --inserts --on-conflict-do-nothing \
+    --table=ai_explanations < /dev/null > "$AI_FILE.part"; then
+  if grep -q "^INSERT INTO" "$AI_FILE.part"; then mv "$AI_FILE.part" "$AI_FILE"; fi # bảng trống thì giữ file của lần trước
+else
+  echo "CẢNH BÁO: không xuất được lời giải thích của AI (bình thường ở lần đặt lại đầu tiên sau khi nâng cấp)."
+fi
+rm -f "$AI_FILE.part"
+
 stopped=true # trước down: down lỗi giữa chừng thì vẫn bật lại
 compose down -v
 compose up -d
 stopped=false
+
+if [ -s "$AI_FILE" ]; then
+  echo "Nạp lại lời giải thích của AI..."
+  tries=0
+  # Backend tạo bảng lúc khởi động, nên thử tới khi bảng có. Nạp hai lần cũng không trùng dòng.
+  until error=$(compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U "$db_user" -d campusstay_fpt < "$AI_FILE" 2>&1 > /dev/null); do
+    tries=$((tries + 1))
+    if [ "$tries" -ge "$AI_LOAD_TRIES" ]; then
+      printf '%s\n' "$error"
+      echo "CẢNH BÁO: chưa nạp lại được lời giải thích của AI; nạp tay file $AI_FILE (docs/TRIEN-KHAI.md mục 4)."
+      break
+    fi
+    sleep 2
+  done
+fi
 
 cat <<'MSG'
 

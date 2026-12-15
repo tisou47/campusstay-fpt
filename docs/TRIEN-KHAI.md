@@ -303,6 +303,12 @@ Script **từ chối** chạy khi `.env` không bật profile `demo` (`SPRING_PR
 
 Xóa volume database và ảnh, khởi động lại; profile `demo` nạp lại dữ liệu mẫu (giờ demo 03/11/2026 08:00). `.env` giữ nguyên, tài khoản nhân viên được tạo lại từ `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Tài khoản nhận tiền tự về tài khoản VietinBank đã liên kết SePay (`db/demo/R__demo_bank.sql`), không cần nhập lại. Đây là tài khoản thật: quét mã QR rồi xác nhận là chuyển tiền thật.
 
+Các **lời giải thích của AI** đã bấm sẵn được giữ lại: script xuất chúng ra `deploy/ai-explanations.sql` trước khi xóa, rồi nạp lại khi backend đã chạy (chờ tối đa khoảng 2 phút). Phần này hỏng thì chỉ có dòng "CẢNH BÁO", việc đặt lại vẫn xong. Lần đặt lại đầu tiên sau khi nâng cấp lên lát 32 luôn có cảnh báo "không xuất được", vì bảng chưa có. Gặp cảnh báo "chưa nạp lại được" thì chờ backend chạy rồi nạp tay:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d campusstay_fpt < deploy/ai-explanations.sql
+```
+
 **Đưa giờ demo về mốc mà không xóa dữ liệu** (đặt lại từ hôm trước, giờ demo đã trôi theo giờ thật):
 
 ```bash
@@ -325,6 +331,7 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 | `JWT_SECRET` | `openssl rand -base64 64 \| tr -d '\n'` | Mọi người bị đăng xuất |
 | `DOOR_CODE_KEY` | `openssl rand -base64 32` | Mọi mã cửa đã lưu không đọc được nữa: nhân viên nhập lại mã từng phòng (màn Phòng → "Mã cửa"); sinh viên thấy "Liên hệ nhân viên" tới khi nhập lại |
 | `FIREBASE_KEY` | Tạo khóa mới và đặt lên VPS như mục 8.4, rồi xóa khóa cũ trong Google Cloud Console → IAM → Service Accounts → Keys | Không; trong lúc khóa sai, chuông và email vẫn chạy |
+| `ANTHROPIC_API_KEY` | Tạo khóa mới và dán vào `.env` như mục 9, rồi xóa khóa cũ ở trang API keys của Claude Console | Không; trong lúc khóa sai, màn xếp phòng chỉ báo "Chưa có giải thích của AI", xếp phòng vẫn chạy |
 | `SEPAY_WEBHOOK_KEY` | `openssl rand -hex 32`, rồi dán khóa mới vào webhook SePay **ngay sau đó** | Webhook giữa hai bước bị 401; SePay gửi lại được từ lịch sử |
 | `MAIL_PASSWORD` | Google Account → Security → App passwords: tạo mới, xóa cái cũ | Không |
 | `TUNNEL_TOKEN` | Zero Trust → Tunnels → `campusstay` → Refresh token | Site gián đoạn vài giây |
@@ -504,3 +511,36 @@ App nhận thông báo đẩy qua Firebase Cloud Messaging, miễn phí. Không 
 5. Xóa file khóa trên máy, hoặc cất vào trình quản lý mật khẩu.
 
 Không nhận được thông báo thì xem theo thứ tự: quyền thông báo của app trong Cài đặt điện thoại → log backend có `FCM refused` hay `Could not push` → mở lại app một lần để máy đăng ký lại (cần sau mỗi lần đặt lại hoặc phục hồi database).
+
+## 9. AI giải thích ghép phòng
+
+Ở màn xếp phòng, quản lý bấm **Giải thích bằng AI** để biết vì sao những người trong một phòng hợp nhau. Backend hỏi Claude của Anthropic. Dữ liệu gửi đi chỉ có câu hỏi khảo sát, câu trả lời và điểm của "Bạn 1", "Bạn 2"…, không có tên, MSSV, email, khóa, ngành hay số phòng. Không cấu hình khóa thì phần này tắt, xếp phòng vẫn chạy như cũ.
+
+Việc của BA, làm một lần:
+
+1. Mở [Claude Console](https://platform.claude.com/), tạo tài khoản và nạp tiền ở phần thanh toán. Mỗi phòng tốn dưới 0,001 USD với model mặc định.
+2. Đặt hạn mức chi tiêu tháng ở trang [Spend limits](https://platform.claude.com/spending/spend-limits): **Set limit** (hoặc **Adjust limit**) cạnh **Monthly spend limit**. Chạm hạn mức thì Claude từ chối, màn chỉ báo chưa có giải thích.
+3. Tạo khóa ở trang [API keys](https://platform.claude.com/keys/api-keys): **Create key**. Nếu chọn ngày hết hạn thì chọn sau buổi bảo vệ, vì không sửa lại được. Console chỉ hiện khóa **một lần**. Không gửi khóa qua chat hay email.
+4. Trên VPS, mở `.env` và tự dán khóa vào dòng `ANTHROPIC_API_KEY=` (chưa có dòng này thì thêm vào cuối file):
+
+   ```bash
+   cd /opt/campusstay
+   nano .env          # Ctrl+O, Enter để lưu; Ctrl+X để thoát
+   docker compose -f docker-compose.prod.yml up -d
+   docker compose -f docker-compose.prod.yml logs backend | grep -i "AI explanation"
+   ```
+
+   Có dòng `ANTHROPIC_API_KEY is empty` là chưa đặt khóa. Không có dòng nào là khóa đã được đọc.
+5. Đăng nhập bằng quản lý, mở một phòng trong bản xem trước, bấm **Giải thích bằng AI**. Xem lại log: mỗi lần gọi có một dòng ghi model, số token và thời gian, không ghi khóa hay nội dung.
+
+Không có giải thích thì xem dòng `No AI explanation` trong log:
+
+| Log ghi | Nghĩa |
+|---|---|
+| `HTTP 401` | Khóa sai, hết hạn hoặc đã xóa |
+| `HTTP 400` | Thường là hết tiền, chạm hạn mức tự đặt, hoặc `AI_MODEL` không đúng |
+| `HTTP 429` | Gọi quá nhanh hoặc chạm hạn mức của tài khoản |
+| `AnthropicIoException` | Quá 20 giây hoặc mất mạng: bấm **Thử lại** |
+| `unusable answer`, `stopped with` | Claude trả lời không dùng được: bấm **Thử lại** |
+
+**Đổi model:** đặt `AI_MODEL` trong `.env` (ví dụ `claude-opus-5-5`, khoảng 0,03 USD một phòng), rồi `up -d`. Để trống là `claude-haiku-5-5`. Đổi model thì các lời đã lưu không dùng lại, phải bấm sẵn lại từ đầu.
