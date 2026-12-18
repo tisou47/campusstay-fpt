@@ -41,7 +41,7 @@ app:
   # AI giải thích ghép phòng (lát 32). Khóa trống thì tắt hẳn, xếp phòng vẫn chạy như cũ.
   ai:
     key: ${ANTHROPIC_API_KEY:}
-    model: ${AI_MODEL:claude-haiku-5-5}
+    model: ${AI_MODEL:claude-opus-5-5}
     url: https://api.anthropic.com
   jwt:
     secret: ${JWT_SECRET:}

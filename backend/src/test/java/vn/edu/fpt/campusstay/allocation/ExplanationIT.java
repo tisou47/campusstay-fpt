@@ -135,7 +135,7 @@ class ExplanationIT extends AllocationTestBase {
         assertThat(again).isEqualTo(first);
         List<Integer> ids = com.jayway.jsonpath.JsonPath.read(first, "$.studentIds");
         assertThat(ids).containsExactly((int) lives, (int) second, (int) third); // living there first, then by answers
-        assertThat(count("SELECT count(*) FROM ai_explanations WHERE model = 'claude-haiku-5-5' AND input_tokens = 1500"
+        assertThat(count("SELECT count(*) FROM ai_explanations WHERE model = 'claude-opus-5-5' AND input_tokens = 1500"
                 + " AND output_tokens = 900")).isEqualTo(1);
     }
 
