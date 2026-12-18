@@ -533,7 +533,7 @@ Không nhận được thông báo thì xem theo thứ tự: quyền thông báo
 
 Việc của BA, làm một lần:
 
-1. Mở [Claude Console](https://platform.claude.com/), tạo tài khoản và nạp tiền ở phần thanh toán. Mỗi phòng tốn dưới 0,001 USD với model mặc định.
+1. Mở [Claude Console](https://platform.claude.com/), tạo tài khoản và nạp tiền ở phần thanh toán. Mỗi phòng tốn khoảng 0,02 USD với model mặc định `claude-opus-5-5` (đo ngày 19/12/2026).
 2. Đặt hạn mức chi tiêu tháng ở trang [Spend limits](https://platform.claude.com/spending/spend-limits): **Set limit** (hoặc **Adjust limit**) cạnh **Monthly spend limit**. Chạm hạn mức thì Claude từ chối, màn chỉ báo chưa có giải thích.
 3. Tạo khóa ở trang [API keys](https://platform.claude.com/keys/api-keys): **Create key**. Nếu chọn ngày hết hạn thì chọn sau buổi bảo vệ, vì không sửa lại được. Console chỉ hiện khóa **một lần**. Không gửi khóa qua chat hay email.
 4. Trên VPS, mở `.env` và tự dán khóa vào dòng `ANTHROPIC_API_KEY=` (chưa có dòng này thì thêm vào cuối file):
@@ -545,7 +545,7 @@ Việc của BA, làm một lần:
    docker compose -f docker-compose.prod.yml logs backend | grep -i "AI explanation"
    ```
 
-   Có dòng `ANTHROPIC_API_KEY is empty` là chưa đặt khóa. Không có dòng nào là khóa đã được đọc.
+   Có dòng `ANTHROPIC_API_KEY is empty` là chưa đặt khóa. Không có dòng nào là khóa đã được đọc. Backend chỉ đọc `.env` lúc khởi động, nên sửa `.env` xong phải chạy lại lệnh `up -d` ở trên.
 5. Đăng nhập bằng quản lý, mở một phòng trong bản xem trước, bấm **Giải thích bằng AI**. Xem lại log: mỗi lần gọi có một dòng ghi model, số token và thời gian, không ghi khóa hay nội dung.
 
 Không có giải thích thì xem dòng `No AI explanation` trong log:
@@ -558,4 +558,4 @@ Không có giải thích thì xem dòng `No AI explanation` trong log:
 | `AnthropicIoException` | Quá 20 giây hoặc mất mạng: bấm **Thử lại** |
 | `unusable answer`, `stopped with` | Claude trả lời không dùng được: bấm **Thử lại** |
 
-**Đổi model:** đặt `AI_MODEL` trong `.env` (ví dụ `claude-opus-5-5`, khoảng 0,03 USD một phòng), rồi `up -d`. Để trống là `claude-haiku-5-5`. Đổi model thì các lời đã lưu không dùng lại, phải bấm sẵn lại từ đầu.
+**Đổi model:** đặt `AI_MODEL` trong `.env`, rồi `up -d`. Để trống là `claude-opus-5-5`. Khi đo AI-01 trên 10 phòng ngày 19/12/2026, chỉ Opus 5.5 đạt 10/10 lời không nói ngược câu trả lời khảo sát; `claude-sonnet-5-5` được 8/10, `claude-haiku-5-5` được 4–8/10, nên không dùng hai model này cho buổi bảo vệ. Đổi model thì các lời đã lưu không dùng lại, phải bấm sẵn lại từ đầu.
