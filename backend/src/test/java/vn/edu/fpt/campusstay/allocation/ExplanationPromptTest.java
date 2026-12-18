@@ -43,8 +43,8 @@ class ExplanationPromptTest {
         assertThat(second.order()).containsExactly(30L, 10L, 20L);
         assertThat(first.data()).startsWith("{\"trongSo\":{\"loiSong\":60,\"cungKhoa\":25,\"cungNganh\":15},\"cauHoi\":[{\"ma\":\"C1\","
                 + "\"cauHoi\":\"Ngủ lúc nào?\",\"muc1\":\"Trước 22h\",\"muc5\":\"Sau 1h\",\"trongSo\":1},");
-        assertThat(first.data()).contains("\"nguoi\":[{\"nhan\":\"Bạn 1\",\"trangThai\":\"đang ở sẵn\",\"traLoi\":{\"C1\":5,\"C2\":4}},"
-                + "{\"nhan\":\"Bạn 2\",\"trangThai\":\"mới\",\"traLoi\":{\"C1\":1,\"C2\":2}}");
+        assertThat(first.data()).contains("\"nguoi\":[{\"nhan\":\"Bạn 1\",\"trangThai\":\"đang ở sẵn\",\"traLoi\":{\"C1\":\"5 (Sau 1h)\",\"C2\":\"4 (gần Không để ý)\"}},"
+                + "{\"nhan\":\"Bạn 2\",\"trangThai\":\"mới\",\"traLoi\":{\"C1\":\"1 (Trước 22h)\",\"C2\":\"2 (gần Cần yên)\"}}");
         assertThat(first.data()).contains("\"cap\":[{\"hai\":[\"Bạn 1\",\"Bạn 2\"],\"diemLoiSong\":12.3,\"tongDiem\":32.4,"
                 + "\"cungKhoa\":true,\"cungNganh\":false}");
     }
@@ -69,8 +69,17 @@ class ExplanationPromptTest {
         Built b = build(List.of(new Person(1, false, Map.of("SLEEP", 2, "OLD", 5)), new Person(2, true, Map.of("OLD", 5))));
 
         assertThat(json(b).at("/nguoi/0/traLoi").asString()).isEqualTo("chưa làm khảo sát");
-        assertThat(json(b).at("/nguoi/1/traLoi")).isEqualTo(FakeClaude.JSON.readTree("{\"C1\":2}"));
+        assertThat(json(b).at("/nguoi/1/traLoi")).isEqualTo(FakeClaude.JSON.readTree("{\"C1\":\"2 (gần Trước 22h)\"}"));
         assertThat(b.data()).doesNotContain("OLD");
+    }
+
+    /** AI-01, 19/12/2026: a bare "1" was read as the wrong end of the scale, so each answer carries its meaning. */
+    @Test
+    void answerCarriesItsLabel() {
+        Built b = build(List.of(new Person(1, false, Map.of("SLEEP", 3, "NOISE", 1))));
+
+        assertThat(json(b).at("/nguoi/0/traLoi/C1").asString()).isEqualTo("3 (ở giữa)");
+        assertThat(json(b).at("/nguoi/0/traLoi/C2").asString()).isEqualTo("1 (Cần yên)");
     }
 
     /** The preview lists a newcomers' pair under both of them. */
