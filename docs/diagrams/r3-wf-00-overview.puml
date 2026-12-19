@@ -1,0 +1,57 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 110
+skinparam dpi 160
+skinparam conditionStyle InsideDiamond
+title WF-01 to WF-04 Overview of one term
+|Student|
+|Dorm manager|
+|Dorm staff|
+|Accountant|
+|CampusStay|
+|Student|
+start
+:Register or renew a bed and pay the term fee (WF-01);
+|CampusStay|
+if (Paid in full in time? (BR-TT-06, BR-TT-07)) then ([no])
+  :Application expires or the payment is refunded;
+  stop
+else ([yes])
+endif
+|Dorm manager|
+:Run room allocation: preview, then commit (WF-02);
+|CampusStay|
+:Place paid applications in rooms;
+|Dorm staff|
+:Check the student in with an inspection record (WF-03);
+|CampusStay|
+if (Checked in on time? (BR-NP-02)) then ([no])
+  :Mark no-show, free the bed, refund by percent;
+  stop
+else ([yes])
+endif
+:Term ends;
+|Dorm staff|
+:Inspect the room and send the checkout statement (WF-03);
+|CampusStay|
+if (Student disputes? (BR-BT-04)) then ([yes])
+  |Dorm manager|
+  :Decide each disputed charge;
+else ([no])
+endif
+|CampusStay|
+:Settle the booking: invoices and refunds to the queue;
+|Dorm staff|
+:Enter meter readings (WF-04);
+|Accountant|
+:Issue the utility bill of the term;
+|CampusStay|
+if (Paid in time? (BR-TT-09)) then ([yes])
+  :Invoice PAID;
+  stop
+else ([no])
+  |Accountant|
+  :Follow the debt and write it off with a reason (BR-BT-06);
+  stop
+endif
+@enduml

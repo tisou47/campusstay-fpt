@@ -203,6 +203,10 @@ A term runs through four core workflows. Before the term, students register or r
 
 Each diagram has one lane per actor and one for CampusStay; every decision names the business rule that decides it. To stay readable on an A4 page, each workflow is drawn in parts, numbered in the title (for example 2/4). A lettered circle at the bottom of one part continues at the circle with the same letter at the top of the next part.
 
+**Overview of one term.** The four workflows run one after another for every term: the student registers and pays, the manager allocates rooms, staff check students in and out, and the accountant bills utilities and follows debts. The figure shows the whole path and where it ends early.
+
+![Overview of one term | One term runs from registration to the last invoice; a late or unpaid application and a no-show end the path early.](../diagrams/r3-wf-00-overview.png)
+
 **WF-01 Register for a dorm bed and pay the term fee.** Trigger: the renewal window or new registration of the next term opens. A student who is studying, has enough credit and has no active application either renews the current bed or applies for a room type, alone or in a roommate group. The application holds a place for `HOLD_HOURS` and creates the term fee invoice; the student pays by VietQR and SePay reports the transfer. Result: a renewal is allocated the old bed at once; a new application waits for allocation. Main exceptions: no quota (BR-DK-04), the hold ends unpaid (BR-DK-05), a payment after the hold (BR-TT-07), a transfer the system cannot match (BR-TT-05).
 
 The first outline of this document named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
@@ -282,6 +286,8 @@ Table: Use cases
 
 The dorm manager can also do every use case of the dorm staff, so the front desk diagram links the manager to the same use cases as the dorm staff. The permission matrix in section 4.3 gives the exact roles of each function.
 
+![Use cases overview | All 31 use cases with their actors; the dorm staff and the dorm manager share the front desk use cases.](../diagrams/r3-usecase-overview.png)
+
 ![Use cases of the student | A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../diagrams/r3-usecase-student.png)
 
 ![Use cases of the front desk | The dorm staff run the stay at the front desk, and the dorm manager can do every one of these tasks too.](../diagrams/r3-usecase-staff.png)
@@ -301,6 +307,7 @@ The dorm manager can also do every use case of the dorm staff, so the front desk
 | Alternative flows | 2a. The student code does not exist: the system answers exactly as in step 2 and sends nothing (BR-TK-02). |
 | Exceptions | A new code within 60 seconds of the last, or more than 5 codes in an hour, is refused; a code older than 5 minutes or after 5 wrong tries is refused (BR-TK-02). |
 | Postconditions | The student holds a session that only reaches student functions (BR-TK-01). |
+| Business rules | BR-TK-01, BR-TK-02 |
 
 Table: UC-01 specification
 
@@ -313,6 +320,7 @@ Table: UC-01 specification
 | Alternative flows | 1a. The student answered before and a new question was added: the screen marks the new questions as unanswered and keeps the old answers. 3a. The student submits again later: the new answers replace the old ones for the same questions, and answers kept for inactive questions stay stored (FR-04). |
 | Exceptions | An answer that is missing, not a whole number from 1 to 5, or for a question that does not exist or is inactive: the whole submission is refused and nothing is saved. Registration does not require the survey (BR-DK-08). |
 | Postconditions | The answers are stored on the student profile and are used by the compatibility score (BR-XP-02) and sent, with their meaning, to the AI explanation (BR-XP-08). |
+| Business rules | BR-DK-08, BR-XP-02, BR-XP-08 |
 
 Table: UC-02 specification
 
@@ -325,6 +333,7 @@ Table: UC-02 specification
 | Alternative flows | 1a. The old bed can no longer be used: the system says why and offers a new registration of the same room type within the renewal window (BR-DK-03). |
 | Exceptions | Credit below `CREDIT_MIN_TO_REGISTER`: refused with the reason (BR-UT-05). Not studying: refused (BR-DK-01). Hold ends unpaid: the application expires (BR-DK-05). |
 | Postconditions | Application ALLOCATED with a booking on the old bed; at the new term start the stay rolls over without check-out (BR-NP-10). |
+| Business rules | BR-DK-01, BR-DK-02, BR-DK-03, BR-DK-05, BR-KY-04, BR-NP-10, BR-UT-05 |
 
 Table: UC-03 specification
 
@@ -337,6 +346,7 @@ Table: UC-03 specification
 | Alternative flows | 2a. The student cancels before paying (UC-07). |
 | Exceptions | No quota left: refused and nothing created (BR-DK-04). Already has an active application: refused (BR-DK-02). Hold ends unpaid: the application expires and the quota returns (BR-DK-05). |
 | Postconditions | After payment the application is PAID_WAITING_ALLOCATION and waits for WF-02. |
+| Business rules | BR-DK-01, BR-DK-02, BR-DK-04, BR-DK-05, BR-KY-04, BR-TT-01, BR-TT-03, BR-UT-05, BR-XP-07 |
 
 Table: UC-04 specification
 
@@ -349,6 +359,7 @@ Table: UC-04 specification
 | Alternative flows | 3a. A member leaves the group; the group stays for the others. |
 | Exceptions | Different term, room type or gender, or the group would exceed the room: refused (BR-DK-07). More than 10 wrong codes in an hour: further tries blocked (BR-DK-07). |
 | Postconditions | The allocation places the group in one room (BR-XP-01). |
+| Business rules | BR-DK-07, BR-XP-01 |
 
 Table: UC-05 specification
 
@@ -361,6 +372,7 @@ Table: UC-05 specification
 | Alternative flows | 4a. Underpayment: the invoice becomes PARTIALLY_PAID and the QR asks for the rest; overpayment: the excess goes to the refund queue (BR-TT-06). 4b. The content matches no invoice: the accountant matches it by hand (UC-24). |
 | Exceptions | A webhook without the right key is refused; the same transaction twice is recorded once (BR-TT-05). Payment after the hold: restored if quota remains, otherwise refunded in full (BR-TT-07). Payment to a paid or cancelled invoice: refunded in full (BR-TT-06). |
 | Postconditions | The invoice and the application show the payment; money not owed is in the refund queue. |
+| Business rules | BR-TT-04, BR-TT-05, BR-TT-06, BR-TT-07 |
 
 Table: UC-06 specification
 
@@ -373,6 +385,7 @@ Table: UC-06 specification
 | Alternative flows | 2a. The record is not sent in time: it is closed with every item good (BR-NP-04). |
 | Exceptions | Fewer than `MIN_OVERVIEW_PHOTOS` overview photos, or a photo with an expired or reused capture token: refused (BR-NP-03). Another student still holds the bed: check-in refused. |
 | Postconditions | Booking CHECKED_IN (check-in) or CHECKOUT_PENDING (check-out); the door code is hidden after check-out (BR-NP-05). |
+| Business rules | BR-NK-04, BR-NP-01, BR-NP-03, BR-NP-04, BR-NP-05 |
 
 Table: UC-08 specification
 
@@ -385,6 +398,7 @@ Table: UC-08 specification
 | Alternative flows | 2a. The student disputes with a reason; the manager decides (UC-20). 2b. A roommate disputes their share of a shared item (BR-BT-03). |
 | Exceptions | A reason shorter than 20 characters is refused (BR-BT-04). No answer within `DISPUTE_HOURS`: settled as sent (BR-NP-07). Accepting an older version of a statement that staff changed is refused. |
 | Postconditions | Booking CHECKED_OUT; invoices and refunds created (BR-NP-12). |
+| Business rules | BR-BT-03, BR-BT-04, BR-BT-06, BR-NP-07, BR-NP-12, BR-UT-02 |
 
 Table: UC-09 specification
 
@@ -397,6 +411,7 @@ Table: UC-09 specification
 | Alternative flows | 1a. The student corrects the account after the bank returned a transfer: the item goes back into the next bank file (BR-HOAN-09). 3a. The item is not yet paid: the screen shows it as waiting. 3b. An excess from a bank transfer: the student follows it on the invoice's transaction list (column "Cần hoàn", marked "(đã hoàn)" once refunded) and receives a notification when the accountant marks it refunded. |
 | Exceptions | The bank code is not 6 digits, the account number is not 6 to 20 digits or the holder name is empty: refused. A refund item (cancellation or check-out) is in an exported transfer file and not yet marked refunded: changing the account is refused (BR-HOAN-09). An item of a student with no account stays in the queue marked "no account". |
 | Postconditions | The accountant sees the full account number; every other role sees it masked (FR-27). The student sees the date and reference once an item of a cancellation or check-out is paid (BR-HOAN-10), and sees an excess from a transfer, and when it is refunded, on the invoice's transaction list. |
+| Business rules | BR-HOAN-09, BR-HOAN-10, BR-NK-04 |
 
 Table: UC-10 specification
 
@@ -409,6 +424,7 @@ Table: UC-10 specification
 | Alternative flows | 1a. The manager saves the term as DRAFT with some dates left blank and completes it later. 4a. The manager later moves the term to ACTIVE or CLOSED by hand before the scheduler does (UC-31, BR-KY-05). |
 | Exceptions | Start date not before the end date, or the dates out of order (renewal open < renewal close ≤ registration open < registration close ≤ start): refused (BR-KY-04). A date left blank when opening, or a room type without a price: refused and the missing room types are named. Dates overlapping another term, or a second term of the same season and year: refused. A move other than the next status (for example ACTIVE back to OPEN): refused (BR-KY-05). An ACTIVE or CLOSED term cannot be edited; only a DRAFT term without applications can be deleted. |
 | Postconditions | The term is OPEN and students can renew and register in their windows; the term is then moved by UC-31. |
+| Business rules | BR-KY-01, BR-KY-02, BR-KY-03, BR-KY-04, BR-KY-05 |
 
 Table: UC-12 specification
 
@@ -421,6 +437,7 @@ Table: UC-12 specification
 | Alternative flows | 3a. The manager discards the preview and runs it again with other options. 3b. The manager opens a room and asks for an AI explanation; the system shows a saved one or asks the AI service (BR-XP-08). If no explanation comes, the screen says so and the preview stays usable. |
 | Exceptions | Data changed since the preview: the preview is STALE and cannot be committed (BR-XP-03). A group larger than any free room is listed as an exception unless splitting is allowed (BR-XP-01). |
 | Postconditions | Students hold ASSIGNED bookings; exceptions wait for UC-15. |
+| Business rules | BR-XP-01, BR-XP-02, BR-XP-03, BR-XP-08 |
 
 Table: UC-14 specification
 
@@ -433,6 +450,7 @@ Table: UC-14 specification
 | Alternative flows | — |
 | Exceptions | The bed is no longer free or not of the same room type and gender: refused (BR-XP-04). Open previews of the term become STALE (BR-XP-03). |
 | Postconditions | The student holds an ASSIGNED booking. |
+| Business rules | BR-XP-03, BR-XP-04 |
 
 Table: UC-15 specification
 
@@ -445,6 +463,7 @@ Table: UC-15 specification
 | Alternative flows | 3a. The room has no door code: the system opens a door-code task (BR-NP-06). |
 | Exceptions | The booking is NO_SHOW or outside the window: refused (BR-NP-01, BR-NP-02). |
 | Postconditions | Booking CHECKED_IN with a check-in record. |
+| Business rules | BR-NP-01, BR-NP-02, BR-NP-03, BR-NP-06 |
 
 Table: UC-16 specification
 
@@ -457,6 +476,7 @@ Table: UC-16 specification
 | Alternative flows | 4a. `ROOM_DIFF_MODE` is `NONE`: no money moves (BR-XP-06). 4b. The student has an unpaid price-difference invoice: a refund reduces it first (BR-XP-06). |
 | Exceptions | Bed taken, under maintenance or of the other gender, no reason, term not open or active: refused (BR-XP-05). |
 | Postconditions | The student stays on the new bed; the old room gets a door-code task (BR-NP-06). |
+| Business rules | BR-NP-06, BR-TT-09, BR-XP-05, BR-XP-06 |
 
 Table: UC-17 specification
 
@@ -469,6 +489,7 @@ Table: UC-17 specification
 | Alternative flows | 3a. Staff change the damage amount and give a reason (BR-BT-02). 3b. A shared item is split among roommates (BR-BT-03). |
 | Exceptions | An OVERSTAY booking needs at least one photo and a reason of at least 20 characters. An item staff mark worse than the student's record needs its own photo. No leave reason when leaving early: refused (BR-HOAN-07). |
 | Postconditions | Booking CHECKOUT_REVIEW, door-code task opened (BR-NP-06); after settlement CHECKED_OUT with invoices and refunds (BR-NP-12). |
+| Business rules | BR-BT-01, BR-BT-02, BR-BT-03, BR-HOAN-01, BR-HOAN-03, BR-HOAN-04, BR-HOAN-05, BR-HOAN-07, BR-NP-06, BR-NP-09, BR-NP-12 |
 
 Table: UC-18 specification
 
@@ -481,6 +502,7 @@ Table: UC-18 specification
 | Alternative flows | 2a. The manager changes how a shared charge is split. |
 | Exceptions | A reduced amount not lower than the current amount is refused. |
 | Postconditions | Booking CHECKED_OUT; the decision is final (BR-BT-04) and written to the audit log. |
+| Business rules | BR-BT-04, BR-BT-05 |
 
 Table: UC-20 specification
 
@@ -493,6 +515,7 @@ Table: UC-20 specification
 | Alternative flows | 1a. Staff correct an older month before the term is billed; the next month's starting reading follows (BR-DN-01). |
 | Exceptions | Any bad row in a file: nothing is written (BR-DN-01). A reading lower than the previous one: refused; usage over 5 times the average of the three previous months: warning (BR-DN-08). |
 | Postconditions | Readings stored for the month. |
+| Business rules | BR-DN-01, BR-DN-07, BR-DN-08 |
 
 Table: UC-22 specification
 
@@ -505,6 +528,7 @@ Table: UC-22 specification
 | Alternative flows | 2a. The split mode is `EQUAL`: shares are equal (BR-DN-05). |
 | Exceptions | Missing readings: no preview, the system lists the rooms. Data changed after the preview: issue refused until a new preview. |
 | Postconditions | Run ISSUED with the prices of that day (BR-DN-04). |
+| Business rules | BR-DN-02, BR-DN-03, BR-DN-04, BR-DN-05, BR-DN-06, BR-TT-09 |
 
 Table: UC-23 specification
 
@@ -517,6 +541,7 @@ Table: UC-23 specification
 | Alternative flows | 3a. The amount is short: the invoice becomes PARTIALLY_PAID. 3b. The amount is more than owed, or the invoice is already paid or cancelled: the excess goes to the refund queue (UC-25, BR-TT-06). 3c. The payment is after the hold: restored if quota remains, otherwise refunded in full (BR-TT-07). |
 | Exceptions | A transaction that is not UNMATCHED cannot be matched again; an invoice that does not exist is refused. The system does not refund a transfer that matches no invoice; the accountant must match it first. |
 | Postconditions | The transaction shows the invoice and its result; the invoice and the application show the payment. |
+| Business rules | BR-TT-05, BR-TT-06, BR-TT-07 |
 
 Table: UC-24 specification
 
@@ -529,6 +554,7 @@ Table: UC-24 specification
 | Alternative flows | 3a. The bank sent the transfer back: the accountant marks the item bounced with a reason of at least 10 characters; the item leaves the exported state, the student account unlocks, and the item stays out of the next file until the student saves the account again (BR-HOAN-09). 3b. For an excess or a late transfer, marking it refunded covers the whole amount owed on that transfer at that moment; an amount that falls due later on the same transfer is added to its note with its date and reference. |
 | Exceptions | An item already refunded: refused (BR-HOAN-11). A refund date after today in business time: refused (BR-HOAN-12). Marking bounced an item that is not exported or already refunded, and any transfer excess: refused. The system never sends money (BR-TT-08). |
 | Postconditions | The item shows its date and reference to the student (BR-HOAN-10); the queue no longer lists it. |
+| Business rules | BR-HOAN-09, BR-HOAN-10, BR-HOAN-11, BR-HOAN-12, BR-TT-08 |
 
 Table: UC-25 specification
 
@@ -541,6 +567,7 @@ Table: UC-25 specification
 | Alternative flows | — |
 | Exceptions | Reason shorter than 20 characters: refused (BR-BT-06). |
 | Postconditions | An unpaid invoice is cancelled; a partly paid one is lowered to the amount paid, without refund (BR-BT-06). |
+| Business rules | BR-BT-06, BR-TK-01 |
 
 Table: UC-26 specification
 
@@ -553,6 +580,7 @@ Table: UC-26 specification
 | Alternative flows | 3a. The code is changed first: a ROOM_CHECK stays open until the inspection is confirmed. 4a. A DOOR_CODE task closes as soon as the code is changed. 4b. Changing the code of a room also closes its other open door-code tasks. |
 | Exceptions | A task past its due time is shown as overdue and counted for the manager. The code is never written to logs, the audit log or push messages (BR-NP-05). |
 | Postconditions | The task is DONE with the staff and time; the door code is shown only to students currently checked in to the room (BR-NP-05). |
+| Business rules | BR-NK-04, BR-NP-05, BR-NP-06 |
 
 Table: UC-30 specification
 
@@ -565,6 +593,7 @@ Table: UC-30 specification
 | Alternative flows | 2a. A job with no earlier run starts today and does not backfill. 2b. Business time moved forward several days: each missed day is processed once, in order (FR-44). 1a. Another tick is already running: this tick is skipped; the demo "advance" waits for it instead. |
 | Exceptions | A daily job fails on a day: that day is rolled back with its progress, the job stops for this tick and runs the same day again at the next tick; the other jobs are not blocked. An instant job fails: the error is reported and the other jobs go on. |
 | Postconditions | Each business day has been processed once per job; running the scheduler again changes nothing (FR-44). |
+| Business rules | BR-BT-06, BR-DK-05, BR-HOAN-06, BR-KY-05, BR-KY-06, BR-NK-03, BR-NP-02, BR-NP-04, BR-NP-07, BR-NP-08, BR-NP-10, BR-TT-10 |
 
 Table: UC-31 specification
 
@@ -908,6 +937,8 @@ The product has one AI feature. It helps the manager read an allocation preview;
 | Quality threshold | On 10 rooms of the demonstration data: 10 of 10 explanations say nothing that contradicts the survey answers, and at least 9 of 10 arrive within 20 seconds. |
 | Result | **Met with `claude-opus-5-5`**, the official model of the product, set through `AI_MODEL`. Measured on 19/12/2026 on the production server (campusstay.bid) with the same 10 rooms (DOM_A 101, 102, 105, 106, 303 and DOM_B 101, 102, 103, 105, 303); each explanation was read by hand against the survey answers. `claude-opus-5-5`: 10 of 10 consistent, 5.5 to 8.5 s per room, about 0.02 USD per room. Models not chosen because they did not meet the threshold: `claude-sonnet-5-5` 8 of 10 consistent, slowest 5.4 s; `claude-haiku-5-5` 8 of 10 before the change that sends the meaning of each answer next to its number and 4 of 10 after it, slowest 10.8 s before and 9.7 s after. |
 | When the AI is wrong or does not answer | An answer that is cut off, refused, empty, too long or names a student not in the room is not shown or saved. The screen says "Chưa có giải thích của AI" with a button to try again; preview, commit and manual assignment do not depend on it. A wrong but well-formed answer cannot be detected by the system, so the pair scores stay on the same screen above the explanation. |
+| Human role | The dorm manager reads the explanation and decides alone. The allocation is made by the fixed algorithm (BR-XP-01, BR-XP-02); the manager commits or discards the preview, and the explanation never changes a placement (BR-XP-08). |
+| Data sent outside | To the Claude API (EI-10): the survey questions, the answers 1–5 with their meaning, the pair scores, and whether each pair shares cohort and major, as yes or no, for "Bạn 1", "Bạn 2"…. Nothing that identifies a student is sent. Nothing is sent when `ANTHROPIC_API_KEY` is empty. |
 | Related | UC-14, BR-XP-02, BR-XP-08, FR-49, EI-10 |
 
 Table: AI-01 specification
@@ -916,6 +947,8 @@ Table: AI-01 specification
 
 CampusStay has three user interfaces: the staff web, the student web and the Android app for students. The screen names below are the Vietnamese titles shown on screen; the screen flow diagrams use the English name in brackets. Staff web screens are the routes of `frontend/src/App.tsx`; the student web screens are the routes under `/student`; app screens are the files of `mobile/lib/screens`, with the camera counted as part of the inspection record screen.
 <!-- src: grep -c "<Route" frontend/src/App.tsx → 31 route, gộp thành 26 màn web (40 dòng UI trừ 14 màn app); ls mobile/lib/screens/*.dart | wc -l → 14 (camera gộp vào UI-34) -->
+
+Prototype: the team did not keep a separate prototype file. The design direction was chosen on an HTML sample and written down as the design base described in Report 4 (Software Design Document), section 3.5; the screens were then built directly, so the running system at https://campusstay.bid (demonstration data) is the prototype of every screen below.
 
 | UI ID | Screen (on-screen name) | Application | Actor | Linked FR |
 |---|---|---|---|---|
@@ -1012,43 +1045,43 @@ Table: Screens
 
 Table: General interface requirements
 
-## 6. External Interface Requirements
+## 6. External Interfaces
 
 Each row is one data flow between CampusStay and something outside it; they are the arrows of the context diagram in Report 1.
 <!-- src: backend/src/main/resources/application.yml (spring.mail, app.firebase.key, app.payment.sepay.webhook-key, app.upload-dir); WebhookController; SepayAdapter.verify; InvoiceService (VietQR URL); StudentImportService; RefundService.queueCsv; grep -rh "subject" backend/src/main/java -->
 
-| ID | Interface | Direction | Data and format | Rules |
-|---|---|---|---|---|
-| EI-01 | Email (SMTP; Mailpit on development machines) | Out | OTP code, temporary staff password, allocation result, check-in reminder, utility invoice, debt reminder; plain text in Vietnamese | Sender from `MAIL_FROM`. A mail failure is logged and does not undo the action; OTP and passwords use real time (BR-TK-02, BR-TK-04, BR-KY-06). |
-| EI-02 | Firebase Cloud Messaging (HTTP v1) | Out | Push title and text for a new in-app notice, to the device tokens of the student | Off when `FIREBASE_KEY` is empty; the in-app list still works. Never carries the door code (BR-NP-05). |
-| EI-03 | SePay bank transfer webhook | In | JSON of one transfer: transaction id, amount, content, time; header `Authorization: Apikey <key>` | Wrong or missing key → 401. Each transaction is recorded once; the content `SEVQR <invoice code>` finds the invoice (BR-TT-05, BR-TT-06). |
-| EI-04 | VietQR image service | Out (image link) | The server builds `https://img.vietqr.io/image/<bank>-<account>-compact2.png?amount=…&addInfo=…`; web and app load the image | Amount is the amount still owed; the content is the one the webhook matches (BR-TT-05). |
-| EI-05 | Inspection photos | In | JPEG or PNG from web or app, at most 5 MB a file, stored on the server disk (`UPLOAD_DIR`) under a random name | Photo hashes are part of the audit check (BR-NK-03). |
-| EI-06 | Student import | In | CSV or Excel file from the academic office, at most 5,000 rows, columns `MSSV, Họ tên, Email, Giới tính, Khóa, Ngành, Trạng thái` | Each row is checked (student code format, email, duplicates); valid rows are saved and rows with errors are listed with the reason; a dry run saves nothing (BR-TK-05, BR-TK-06). |
-| EI-07 | Meter readings | In | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
-| EI-08 | Refund list for the bank | Out | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Exported by the accountant; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
-| EI-09 | Debt list | Out | CSV of overdue invoices with the filters on screen | Manager and accountant only (BR-BT-06). |
-| EI-10 | AI explanation (Claude API, HTTPS JSON) | Out and in | Out: survey questions, answers 1–5 with their meaning, pair scores, same cohort and same major as yes or no, for "Bạn 1", "Bạn 2"… In: a summary and at most 3 matching points and 3 points to watch, in Vietnamese | Off when `ANTHROPIC_API_KEY` is empty. No name, student code, email, cohort, major, room or id is sent; no answer within 20 seconds means no explanation, and allocation goes on (BR-XP-08). |
+| ID | System / device | Interface type | Data exchanged | Direction | Notes |
+|---|---|---|---|---|---|
+| EI-01 | Email service (SMTP; Mailpit on development machines) | SMTP email | OTP code, temporary staff password, allocation result, check-in reminder, utility invoice, debt reminder; plain text in Vietnamese | Out | Sender from `MAIL_FROM`. A mail failure is logged and does not undo the action; OTP and passwords use real time (BR-TK-02, BR-TK-04, BR-KY-06). |
+| EI-02 | Firebase Cloud Messaging | HTTP v1 API | Push title and text for a new in-app notice, to the device tokens of the student | Out | Off when `FIREBASE_KEY` is empty; the in-app list still works. Never carries the door code (BR-NP-05). |
+| EI-03 | SePay (bank transfer reports) | Webhook, HTTP POST | JSON of one transfer: transaction id, amount, content, time; header `Authorization: Apikey <key>` | In | Wrong or missing key → 401. Each transaction is recorded once; the content `SEVQR <invoice code>` finds the invoice (BR-TT-05, BR-TT-06). |
+| EI-04 | VietQR image service | Image link, HTTPS | The server builds `https://img.vietqr.io/image/<bank>-<account>-compact2.png?amount=…&addInfo=…`; web and app load the image | Out (image link) | Amount is the amount still owed; the content is the one the webhook matches (BR-TT-05). |
+| EI-05 | Web and Android app (camera of the user) | File upload | JPEG or PNG from web or app, at most 5 MB a file, stored on the server disk (`UPLOAD_DIR`) under a random name | In | Photo hashes are part of the audit check (BR-NK-03). |
+| EI-06 | Academic office (student list) | File import, CSV or Excel | CSV or Excel file from the academic office, at most 5,000 rows, columns `MSSV, Họ tên, Email, Giới tính, Khóa, Ngành, Trạng thái` | In | Each row is checked (student code format, email, duplicates); valid rows are saved and rows with errors are listed with the reason; a dry run saves nothing (BR-TK-05, BR-TK-06). |
+| EI-07 | Dorm staff (meter readings) | File import, CSV | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | In | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
+| EI-08 | Bank (refund list for the transfer) | File export, CSV | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Out | Exported by the accountant; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
+| EI-09 | Accountant and manager (debt list) | File export, CSV | CSV of overdue invoices with the filters on screen | Out | Manager and accountant only (BR-BT-06). |
+| EI-10 | AI service (Claude API) | HTTPS, JSON | Out: survey questions, answers 1–5 with their meaning, pair scores, same cohort and same major as yes or no, for "Bạn 1", "Bạn 2"… In: a summary and at most 3 matching points and 3 points to watch, in Vietnamese | Out and in | Off when `ANTHROPIC_API_KEY` is empty. No name, student code, email, cohort, major, room or id is sent; no answer within 20 seconds means no explanation, and allocation goes on (BR-XP-08). |
 
 Table: External interfaces
 
 The academic system is not connected directly: its data arrives through EI-06 (`AcademicSystemPort` is served by `ImportedStudentAdapter`).
 
-## 7. Non-Functional Requirements
+## 7. Quality Requirements
 
 Only qualities that were measured, or whose threshold was committed before measuring, are listed. Characteristics follow ISO/IEC 25010.
 <!-- src: docs/k6/BAO-CAO-DANG-KY.md mục 1, 2, 4 (bảng kết quả, số đo phía k6); docs/bao-mat/KET-QUA-KIEM-THU.md dòng tổng; backend/src/test/java/vn/edu/fpt/campusstay/audit/AuditCheckPerfIT.java; auth/OtpIT.java, OtpTimingIT.java, TokenVersionIT.java; application.yml app.otp, app.jwt; ngưỡng NFR-07, NFR-08: Leader duyệt 15/12/2026, docs/superpowers/specs/2026-12-15-lat-33-do-tai.md mục 7 (K1 A, K2 A) -->
 
-| ID | Characteristic | Metric and threshold | Condition and method | Result | Source |
-|---|---|---|---|---|---|
-| NFR-01 | Performance efficiency: time behaviour | Create-application step: p95 ≤ 1,000 ms and p99 ≤ 2,000 ms at 1,000 virtual students (threshold set after a 100-user trial, before the real run) | k6 from a home connection through Cloudflare to the production server (2 vCPU, 4 GB RAM); 1,000 students open registration together and apply within 10 seconds for 500 places | Not met: p95 1,658 ms, p99 2,163 ms. At 600 students p95 is 329 ms and p99 394 ms (11/12/2026). Four new runs on 15/12/2026 stopped before 1,000 students because of connection errors, so this result stands | Report 5 (Test Documentation), section 5 |
-| NFR-02 | Functional suitability: correctness under load | No place sold beyond the quota; no server error | Same run as NFR-01, with database checks after each step | Met at every step up to 1,000: 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx (11/12/2026) | Report 5 (Test Documentation), section 5 |
-| NFR-03 | Security: confidentiality and authenticity | Every case of the security test script returns the expected answer: sign-in (forged or expired token, `alg: none`, OTP guessing), role checks, access to other students' data, input checks, webhook key, server setup, audit log, accounts and sessions | Script run against a development backend and against the production server; cases that need secrets or Mailpit are skipped with a reason | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed because of the script's expectation, 15 skipped | Report 5 (Test Documentation), section 5 |
-| NFR-04 | Security: authenticity of student sign-in | OTP lives 5 minutes, at most 5 wrong tries, 60 seconds between codes, at most 5 codes an hour; the answer for an unknown student code looks the same as for a known one | Automated integration tests | Passing in the build | BR-TK-02; `OtpIT`, `OtpTimingIT` |
-| NFR-05 | Security: accountability of sessions | Staff web session 8 hours, student app session 30 days; locking an account or changing roles ends its sessions at once | Automated integration tests | Passing in the build | BR-TK-03; `TokenVersionIT` |
-| NFR-06 | Security: integrity of the audit log | Every edit, deletion or broken link in the hash chain and every changed or missing inspection photo is found; checking 50,000 entries takes less than 5 seconds | Automated integration test on a generated chain of 50,000 rows | Passing in the build | BR-NK-02, BR-NK-03; `AuditCheckIT`, `AuditCheckPerfIT` |
-| NFR-07 | Performance efficiency: capacity of student import | Each dry run or real import of a file of 5,000 students takes ≤ 30 seconds on the server (threshold committed before measuring) | `loadtest/run-import.sh`: five uploads, .xlsx and .csv, to the production server (2 vCPU, 4 GB RAM); time of the backend read from the nginx log | Met: the slowest upload, the real import of the .xlsx file, took 5.24 s; the other four took 0.19 to 3.39 s (15/12/2026) | BR-TK-06; Report 5 (Test Documentation), section 5 |
-| NFR-08 | Performance efficiency: check-in day load | Check-in day load in the app: check-in, door code and inspection record each have p95 ≤ 1,000 ms on the server with 300 students in 3 minutes; no server error; all 300 finish (threshold committed before measuring) | `loadtest/run-checkin.sh`: k6 from one computer on a mobile phone connection to the production server (2 vCPU, 4 GB RAM); each student checks in, reads the door code, uploads two 500 KB photos and submits the record; time of the backend read from the nginx log | Met: at 300 students the p95 was 28 ms for check-in, 23 ms for the door code and 37 ms for the record; 300 of 300 finished, 0 HTTP 5xx (15/12/2026) | Report 5 (Test Documentation), section 5 |
+| ID | Characteristic | Metric | Threshold | Condition | Method | Result | Source |
+|---|---|---|---|---|---|---|---|
+| NFR-01 | Performance efficiency: time behaviour | Response time of the create-application step, p95 and p99 | p95 ≤ 1,000 ms and p99 ≤ 2,000 ms at 1,000 virtual students (threshold set after a 100-user trial, before the real run) | 1,000 students open registration together and apply within 10 seconds for 500 places; production server (2 vCPU, 4 GB RAM) | k6 from a home connection through Cloudflare | Not met: p95 1,658 ms, p99 2,163 ms. At 600 students p95 is 329 ms and p99 394 ms (11/12/2026). Four new runs on 15/12/2026 stopped before 1,000 students because of connection errors, so this result stands | Report 5 (Test Documentation), section 5 |
+| NFR-02 | Functional suitability: correctness under load | Places sold beyond the quota; HTTP 5xx errors | 0 places over the quota; 0 server errors | Same run as NFR-01 | Database checks after each step | Met at every step up to 1,000: 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx (11/12/2026) | Report 5 (Test Documentation), section 5 |
+| NFR-03 | Security: confidentiality and authenticity | Cases of the security test script that return the expected answer: sign-in (forged or expired token, `alg: none`, OTP guessing), role checks, access to other students' data, input checks, webhook key, server setup, audit log, accounts and sessions | Every case returns the expected answer | Development backend and production server; cases that need secrets or Mailpit are skipped with a reason | Security test script | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed because of the script's expectation, 15 skipped | Report 5 (Test Documentation), section 5 |
+| NFR-04 | Security: authenticity of student sign-in | Life of an OTP, wrong tries, gap between codes, codes an hour, answer for an unknown student code | 5 minutes; at most 5 wrong tries; 60 seconds between codes; at most 5 codes an hour; the answer for an unknown student code looks the same as for a known one | Student sign-in with OTP | Automated integration tests | Passing in the build | BR-TK-02; `OtpIT`, `OtpTimingIT` |
+| NFR-05 | Security: accountability of sessions | Life of a session; time for a lock or role change to end sessions | Staff web 8 hours, student app 30 days; locking an account or changing roles ends its sessions at once | Staff web and student app sessions | Automated integration tests | Passing in the build | BR-TK-03; `TokenVersionIT` |
+| NFR-06 | Security: integrity of the audit log | Edits, deletions, broken links and changed or missing inspection photos found; time to check the chain | Every one found; 50,000 entries checked in less than 5 seconds | Generated chain of 50,000 rows | Automated integration test | Passing in the build | BR-NK-02, BR-NK-03; `AuditCheckIT`, `AuditCheckPerfIT` |
+| NFR-07 | Performance efficiency: capacity of student import | Time of one dry run or real import of a student file | ≤ 30 seconds for 5,000 students (threshold committed before measuring) | Production server (2 vCPU, 4 GB RAM); five uploads, .xlsx and .csv | `loadtest/run-import.sh`; time of the backend read from the nginx log | Met: the slowest upload, the real import of the .xlsx file, took 5.24 s; the other four took 0.19 to 3.39 s (15/12/2026) | BR-TK-06; Report 5 (Test Documentation), section 5 |
+| NFR-08 | Performance efficiency: check-in day load | p95 of check-in, door code and inspection record; server errors; students who finish | p95 ≤ 1,000 ms each; no server error; all 300 finish (threshold committed before measuring) | 300 students in 3 minutes on the production server (2 vCPU, 4 GB RAM); each checks in, reads the door code, uploads two 500 KB photos and submits the record | `loadtest/run-checkin.sh`: k6 from one computer on a mobile phone connection; time of the backend read from the nginx log | Met: at 300 students the p95 was 28 ms for check-in, 23 ms for the door code and 37 ms for the record; 300 of 300 finished, 0 HTTP 5xx (15/12/2026) | Report 5 (Test Documentation), section 5 |
 
 Table: Non-functional requirements
 
@@ -1067,7 +1100,7 @@ Table: Non-functional requirements
 
 Table: Constraints
 
-## 9. Requirement Traceability
+## 9. Requirements Traceability
 
 Each business rule is traced to the use cases, functional requirements and screens that carry it. The table is built from the BR column of the functional requirements (section 4.3) and the linked FR column of the screens (section 5); the build checks that every rule of section 3 appears here.
 <!-- src: bảng sinh từ cột BR của bảng FR và cột Linked FR của bảng UI; lint `lib/lint.mjs` kiểm đủ 86 BR -->

@@ -1,0 +1,89 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam nodesep 6
+skinparam ranksep 90
+title Use cases of CampusStay (overview, all 31 use cases)
+left to right direction
+actor "Student" as S
+actor "SePay" <<bank>> as SP
+actor "Dorm staff" as ST
+actor "Dorm manager" as M
+actor "Accountant" as A
+actor "System administrator" as AD
+actor "Scheduler" <<time>> as T
+rectangle CampusStay {
+  usecase "UC-10 Refund account" as UC10
+  usecase "UC-11 Credit score" as UC11
+  usecase "UC-12 Set up term" as UC12
+  usecase "UC-13 Import students" as UC13
+  usecase "UC-14 Run allocation" as UC14
+  usecase "UC-15 Assign bed" as UC15
+  usecase "UC-16 Check in" as UC16
+  usecase "UC-17 Transfer student" as UC17
+  usecase "UC-18 Check out" as UC18
+  usecase "UC-19 Forced leave" as UC19
+  usecase "UC-20 Decide dispute" as UC20
+  usecase "UC-21 Violations" as UC21
+  usecase "UC-22 Meter readings" as UC22
+  usecase "UC-23 Utility bill" as UC23
+  usecase "UC-24 Match transfer" as UC24
+  usecase "UC-25 Record refund" as UC25
+  usecase "UC-26 Debts" as UC26
+  usecase "UC-27 Staff accounts" as UC27
+  usecase "UC-28 Settings" as UC28
+  usecase "UC-29 Audit log" as UC29
+  usecase "UC-30 Room check" as UC30
+  usecase "UC-31 Scheduled jobs" as UC31
+  usecase "UC-01 Sign in" as UC01
+  usecase "UC-02 Lifestyle survey" as UC02
+  usecase "UC-03 Renew bed" as UC03
+  usecase "UC-04 Register new bed" as UC04
+  usecase "UC-05 Roommate group" as UC05
+  usecase "UC-06 Pay by VietQR" as UC06
+  usecase "UC-07 Cancel application" as UC07
+  usecase "UC-08 Self check-in/out" as UC08
+  usecase "UC-09 Review statement" as UC09
+}
+M -- UC16
+M -- UC18
+M -- UC19
+M -- UC22
+M -- UC30
+S -- UC01
+S -- UC02
+S -- UC03
+S -- UC04
+S -- UC05
+S -- UC06
+S -- UC07
+S -- UC08
+S -- UC09
+S -- UC10
+S -- UC11
+SP -- UC06
+ST -- UC16
+ST -- UC18
+ST -- UC19
+ST -- UC22
+ST -- UC30
+M -- UC12
+M -- UC13
+M -- UC14
+M -- UC15
+M -- UC17
+M -- UC20
+M -- UC21
+M -- UC28
+M -- UC29
+A -- UC23
+A -- UC24
+A -- UC25
+A -- UC26
+A -- UC28
+AD -- UC13
+AD -- UC27
+AD -- UC29
+T -- UC31
+@enduml
