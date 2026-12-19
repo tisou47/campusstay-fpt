@@ -110,9 +110,10 @@ class TermPriceIT extends InventoryTestBase {
     void clearPrice_withApplication_returns409() throws Exception {
         long r4 = createRoomType("R4", 4);
         long term = pricedR4Term(r4);
+        // Mã riêng: InventoryTestBase không xóa bảng students, SE180001 có thể còn từ test khác.
         long student = jdbc.sql("""
                         INSERT INTO students (student_code, email, full_name, gender, cohort, major)
-                        VALUES ('SE180001', 'se180001@fpt.edu.vn', 'Sinh viên A', 'MALE', 'K18', 'SE') RETURNING id""")
+                        VALUES ('SE189409', 'se189409@fpt.edu.vn', 'Sinh viên A', 'MALE', 'K18', 'SE') RETURNING id""")
                 .query(Long.class).single();
         jdbc.sql("""
                         INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at)
