@@ -4,6 +4,7 @@ skinparam wrapWidth 150
 skinparam dpi 160
 title Allocator.allocate (1/3): numbers match the pseudocode lines
 start
+:Input: paid applications with group and survey answers,\nrooms with free beds and occupants, score weights,\ncohort and major of each applicant, option to split large groups;
 :1 Sort applicants by paid time, then student id;
 :2 Sort rooms by building, floor, room number, id;
 :3 Gather roommate groups; a group of one is a single;

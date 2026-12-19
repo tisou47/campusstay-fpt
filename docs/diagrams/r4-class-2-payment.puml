@@ -57,4 +57,22 @@ PaymentService -down-> RegistrationService
 PaymentService -down-> InvoiceService
 InvoiceService .down.> InvoiceStatus
 
+class "invoices" as Invoice <<table>> {
+  id, code, kind, amount
+  paid_amount, status: InvoiceStatus
+  due_at
+}
+class "invoice_lines" as InvoiceLine <<table>> {
+  line_type, description, amount
+}
+class "payment_transactions" as PaymentTransaction <<table>> {
+  gateway, gateway_tx_id (unique)
+  amount, result, invoice_id
+}
+
+Invoice "1" *-- "1..*" InvoiceLine
+Invoice "0..1" -- "0..*" PaymentTransaction
+PaymentService ..> PaymentTransaction
+InvoiceService ..> Invoice
+
 @enduml

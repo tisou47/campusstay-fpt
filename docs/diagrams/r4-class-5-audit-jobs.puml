@@ -69,4 +69,13 @@ DemoClockService -up-> BusinessClock
 DemoClockService -left-> JobRunner
 Daily -down-> AuditCheckService : AuditCheckJob
 AuditCheckService -[hidden]right- AuditService
+class "audit_log" as AuditEntry <<table>> {
+  id, occurred_at, actor_id
+  action, target_type, target_id
+  prev_hash, hash
+}
+
+AuditService ..> AuditEntry
+AuditCheckService ..> AuditEntry
+
 @enduml

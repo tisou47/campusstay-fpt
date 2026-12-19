@@ -132,10 +132,13 @@ export function bodyStyles(styles) {
   out = out.replace(/<w:style [^>]*w:styleId="TOC[1-9]"[^>]*>[\s\S]*?<\/w:style>/g, (s) => s.includes('</w:pPr>')
     ? s.replace('</w:pPr>', '<w:jc w:val="left"/></w:pPr>')
     : s.replace(/(<w:rPr>|<\/w:style>)/, '<w:pPr><w:jc w:val="left"/></w:pPr>$1'))
+  // Khối mã (pseudocode, cây thư mục): canh trái, chữ đơn cách, không giãn chữ như thân bài.
+  out = out.replace(/(<w:style [^>]*w:styleId="SourceCode"[^>]*>[\s\S]*?<w:pPr>)/, '$1<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/>')
   const missing = Object.entries({ ...R3_STYLES, TableofFigures: TOF_STYLE, CaptionNote: NOTE_STYLE }).filter(([id]) => !styles.includes(`w:styleId="${id}"`)).map(([, xml]) => xml).join('')
-  return out.replace('</w:styles>', () => missing + MARKER_STYLE + '</w:styles>')
+  return out.replace('</w:styles>', () => missing + CODE_CHAR + MARKER_STYLE + '</w:styles>')
 }
 
+const CODE_CHAR = '<w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar"><w:name w:val="Verbatim Char"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr></w:style>'
 const MARKER_STYLE = '<w:style w:type="character" w:customStyle="1" w:styleId="Marker"><w:name w:val="Marker"/><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="FFFF00"/></w:rPr></w:style>'
 
 

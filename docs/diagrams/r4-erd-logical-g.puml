@@ -9,7 +9,6 @@ skinparam ClassBorderColor #333333
 skinparam ClassFontSize 11
 skinparam ClassAttributeFontSize 11
 title Logical data model (7/8): Utilities\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
-left to right direction
 
 entity utility_periods {
   * id : bigint <<PK>>
@@ -85,9 +84,10 @@ entity utility_shares {
   run_id : bigint <<FK>>
 }
 
-utility_periods ||--o{ meter_readings : period_id
-utility_periods |o--o{ utility_room_results : period_id
-utility_runs |o--o{ utility_room_results : run_id
-utility_periods |o--o{ utility_shares : period_id
-utility_runs |o--o{ utility_shares : run_id
+utility_periods ||-left-o{ meter_readings : period_id
+utility_periods |o-down-o{ utility_room_results : period_id
+utility_runs |o-down-o{ utility_room_results : run_id
+utility_periods |o-down-o{ utility_shares : period_id
+utility_runs |o-down-o{ utility_shares : run_id
+utility_periods -[hidden]right- utility_runs
 @enduml

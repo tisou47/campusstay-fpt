@@ -1,0 +1,47 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 170
+skinparam ParticipantPadding 4
+skinparam BoxPadding 4
+autonumber
+title Sequence 5: the manager asks for an AI explanation (FR-49)
+actor Manager
+participant "Allocation\nController" as C
+participant "Explanation\nService" as E
+participant "Explanation\nClient" as K
+participant "Claude API" as AI
+database PostgreSQL as DB
+
+Manager -> C : POST .../{roomId}/explanation
+C -> E : explain(batchId, roomId)
+E -> DB : preview (AllocationService.get)\nand survey answers, no transaction
+alt room not in the preview
+  E --> C : 404 NOT_FOUND
+else fewer than 2 students\nhave done the survey
+  E --> C : 422 NOT_ENOUGH_SURVEYS
+else enough surveys
+  E -> DB : SELECT ai_explanations\nWHERE hash = sha256(\nmodel, system, data)
+  alt saved answer found
+    E -> E : use the saved answer
+  else not saved
+    E -> K : ask(system, data, people)
+    K -> AI : messages.create(structured output,\nmax 20 s, no retry)
+    alt no answer in 20 s, HTTP error,\nrefused, cut off, or the answer\nbreaks a limit (empty, too long,\nmore than 3 points, unknown Bạn)
+      AI --> K : error, or an unusable answer
+      K --> E : empty (one log line)
+    else usable answer
+      AI --> K : tomTat, diemHop, canLuuY
+      K --> E : Reply(explanation, tokens)
+      E -> DB : INSERT ai_explanations\nON CONFLICT DO NOTHING,\nthen SELECT again
+    end
+  end
+  E --> C : View(studentIds, explanation or null)
+end
+C --> Manager : 200 View, or 404 or 422\nfor the first two branches
+note over K : With an empty ANTHROPIC_API_KEY,\nask returns empty and calls nothing.
+@enduml
