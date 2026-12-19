@@ -137,6 +137,7 @@ test('text is justified, captions are numbered fields and both lists follow the 
     for (const id of ['Caption', 'Bang0']) assert.equal(styles.split(`w:styleId="${id}"`).length, 2, `${f}: ${id}`)
     const xml = strFromU8(files['word/document.xml'])
     assert.ok(!/(Image|Table)Caption"/.test(xml), f)
+    assert.ok(!/<w:pStyle w:val="Bang0"\/>(?!<w:jc w:val="left"\/>)/.test(xml.slice(xml.indexOf("Record of Changes"))), `${f}: chữ trong bảng thân bài canh trái`)
     const order = ['</w:sdt>', 'TOC \\h \\z \\c "Figure"', 'TOC \\h \\z \\c "Table"', 'SEQ Table', 'SEQ Figure'].map((s) => xml.indexOf(s))
     assert.ok(order.every((x, i) => x > (order[i - 1] ?? -1)), `${f}: ${order}`)
     // Chú thích bảng nằm trên bảng, chú thích hình nằm dưới hình.

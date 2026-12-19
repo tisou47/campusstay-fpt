@@ -2,20 +2,26 @@
 !include style.iuml
 skinparam wrapWidth 90
 skinparam dpi 160
+skinparam conditionStyle InsideDiamond
 title WF-03 (4/4) Settle
 |Student|
-(C)
-switch (Answer within DISPUTE_HOURS? (BR-NP-07))
-case ([accept])
-  :Accept the statement;
-case ([dispute, reason ≥ 20 characters])
-  |Dorm manager|
-  :Decide each charge: keep, reduce or waive (BR-BT-04, BR-BT-05);
-case ([no answer])
-  |Scheduler|
-  :Settle as sent at the deadline (BR-NP-07);
-endswitch
+|Dorm manager|
+|Scheduler|
 |CampusStay|
-:Booking CHECKED_OUT; damage and overstay invoices; refund to queue (BR-NP-12, BR-HOAN-01..05);
+|Student|
+(C)
+if (Accepted?) then ([yes])
+  :Accept the statement;
+else ([no])
+  if (Disputed?) then ([yes])
+    |Dorm manager|
+    :Decide each charge: keep, reduce or waive;
+  else ([no answer])
+    |Scheduler|
+    :Settle as sent at the deadline;
+  endif
+endif
+|CampusStay|
+:Booking CHECKED_OUT; invoices and refund to queue;
 stop
 @enduml

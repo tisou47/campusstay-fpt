@@ -1,0 +1,27 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+title Use cases of the dorm manager alone
+left to right direction
+actor "Dorm manager" as M
+rectangle CampusStay {
+  usecase "UC-12 Set up a term with dates and prices" as UC12
+  usecase "UC-13 Import students" as UC13
+  usecase "UC-14 Run room allocation" as UC14
+  usecase "UC-15 Assign a bed manually" as UC15
+  usecase "UC-17 Transfer a student to another bed" as UC17
+  usecase "UC-20 Decide a damage dispute" as UC20
+  usecase "UC-21 Record and cancel a violation" as UC21
+  usecase "UC-28 Change business settings" as UC28
+  usecase "UC-29 Verify audit log integrity" as UC29
+}
+M -- UC12
+M -- UC13
+M -- UC14
+M -- UC15
+M -- UC17
+M -- UC20
+M -- UC21
+M -- UC28
+M -- UC29
+@enduml

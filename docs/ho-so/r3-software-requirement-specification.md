@@ -16,6 +16,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (AI-01, BR-XP-08, FR-49, EI-10); students may simulate a transfer only for their own invoice (BR-TT-10, FR-47) |
 | 15/12/2026 | M | Lê Thành Minh Trung | Thresholds of NFR-07 and NFR-08 committed before the measurement; NFR-08 covers check-in in the app |
 | 15/12/2026 | M | Lê Thành Minh Trung | Results of NFR-07 and NFR-08 measured on the production server; the test computer used a mobile phone connection |
+| 19/12/2026 | M | Lê Thành Minh Trung | AI-01 measured on the production server: the model `claude-opus-5-5` meets the threshold (10 of 10 rooms, 5.5 to 8.5 s); the survey answers sent to the AI now carry their meaning |
 
 ## 1. Introduction
 
@@ -95,101 +96,101 @@ Student data comes from a CSV or Excel file imported by staff (BR-TK-06). The co
 
 ## 3. Business Rules
 
-The rules below come from the team's business rule catalogue (`docs/nghiep-vu/quy-tac.md`), in the same order and with the same codes. A code never changes; a withdrawn rule keeps its row. Values written as `NAME` are business settings that the manager or accountant can change on the Settings screen within allowed limits (BR-TK-07); the defaults in brackets are placeholders until the dormitory gives real values.
+The rules below come from the team's business rule catalogue, in the same order and with the same codes. A code never changes; a withdrawn rule keeps its row. Values written as `NAME` are business settings that the manager or accountant can change on the Settings screen within allowed limits (BR-TK-07); the defaults in brackets are placeholders until the dormitory gives real values.
 <!-- src: grep -c '^| BR-' docs/nghiep-vu/quy-tac.md → 86 -->
 
 Type follows Wiegers: **Fact** (a true statement about the business), **Constraint** (limits what may happen), **Action enabler** (a condition that triggers an action), **Inference** (new knowledge derived from facts), **Computation** (a formula). Enforcement is **hard** when the system blocks or performs the action, **soft** when it depends on a person following a procedure or only warns.
 
-Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa Lạc campus); "FPT: Finance regulation 2022–2023" is the university's finance regulation of that school year; "BA decision" gives the date and the section of the phase 1 design of version 3; "CampusStay: slice N" is an extension made by the project, written in the specification of that slice.
+Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa Lạc campus); "FPT: Finance regulation 2022–2023" is the university's finance regulation of that school year; "Leader decision" gives the date on which the project Leader decided the rule; "Team-defined" is a rule the project team set itself, beyond what the university documents say.
 
 | ID | Rule | Type | Source | Enforcement | Exceptions |
 |---|---|---|---|---|---|
 | BR-KY-01 | The year has three terms, Spring, Summer and Fall; each term has a start date, an end date and a price for each room type, and a booking covers the whole term. | Fact | FPT: Dormitory Handbook | hard | — |
-| BR-KY-02 | A term ends on the 30th of its last month (Spring 30/4, Summer 30/8, Fall 30/12); staff enter the dates when they create the term. | Constraint | FPT: Dormitory Handbook · BA decision 13/12/2026 (§4.4) | soft: the system does not check the dates | — |
-| BR-KY-03 | The renewal window and the cancellation deadline for the next term close on the 20th of the last month of the current term; staff enter the dates when they open the term. | Constraint | BA decision 13/12/2026 (§4.4) | soft: entered by staff | Demo data shortens the renewal window to 01/11–05/11 so that the demo fits one session. |
-| BR-KY-04 | Each term has four dates, renewal open and close and new registration open and close; renewal comes before new registration, and a term opens for registration only when all four dates are set. | Constraint | CampusStay: slices 1, 3 | hard | — |
-| BR-KY-05 | A term only moves forward, DRAFT → OPEN → ACTIVE → CLOSED; the manager opens a term, the daily job moves it to ACTIVE from the start date and to CLOSED after the end date, and the manager may make either of these two moves earlier by hand. | Constraint | CampusStay: slice 1, slice 5 §5.2 · BA decision 15/12/2026 | hard | — |
-| BR-KY-06 | Business time (the demo clock) is separate from real time; sign-in, OTP and the audit log always use real time. | Fact | CampusStay: slice 5 | hard | — |
+| BR-KY-02 | A term ends on the 30th of its last month (Spring 30/4, Summer 30/8, Fall 30/12); staff enter the dates when they create the term. | Constraint | FPT: Dormitory Handbook · Leader decision 13/12/2026 | soft: the system does not check the dates | — |
+| BR-KY-03 | The renewal window and the cancellation deadline for the next term close on the 20th of the last month of the current term; staff enter the dates when they open the term. | Constraint | Leader decision 13/12/2026 | soft: entered by staff | Demo data shortens the renewal window to 01/11–05/11 so that the demo fits one session. |
+| BR-KY-04 | Each term has four dates, renewal open and close and new registration open and close; renewal comes before new registration, and a term opens for registration only when all four dates are set. | Constraint | Team-defined | hard | — |
+| BR-KY-05 | A term only moves forward, DRAFT → OPEN → ACTIVE → CLOSED; the manager opens a term, the daily job moves it to ACTIVE from the start date and to CLOSED after the end date, and the manager may make either of these two moves earlier by hand. | Constraint | Leader decision 15/12/2026 · Team-defined | hard | — |
+| BR-KY-06 | Business time (the demo clock) is separate from real time; sign-in, OTP and the audit log always use real time. | Fact | Team-defined | hard | — |
 | BR-DK-01 | Only students whose academic status is "studying" may register or renew. | Constraint | FPT: Dormitory Handbook | hard | The status comes from the imported student data (BR-TK-06). |
-| BR-DK-02 | A student has at most one active application in a term; a late-payment application that has been fully refunded is no longer active. | Constraint | CampusStay: slice 3 · BA decision 13/12/2026 (issue 65) · BA decision 14/12/2026 | hard | How the registration screen shows a refunded late application is a screen requirement, see section 5. |
-| BR-DK-03 | Renewal is only for a student who has a bed in the term just before and keeps the same bed; if that bed can no longer be used (maintenance, gender change, room type not offered), the system says why and the student may apply as new for the same room type within the renewal window. | Constraint | FPT: Dormitory Handbook · CampusStay: slice 3 | hard | — |
-| BR-DK-04 | The quota of a room type and gender equals beds in use minus occupied beds minus applications on hold minus paid applications waiting for allocation; the system never sells more than the quota. | Computation | CampusStay: slice 3 | hard | — |
-| BR-DK-05 | A new application holds its place for `HOLD_HOURS` hours (default 24) waiting for payment; when the hold ends unpaid, the application expires and the place returns to the quota. | Action enabler | CampusStay: slice 3, slice 5 §5.1 | hard | Payment after the hold: BR-TT-07. |
-| BR-DK-06 | A student may cancel their own unpaid application; a paid application waiting for allocation can only be cancelled by the manager, with a reason, and the money paid goes to the refund queue. | Constraint | CampusStay: slices 3, 4 | hard | — |
-| BR-DK-07 | New applicants may form a roommate group with a 6-character code; members share the term, room type and gender, the group may not be larger than the room, and more than 10 wrong codes in one hour blocks further tries. | Constraint | CampusStay: slice 3 | hard | — |
-| BR-DK-08 | Students answer a lifestyle survey that the allocation uses to match roommates. | Fact | CampusStay: slices 2, 6 | soft: registration does not require it | — |
+| BR-DK-02 | A student has at most one active application in a term; a late-payment application that has been fully refunded is no longer active. | Constraint | Leader decisions 13/12/2026, 14/12/2026 · Team-defined | hard | How the registration screen shows a refunded late application is a screen requirement, see section 5. |
+| BR-DK-03 | Renewal is only for a student who has a bed in the term just before and keeps the same bed; if that bed can no longer be used (maintenance, gender change, room type not offered), the system says why and the student may apply as new for the same room type within the renewal window. | Constraint | FPT: Dormitory Handbook · Team-defined | hard | — |
+| BR-DK-04 | The quota of a room type and gender equals beds in use minus occupied beds minus applications on hold minus paid applications waiting for allocation; the system never sells more than the quota. | Computation | Team-defined | hard | — |
+| BR-DK-05 | A new application holds its place for `HOLD_HOURS` hours (default 24) waiting for payment; when the hold ends unpaid, the application expires and the place returns to the quota. | Action enabler | Team-defined | hard | Payment after the hold: BR-TT-07. |
+| BR-DK-06 | A student may cancel their own unpaid application; a paid application waiting for allocation can only be cancelled by the manager, with a reason, and the money paid goes to the refund queue. | Constraint | Team-defined | hard | — |
+| BR-DK-07 | New applicants may form a roommate group with a 6-character code; members share the term, room type and gender, the group may not be larger than the room, and more than 10 wrong codes in one hour blocks further tries. | Constraint | Team-defined | hard | — |
+| BR-DK-08 | Students answer a lifestyle survey that the allocation uses to match roommates. | Fact | Team-defined | soft: registration does not require it | — |
 | BR-TT-01 | An application creates one invoice for the whole term fee, at the term price at the time of applying. | Action enabler | FPT: Dormitory Handbook (fee paid per term) | hard | — |
-| BR-TT-02 | Withdrawn (slice 23). | — | CampusStay: slices 4, 7 | — | Replaced by BR-TT-03: no deposit. |
-| BR-TT-03 | No deposit is charged; the registration invoice has only the term fee, and deposits collected before became refund queue items for the full amount. | Constraint | FPT: Dormitory Handbook (no separate deposit) · BA decision 13/12/2026 (§4.1) | hard | Deposit fields stay in the API for the released app and are always 0 for new settlements. |
-| BR-TT-04 | Students pay by VietQR bank transfer to the dormitory account, with the invoice code in the transfer content. | Fact | CampusStay: slice 4 | hard | Bank details are the settings `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`. |
-| BR-TT-05 | The bank reports transfers through the SePay webhook with a secret key; each transaction is recorded only once, and a transfer that matches no invoice is matched by hand by the accountant. | Constraint | CampusStay: slice 4 | hard | — |
-| BR-TT-06 | An underpayment leaves the invoice partially paid until the rest arrives; an overpayment sends the excess to the refund queue; a payment to an invoice that is already paid or cancelled is refunded in full. | Inference | CampusStay: slice 4 §5 | hard | — |
-| BR-TT-07 | A full payment after the hold ended restores the application as if paid on time while quota remains (for renewal, while the old bed is still free); otherwise the invoice is cancelled and the payment refunded in full. | Inference | CampusStay: slice 4 §5, slice 11 | hard | — |
-| BR-TT-08 | Money owed to students sits in the refund queue; the accountant transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | CampusStay: slice 4, slice 14 §6 | hard | — |
-| BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | CampusStay: slices 7, 8, 14 · BA decision 15/12/2026 | hard | — |
-| BR-TT-10 | The demo build has a button that simulates a bank transfer: staff may use it for any invoice, a student only for their own. The production build does not have it. | Constraint | CampusStay: slice 4 | hard | — |
-| BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | CampusStay: slice 6 §4 · BA decision 15/12/2026 | hard | The manager may choose, for one preview, to split groups larger than the room. |
-| BR-XP-02 | Single applicants are matched by a compatibility score of lifestyle, cohort and major, weighted by three settings that add up to 100 (`MATCH_WEIGHT_LIFESTYLE` 60, `MATCH_WEIGHT_COHORT` 25, `MATCH_WEIGHT_MAJOR` 15). | Computation | CampusStay: slice 6 | hard | — |
-| BR-XP-03 | Allocation has two steps, preview then commit; if the data changes after the preview, the preview becomes stale and must be run again. | Constraint | CampusStay: slice 6 §5 | hard | — |
-| BR-XP-04 | Staff may assign a waiting application by hand to a free bed of the same room type and gender. | Action enabler | CampusStay: slice 6 | hard | — |
-| BR-XP-05 | Only staff transfer a student to another bed, with a reason, while the term is open or active; the new bed must be free and of the same gender. | Constraint | CampusStay: slice 7 §8.1 | hard | — |
-| BR-XP-06 | A transfer to a room type with a different price charges or refunds the difference for the remaining days when `ROOM_DIFF_MODE` is `PRORATA` (default) and nothing when it is `NONE`; money the dormitory owes the student is first set against the student's unpaid price-difference invoices. | Computation | CampusStay: slice 7 §7.2, slice 11 | hard | — |
-| BR-XP-07 | The booking statuses that hold a bed come from one shared list. | Fact | CampusStay: slice 13 | hard | — |
-| BR-XP-08 | The explanation of a room match written by AI is for information only and does not decide the allocation; the data sent has nothing that identifies a student. | Constraint | CampusStay: slice 32 | hard | — |
-| BR-NP-01 | A student may check in from `CHECKIN_EARLY_DAYS` days (default 3) before the term start, while the term is open or active. | Constraint | FPT: Dormitory Handbook · CampusStay: slice 7 | hard | — |
-| BR-NP-02 | A booking not checked in more than `NO_SHOW_DAYS` days (default 14) after the term start is a no-show, and its bed returns to the pool. | Action enabler | CampusStay: slice 7 §6 | hard | — |
-| BR-NP-03 | Check-in and check-out each have an inspection record of the room items; a record made by the student needs at least `MIN_OVERVIEW_PHOTOS` overview photos (default 2), taken in the app with a one-time capture token that expires after `CAPTURE_TOKEN_MINUTES` minutes (default 5). | Constraint | FPT: Dormitory Handbook · CampusStay: slices 13, 17 | hard | — |
-| BR-NP-04 | A student who checks in by themself has `CHECKIN_REPORT_HOURS` hours (default 24) to send the check-in record; after that the record is closed with every item good. | Action enabler | CampusStay: slice 13 §5.3 | hard | — |
-| BR-NP-05 | Each room has a door code stored encrypted; only students staying in the room see it, and the code never goes into the audit log, logs or push messages. | Constraint | CampusStay: slice 13 §3 | hard | — |
-| BR-NP-06 | After each check-out, and after a check-in to a room with no code, staff get a task to check the room and change the door code, due in `CHECKOUT_TASK_HOURS` hours (default 24). | Action enabler | CampusStay: slice 13 | hard | — |
-| BR-NP-07 | At check-out staff inspect the room and send the checkout statement; the student has `DISPUTE_HOURS` hours (default 72) to accept or dispute it, and without an answer it is settled as sent. | Action enabler | CampusStay: slice 13 §6, slice 14 §4 | hard | — |
-| BR-NP-08 | A booking still not checked out `OVERSTAY_GRACE_HOURS` hours (default 24) after the term end, and not renewed on the same bed, becomes overstay and the student is reminded every day. | Action enabler | FPT: Dormitory Handbook · CampusStay: slice 14 §5 | hard | — |
-| BR-NP-09 | The overstay fee per day is the term price divided by the days of the term times `OVERSTAY_RATE` (default 1.5), rounded down to the thousand. | Computation | CampusStay: slice 14 §5.3 | hard | — |
-| BR-NP-10 | A student renewed on the same bed does not check out: from the new term start the old booking is checked out and the new one checked in automatically, with no record and no settlement. | Inference | CampusStay: slice 7 §5 | hard | — |
+| BR-TT-02 | Withdrawn. | — | Team-defined | — | Replaced by BR-TT-03: no deposit. |
+| BR-TT-03 | No deposit is charged; the registration invoice has only the term fee, and deposits collected before became refund queue items for the full amount. | Constraint | FPT: Dormitory Handbook (no separate deposit) · Leader decision 13/12/2026 | hard | Deposit fields stay in the API for the released app and are always 0 for new settlements. |
+| BR-TT-04 | Students pay by VietQR bank transfer to the dormitory account, with the invoice code in the transfer content. | Fact | Team-defined | hard | Bank details are the settings `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`. |
+| BR-TT-05 | The bank reports transfers through the SePay webhook with a secret key; each transaction is recorded only once, and a transfer that matches no invoice is matched by hand by the accountant. | Constraint | Team-defined | hard | — |
+| BR-TT-06 | An underpayment leaves the invoice partially paid until the rest arrives; an overpayment sends the excess to the refund queue; a payment to an invoice that is already paid or cancelled is refunded in full. | Inference | Team-defined | hard | — |
+| BR-TT-07 | A full payment after the hold ended restores the application as if paid on time while quota remains (for renewal, while the old bed is still free); otherwise the invoice is cancelled and the payment refunded in full. | Inference | Team-defined | hard | — |
+| BR-TT-08 | Money owed to students sits in the refund queue; the accountant transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | Team-defined | hard | — |
+| BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | Leader decision 15/12/2026 · Team-defined | hard | — |
+| BR-TT-10 | The demo build has a button that simulates a bank transfer: staff may use it for any invoice, a student only for their own. The production build does not have it. | Constraint | Team-defined | hard | — |
+| BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | Leader decision 15/12/2026 · Team-defined | hard | The manager may choose, for one preview, to split groups larger than the room. |
+| BR-XP-02 | Single applicants are matched by a compatibility score of lifestyle, cohort and major, weighted by three settings that add up to 100 (`MATCH_WEIGHT_LIFESTYLE` 60, `MATCH_WEIGHT_COHORT` 25, `MATCH_WEIGHT_MAJOR` 15). | Computation | Team-defined | hard | — |
+| BR-XP-03 | Allocation has two steps, preview then commit; if the data changes after the preview, the preview becomes stale and must be run again. | Constraint | Team-defined | hard | — |
+| BR-XP-04 | Staff may assign a waiting application by hand to a free bed of the same room type and gender. | Action enabler | Team-defined | hard | — |
+| BR-XP-05 | Only staff transfer a student to another bed, with a reason, while the term is open or active; the new bed must be free and of the same gender. | Constraint | Team-defined | hard | — |
+| BR-XP-06 | A transfer to a room type with a different price charges or refunds the difference for the remaining days when `ROOM_DIFF_MODE` is `PRORATA` (default) and nothing when it is `NONE`; money the dormitory owes the student is first set against the student's unpaid price-difference invoices. | Computation | Team-defined | hard | — |
+| BR-XP-07 | The booking statuses that hold a bed come from one shared list. | Fact | Team-defined | hard | — |
+| BR-XP-08 | The explanation of a room match written by AI is for information only and does not decide the allocation; the data sent has nothing that identifies a student. | Constraint | Team-defined | hard | — |
+| BR-NP-01 | A student may check in from `CHECKIN_EARLY_DAYS` days (default 3) before the term start, while the term is open or active. | Constraint | FPT: Dormitory Handbook · Team-defined | hard | — |
+| BR-NP-02 | A booking not checked in more than `NO_SHOW_DAYS` days (default 14) after the term start is a no-show, and its bed returns to the pool. | Action enabler | Team-defined | hard | — |
+| BR-NP-03 | Check-in and check-out each have an inspection record of the room items; a record made by the student needs at least `MIN_OVERVIEW_PHOTOS` overview photos (default 2), taken in the app with a one-time capture token that expires after `CAPTURE_TOKEN_MINUTES` minutes (default 5). | Constraint | FPT: Dormitory Handbook · Team-defined | hard | — |
+| BR-NP-04 | A student who checks in by themself has `CHECKIN_REPORT_HOURS` hours (default 24) to send the check-in record; after that the record is closed with every item good. | Action enabler | Team-defined | hard | — |
+| BR-NP-05 | Each room has a door code stored encrypted; only students staying in the room see it, and the code never goes into the audit log, logs or push messages. | Constraint | Team-defined | hard | — |
+| BR-NP-06 | After each check-out, and after a check-in to a room with no code, staff get a task to check the room and change the door code, due in `CHECKOUT_TASK_HOURS` hours (default 24). | Action enabler | Team-defined | hard | — |
+| BR-NP-07 | At check-out staff inspect the room and send the checkout statement; the student has `DISPUTE_HOURS` hours (default 72) to accept or dispute it, and without an answer it is settled as sent. | Action enabler | Team-defined | hard | — |
+| BR-NP-08 | A booking still not checked out `OVERSTAY_GRACE_HOURS` hours (default 24) after the term end, and not renewed on the same bed, becomes overstay and the student is reminded every day. | Action enabler | FPT: Dormitory Handbook · Team-defined | hard | — |
+| BR-NP-09 | The overstay fee per day is the term price divided by the days of the term times `OVERSTAY_RATE` (default 1.5), rounded down to the thousand. | Computation | Team-defined | hard | — |
+| BR-NP-10 | A student renewed on the same bed does not check out: from the new term start the old booking is checked out and the new one checked in automatically, with no record and no settlement. | Inference | Team-defined | hard | — |
 | BR-NP-11 | A student who becomes reserved or dropped while holding a bed must leave; staff see them in the forced check-out list. | Constraint | FPT: Dormitory Handbook | hard | — |
-| BR-NP-12 | At check-out, what the student owes becomes an invoice and what the dormitory owes goes to the refund queue, without setting one against the other; open utility and price-difference invoices stay open, and utilities are not charged at check-out (BR-DN-06). | Constraint | BA decision 13/12/2026 (§4.1) | hard | — |
+| BR-NP-12 | At check-out, what the student owes becomes an invoice and what the dormitory owes goes to the refund queue, without setting one against the other; open utility and price-difference invoices stay open, and utilities are not charged at check-out (BR-DN-06). | Constraint | Leader decision 13/12/2026 | hard | — |
 | BR-BT-01 | An item that was good at check-in and is damaged or missing at check-out is charged at the replacement price in the inventory item catalogue. | Computation | FPT: Dormitory Handbook | hard | — |
-| BR-BT-02 | When staff change a damage amount from the one the system calculated, they must give a reason, and the student sees the reason on the checkout statement. | Constraint | CampusStay: slice 7 §8.2 · version 2 handover, issue 59 | hard | — |
-| BR-BT-03 | Damage to a shared item of the room is split among the students staying there by the largest remainder method to the thousand dong; each roommate is told their share and the dispute deadline. | Computation | CampusStay: slice 14 §3 | hard | — |
-| BR-BT-04 | A student may dispute the checkout statement or their share, with a reason of at least 20 characters; the manager decides each charge (keep, reduce or waive) with a reason of any length, and the decision is final. | Constraint | CampusStay: slice 14 §4 · BA decision 15/12/2026 | hard | — |
-| BR-BT-05 | A dispute shows the check-in and check-out photos side by side, with the hash and the time of each photo. | Fact | CampusStay: slice 14 §4.2 | hard | — |
-| BR-BT-06 | A student who has left (holds no bed) and has an overdue invoice gets one push and one email, then one every 30 days, until the debt is paid or the accountant writes it off with a reason of at least 20 characters; a write-off cancels an unpaid invoice and lowers a partly paid one to the amount paid, without refund. | Action enabler | BA decision 13/12/2026 (§4.1) | hard | Registration invoices are not debts: their application expires instead. |
-| BR-HOAN-01 | The term fee refunded when leaving early is price × remaining days ÷ term days × refund percent, rounded down to the thousand. | Computation | CampusStay: slice 7 §7 | hard | — |
-| BR-HOAN-02 | Withdrawn (slice 23). | — | CampusStay: slice 7 §7 | — | Replaced by BR-HOAN-03 to BR-HOAN-05: one percent per leave reason. |
-| BR-HOAN-03 | A student who asks to leave, including when reserved or dropped, gets `REFUND_PERCENT_VOLUNTARY` (default 0%) of the term fee; the automatic forced leave uses this percent. | Computation | FPT: Dormitory Handbook (no refund when cancelling mid-term) · BA decision 13/12/2026 (§4.3) | hard | — |
-| BR-HOAN-04 | A student removed for discipline gets `REFUND_PERCENT_DISCIPLINE` (default 0%). | Computation | FPT: Dormitory Handbook · BA decision 13/12/2026 (§4.3) | hard | — |
-| BR-HOAN-05 | A student who leaves for a reason on the university's side (room closed, repairs) gets `REFUND_PERCENT_SCHOOL` (default 100%) of the unused days. | Computation | FPT: Finance regulation 2022–2023 · BA decision 13/12/2026 (§4.3) | hard | — |
-| BR-HOAN-06 | A no-show gets `REFUND_PERCENT_NO_SHOW` (default 0%) of the term fee. | Computation | BA decision 13/12/2026 (§4.3) · CampusStay: slice 7 §6 | hard | — |
-| BR-HOAN-07 | Staff must choose the leave reason (BR-HOAN-03 to BR-HOAN-05) when a student leaves; the reason is written on the statement, the settlement and the audit log. | Constraint | BA decision 13/12/2026 (§4.3) | hard | — |
-| BR-HOAN-08 | Withdrawn (slice 23). | — | CampusStay: slice 7, slice 9 §6, slice 14 | — | Deposits no longer exist (BR-TT-03). |
-| BR-HOAN-09 | Students enter their own refund bank account and the audit log keeps only the masked number; the account is locked while an item is in an exported transfer file and not yet marked refunded, and an item marked as bounced by the bank returns to the queue and unlocks the account. | Constraint | CampusStay: slice 14 §6.1 · version 2 handover, issues 60, 73, 82 | hard | When the refund progress screen asks for the account is a screen requirement, see section 5. |
-| BR-HOAN-10 | Students can follow each refund item: when it was created, when it was paid and its reference. | Fact | CampusStay: slice 14 §6.2 | hard | — |
-| BR-HOAN-11 | A refund records a transfer made outside the system; each item is marked refunded only once, with the date and a reference. | Constraint | CampusStay: slices 4, 7 | hard | — |
-| BR-HOAN-12 | The refund date may not be after today. | Constraint | CampusStay: version 2 handover, issue 25 | hard | — |
-| BR-DN-01 | Staff enter each room's meter readings every month, on screen or by CSV; a file with one bad row writes nothing, the previous reading fills in from the last entry, and an old month can be corrected until the term is issued, which also moves the next month's starting reading. | Constraint | CampusStay: slice 8 §3 · BA decision 14/12/2026 (slice 24) | hard | — |
-| BR-DN-02 | The free allowance is per room per term, 200 kWh of electricity and 12 m³ of water by default, set per room type, whatever the number of occupants. | Fact | FPT: Dormitory Handbook · BA decision 13/12/2026 (§4.2) | hard | — |
-| BR-DN-03 | Electricity and water are counted separately; unused electricity allowance does not cover water and the other way round. | Constraint | FPT: Dormitory Handbook · BA decision 13/12/2026 (§4.2) | hard | — |
-| BR-DN-04 | Usage over the allowance costs `ELEC_PRICE_PER_KWH` (default 2,500 ₫ per kWh) and `WATER_PRICE_PER_M3` (default 10,000 ₫ per m³); an issued run keeps the prices it was issued with. | Computation | FPT: Dormitory Handbook · BA decision 13/12/2026 (§4.2) | hard | — |
-| BR-DN-05 | The over-allowance cost is split by the nights each student actually stayed in the term; the setting `UTILITY_SPLIT_MODE` can switch to an equal split as FPT does. | Computation | BA decision 13/12/2026 (§4.2) | hard | — |
-| BR-DN-06 | Utilities are billed once after the term ends: open the run, preview, issue; students who left during the term are billed at that time for the nights they stayed, and the checkout statement says utilities are billed after the term ends. | Constraint | BA decision 13/12/2026 (§4.2) · BA decision 14/12/2026 (slice 24) | hard | Applies from Fall 2026. |
-| BR-DN-07 | A room taken out of use during the term but with nights stayed still accepts meter readings. | Constraint | BA decision 13/12/2026 (§4.2) | hard | — |
-| BR-DN-08 | A new reading lower than the previous one is rejected; usage more than 5 times the average of the three previous months gives a warning. | Constraint | CampusStay: slice 8 §3.2 | hard (lower reading) · soft (warning) | — |
-| BR-UT-01 | Each student has a credit score equal to `CREDIT_START` (default 100) minus the points of violations not cancelled; the score is calculated when needed, not stored, and may be negative. | Computation | FPT: Dormitory Handbook · BA decisions 13/12/2026 (§4.5), 14/12/2026 (slice 25) | hard | — |
-| BR-UT-02 | Only the dorm manager records a violation, with a date not after today, a description of 10 to 500 characters and 1 to 100 points; staff and accountants only view, and the student is notified in the app. | Constraint | FPT: Dormitory Handbook · BA decisions 13/12/2026 (§4.5), 14/12/2026 (slice 25) | hard | — |
-| BR-UT-03 | Cancelling a violation needs a reason; a cancelled violation stays visible and cannot be edited, and every record and cancel goes into the audit log. | Constraint | BA decision 13/12/2026 (§4.5) | hard | — |
-| BR-UT-04 | Moved to UI: see section 5. | — | BA decision 13/12/2026 (§4.5) | — | A screen requirement (where students see their score), not a business rule. |
-| BR-UT-05 | A renewal or new application from a student whose score is below `CREDIT_MIN_TO_REGISTER` (default 50) is refused with the reason shown on the registration screen; a score equal to the minimum is accepted, and applications made earlier are not cancelled. | Constraint | FPT: Dormitory Handbook (credit is a criterion for the next term) · BA decision 13/12/2026 (§4.5) | hard | — |
-| BR-TK-01 | There are five roles, student, dorm staff, dorm manager, accountant and administrator, and each function is open only to the roles that need it. | Constraint | CampusStay: design 1.0 | hard | — |
-| BR-TK-02 | Students sign in with their student code and a 6-digit OTP sent to their university email; the code lives 5 minutes and dies after 5 wrong tries, a new code needs 60 seconds since the last and at most 5 codes per hour, and the answer never reveals whether a student code exists. | Constraint | CampusStay: slice 2 | hard | — |
-| BR-TK-03 | Staff sign in with email and password; a web session lasts 8 hours and a student app session 30 days, and locking, unlocking, changing role, changing password or signing out everywhere ends every older session at once. | Constraint | CampusStay: design 1.0, slices 16, 22 | hard | — |
-| BR-TK-04 | Each staff member has their own account; the administrator creates accounts, assigns roles, locks and resets passwords, a temporary password is emailed, lasts 72 hours and must be changed at first sign-in, accounts are never deleted, and at least one administrator always stays unlocked. | Constraint | BA decision 13/12/2026 (§2, goal 4) · CampusStay: slice 22 | hard | — |
-| BR-TK-05 | A student code must match `STUDENT_CODE_PATTERN`; when it has the form of 2 letters and 2 digits, the major and cohort are derived from it. | Inference | FPT: student code format · CampusStay: slice 2 | hard | — |
-| BR-TK-06 | Students are imported from a CSV or Excel file of at most 5,000 rows at a time. | Constraint | CampusStay: slice 2 | hard | — |
-| BR-TK-07 | Each business parameter is one setting, and the Settings screen only accepts values within the allowed range. | Constraint | CampusStay: design 1.0 | hard | — |
-| BR-NK-01 | Each sensitive action writes one audit log entry, with who, when (real time), before and after, in the same transaction as the action. | Constraint | CampusStay: slice 13 §3.4, slice 15 §3 | hard | — |
-| BR-NK-02 | Audit entries form a hash chain, and nobody can add or delete an entry by hand. | Constraint | CampusStay: slice 15 §3 | hard | — |
-| BR-NK-03 | Integrity is checked daily and on demand, finding edited entries, a broken chain, and inspection photos that were changed or lost. | Action enabler | CampusStay: slice 15 §5 | hard | — |
-| BR-NK-04 | Door codes and full bank account numbers never go into the audit log. | Constraint | CampusStay: slices 13, 14 | hard | — |
+| BR-BT-02 | When staff change a damage amount from the one the system calculated, they must give a reason, and the student sees the reason on the checkout statement. | Constraint | Team-defined | hard | — |
+| BR-BT-03 | Damage to a shared item of the room is split among the students staying there by the largest remainder method to the thousand dong; each roommate is told their share and the dispute deadline. | Computation | Team-defined | hard | — |
+| BR-BT-04 | A student may dispute the checkout statement or their share, with a reason of at least 20 characters; the manager decides each charge (keep, reduce or waive) with a reason of any length, and the decision is final. | Constraint | Leader decision 15/12/2026 · Team-defined | hard | — |
+| BR-BT-05 | A dispute shows the check-in and check-out photos side by side, with the hash and the time of each photo. | Fact | Team-defined | hard | — |
+| BR-BT-06 | A student who has left (holds no bed) and has an overdue invoice gets one push and one email, then one every 30 days, until the debt is paid or the accountant writes it off with a reason of at least 20 characters; a write-off cancels an unpaid invoice and lowers a partly paid one to the amount paid, without refund. | Action enabler | Leader decision 13/12/2026 | hard | Registration invoices are not debts: their application expires instead. |
+| BR-HOAN-01 | The term fee refunded when leaving early is price × remaining days ÷ term days × refund percent, rounded down to the thousand. | Computation | Team-defined | hard | — |
+| BR-HOAN-02 | Withdrawn. | — | Team-defined | — | Replaced by BR-HOAN-03 to BR-HOAN-05: one percent per leave reason. |
+| BR-HOAN-03 | A student who asks to leave, including when reserved or dropped, gets `REFUND_PERCENT_VOLUNTARY` (default 0%) of the term fee; the automatic forced leave uses this percent. | Computation | FPT: Dormitory Handbook (no refund when cancelling mid-term) · Leader decision 13/12/2026 | hard | — |
+| BR-HOAN-04 | A student removed for discipline gets `REFUND_PERCENT_DISCIPLINE` (default 0%). | Computation | FPT: Dormitory Handbook · Leader decision 13/12/2026 | hard | — |
+| BR-HOAN-05 | A student who leaves for a reason on the university's side (room closed, repairs) gets `REFUND_PERCENT_SCHOOL` (default 100%) of the unused days. | Computation | FPT: Finance regulation 2022–2023 · Leader decision 13/12/2026 | hard | — |
+| BR-HOAN-06 | A no-show gets `REFUND_PERCENT_NO_SHOW` (default 0%) of the term fee. | Computation | Leader decision 13/12/2026 · Team-defined | hard | — |
+| BR-HOAN-07 | Staff must choose the leave reason (BR-HOAN-03 to BR-HOAN-05) when a student leaves; the reason is written on the statement, the settlement and the audit log. | Constraint | Leader decision 13/12/2026 | hard | — |
+| BR-HOAN-08 | Withdrawn. | — | Team-defined | — | Deposits no longer exist (BR-TT-03). |
+| BR-HOAN-09 | Students enter their own refund bank account and the audit log keeps only the masked number; the account is locked while an item is in an exported transfer file and not yet marked refunded, and an item marked as bounced by the bank returns to the queue and unlocks the account. | Constraint | Team-defined | hard | When the refund progress screen asks for the account is a screen requirement, see section 5. |
+| BR-HOAN-10 | Students can follow each refund item: when it was created, when it was paid and its reference. | Fact | Team-defined | hard | — |
+| BR-HOAN-11 | A refund records a transfer made outside the system; each item is marked refunded only once, with the date and a reference. | Constraint | Team-defined | hard | — |
+| BR-HOAN-12 | The refund date may not be after today. | Constraint | Team-defined | hard | — |
+| BR-DN-01 | Staff enter each room's meter readings every month, on screen or by CSV; a file with one bad row writes nothing, the previous reading fills in from the last entry, and an old month can be corrected until the term is issued, which also moves the next month's starting reading. | Constraint | Leader decision 14/12/2026 · Team-defined | hard | — |
+| BR-DN-02 | The free allowance is per room per term, 200 kWh of electricity and 12 m³ of water by default, set per room type, whatever the number of occupants. | Fact | FPT: Dormitory Handbook · Leader decision 13/12/2026 | hard | — |
+| BR-DN-03 | Electricity and water are counted separately; unused electricity allowance does not cover water and the other way round. | Constraint | FPT: Dormitory Handbook · Leader decision 13/12/2026 | hard | — |
+| BR-DN-04 | Usage over the allowance costs `ELEC_PRICE_PER_KWH` (default 2,500 ₫ per kWh) and `WATER_PRICE_PER_M3` (default 10,000 ₫ per m³); an issued run keeps the prices it was issued with. | Computation | FPT: Dormitory Handbook · Leader decision 13/12/2026 | hard | — |
+| BR-DN-05 | The over-allowance cost is split by the nights each student actually stayed in the term; the setting `UTILITY_SPLIT_MODE` can switch to an equal split as FPT does. | Computation | Leader decision 13/12/2026 | hard | — |
+| BR-DN-06 | Utilities are billed once after the term ends: open the run, preview, issue; students who left during the term are billed at that time for the nights they stayed, and the checkout statement says utilities are billed after the term ends. | Constraint | Leader decisions 13/12/2026, 14/12/2026 | hard | Applies from Fall 2026. |
+| BR-DN-07 | A room taken out of use during the term but with nights stayed still accepts meter readings. | Constraint | Leader decision 13/12/2026 | hard | — |
+| BR-DN-08 | A new reading lower than the previous one is rejected; usage more than 5 times the average of the three previous months gives a warning. | Constraint | Team-defined | hard (lower reading) · soft (warning) | — |
+| BR-UT-01 | Each student has a credit score equal to `CREDIT_START` (default 100) minus the points of violations not cancelled; the score is calculated when needed, not stored, and may be negative. | Computation | FPT: Dormitory Handbook · Leader decisions 13/12/2026, 14/12/2026 | hard | — |
+| BR-UT-02 | Only the dorm manager records a violation, with a date not after today, a description of 10 to 500 characters and 1 to 100 points; staff and accountants only view, and the student is notified in the app. | Constraint | FPT: Dormitory Handbook · Leader decisions 13/12/2026, 14/12/2026 | hard | — |
+| BR-UT-03 | Cancelling a violation needs a reason; a cancelled violation stays visible and cannot be edited, and every record and cancel goes into the audit log. | Constraint | Leader decision 13/12/2026 | hard | — |
+| BR-UT-04 | Moved to UI: see section 5. | — | Leader decision 13/12/2026 | — | A screen requirement (where students see their score), not a business rule. |
+| BR-UT-05 | A renewal or new application from a student whose score is below `CREDIT_MIN_TO_REGISTER` (default 50) is refused with the reason shown on the registration screen; a score equal to the minimum is accepted, and applications made earlier are not cancelled. | Constraint | FPT: Dormitory Handbook (credit is a criterion for the next term) · Leader decision 13/12/2026 | hard | — |
+| BR-TK-01 | There are five roles, student, dorm staff, dorm manager, accountant and administrator, and each function is open only to the roles that need it. | Constraint | Team-defined | hard | — |
+| BR-TK-02 | Students sign in with their student code and a 6-digit OTP sent to their university email; the code lives 5 minutes and dies after 5 wrong tries, a new code needs 60 seconds since the last and at most 5 codes per hour, and the answer never reveals whether a student code exists. | Constraint | Team-defined | hard | — |
+| BR-TK-03 | Staff sign in with email and password; a web session lasts 8 hours and a student app session 30 days, and locking, unlocking, changing role, changing password or signing out everywhere ends every older session at once. | Constraint | Team-defined | hard | — |
+| BR-TK-04 | Each staff member has their own account; the administrator creates accounts, assigns roles, locks and resets passwords, a temporary password is emailed, lasts 72 hours and must be changed at first sign-in, accounts are never deleted, and at least one administrator always stays unlocked. | Constraint | Leader decision 13/12/2026 · Team-defined | hard | — |
+| BR-TK-05 | A student code must match `STUDENT_CODE_PATTERN`; when it has the form of 2 letters and 2 digits, the major and cohort are derived from it. | Inference | FPT: student code format · Team-defined | hard | — |
+| BR-TK-06 | Students are imported from a CSV or Excel file of at most 5,000 rows at a time. | Constraint | Team-defined | hard | — |
+| BR-TK-07 | Each business parameter is one setting, and the Settings screen only accepts values within the allowed range. | Constraint | Team-defined | hard | — |
+| BR-NK-01 | Each sensitive action writes one audit log entry, with who, when (real time), before and after, in the same transaction as the action. | Constraint | Team-defined | hard | — |
+| BR-NK-02 | Audit entries form a hash chain, and nobody can add or delete an entry by hand. | Constraint | Team-defined | hard | — |
+| BR-NK-03 | Integrity is checked daily and on demand, finding edited entries, a broken chain, and inspection photos that were changed or lost. | Action enabler | Team-defined | hard | — |
+| BR-NK-04 | Door codes and full bank account numbers never go into the audit log. | Constraint | Team-defined | hard | — |
 
 Table: Business rules
 <!-- src: node đếm dòng '| BR-' trong mục 3 của file này → 86; Withdrawn 3 (BR-TT-02, BR-HOAN-02, BR-HOAN-08); Moved to UI 1 (BR-UT-04) -->
@@ -204,39 +205,39 @@ Each diagram has one lane per actor and one for CampusStay; every decision names
 
 **WF-01 Register for a dorm bed and pay the term fee.** Trigger: the renewal window or new registration of the next term opens. A student who is studying, has enough credit and has no active application either renews the current bed or applies for a room type, alone or in a roommate group. The application holds a place for `HOLD_HOURS` and creates the term fee invoice; the student pays by VietQR and SePay reports the transfer. Result: a renewal is allocated the old bed at once; a new application waits for allocation. Main exceptions: no quota (BR-DK-04), the hold ends unpaid (BR-DK-05), a payment after the hold (BR-TT-07), a transfer the system cannot match (BR-TT-05).
 
-The design of slice 20 named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
+The first outline of this document named this workflow "Register and pay the deposit". The dormitory no longer charges a deposit (BR-TT-03), so the workflow ends with the term fee.
 
-![WF-01 part 1: only a studying student with enough credit and no active application can choose a bed or renew one.](../diagrams/r3-wf-01a-check.png)
+![WF-01 part 1: Eligibility check | Only a studying student with enough credit and no active application can choose a bed or renew one.](../diagrams/r3-wf-01a-check.png)
 
-![WF-01 part 2: a place is held only while quota remains, and an unpaid hold expires.](../diagrams/r3-wf-01b-hold.png)
+![WF-01 part 2: Place holding | A place is held only while quota remains, and an unpaid hold expires.](../diagrams/r3-wf-01b-hold.png)
 
-![WF-01 part 3: every bank transfer is recorded once, and a partial payment only marks the invoice partly paid.](../diagrams/r3-wf-01c-receive.png)
+![WF-01 part 3: Receiving payment | Every bank transfer is recorded once, and a partial payment only marks the invoice partly paid.](../diagrams/r3-wf-01c-receive.png)
 
-![WF-01 part 4: payment, not registration, decides whether a student keeps a place; a late payment keeps it only while quota remains.](../diagrams/r3-wf-01d-place.png)
+![WF-01 part 4: Keeping the place | Payment, not registration, decides whether a student keeps a place; a late payment keeps it only while quota remains.](../diagrams/r3-wf-01d-place.png)
 
 **WF-02 Allocate rooms for a term.** Trigger: new registration has closed and paid applications are waiting. The manager previews the allocation of one room type and gender, checks the rooms, scores and exceptions, and commits it or discards it. Result: bookings on beds, applications allocated, and an email to each student. Main exceptions: a roommate group larger than any room (BR-XP-01), data changed since the preview (BR-XP-03); exceptions left over are assigned by hand (BR-XP-04).
 
-![WF-02 part 1: the manager always sees a preview before any student gets a bed.](../diagrams/r3-wf-02a-preview.png)
+![WF-02 part 1: Allocation preview | The manager always sees a preview before any student gets a bed.](../diagrams/r3-wf-02a-preview.png)
 
-![WF-02 part 2: a preview made stale by newer data cannot be committed, and exceptions are placed by hand.](../diagrams/r3-wf-02b-commit.png)
+![WF-02 part 2: Commit and exceptions | A preview made stale by newer data cannot be committed, and exceptions are placed by hand.](../diagrams/r3-wf-02b-commit.png)
 
 **WF-03 Check in, change room, check out and settle.** Trigger: the check-in window of the term opens. Staff, or the student in the app, check in with an inspection record of the room; during the term the manager may move a student to another bed, charging or refunding a price difference. At the end of the term staff inspect the room and send the checkout statement, which the student accepts or disputes. Result: the booking is checked out, damage and overstay become invoices and money owed to the student goes to the refund queue. Main exceptions: no-show (BR-NP-02), overstay (BR-NP-08), dispute decided by the manager (BR-BT-04), no answer by the deadline (BR-NP-07).
 
-![WF-03 part 1: a student can only check in inside the window, and check-in is recorded with an inspection of the room.](../diagrams/r3-wf-03a-checkin.png)
+![WF-03 part 1: Check-in | A student can only check in inside the window, and check-in is recorded with an inspection of the room.](../diagrams/r3-wf-03a-checkin.png)
 
-![WF-03 part 2: a student who never comes is marked no-show and partly refunded; a room change settles the price difference.](../diagrams/r3-wf-03b-stay.png)
+![WF-03 part 2: No-show and room change | A student who never comes is marked no-show and partly refunded; a room change settles the price difference.](../diagrams/r3-wf-03b-stay.png)
 
-![WF-03 part 3: every check-out starts with an inspection and a statement, and a student who stays too long is flagged OVERSTAY.](../diagrams/r3-wf-03c-statement.png)
+![WF-03 part 3: Check-out statement | Every check-out starts with an inspection and a statement, and a student who stays too long is flagged OVERSTAY.](../diagrams/r3-wf-03c-statement.png)
 
-![WF-03 part 4: the student can dispute the statement, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03d-settle.png)
+![WF-03 part 4: Dispute and settlement | The student can dispute the statement, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03d-settle.png)
 
 **WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the accountant opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the accountant may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
 
-![WF-04 part 1: a meter reading lower than the last one is rejected, and an unusually high one is only warned about.](../diagrams/r3-wf-04a-readings.png)
+![WF-04 part 1: Meter readings | A meter reading lower than the last one is rejected, and an unusually high one is only warned about.](../diagrams/r3-wf-04a-readings.png)
 
-![WF-04 part 2: utilities are billed once per term, and only when the readings of every month are complete.](../diagrams/r3-wf-04b-bill.png)
+![WF-04 part 2: Utility billing | Utilities are billed once per term, and only when the readings of every month are complete.](../diagrams/r3-wf-04b-bill.png)
 
-![WF-04 part 3: unpaid utility bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04c-debt.png)
+![WF-04 part 3: Debt follow-up | Unpaid utility bills of students who have left are chased until paid or written off.](../diagrams/r3-wf-04c-debt.png)
 
 ### 4.2 Use Cases
 
@@ -268,7 +269,7 @@ The system has 31 use cases at user-goal level. Use cases of the core workflows 
 | UC-21 | Record and cancel a violation | Dorm manager | Record a violation with points, or cancel one with a reason. | — |
 | UC-22 | Enter utility meter readings | Dorm staff | Enter each room's monthly readings on screen or by CSV. | WF-04 |
 | UC-23 | Issue the term utility bill | Accountant | Open, preview and issue the utility run of an ended term. | WF-04 |
-| UC-24 | Match a bank transfer manually | Accountant | Attach a transfer the system could not match to an invoice, or refund it. | WF-01 |
+| UC-24 | Match a bank transfer manually | Accountant | Attach a transfer the system could not match to an invoice. | WF-01 |
 | UC-25 | Record a refund as paid or bounced | Accountant | Mark a refund item as transferred, or as returned by the bank. | WF-03 |
 | UC-26 | Follow and write off debts | Accountant | See overdue invoices, export them, and write off a debt with a reason. | WF-04 |
 | UC-27 | Manage staff accounts | System administrator | Create accounts, assign roles, lock, unlock and reset passwords. | — |
@@ -279,11 +280,17 @@ The system has 31 use cases at user-goal level. Use cases of the core workflows 
 
 Table: Use cases
 
-The dorm manager can also do every use case of the dorm staff (the generalization in the staff diagram). The permission matrix in section 4.3 gives the exact roles of each function.
+The dorm manager can also do every use case of the dorm staff, so the manager is joined to each of them in the front desk diagram. The permission matrix in section 4.3 gives the exact roles of each function.
 
-![A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../diagrams/r3-usecase-student.png)
+![Use cases overview | All 31 use cases with their actors; the dorm manager inherits every use case of the dorm staff.](../diagrams/r3-usecase-overview.png)
 
-![Staff use cases split by role: the front desk handles stays, the manager decides, the accountant handles money and the scheduler moves time-based steps.](../diagrams/r3-usecase-staff.png)
+![Use cases of the student | A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../diagrams/r3-usecase-student.png)
+
+![Use cases of the front desk | The dorm staff run the stay at the front desk, and the dorm manager can do every one of these tasks too.](../diagrams/r3-usecase-staff.png)
+
+![Use cases of the dorm manager | The manager alone sets up terms, runs allocation, decides disputes and changes the settings.](../diagrams/r3-usecase-manager.png)
+
+![Use cases of the accountant, administrator and scheduler | The accountant handles money, the administrator handles accounts, and the scheduler moves the time-based steps.](../diagrams/r3-usecase-finance.png)
 
 #### Use case specifications
 
@@ -298,6 +305,18 @@ The dorm manager can also do every use case of the dorm staff (the generalizatio
 | Postconditions | The student holds a session that only reaches student functions (BR-TK-01). |
 
 Table: UC-01 specification
+
+| Field | UC-02 Complete the lifestyle survey |
+|---|---|
+| Actor | Student |
+| Trigger | The student is applying for a bed, or the manager has added a question since the student last answered. |
+| Preconditions | The student is signed in. |
+| Main flow | 1. The student opens the survey and sees the active questions in order. 2. The student answers each question with a number from 1 to 5; the two ends of the scale carry the labels of the question. 3. The system checks the answers and saves them with the time of the update. |
+| Alternative flows | 1a. The student answered before and a new question was added: the screen marks the new questions as unanswered and keeps the old answers. 3a. The student submits again later: the new answers replace the old ones for the same questions, and answers kept for inactive questions stay stored (FR-04). |
+| Exceptions | An answer that is missing, not a whole number from 1 to 5, or for a question that does not exist or is inactive: the whole submission is refused and nothing is saved. Registration does not require the survey (BR-DK-08). |
+| Postconditions | The answers are stored on the student profile and are used by the compatibility score (BR-XP-02) and sent, with their meaning, to the AI explanation (BR-XP-08). |
+
+Table: UC-02 specification
 
 | Field | UC-03 Renew the current bed |
 |---|---|
@@ -370,6 +389,30 @@ Table: UC-08 specification
 | Postconditions | Booking CHECKED_OUT; invoices and refunds created (BR-NP-12). |
 
 Table: UC-09 specification
+
+| Field | UC-10 Provide a refund account and track refunds |
+|---|---|
+| Actor | Student |
+| Trigger | The student is owed money (a refund item exists) or wants to prepare an account before check-out. |
+| Preconditions | The student is signed in. |
+| Main flow | 1. The student opens the refund screen and enters the bank, the account number and the holder name. 2. The system saves the account and writes the audit log with the number masked. 3. The student follows each refund item of a cancellation or check-out in the refund list: creation date, payment date and reference. |
+| Alternative flows | 1a. The student corrects the account after the bank returned a transfer: the item goes back into the next bank file (BR-HOAN-09). 3a. The item is not yet paid: the screen shows it as waiting. 3b. An excess from a bank transfer: the student follows it on the invoice's transaction list (column "Cần hoàn", marked "(đã hoàn)" once refunded) and receives a notification when the accountant marks it refunded. |
+| Exceptions | The bank code is not 6 digits, the account number is not 6 to 20 digits or the holder name is empty: refused. A refund item (cancellation or check-out) is in an exported transfer file and not yet marked refunded: changing the account is refused (BR-HOAN-09). An item of a student with no account stays in the queue marked "no account". |
+| Postconditions | The accountant sees the full account number; every other role sees it masked (FR-27). The student sees the date and reference once an item of a cancellation or check-out is paid (BR-HOAN-10), and sees an excess from a transfer, and when it is refunded, on the invoice's transaction list. |
+
+Table: UC-10 specification
+
+| Field | UC-12 Set up a term with dates and prices |
+|---|---|
+| Actor | Dorm manager |
+| Trigger | A new term has to be prepared before its renewal and registration windows. |
+| Preconditions | The room types exist; no other term has the same season and year. |
+| Main flow | 1. The manager creates the term with its season, year, start and end date and the four dates: renewal open and close, new registration open and close. 2. The manager enters the price of each room type for the term. 3. The manager opens the term. 4. The system checks the dates and the prices and moves the term from DRAFT to OPEN. |
+| Alternative flows | 1a. The manager saves the term as DRAFT with some dates left blank and completes it later. 4a. The manager later moves the term to ACTIVE or CLOSED by hand before the scheduler does (UC-31, BR-KY-05). |
+| Exceptions | Start date not before the end date, or the dates out of order (renewal open < renewal close ≤ registration open < registration close ≤ start): refused (BR-KY-04). A date left blank when opening, or a room type without a price: refused and the missing room types are named. Dates overlapping another term, or a second term of the same season and year: refused. A move other than the next status (for example ACTIVE back to OPEN): refused (BR-KY-05). An ACTIVE or CLOSED term cannot be edited; only a DRAFT term without applications can be deleted. |
+| Postconditions | The term is OPEN and students can renew and register in their windows; the term is then moved by UC-31. |
+
+Table: UC-12 specification
 
 | Field | UC-14 Run room allocation |
 |---|---|
@@ -467,6 +510,30 @@ Table: UC-22 specification
 
 Table: UC-23 specification
 
+| Field | UC-24 Match a bank transfer manually |
+|---|---|
+| Actor | Accountant |
+| Trigger | A bank transfer arrived through the webhook and is marked UNMATCHED. |
+| Preconditions | The transaction result is UNMATCHED: its content had no invoice code, several different codes, or a code of no invoice. |
+| Main flow | 1. The accountant opens the transfers list, filters the unmatched ones and reads the content and the note that says why it did not match. 2. The accountant chooses the transfer and the invoice it pays. 3. The system applies the amount to the invoice with the same rules as for a webhook (UC-06) and records who matched it and when. 4. The audit log keeps the match. |
+| Alternative flows | 3a. The amount is short: the invoice becomes PARTIALLY_PAID. 3b. The amount is more than owed, or the invoice is already paid or cancelled: the excess goes to the refund queue (UC-25, BR-TT-06). 3c. The payment is after the hold: restored if quota remains, otherwise refunded in full (BR-TT-07). |
+| Exceptions | A transaction that is not UNMATCHED cannot be matched again; an invoice that does not exist is refused. The system does not refund a transfer that matches no invoice; the accountant must match it first. |
+| Postconditions | The transaction shows the invoice and its result; the invoice and the application show the payment. |
+
+Table: UC-24 specification
+
+| Field | UC-25 Record a refund as paid or bounced |
+|---|---|
+| Actor | Accountant |
+| Trigger | The refund queue holds items: money to give back after a cancellation, an overpayment, a check-out settlement or a late payment. |
+| Preconditions | The item is in the refund queue and not yet marked refunded. |
+| Main flow | 1. The accountant exports the queue as the bank transfer file; the system marks the refund items of cancellations and check-outs that have an account as exported, which locks the student account (transfer excesses are listed but not locked). 2. The accountant transfers the money in the bank, outside the system. 3. The accountant marks each item refunded with the date and a reference. 4. The system saves it, writes the audit log and notifies the student. |
+| Alternative flows | 3a. The bank sent the transfer back: the accountant marks the item bounced with a reason of at least 10 characters; the item leaves the exported state, the student account unlocks, and the item stays out of the next file until the student saves the account again (BR-HOAN-09). 3b. For an excess or a late transfer, marking it refunded covers the whole amount owed on that transfer at that moment; an amount that falls due later on the same transfer is added to its note with its date and reference. |
+| Exceptions | An item already refunded: refused (BR-HOAN-11). A refund date after today in business time: refused (BR-HOAN-12). Marking bounced an item that is not exported or already refunded, and any transfer excess: refused. The system never sends money (BR-TT-08). |
+| Postconditions | The item shows its date and reference to the student (BR-HOAN-10); the queue no longer lists it. |
+
+Table: UC-25 specification
+
 | Field | UC-26 Follow and write off debts |
 |---|---|
 | Actor | Accountant |
@@ -479,6 +546,30 @@ Table: UC-23 specification
 
 Table: UC-26 specification
 
+| Field | UC-30 Complete a room check and door-code task |
+|---|---|
+| Actor | Dorm staff |
+| Trigger | A task is open: after a student check-out (room check), after an overstay check-out, a transfer of a checked-in student or a check-in to a room with no code (door code). |
+| Preconditions | The task is OPEN. A room has at most one open DOOR_CODE task. |
+| Main flow | 1. Staff open the task list, filter by building, type, status or overdue, and choose a task. 2. For a room check, staff confirm the room was inspected (this is done when the check-out is reviewed, UC-18). 3. Staff enter the new door code of the room. 4. The system stores the code, and closes the task as DONE once the room is inspected and the code is changed, in either order. |
+| Alternative flows | 3a. The code is changed first: a ROOM_CHECK stays open until the inspection is confirmed. 4a. A DOOR_CODE task closes as soon as the code is changed. 4b. Changing the code of a room also closes its other open door-code tasks. |
+| Exceptions | A task past its due time is shown as overdue and counted for the manager. The code is never written to logs, the audit log or push messages (BR-NP-05). |
+| Postconditions | The task is DONE with the staff and time; the door code is shown only to students currently checked in to the room (BR-NP-05). |
+
+Table: UC-30 specification
+
+| Field | UC-31 Run scheduled jobs |
+|---|---|
+| Actor | Scheduler |
+| Trigger | The scheduler starts a tick 60 seconds after the previous one ends (the demo build can also advance business time by hand). |
+| Preconditions | No other tick is running (one tick at a time, enforced by a database lock). |
+| Main flow | 1. The tick runs the instant jobs against the current business time. 2. For each daily job, the tick runs every business day from the day after its last run up to today, each day in its own transaction. 3. The tick records the last run and a summary per job. 4. The report lists what each job changed (section 4.5). |
+| Alternative flows | 2a. A job with no earlier run starts today and does not backfill. 2b. Business time moved forward several days: each missed day is processed once, in order (FR-44). 1a. Another tick is already running: this tick is skipped; the demo "advance" waits for it instead. |
+| Exceptions | A daily job fails on a day: that day is rolled back with its progress, the job stops for this tick and runs the same day again at the next tick; the other jobs are not blocked. An instant job fails: the error is reported and the other jobs go on. |
+| Postconditions | Each business day has been processed once per job; running the scheduler again changes nothing (FR-44). |
+
+Table: UC-31 specification
+
 ### 4.3 Functional Requirements
 
 Priority follows MoSCoW: **Must** is needed by a core workflow or by law and security; **Should** is expected by users but a workaround exists; **Could** helps the demo or reporting. Every Must requirement has acceptance criteria in Given/When/Then form, which Report 5 turns into test cases.
@@ -489,7 +580,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-01 | The system shall sign a student in with the student code and a 6-digit email OTP. | Student | UC-01 | BR-TK-02 | Must | Given a student code that exists, when a code is requested, then a 6-digit code is emailed and accepted for 5 minutes. Given a code that does not exist, when a code is requested, then the answer is the same and no email is sent. Given 5 wrong tries, when the right code is entered, then it is refused. |
 | FR-02 | The system shall sign staff in with email and password and force a change of a temporary password at first sign-in. | All staff roles | UC-27 | BR-TK-03, BR-TK-04 | Must | Given a temporary password, when the staff member signs in, then every function except changing the password is refused until it is changed. Given a locked account, when any request is made with an old session, then it is refused. |
 | FR-03 | The system shall restrict each function to the roles in the permission matrix below. | All | UC-01, UC-27 | BR-TK-01 | Must | Given a student session, when an admin function is called, then it is refused with 403. Given no session, when any admin function is called, then it is refused with 401. |
-| FR-04 | The system shall store each student's answers to the lifestyle survey. | Student | UC-02 | BR-DK-08 | Should | Answers can be changed until allocation. |
+| FR-04 | The system shall store each student's answers to the lifestyle survey. | Student | UC-02 | BR-DK-08 | Should | Answers can be changed at any time; allocation uses the answers it finds when it runs. |
 | FR-05 | The system shall show the registration phase of the next term and, when the student cannot apply, the reason. | Student | UC-03, UC-04 | BR-KY-04, BR-DK-01, BR-DK-02, BR-UT-05 | Must | Given a student with credit 45 and minimum 50, when registration is opened, then applying is refused with the score and the minimum shown. Given credit equal to the minimum, when the student applies, then it is accepted. |
 | FR-06 | The system shall let a student renew the current bed during the renewal window, and say why when the bed cannot be renewed. | Student | UC-03 | BR-DK-03 | Must | Given a bed under maintenance, when the student opens renewal, then renewal is refused with the reason and a new registration of the same room type is offered. Given a usable bed, when the renewal is paid, then the application is ALLOCATED on the same bed. |
 | FR-07 | The system shall create a new application only while quota remains for the room type and gender, never selling more than the quota. | Student | UC-04 | BR-DK-04, BR-XP-07 | Must | Given 5 places and 20 students applying at the same time, when they all apply, then exactly 5 applications are created. |
@@ -515,7 +606,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-27 | The system shall let a student enter a refund bank account, keep only the masked number in the audit log, and lock it while a refund is being transferred. | Student | UC-10 | BR-HOAN-09, BR-NK-04 | Should | Changing the account is refused while an exported item is not yet marked refunded. |
 | FR-28 | The system shall show each refund item to the student with its creation date, payment date and reference. | Student | UC-10 | BR-HOAN-10 | Should | — |
 | FR-29 | The system shall keep a refund queue that the accountant exports and marks as refunded once, with a date not after today, or as bounced. | Accountant | UC-25 | BR-TT-08, BR-HOAN-11, BR-HOAN-12, BR-HOAN-09 | Must | Given a refunded item, when it is marked again, then it is refused. Given a date tomorrow, when an item is marked, then it is refused. Given a bounced item, when it is marked, then it returns to the queue and the student's account unlocks. |
-| FR-30 | The system shall let the accountant match an unmatched transfer to an invoice or refund it. | Accountant | UC-24 | BR-TT-05 | Should | — |
+| FR-30 | The system shall let the accountant match an unmatched transfer to an invoice. | Accountant | UC-24 | BR-TT-05 | Should | — |
 | FR-31 | The system shall accept monthly meter readings on screen or by CSV, all rows or none, refusing lower readings and warning on unusual usage. | Dorm staff | UC-22 | BR-DN-01, BR-DN-07, BR-DN-08 | Must | Given a file whose third row is lower than the previous reading, when it is uploaded, then no row is written and the row is named. Given usage 6 times the three-month average, when it is saved, then it is kept with a warning. |
 | FR-32 | The system shall bill utilities once per ended term: usage over the room allowance, priced per kWh and m³ and split by nights stayed. | Accountant | UC-23 | BR-DN-02, BR-DN-03, BR-DN-04, BR-DN-05, BR-DN-06, BR-TT-09 | Must | Given a room that used 260 kWh against an allowance of 200 kWh, water within its allowance, split mode `NIGHTS` and two students staying 60 and 30 nights, when the run is issued at 2,500 ₫ per kWh, then they are charged 100,000 ₫ and 50,000 ₫, due in `UTILITY_DUE_DAYS`. |
 | FR-33 | The system shall list overdue invoices with filters and export them as CSV. | Accountant | UC-26 | BR-BT-06 | Should | — |
@@ -598,7 +689,7 @@ Table: Term transitions
 
 Forbidden: any move backwards (for example ACTIVE → OPEN) or skipping a step (DRAFT → ACTIVE); opening a term without all dates and prices; deleting a term that is not DRAFT or has applications.
 
-![A term only moves forward; the scheduler does it by date, and the manager can also do it by hand.](../diagrams/r3-state-term.png)
+![State machine of a term | A term only moves forward; the scheduler does it by date, and the manager can also do it by hand.](../diagrams/r3-state-term.png)
 
 #### Application
 
@@ -629,7 +720,7 @@ Table: Application transitions
 
 Forbidden: the student cancelling a paid application (BR-DK-06); cancelling an ALLOCATED application; allocating an unpaid application; a second active application in the same term (BR-DK-02).
 
-![Only payment within the hold, or a late payment while quota remains, takes an application to a bed.](../diagrams/r3-state-application.png)
+![State machine of an application | Only payment within the hold, or a late payment while quota remains, takes an application to a bed.](../diagrams/r3-state-application.png)
 
 #### Booking
 
@@ -666,7 +757,7 @@ Table: Booking transitions
 
 Forbidden: checking in a NO_SHOW booking or outside the window (BR-NP-01, BR-NP-02); transferring an OVERSTAY or checked-out booking (BR-XP-05); showing the door code in any state but CHECKED_IN (BR-NP-05); settling a CHECKOUT_REVIEW booking with an open dispute before the manager decides (BR-BT-04).
 
-![A booking can only end through settlement, transfer, no-show or forced leave, and every check-out passes through a statement.](../diagrams/r3-state-booking.png)
+![State machine of a booking | A booking can only end through settlement, transfer, no-show or forced leave, and every check-out passes through a statement.](../diagrams/r3-state-booking.png)
 
 #### Invoice
 
@@ -693,7 +784,7 @@ Table: Invoice transitions
 
 Forbidden: paying a PAID or CANCELLED invoice (the payment is refunded, BR-TT-06); writing off a registration invoice; reopening a CANCELLED invoice.
 
-![An invoice ends either paid or cancelled; money paid against a closed invoice always goes back to the student.](../diagrams/r3-state-invoice.png)
+![State machine of an invoice | An invoice ends either paid or cancelled; money paid against a closed invoice always goes back to the student.](../diagrams/r3-state-invoice.png)
 
 #### Allocation run
 
@@ -717,7 +808,7 @@ Table: Allocation run transitions
 
 Forbidden: committing a STALE or DISCARDED run; committing twice.
 
-![A preview becomes real only once, and only if nothing changed since it was made.](../diagrams/r3-state-allocation-run.png)
+![State machine of an allocation run | A preview becomes real only once, and only if nothing changed since it was made.](../diagrams/r3-state-allocation-run.png)
 
 #### Damage charge
 
@@ -743,7 +834,7 @@ Table: Damage charge transitions
 
 Forbidden: changing a decision (it is final, BR-BT-04); issuing a WAIVED charge.
 
-![A disputed charge is settled only after the manager decides it.](../diagrams/r3-state-damage-charge.png)
+![State machine of a damage charge | A disputed charge is settled only after the manager decides it.](../diagrams/r3-state-damage-charge.png)
 
 #### Utility run
 
@@ -765,7 +856,7 @@ Table: Utility run transitions
 
 Forbidden: opening a run before the term ends or twice for a term; issuing without a current preview; changing an ISSUED run.
 
-![Utility invoices are created only from a current preview of an ended term.](../diagrams/r3-state-utility-run.png)
+![State machine of a utility run | Utility invoices are created only from a current preview of an ended term.](../diagrams/r3-state-utility-run.png)
 
 #### Other statuses
 
@@ -812,9 +903,10 @@ The product has one AI feature. It helps the manager read an allocation preview;
 | Field | AI-01 Explain a room match |
 |---|---|
 | Purpose | Tell the dorm manager in plain Vietnamese why the students of one previewed room match, and what to watch, so that the manager does not have to read the pair scores. |
-| Input | The active survey questions with their labels and weights; the answers of each student in the room, or "survey not done"; the pair scores, and whether each pair shares cohort and major. Students are "Bạn 1", "Bạn 2"…; no name, student code, email, cohort, major, room or id is sent (BR-XP-08). At least two students must have done the survey. |
+| Input | The active survey questions with their labels and weights; the answers of each student in the room, each as the number 1–5 followed in brackets by its meaning (the label of that end of the scale for 1 or 5, "near" that label for 2 or 4, "in the middle" for 3), or "survey not done"; the pair scores, and whether each pair shares cohort and major. Students are "Bạn 1", "Bạn 2"…; no name, student code, email, cohort, major, room or id is sent (BR-XP-08). At least two students must have done the survey. |
 | Output | A summary of 1 or 2 sentences, at most 3 points that match and at most 3 points to watch. The web shows which student "Bạn 1", "Bạn 2"… is, the label "AI viết" (written by AI), and a line saying that it is for information only. |
-| Quality threshold | On 10 rooms of the demonstration data: 10 of 10 explanations say nothing that contradicts the survey answers, and at least 9 of 10 arrive within 20 seconds. **Not measured yet**: it needs the real service. |
+| Quality threshold | On 10 rooms of the demonstration data: 10 of 10 explanations say nothing that contradicts the survey answers, and at least 9 of 10 arrive within 20 seconds. |
+| Result | **Met with `claude-opus-5-5`**, the official model of the product, set through `AI_MODEL`. Measured on 19/12/2026 on the production server (campusstay.bid) with the same 10 rooms (DOM_A 101, 102, 105, 106, 303 and DOM_B 101, 102, 103, 105, 303); each explanation was read by hand against the survey answers. `claude-opus-5-5`: 10 of 10 consistent, 5.5 to 8.5 s per room, about 0.02 USD per room. Models not chosen because they did not meet the threshold: `claude-sonnet-5-5` 8 of 10 consistent, slowest 5.4 s; `claude-haiku-5-5` 8 of 10 before the change that sends the meaning of each answer next to its number and 4 of 10 after it, slowest 10.8 s before and 9.7 s after. |
 | When the AI is wrong or does not answer | An answer that is cut off, refused, empty, too long or names a student not in the room is not shown or saved. The screen says "Chưa có giải thích của AI" with a button to try again; preview, commit and manual assignment do not depend on it. A wrong but well-formed answer cannot be detected by the system, so the pair scores stay on the same screen above the explanation. |
 | Related | UC-14, BR-XP-02, BR-XP-08, FR-49, EI-10 |
 
@@ -822,7 +914,7 @@ Table: AI-01 specification
 
 ## 5. User Interface Requirements
 
-CampusStay has three user interfaces: the staff web, the student web and the Android app for students. The screen names below are the Vietnamese titles shown on screen. Staff web screens are the routes of `frontend/src/App.tsx`; the student web screens are the routes under `/student`; app screens are the files of `mobile/lib/screens`, with the camera counted as part of the inspection record screen.
+CampusStay has three user interfaces: the staff web, the student web and the Android app for students. The screen names below are the Vietnamese titles shown on screen; the screen flow diagrams use the English name in brackets. Staff web screens are the routes of `frontend/src/App.tsx`; the student web screens are the routes under `/student`; app screens are the files of `mobile/lib/screens`, with the camera counted as part of the inspection record screen.
 <!-- src: grep -c "<Route" frontend/src/App.tsx → 31 route, gộp thành 26 màn web (40 dòng UI trừ 14 màn app); ls mobile/lib/screens/*.dart | wc -l → 14 (camera gộp vào UI-34) -->
 
 | UI ID | Screen (on-screen name) | Application | Actor | Linked FR |
@@ -870,37 +962,41 @@ CampusStay has three user interfaces: the staff web, the student web and the And
 
 Table: Screens
 
-![Staff reach every screen from the dashboard; the menu shows a screen only to the roles allowed by the permission matrix.](../diagrams/r3-screenflow-staff.png)
+![Screen flow of the staff web, front desk and students | Staff reach the front desk, tasks and students from the dashboard, and only the roles of the permission matrix see each menu entry.](../diagrams/r3-screenflow-staff-a.png)
 
-![A student reaches every screen of the web in one step from the home page.](../diagrams/r3-screenflow-student-web.png)
+![Screen flow of the staff web, dormitory set-up | The manager reaches buildings, rooms, terms, survey questions and settings from the dashboard, and other staff only view buildings to terms.](../diagrams/r3-screenflow-staff-b.png)
 
-![In the app a student moves from registration to payment, and from the room to check-out and the statement, without going back to the home page.](../diagrams/r3-screenflow-app.png)
+![Screen flow of the staff web, money and administration | Payments, debts and utility runs are open to the manager and accountant, and the audit log and staff accounts to the administrator.](../diagrams/r3-screenflow-staff-c.png)
 
-**Screens of the core workflows.** Screenshots were taken on a development machine with demo data, not on the production server. Other screens are in `docs/thiet-ke/chup/lat-28` (staff web), `lat-29` (student web) and `lat-30` (app).
+![Screen flow of the student web | A student reaches every screen of the web in one step from the home page.](../diagrams/r3-screenflow-student-web.png)
 
-![UI-01: one sign-in page serves staff (email and password) and students (student code and OTP).](../thiet-ke/chup/lat-28/dang-nhap-1366.png){width=15cm}
+![Screen flow of the Android app | In the app a student moves from registration to payment, and from the room to check-out and the statement, without going back to the home page.](../diagrams/r3-screenflow-app.png)
 
-![UI-23: the registration page shows the room types the student may hold, with price and places left.](../thiet-ke/chup/lat-29/dang-ky-1366.png){width=15cm}
+**Screens of the core workflows.** Screenshots were taken on a development machine with demo data, not on the production server. Other screens are shown in Report 6 (Software User Guides), section 3.
 
-![UI-25: an unpaid invoice shows the amount left and the deadline; its details hold the VietQR code.](../thiet-ke/chup/lat-29/hoa-don-cho-tra-1366.png){width=15cm}
+![UI-01: Sign-in page | One sign-in page serves staff (email and password) and students (student code and OTP).](../thiet-ke/chup/lat-28/dang-nhap-1366.png){width=15cm}
 
-![UI-30: in the app, holding a place shows the hold deadline and leads straight to payment.](../thiet-ke/chup/lat-30/dang-ky-giu-cho.png){height=16cm}
+![UI-23: Registration page | The registration page shows the room types the student may hold, with price and places left.](../thiet-ke/chup/lat-29/dang-ky-1366.png){width=15cm}
 
-![UI-12: the term detail page gathers prices, applications, quota, allocation and occupancy of one term.](../thiet-ke/chup/lat-28/chi-tiet-ky-1366.png){width=15cm}
+![UI-25: Invoice with VietQR | An unpaid invoice shows the amount left and the deadline; its details hold the VietQR code.](../thiet-ke/chup/lat-29/hoa-don-cho-tra-1366.png){width=15cm}
 
-![UI-04: the front desk finds a student by code or name and shows the booking status before check-in or check-out.](../thiet-ke/chup/lat-28/quay-ktx-tra-cuu-1366.png){width=15cm}
+![UI-30: Holding a place in the app | In the app, holding a place shows the hold deadline and leads straight to payment.](../thiet-ke/chup/lat-30/dang-ky-giu-cho.png){height=16cm}
 
-![UI-34: the student records each room item and its photos in the app.](../thiet-ke/chup/lat-30/bien-ban.png){height=14cm}
+![UI-12: Term detail | The term detail page gathers prices, applications, quota, allocation and occupancy of one term.](../thiet-ke/chup/lat-28/chi-tiet-ky-1366.png){width=15cm}
 
-![UI-36: the checkout statement shows the amounts, the answer deadline and the refund progress.](../thiet-ke/chup/lat-30/bang-ke.png){height=16cm}
+![UI-04: Front desk lookup | The front desk finds a student by code or name and shows the booking status before check-in or check-out.](../thiet-ke/chup/lat-28/quay-ktx-tra-cuu-1366.png){width=15cm}
 
-![UI-13: the refund queue lists the amount still owed back, the receiving account and the reason, and exports CSV (empty at this point of the demo).](../thiet-ke/chup/lat-28/thanh-toan-can-hoan-1366.png){width=15cm}
+![UI-34: Inspection record | The student records each room item and its photos in the app.](../thiet-ke/chup/lat-30/bien-ban.png){height=14cm}
 
-![UI-15: meter readings are entered per room, with the previous reading filled in.](../thiet-ke/chup/lat-28/chi-so-dien-nuoc-1366.png){width=15cm}
+![UI-36: Checkout statement | The checkout statement shows the amounts, the answer deadline and the refund progress.](../thiet-ke/chup/lat-30/bang-ke.png){height=16cm}
 
-![UI-16: reading months are opened per term; the second tab opens, previews and issues the utility run of a term.](../thiet-ke/chup/lat-28/chot-dien-nuoc-1366.png){width=15cm}
+![UI-13: Refund queue | The refund queue lists the amount still owed back, the receiving account and the reason, and exports CSV (empty at this point of the demo).](../thiet-ke/chup/lat-28/thanh-toan-can-hoan-1366.png){width=15cm}
 
-![UI-14: the debt list filters by term, invoice type, due status and whether the student still stays, and exports CSV.](../thiet-ke/chup/lat-28/cong-no-1366.png){width=15cm}
+![UI-15: Meter readings | Meter readings are entered per room, with the previous reading filled in.](../thiet-ke/chup/lat-28/chi-so-dien-nuoc-1366.png){width=15cm}
+
+![UI-16: Utility run | Reading months are opened per term; the second tab opens, previews and issues the utility run of a term.](../thiet-ke/chup/lat-28/chot-dien-nuoc-1366.png){width=15cm}
+
+![UI-14: Debt list | The debt list filters by term, invoice type, due status and whether the student still stays, and exports CSV.](../thiet-ke/chup/lat-28/cong-no-1366.png){width=15cm}
 
 **General interface requirements.**
 
@@ -908,7 +1004,7 @@ Table: Screens
 |---|---|---|
 | UIR-01 | All text on screen is in Vietnamese; every status code the backend sends has a Vietnamese label, and the app shows "Trạng thái khác, hãy cập nhật ứng dụng" for a status it does not know. | `mobile/lib/labels.dart`, `frontend/src/api/types.ts` |
 | UIR-02 | The staff menu shows only the screens the user's roles may open (permission matrix, section 4.3). | `StaffLayout` (`visibleGroups`) |
-| UIR-03 | Every staff screen works at 1366 px and at 375 px wide without the page scrolling sideways. | `docs/thiet-ke/chup/lat-28/README.md` |
+| UIR-03 | Every staff screen works at 1366 px and at 375 px wide without the page scrolling sideways. | Report 5 (Test Documentation) and Report 6 (Software User Guides), screenshots at both widths |
 | UIR-04 | Students see their credit score and violations on the web home page and in the app home screen (moved from BR-UT-04). | BR-UT-04 |
 | UIR-05 | The registration page does not show a late-payment application that was fully refunded; the student sees the registration form again and the refund on the invoice (moved from BR-DK-02). | BR-DK-02 |
 | UIR-06 | The refund progress screen asks for a bank account only while an item still has to be transferred (moved from BR-HOAN-09). | BR-HOAN-09 |
@@ -932,7 +1028,7 @@ Each row is one data flow between CampusStay and something outside it; they are 
 | EI-07 | Meter readings | In | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
 | EI-08 | Refund list for the bank | Out | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Exported by the accountant; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
 | EI-09 | Debt list | Out | CSV of overdue invoices with the filters on screen | Manager and accountant only (BR-BT-06). |
-| EI-10 | AI explanation (Claude API, HTTPS JSON) | Out and in | Out: survey questions, answers 1–5, pair scores, same cohort and same major as yes or no, for "Bạn 1", "Bạn 2"… In: a summary and at most 3 matching points and 3 points to watch, in Vietnamese | Off when `ANTHROPIC_API_KEY` is empty. No name, student code, email, cohort, major, room or id is sent; no answer within 20 seconds means no explanation, and allocation goes on (BR-XP-08). |
+| EI-10 | AI explanation (Claude API, HTTPS JSON) | Out and in | Out: survey questions, answers 1–5 with their meaning, pair scores, same cohort and same major as yes or no, for "Bạn 1", "Bạn 2"… In: a summary and at most 3 matching points and 3 points to watch, in Vietnamese | Off when `ANTHROPIC_API_KEY` is empty. No name, student code, email, cohort, major, room or id is sent; no answer within 20 seconds means no explanation, and allocation goes on (BR-XP-08). |
 
 Table: External interfaces
 
@@ -941,18 +1037,18 @@ The academic system is not connected directly: its data arrives through EI-06 (`
 ## 7. Non-Functional Requirements
 
 Only qualities that were measured, or whose threshold was committed before measuring, are listed. Characteristics follow ISO/IEC 25010.
-<!-- src: docs/k6/BAO-CAO-DANG-KY.md mục 1, 2, 4 (bảng kết quả, số đo phía k6); docs/bao-mat/KET-QUA-KIEM-THU.md dòng tổng; backend/src/test/java/vn/edu/fpt/campusstay/audit/AuditCheckPerfIT.java; auth/OtpIT.java, OtpTimingIT.java, TokenVersionIT.java; application.yml app.otp, app.jwt; ngưỡng NFR-07, NFR-08: BA duyệt 15/12/2026, docs/superpowers/specs/2026-12-15-lat-33-do-tai.md mục 7 (K1 A, K2 A) -->
+<!-- src: docs/k6/BAO-CAO-DANG-KY.md mục 1, 2, 4 (bảng kết quả, số đo phía k6); docs/bao-mat/KET-QUA-KIEM-THU.md dòng tổng; backend/src/test/java/vn/edu/fpt/campusstay/audit/AuditCheckPerfIT.java; auth/OtpIT.java, OtpTimingIT.java, TokenVersionIT.java; application.yml app.otp, app.jwt; ngưỡng NFR-07, NFR-08: Leader duyệt 15/12/2026, docs/superpowers/specs/2026-12-15-lat-33-do-tai.md mục 7 (K1 A, K2 A) -->
 
 | ID | Characteristic | Metric and threshold | Condition and method | Result | Source |
 |---|---|---|---|---|---|
-| NFR-01 | Performance efficiency: time behaviour | Create-application step: p95 ≤ 1,000 ms and p99 ≤ 2,000 ms at 1,000 virtual students (threshold set after a 100-user trial, before the real run) | k6 from a home connection through Cloudflare to the production server (2 vCPU, 4 GB RAM); 1,000 students open registration together and apply within 10 seconds for 500 places | Not met: p95 1,658 ms, p99 2,163 ms. At 600 students p95 is 329 ms and p99 394 ms (11/12/2026). Four new runs on 15/12/2026 stopped before 1,000 students because of connection errors, so this result stands | `docs/k6/BAO-CAO-DANG-KY.md` |
-| NFR-02 | Functional suitability: correctness under load | No place sold beyond the quota; no server error | Same run as NFR-01, with database checks after each step | Met at every step up to 1,000: 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx (11/12/2026) | `docs/k6/BAO-CAO-DANG-KY.md` |
-| NFR-03 | Security: confidentiality and authenticity | Every case of the security test script returns the expected answer: sign-in (forged or expired token, `alg: none`, OTP guessing), role checks, access to other students' data, input checks, webhook key, server setup, audit log, accounts and sessions | Script run against a development backend and against the production server; cases that need secrets or Mailpit are skipped with a reason | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed because of the script's expectation, 15 skipped | `docs/bao-mat/KET-QUA-KIEM-THU.md` |
+| NFR-01 | Performance efficiency: time behaviour | Create-application step: p95 ≤ 1,000 ms and p99 ≤ 2,000 ms at 1,000 virtual students (threshold set after a 100-user trial, before the real run) | k6 from a home connection through Cloudflare to the production server (2 vCPU, 4 GB RAM); 1,000 students open registration together and apply within 10 seconds for 500 places | Not met: p95 1,658 ms, p99 2,163 ms. At 600 students p95 is 329 ms and p99 394 ms (11/12/2026). Four new runs on 15/12/2026 stopped before 1,000 students because of connection errors, so this result stands | Report 5 (Test Documentation), section 5 |
+| NFR-02 | Functional suitability: correctness under load | No place sold beyond the quota; no server error | Same run as NFR-01, with database checks after each step | Met at every step up to 1,000: 500 places sold (250 male, 250 female), 0 oversold, 0 HTTP 5xx (11/12/2026) | Report 5 (Test Documentation), section 5 |
+| NFR-03 | Security: confidentiality and authenticity | Every case of the security test script returns the expected answer: sign-in (forged or expired token, `alg: none`, OTP guessing), role checks, access to other students' data, input checks, webhook key, server setup, audit log, accounts and sessions | Script run against a development backend and against the production server; cases that need secrets or Mailpit are skipped with a reason | Development: 34 passed, 0 failed, 7 skipped. Production: 16 passed, 1 failed because of the script's expectation, 15 skipped | Report 5 (Test Documentation), section 5 |
 | NFR-04 | Security: authenticity of student sign-in | OTP lives 5 minutes, at most 5 wrong tries, 60 seconds between codes, at most 5 codes an hour; the answer for an unknown student code looks the same as for a known one | Automated integration tests | Passing in the build | BR-TK-02; `OtpIT`, `OtpTimingIT` |
 | NFR-05 | Security: accountability of sessions | Staff web session 8 hours, student app session 30 days; locking an account or changing roles ends its sessions at once | Automated integration tests | Passing in the build | BR-TK-03; `TokenVersionIT` |
 | NFR-06 | Security: integrity of the audit log | Every edit, deletion or broken link in the hash chain and every changed or missing inspection photo is found; checking 50,000 entries takes less than 5 seconds | Automated integration test on a generated chain of 50,000 rows | Passing in the build | BR-NK-02, BR-NK-03; `AuditCheckIT`, `AuditCheckPerfIT` |
-| NFR-07 | Performance efficiency: capacity of student import | Each dry run or real import of a file of 5,000 students takes ≤ 30 seconds on the server (threshold committed before measuring) | `loadtest/run-import.sh`: five uploads, .xlsx and .csv, to the production server (2 vCPU, 4 GB RAM); time of the backend read from the nginx log | Met: the slowest upload, the real import of the .xlsx file, took 5.24 s; the other four took 0.19 to 3.39 s (15/12/2026) | BR-TK-06; `docs/k6/BAO-CAO-NHAP-SINH-VIEN.md` |
-| NFR-08 | Performance efficiency: check-in day load | Check-in day load in the app: check-in, door code and inspection record each have p95 ≤ 1,000 ms on the server with 300 students in 3 minutes; no server error; all 300 finish (threshold committed before measuring) | `loadtest/run-checkin.sh`: k6 from one computer on a mobile phone connection to the production server (2 vCPU, 4 GB RAM); each student checks in, reads the door code, uploads two 500 KB photos and submits the record; time of the backend read from the nginx log | Met: at 300 students the p95 was 28 ms for check-in, 23 ms for the door code and 37 ms for the record; 300 of 300 finished, 0 HTTP 5xx (15/12/2026) | `docs/k6/BAO-CAO-NHAN-PHONG.md` |
+| NFR-07 | Performance efficiency: capacity of student import | Each dry run or real import of a file of 5,000 students takes ≤ 30 seconds on the server (threshold committed before measuring) | `loadtest/run-import.sh`: five uploads, .xlsx and .csv, to the production server (2 vCPU, 4 GB RAM); time of the backend read from the nginx log | Met: the slowest upload, the real import of the .xlsx file, took 5.24 s; the other four took 0.19 to 3.39 s (15/12/2026) | BR-TK-06; Report 5 (Test Documentation), section 5 |
+| NFR-08 | Performance efficiency: check-in day load | Check-in day load in the app: check-in, door code and inspection record each have p95 ≤ 1,000 ms on the server with 300 students in 3 minutes; no server error; all 300 finish (threshold committed before measuring) | `loadtest/run-checkin.sh`: k6 from one computer on a mobile phone connection to the production server (2 vCPU, 4 GB RAM); each student checks in, reads the door code, uploads two 500 KB photos and submits the record; time of the backend read from the nginx log | Met: at 300 students the p95 was 28 ms for check-in, 23 ms for the door code and 37 ms for the record; 300 of 300 finished, 0 HTTP 5xx (15/12/2026) | Report 5 (Test Documentation), section 5 |
 
 Table: Non-functional requirements
 
@@ -960,13 +1056,13 @@ Table: Non-functional requirements
 
 | ID | Constraint | Source |
 |---|---|---|
-| C-01 | Business rules follow the FPT dormitory rules (Student Handbook) and the FPT tuition and fee decision 2022–2023; where they are silent, the rule was approved by the business analyst. | Source column of section 3; `docs/nghiep-vu/quy-tac.md` |
-| C-02 | The system is built for the dormitory of FPT University, Tan Uyen campus. | `docs/superpowers/specs/2026-12-09-campusstay-fpt-design.md`, section 1 |
-| C-03 | The student mobile app is built for Android only. | `docs/BAN-GIAO-V2.md` (release 2.0.0 with Android app 1.2.1) |
-| C-04 | The API used by the released app may only gain fields; existing fields are not renamed or removed, because installed apps do not update themselves. | `docs/BAN-GIAO-V2.md`, notes for the next developer |
+| C-01 | Business rules follow the FPT dormitory rules (Student Handbook) and the FPT tuition and fee decision 2022–2023; where they are silent, the rule was approved by the project Leader. | Source column of section 3 |
+| C-02 | The system is built for the dormitory of FPT University, Tan Uyen campus. | Report 1 (Project Introduction) |
+| C-03 | The student mobile app is built for Android only. | Report 6 (Software User Guides), section 1 |
+| C-04 | The API used by the released app may only gain fields; existing fields are not renamed or removed, because installed apps do not update themselves. | Report 6 (Software User Guides), section 4 |
 | C-05 | Students pay only by bank transfer with VietQR to the dormitory account, confirmed through SePay; there is no card or cash payment in the system. | BR-TT-04, BR-TT-05 |
 | C-06 | Business time can be moved for demonstration, but sign-in, OTP and the audit log always use real time; the demo controls do not exist in the production build. | BR-KY-06, BR-TT-10 |
-| C-07 | Production runs on one server with 2 vCPU and 4 GB RAM behind Cloudflare, with nightly backups. | `docs/k6/BAO-CAO-DANG-KY.md` (test machine); `docs/BAN-GIAO-V2.md` |
+| C-07 | Production runs on one server with 2 vCPU and 4 GB RAM behind Cloudflare, with nightly backups. | Report 4 (Software Design Document), section 1; Report 5, section 1 |
 | C-08 | The academic system is not connected; student data enters by file import of at most 5,000 rows. | BR-TK-06; section 6 (EI-06) |
 
 Table: Constraints

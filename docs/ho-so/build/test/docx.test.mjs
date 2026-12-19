@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { strFromU8, unzipSync } from 'fflate'
-import { fillCover, fitImages, templatePrefix } from '../lib/docx.mjs'
+import { captionLists, captions, fillCover, fitImages, templatePrefix } from '../lib/docx.mjs'
 
 const drawing = (cx, cy) => `<w:drawing><wp:extent cx="${cx}" cy="${cy}"/><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm></w:drawing>`
 
@@ -47,4 +47,17 @@ test('fillCover fills the Report 7 cover', () => {
 
 test('fillCover stops when a Report 7 cover key is missing', () => {
   assert.throws(() => fillCover(r7Cover(), { ...r7Meta, supervisor: undefined }), /supervisor/)
+})
+
+test('a figure caption "Short title | sentence" keeps the title in the Caption paragraph and the sentence in a note below', () => {
+  const p = (t) => `<w:p><w:pPr><w:pStyle w:val="ImageCaption" /></w:pPr><w:r><w:t xml:space="preserve">${t}</w:t></w:r></w:p>`
+  const out = captions(p('Figure 1. Use cases | A student reaches every goal.') + p('Figure 2. No separator here.'))
+  assert.match(out, /SEQ Figure[\s\S]*?\. Use cases<\/w:t><\/w:r><\/w:p><w:p><w:pPr><w:pStyle w:val="CaptionNote"\/><\/w:pPr><w:r><w:t xml:space="preserve">A student reaches every goal\.<\/w:t>/)
+  assert.ok(!out.includes('|'))
+  assert.equal(out.split('CaptionNote').length, 2)
+})
+
+test('List of Figures and List of Tables each start a new page', () => {
+  const out = captionLists('<w:sdt></w:sdt>', ' SEQ Figure  SEQ Table ')
+  assert.equal(out.split('<w:pageBreakBefore/>').length, 3)
 })

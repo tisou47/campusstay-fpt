@@ -2,22 +2,23 @@
 !include style.iuml
 skinparam wrapWidth 110
 skinparam dpi 160
+skinparam conditionStyle InsideDiamond
 title WF-04 (2/3) Bill utilities
 |Accountant|
 (A)
-:After the term ends, open the utility run (BR-DN-06);
+:After the term ends, open the utility run;
 |CampusStay|
-if (Readings complete for every month of the term? (BR-DN-06)) then ([no])
+if (Readings complete?) then ([no])
   :List missing rooms, no preview;
   stop
 else ([yes])
 endif
-:Compute room usage over the allowance per room (BR-DN-02, BR-DN-03);
-:Price it (BR-DN-04) and split by nights stayed (BR-DN-05);
+:Compute room usage over the allowance per room;
+:Price it and split by nights stayed;
 |Accountant|
 :Check the preview and issue the run;
 |CampusStay|
-:Create one utility invoice per student, due in UTILITY_DUE_DAYS (BR-TT-09);
+:Create one utility invoice per student, due in UTILITY_DUE_DAYS;
 :Track payment;
 (B)
 detach

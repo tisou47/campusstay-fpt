@@ -1,17 +1,18 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 hide empty description
 title Invoice (InvoiceStatus)
 [*] --> UNPAID : application, check-out, transfer or utility run
-UNPAID --> PARTIALLY_PAID : payment [less than amount] (BR-TT-06)
-UNPAID --> PAID : payment [full] (BR-TT-06)
-PARTIALLY_PAID --> PAID : payment [rest paid] (BR-TT-06)
-PARTIALLY_PAID --> PAID : write-off / amount lowered to paid (BR-BT-06)
-UNPAID --> CANCELLED : application expired or cancelled (BR-DK-05, BR-DK-06)
-PARTIALLY_PAID --> CANCELLED : application expired or cancelled / paid part refunded (BR-DK-05)
-UNPAID --> CANCELLED : write-off [nothing paid] (BR-BT-06)
-UNPAID --> PAID : price difference lowered by money owed back [new amount ≤ paid] (BR-XP-06)
+UNPAID --> PARTIALLY_PAID : payment\n[less than amount (BR-TT-06)]
+UNPAID --> PAID : payment\n[full (BR-TT-06)]
+PARTIALLY_PAID --> PAID : payment\n[rest paid (BR-TT-06)]
+PARTIALLY_PAID --> PAID : write-off / amount\nlowered to paid\n[BR-BT-06]
+UNPAID --> CANCELLED : application expired or\ncancelled\n[BR-DK-05, BR-DK-06]
+PARTIALLY_PAID --> CANCELLED : application expired or\ncancelled / paid part\nrefunded\n[BR-DK-05]
+UNPAID --> CANCELLED : write-off\n[nothing paid (BR-BT-06)]
+UNPAID --> PAID : price difference lowered\nby money owed back\n[new amount ≤ paid (BR-XP-06)]
 PAID --> [*]
 CANCELLED --> [*]
 @enduml
