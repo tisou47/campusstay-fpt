@@ -42,7 +42,9 @@ export function fillChanges(prefix, changes) {
       .replace(/<w:pStyle w:val="Bang0"\/><\/w:pPr>/g, '<w:pStyle w:val="Bang0"/><w:jc w:val="left"/></w:pPr>')
   })
   const head = tbl.slice(0, tbl.indexOf(rows[1]))
-  return prefix.slice(0, t0) + head + filled.join('') + prefix.slice(t1)
+  // cột ngày rộng hơn để 15/12/2026 không bị ngắt dòng (tổng giữ 8804)
+  const widen = (x) => x.replace(/w:w="990"/g, 'w:w="1250"').replace(/w:w="810"/g, 'w:w="650"').replace(/w:w="5770"/g, 'w:w="5670"')
+  return prefix.slice(0, t0) + widen(head + filled.join('')) + prefix.slice(t1)
 }
 
 /** Bìa R7: bảng nhóm, thành viên (`Tên|MSSV; …`), GVHD, mã đề tài. Thiếu khóa thì dừng, không in chỗ điền của mẫu. */

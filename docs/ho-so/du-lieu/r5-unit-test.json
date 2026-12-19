@@ -3,8 +3,8 @@
     "B4": "CampusStay FPT",
     "B5": "FA26SE260",
     "F4": "Lê Thành Minh Trung",
-    "F5": "15/12/2026",
-    "B7": "main a49b8ce"
+    "F5": "20/12/2026",
+    "B7": "main be8375c"
   },
   "functionsCells": {
     "D6": "1. Java 21, Spring Boot 4\n2. JUnit 5 with AssertJ\n3. No mocks: these functions are pure; the integration tests use Postgres in Testcontainers\n4. cd backend; ./mvnw -B verify"
