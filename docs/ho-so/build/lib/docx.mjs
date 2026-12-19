@@ -39,6 +39,7 @@ export function fillChanges(prefix, changes) {
   const filled = (changes.length ? changes : [[]]).map((cells) => {
     let k = 0
     return blank.replace(/(<w:p[ >][\s\S]*?)(<\/w:p>)/g, (_, p, end) => p + run(cells[k++] ?? '') + end)
+      .replace(/<w:pStyle w:val="Bang0"\/><\/w:pPr>/g, '<w:pStyle w:val="Bang0"/><w:jc w:val="left"/></w:pPr>')
   })
   const head = tbl.slice(0, tbl.indexOf(rows[1]))
   return prefix.slice(0, t0) + head + filled.join('') + prefix.slice(t1)
@@ -80,8 +81,8 @@ function styleTables(xml) {
       .replace(/<w:tcPr \/>/g, '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FFE8E1"/></w:tcPr>')
       .replace(/<w:r><w:t/g, '<w:r><w:rPr><w:b/></w:rPr><w:t')
       .replace(/<w:r><w:rPr>(?!<w:b\/>)/g, '<w:r><w:rPr><w:b/>'))
-    // Chữ trong bảng theo kiểu "Bang" của mẫu (Tahoma 9pt) thay vì Normal 11pt.
-    .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/>'))
+    // Chữ trong bảng theo kiểu "Bang" của mẫu (Tahoma 9pt) thay vì Normal 11pt, canh trái vì canh đều trong cột hẹp giãn chữ (Leader chọn 19/12/2026).
+    .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/><w:jc w:val="left"/>'))
 }
 
 // Chỉ mẫu R3 có kiểu Caption; mẫu nào thiếu kiểu nào thì thêm đúng định nghĩa của mẫu R3.
@@ -89,6 +90,8 @@ const R3_STYLES = {
   Caption: '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="60" w:after="200" w:line="360" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="Times New Roman" w:hAnsi="Arial" w:cs="Times New Roman"/><w:b/><w:iCs/><w:color w:val="44546A" w:themeColor="text2"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>',
   Bang0: '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Bang0"><w:name w:val="Bang"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="80" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Tahoma" w:eastAsia="Times New Roman" w:hAnsi="Tahoma" w:cs="Tahoma"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:lang w:val="en-US"/></w:rPr></w:style>',
 }
+
+const NOTE_STYLE = '<w:style w:type="paragraph" w:customStyle="1" w:styleId="CaptionNote"><w:name w:val="Caption Note"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="200" w:line="300" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:rPr><w:i/><w:iCs/><w:color w:val="44546A" w:themeColor="text2"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>'
 
 const TOF_STYLE = '<w:style w:type="paragraph" w:styleId="TableofFigures"><w:name w:val="table of figures"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="0"/><w:jc w:val="left"/></w:pPr></w:style>'
 
@@ -102,6 +105,10 @@ export function captions(xml) {
     .replace(/<w:pPr><w:pStyle w:val="(Image|Table)Caption" \/><\/w:pPr><w:r><w:t xml:space="preserve">(Figure|Table) (\d+)/g,
       (_, kind, label, n) => `<w:pPr><w:pStyle w:val="Caption"/>${kind === 'Table' ? '<w:keepNext/>' : ''}</w:pPr>` +
         `<w:r><w:t xml:space="preserve">${label} </w:t></w:r>${field(`SEQ ${label} \\* ARABIC`, n)}<w:r><w:t xml:space="preserve">`)
+    // Chú thích hình dạng "Tên ngắn | câu kết luận": mục lục hình chỉ lấy tên ngắn (đoạn Caption), câu kết luận nằm ở đoạn CaptionNote ngay dưới.
+    .replace(/<w:pPr><w:pStyle w:val="Caption"\/><\/w:pPr>((?:(?!<\/w:p>)[\s\S])*?)<w:t xml:space="preserve">\. ([^<|]*?) \| ([^<]*)<\/w:t><\/w:r><\/w:p>/g,
+      (_, head, title, note) => `<w:pPr><w:pStyle w:val="Caption"/><w:keepNext/><w:spacing w:after="40"/></w:pPr>${head}<w:t xml:space="preserve">. ${title}</w:t></w:r></w:p>` +
+        `<w:p><w:pPr><w:pStyle w:val="CaptionNote"/></w:pPr><w:r><w:t xml:space="preserve">${note}</w:t></w:r></w:p>`)
     .replace(/<w:pStyle w:val="CaptionedFigure" \/>/g, '<w:keepNext/><w:jc w:val="center"/>')
 }
 
@@ -109,7 +116,7 @@ export function captions(xml) {
 export function captionLists(prefix, body) {
   const lists = [['Figure', 'List of Figures'], ['Table', 'List of Tables']]
     .filter(([label]) => body.includes(` SEQ ${label} `))
-    .map(([label, title]) => `<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${title}</w:t></w:r></w:p>` +
+    .map(([label, title]) => `<w:p><w:pPr><w:pStyle w:val="TOCHeading"/><w:pageBreakBefore/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${title}</w:t></w:r></w:p>` +
       `<w:p>${field(`TOC \\h \\z \\c "${label}"`, 'Right-click here and choose Update Field to build this list.')}</w:p>`).join('')
   if (!prefix.includes('</w:sdt>')) throw new Error('Mẫu không có mục lục để đặt mục lục hình và bảng')
   return prefix.replace('</w:sdt>', () => '</w:sdt>' + lists)
@@ -123,7 +130,7 @@ export function bodyStyles(styles) {
   out = out.replace(/<w:style [^>]*w:styleId="TOC[1-9]"[^>]*>[\s\S]*?<\/w:style>/g, (s) => s.includes('</w:pPr>')
     ? s.replace('</w:pPr>', '<w:jc w:val="left"/></w:pPr>')
     : s.replace(/(<w:rPr>|<\/w:style>)/, '<w:pPr><w:jc w:val="left"/></w:pPr>$1'))
-  const missing = Object.entries({ ...R3_STYLES, TableofFigures: TOF_STYLE }).filter(([id]) => !styles.includes(`w:styleId="${id}"`)).map(([, xml]) => xml).join('')
+  const missing = Object.entries({ ...R3_STYLES, TableofFigures: TOF_STYLE, CaptionNote: NOTE_STYLE }).filter(([id]) => !styles.includes(`w:styleId="${id}"`)).map(([, xml]) => xml).join('')
   return out.replace('</w:styles>', () => missing + MARKER_STYLE + '</w:styles>')
 }
 

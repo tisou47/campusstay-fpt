@@ -2,6 +2,7 @@
 !include style.iuml
 skinparam wrapWidth 110
 skinparam dpi 160
+skinparam conditionStyle InsideDiamond
 title WF-02 (1/2) Preview the allocation
 |Dorm manager|
 start
@@ -9,13 +10,9 @@ start
 :Choose room type, gender and whether to split oversized groups;
 |CampusStay|
 :Discard older previews of the term;
-:Place applicants in paid order, groups first (BR-XP-01);
-if (Group larger than any free room? (BR-XP-01)) then ([yes, no split])
-  :List the group as an exception;
-else ([no, or split allowed])
-endif
-:Match single applicants by compatibility score (BR-XP-02);
-:Show preview: rooms, scores, exceptions;
+:Place groups first, in paid order;
+:Match single applicants by compatibility score;
+:Show preview: rooms, scores, exceptions\n(a group that fits no room is an exception);
 |Dorm manager|
 :Review the preview;
 (A)

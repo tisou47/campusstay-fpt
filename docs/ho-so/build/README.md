@@ -62,8 +62,8 @@ date: December 2026
 
 - `r7-final-report.md` có thêm năm khóa điền trang bìa, thiếu khóa nào script báo lỗi: `project`, `group`, `members` (`Họ tên|MSSV; …`), `supervisor`, `code`.
 - Thân bài bắt đầu bằng `## 1. …` (Heading 2 của mẫu), mục con `### 4.1 …`. Không dùng `#`: tiêu đề chương lấy từ mẫu (`II. …`), R7 tự dựng (`III. …`).
-- Hình: `![Câu kết luận.](../diagrams/r3-wf-01.png)`: script thêm "Figure n. ", chú thích in dưới hình, hình canh giữa. Bảng: dòng `Table: chú thích` ngay sau bảng trong Markdown; script thêm "Table n. " và in chú thích trên bảng. Số là trường SEQ của Word, nên sau mục lục có List of Figures và List of Tables (Word cập nhật khi mở file). R7 đánh số lại xuyên suốt.
-- Chữ canh đều hai bên, kể cả trong bảng (kiểu Normal); mục lục canh trái.
+- Hình: `![Tên ngắn | Câu kết luận.](../diagrams/r3-wf-01.png)`: script thêm "Figure n. ", hình canh giữa. Tên ngắn (khoảng 3–8 từ) in dưới hình thành dòng Caption và là thứ duy nhất vào List of Figures; câu kết luận in nghiêng ngay dưới, không vào mục lục. Không có dấu `|` thì cả câu là chú thích và vào mục lục (R1, R2, R4–R7 chưa đổi sang cách viết mới). List of Figures và List of Tables luôn bắt đầu trang mới. Bảng: dòng `Table: chú thích` ngay sau bảng trong Markdown; script thêm "Table n. " và in chú thích trên bảng. Số là trường SEQ của Word, nên sau mục lục có List of Figures và List of Tables (Word cập nhật khi mở file). R7 đánh số lại xuyên suốt.
+- Chữ canh đều hai bên (kiểu Normal); chữ trong bảng và mục lục canh trái, vì canh đều trong cột hẹp làm giãn chữ (Leader chọn 19/12/2026).
 - Bản nộp không in chỗ đánh dấu (BA 15/12). Chỗ chờ lát sau: bọc trong ghi chú `<!-- … [[PENDING lát N]] … -->` (cả mục, một dòng bảng hay cuối một ô), build vẫn đếm. `[[TEAM: Txx …]]` còn dùng được và hiện nền vàng, nhưng phần nhóm nay tự điền từ repo; xem `CAN-NHOM-DIEN.md`.
 - Ghi chú nguồn cho con số: `<!-- src: <lệnh> → <kết quả> -->`. Ghi chú không vào Word.
 - Record of Changes: ghi ngày bằng tay; script không tự chèn ngày sinh file.

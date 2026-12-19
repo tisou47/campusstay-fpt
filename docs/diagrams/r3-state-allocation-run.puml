@@ -1,11 +1,12 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 hide empty description
 title Allocation run (allocation_batches.status)
-[*] --> PREVIEW : manager previews (BR-XP-01, BR-XP-02)
-PREVIEW --> COMMITTED : manager commits [data unchanged] (BR-XP-03)
-PREVIEW --> STALE : bed assigned by hand, or data changed at commit (BR-XP-03)
+[*] --> PREVIEW : manager previews\n[BR-XP-01, BR-XP-02]
+PREVIEW --> COMMITTED : manager commits\n[data unchanged (BR-XP-03)]
+PREVIEW --> STALE : bed assigned by hand, or\ndata changed at commit\n[BR-XP-03]
 PREVIEW --> DISCARDED : manager discards, or a new preview of the term starts
 COMMITTED --> [*]
 STALE --> [*]

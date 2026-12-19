@@ -1,54 +1,25 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
-title Use cases of dormitory staff, accountant, administrator and scheduler
+title Use cases of the front desk, for the dorm staff and the dorm manager
 left to right direction
 actor "Dorm staff" as ST
 actor "Dorm manager" as M
-actor "Accountant" as A
-actor "System administrator" as AD
-actor "Scheduler" <<time>> as T
 rectangle CampusStay {
-  usecase "UC-12 Set up a term with dates and prices" as UC12
-  usecase "UC-13 Import students" as UC13
-  usecase "UC-14 Run room allocation" as UC14
-  usecase "UC-15 Assign a bed manually" as UC15
   usecase "UC-16 Check a student in" as UC16
-  usecase "UC-17 Transfer a student to another bed" as UC17
   usecase "UC-18 Check a student out and settle" as UC18
   usecase "UC-19 Handle a forced leave" as UC19
-  usecase "UC-20 Decide a damage dispute" as UC20
-  usecase "UC-21 Record and cancel a violation" as UC21
   usecase "UC-22 Enter utility meter readings" as UC22
-  usecase "UC-23 Issue the term utility bill" as UC23
-  usecase "UC-24 Match a bank transfer manually" as UC24
-  usecase "UC-25 Record a refund as paid or bounced" as UC25
-  usecase "UC-26 Follow and write off debts" as UC26
-  usecase "UC-27 Manage staff accounts" as UC27
-  usecase "UC-28 Change business settings" as UC28
-  usecase "UC-29 Verify audit log integrity" as UC29
   usecase "UC-30 Complete a room check and door-code task" as UC30
-  usecase "UC-31 Run scheduled jobs" as UC31
 }
 ST -- UC16
+M -- UC16
 ST -- UC18
+M -- UC18
 ST -- UC19
+M -- UC19
 ST -- UC22
+M -- UC22
 ST -- UC30
-M -- UC12
-M -- UC13
-M -- UC14
-M -- UC15
-M -- UC17
-M -- UC20
-M -- UC21
-M -- UC28
-M -- UC29
-A -- UC23
-A -- UC24
-A -- UC25
-A -- UC26
-AD -- UC27
-T -- UC31
-M -up-|> ST
+M -- UC30
 @enduml

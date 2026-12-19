@@ -2,20 +2,21 @@
 !include style.iuml
 skinparam wrapWidth 110
 skinparam dpi 160
+skinparam conditionStyle InsideDiamond
 title WF-03 (1/4) Check in
 |Student|
 start
 :Come to check in with an ASSIGNED booking;
 |CampusStay|
-if (Term open or active and within CHECKIN_EARLY_DAYS? (BR-NP-01)) then ([no])
+if (In check-in window?) then ([no])
   :Refuse check-in until the window opens;
   stop
 else ([yes])
 endif
 |Dorm staff|
-:Check the student in with an inspection record (BR-NP-03);
+:Check the student in with an inspection record;
 |CampusStay|
-:Booking CHECKED_IN; door-code task if the room has no code (BR-NP-06);
+:Booking CHECKED_IN; door-code task if the room has no code;
 (A)
 detach
 @enduml

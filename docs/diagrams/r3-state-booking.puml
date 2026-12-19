@@ -1,23 +1,24 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 hide empty description
 title Booking (bookings.status)
-[*] --> ASSIGNED : allocation, manual assignment or paid renewal (BR-XP-03, BR-XP-04, BR-DK-03)
-ASSIGNED --> CHECKED_IN : check-in [within window] (BR-NP-01)
-ASSIGNED --> CHECKED_IN : new term starts [renewed on same bed] (BR-NP-10)
-ASSIGNED --> NO_SHOW : NO_SHOW_DAYS pass without check-in (BR-NP-02)
-ASSIGNED --> CANCELLED : forced leave [reserved or dropped] (BR-NP-11)
-ASSIGNED --> TRANSFERRED : transfer (BR-XP-05)
-CHECKED_IN --> TRANSFERRED : transfer (BR-XP-05)
-CHECKED_IN --> OVERSTAY : grace after term end passes (BR-NP-08)
-CHECKED_IN --> CHECKED_OUT : new term starts [renewed on same bed] (BR-NP-10)
-CHECKED_IN --> CHECKOUT_PENDING : student checks out in app (BR-NP-03)
-OVERSTAY --> CHECKOUT_PENDING : student checks out in app (BR-NP-03)
-CHECKED_IN --> CHECKOUT_REVIEW : staff check out, statement sent (BR-NP-07)
-OVERSTAY --> CHECKOUT_REVIEW : staff check out [photo, reason] (BR-NP-07)
-CHECKOUT_PENDING --> CHECKOUT_REVIEW : staff review, statement sent (BR-NP-07)
-CHECKOUT_REVIEW --> CHECKED_OUT : accepted, deadline passed or dispute decided (BR-NP-07, BR-BT-04)
+[*] --> ASSIGNED : allocation, manual\nassignment or paid\nrenewal\n[BR-XP-03, BR-XP-04, BR-DK-03]
+ASSIGNED --> CHECKED_IN : check-in\n[within window (BR-NP-01)]
+ASSIGNED --> CHECKED_IN : new term starts\n[renewed on same bed\n(BR-NP-10)]
+ASSIGNED --> NO_SHOW : NO_SHOW_DAYS pass\nwithout check-in\n[BR-NP-02]
+ASSIGNED --> CANCELLED : forced leave\n[reserved or dropped\n(BR-NP-11)]
+ASSIGNED --> TRANSFERRED : transfer\n[BR-XP-05]
+CHECKED_IN --> TRANSFERRED : transfer\n[BR-XP-05]
+CHECKED_IN --> OVERSTAY : grace after term end\npasses\n[BR-NP-08]
+CHECKED_IN --> CHECKED_OUT : new term starts\n[renewed on same bed\n(BR-NP-10)]
+CHECKED_IN --> CHECKOUT_PENDING : student checks out in\napp\n[BR-NP-03]
+OVERSTAY --> CHECKOUT_PENDING : student checks out in\napp\n[BR-NP-03]
+CHECKED_IN --> CHECKOUT_REVIEW : staff check out,\nstatement sent\n[BR-NP-07]
+OVERSTAY --> CHECKOUT_REVIEW : staff check out\n[photo, reason (BR-NP-07)]
+CHECKOUT_PENDING --> CHECKOUT_REVIEW : staff review, statement\nsent\n[BR-NP-07]
+CHECKOUT_REVIEW --> CHECKED_OUT : accepted, deadline\npassed or dispute\ndecided\n[BR-NP-07, BR-BT-04]
 CHECKED_OUT --> [*]
 TRANSFERRED --> [*]
 CANCELLED --> [*]

@@ -1,0 +1,31 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam rectangle {
+  RoundCorner 8
+}
+title Screen flow: staff web (1/3) Front desk and students
+circle " " as start #black
+rectangle "UI-01\nSign-in" as L
+rectangle "UI-02\nChange password" as P
+rectangle "UI-03\nDashboard" as D
+rectangle "UI-04\nFront desk" as FD
+rectangle "UI-05\nTasks" as T
+rectangle "UI-06\nStudents" as S
+rectangle "UI-07\nStudent detail" as SD
+rectangle "UI-04 dialog:\nCheck in or out" as DLG1 #line.dashed
+rectangle "UI-04 dialog:\nDamage dispute" as DLG3 #line.dashed
+start --> L
+L --> P : sign in\n[temporary password]
+L --> D : sign in
+P --> D : change password
+D --> FD : [DORM_STAFF,\nDORM_MANAGER]
+D --> T : [DORM_STAFF,\nDORM_MANAGER]
+D --> S
+S --> SD : open a student
+FD --> DLG1 : check in or out\n[DORM_STAFF,\nDORM_MANAGER]
+FD --> DLG3 : decide a dispute\n[DORM_MANAGER]
+T --> DLG3 : open a dispute task\n[DORM_MANAGER]
+note right of D : An arrow from UI-03\nis a choice in the menu.
+@enduml

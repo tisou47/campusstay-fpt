@@ -2,17 +2,18 @@
 !include style.iuml
 skinparam wrapWidth 150
 skinparam dpi 160
+skinparam conditionStyle InsideDiamond
 title WF-02 (2/2) Commit the allocation
 |Dorm manager|
 (A)
-if (Preview acceptable? (BR-XP-03)) then ([no])
+if (Preview OK?) then ([no])
   :Discard the preview;
   stop
 else ([yes])
 endif
 :Commit the allocation;
 |CampusStay|
-if (Data unchanged since preview? (BR-XP-03)) then ([no])
+if (Data unchanged?) then ([no])
   :Mark preview STALE, ask to run again;
   stop
 else ([yes])
@@ -21,9 +22,10 @@ endif
 |Email service|
 :Send each student the allocated room;
 |Dorm manager|
-if (Exceptions left? (BR-XP-04)) then ([yes])
+if (Exceptions left?) then ([yes])
   :Assign a waiting application to a free bed by hand;
+  stop
 else ([no])
+  stop
 endif
-stop
 @enduml

@@ -1,0 +1,33 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam rectangle {
+  RoundCorner 8
+}
+title Screen flow: staff web (2/3) Dormitory set-up
+circle " " as start #black
+rectangle "UI-01\nSign-in" as L
+rectangle "UI-03\nDashboard" as D
+rectangle "UI-08\nBuildings" as B
+rectangle "UI-09\nRoom types" as RT
+rectangle "UI-10\nRooms" as R
+rectangle "UI-11\nTerms" as K
+rectangle "UI-12\nTerm detail" as KD
+rectangle "UI-17\nSurvey questions" as Q
+rectangle "UI-18\nItem catalogue" as IT
+rectangle "UI-19\nSettings" as CFG
+rectangle "UI-12 dialog:\nTransfer a student" as DLG2 #line.dashed
+start --> L
+L --> D : sign in
+D --> B
+D --> RT
+D --> R
+D --> K
+D --> Q : [DORM_MANAGER]
+D --> IT : [DORM_MANAGER]
+D --> CFG : [DORM_MANAGER,\nACCOUNTANT]
+K --> KD : open a term
+KD --> DLG2 : transfer\n(Occupancy tab)\n[DORM_MANAGER]
+note right of D : An arrow from UI-03\nis a choice in the menu.\nOther staff roles only\nview UI-08 to UI-12.
+@enduml

@@ -1,17 +1,17 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 title Screen flow: student web
-left to right direction
 circle " " as start #black
-rectangle "UI-01 Đăng nhập (Sinh viên)" as L
-rectangle "UI-22 Trang chủ" as H
-rectangle "UI-23 Đăng ký phòng" as REG
-rectangle "UI-24 Phòng của tôi" as ROOM
-rectangle "UI-25 Hóa đơn" as INV
-rectangle "UI-26 Hồ sơ" as PRO
-rectangle "UI-27 Khảo sát" as SUR
-rectangle "Hóa đơn chi tiết (QR)" as DLG #line.dashed
+rectangle "UI-01 Sign-in (student tab)" as L
+rectangle "UI-22 Student home" as H
+rectangle "UI-23 Registration" as REG
+rectangle "UI-24 My room" as ROOM
+rectangle "UI-25 Invoices" as INV
+rectangle "UI-26 Profile" as PRO
+rectangle "UI-27 Lifestyle survey" as SUR
+rectangle "UI-25 dialog:\nInvoice with VietQR" as DLG #line.dashed
 start --> L
 L --> H : sign in with OTP
 H --> REG
@@ -19,6 +19,7 @@ H --> ROOM
 H --> INV
 H --> PRO
 H --> SUR
+note bottom of H : Every arrow from UI-22\nis a choice on the home page.
 REG --> DLG : hold a place
 INV --> DLG : open an invoice
 @enduml

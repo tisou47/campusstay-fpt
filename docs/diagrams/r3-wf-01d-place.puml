@@ -2,23 +2,24 @@
 !include style.iuml
 skinparam wrapWidth 110
 skinparam dpi 160
+skinparam conditionStyle InsideDiamond
 title WF-01 (4/4) Keep the place
 |CampusStay|
 (C)
-if (Hold still running? (BR-DK-05)) then ([yes])
-else ([no, application expired])
-  if (Quota left (renewal: old bed free)? (BR-TT-07)) then ([no])
-    :Application LATE_PAYMENT_HOLD, payment to refund queue (BR-TT-07, BR-TT-08);
-    stop
-  else ([yes])
-  endif
+if (Late, no place?) then ([yes])
+  :Application LATE_PAYMENT_HOLD, payment to refund queue;
+  stop
+else ([no])
 endif
-if (Renewal and old bed usable? (BR-DK-03)) then ([yes])
+if (Old bed usable?) then ([yes])
   :Application ALLOCATED, booking ASSIGNED on the old bed;
+  |Student|
+  :See the allocated bed;
+  stop
 else ([no])
   :Application PAID_WAITING_ALLOCATION (goes to WF-02);
+  |Student|
+  :See the paid application;
+  stop
 endif
-|Student|
-:See the paid application;
-stop
 @enduml
