@@ -82,7 +82,9 @@ function styleTables(xml) {
       .replace(/<w:r><w:t/g, '<w:r><w:rPr><w:b/></w:rPr><w:t')
       .replace(/<w:r><w:rPr>(?!<w:b\/>)/g, '<w:r><w:rPr><w:b/>'))
     // Chữ trong bảng theo kiểu "Bang" của mẫu (Tahoma 9pt) thay vì Normal 11pt, canh trái vì canh đều trong cột hẹp giãn chữ (Leader chọn 19/12/2026).
-    .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/><w:jc w:val="left"/>'))
+    .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (t) => t.replace(/<w:pStyle w:val="Compact" \/>/g, '<w:pStyle w:val="Bang0"/><w:jc w:val="left"/>')
+      // cột hẹp: cho Word ngắt dòng sau dấu gạch dưới thay vì gãy giữa từ (REFUND_PERCENT_NO_SHOW)
+      .replace(/(<w:t(?: [^>]*)?>)([^<]*)(<\/w:t>)/g, (_, o, text, c) => o + text.replace(/([A-Za-z])_(?=[A-Za-z])/g, '$1_\u200B') + c))
 }
 
 // Chỉ mẫu R3 có kiểu Caption; mẫu nào thiếu kiểu nào thì thêm đúng định nghĩa của mẫu R3.

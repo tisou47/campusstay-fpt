@@ -4,10 +4,10 @@
 skinparam dpi 160
 hide empty description
 title Allocation run (allocation_batches.status)
-[*] --> PREVIEW : manager previews\n[BR-XP-01, BR-XP-02]
-PREVIEW --> COMMITTED : manager commits\n[data unchanged (BR-XP-03)]
-PREVIEW --> STALE : bed assigned by hand, or\ndata changed at commit\n[BR-XP-03]
-PREVIEW --> DISCARDED : manager discards, or a new preview of the term starts
+[*] --> PREVIEW : manager previews\n[term open or active,\nrenewal closed\n(BR-XP-01, BR-XP-02)]\n/ older previews of the term\ndiscarded, scores shown
+PREVIEW --> COMMITTED : manager commits\n[data unchanged (BR-XP-03)]\n/ bookings ASSIGNED,\napplications ALLOCATED,\nresults emailed
+PREVIEW --> STALE : bed assigned by hand, or\ndata changed at commit\n[BR-XP-03]\n/ nothing applied
+PREVIEW --> DISCARDED : manager discards, or a\nnew preview of the term starts\n/ nothing applied
 COMMITTED --> [*]
 STALE --> [*]
 DISCARDED --> [*]

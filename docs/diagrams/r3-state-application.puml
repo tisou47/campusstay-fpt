@@ -4,16 +4,16 @@
 skinparam dpi 160
 hide empty description
 title Application (ApplicationStatus)
-[*] --> PENDING_PAYMENT : student applies\n[quota left (BR-DK-04)]
-PENDING_PAYMENT --> PAID_WAITING_ALLOCATION : paid in full within hold\n[new, or renewal bed unusable\n(BR-DK-05)]
-PENDING_PAYMENT --> ALLOCATED : paid in full within hold\n[renewal, bed usable\n(BR-DK-03)]
-PENDING_PAYMENT --> EXPIRED : hold ends unpaid\n[BR-DK-05]
-PENDING_PAYMENT --> CANCELLED : student or manager\ncancels\n[BR-DK-06]
-EXPIRED --> PAID_WAITING_ALLOCATION : late full payment\n[quota left (BR-TT-07)]
-EXPIRED --> ALLOCATED : late full payment\n[renewal, old bed free\n(BR-TT-07)]
-EXPIRED --> LATE_PAYMENT_HOLD : late full payment [no\nquota] / refund\n[BR-TT-07]
-PAID_WAITING_ALLOCATION --> ALLOCATED : allocation committed or\nbed assigned\n[BR-XP-03, BR-XP-04]
-PAID_WAITING_ALLOCATION --> CANCELLED : manager cancels with\nreason / refund\n[BR-DK-06]
+[*] --> PENDING_PAYMENT : student applies\n[quota left (BR-DK-04)]\n/ term fee invoice created,\nhold of HOLD_HOURS starts
+PENDING_PAYMENT --> PAID_WAITING_ALLOCATION : paid in full within hold\n[new, or renewal bed unusable\n(BR-DK-05)]\n/ invoice PAID
+PENDING_PAYMENT --> ALLOCATED : paid in full within hold\n[renewal, bed usable\n(BR-DK-03)]\n/ invoice PAID, booking\nASSIGNED on old bed
+PENDING_PAYMENT --> EXPIRED : hold ends unpaid\n[BR-DK-05]\n/ invoice cancelled, place\nback to the quota
+PENDING_PAYMENT --> CANCELLED : student or manager\ncancels [before hold ends\n(BR-DK-06)]\n/ invoice cancelled, place\nback to the quota
+EXPIRED --> PAID_WAITING_ALLOCATION : late full payment\n[quota left (BR-TT-07)]\n/ place taken again
+EXPIRED --> ALLOCATED : late full payment\n[renewal, old bed free\n(BR-TT-07)]\n/ booking ASSIGNED
+EXPIRED --> LATE_PAYMENT_HOLD : late full payment\n[no quota (BR-TT-07)]\n/ payment to refund queue
+PAID_WAITING_ALLOCATION --> ALLOCATED : allocation committed or\nbed assigned\n[preview not stale\n(BR-XP-03, BR-XP-04)]\n/ booking ASSIGNED,\nresult emailed
+PAID_WAITING_ALLOCATION --> CANCELLED : manager cancels\n[reason given (BR-DK-06)]\n/ payment to refund queue
 ALLOCATED --> [*]
 CANCELLED --> [*]
 LATE_PAYMENT_HOLD --> [*]

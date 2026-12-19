@@ -1,6 +1,7 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 title Use cases of the front desk, for the dorm staff and the dorm manager
 left to right direction
 actor "Dorm staff" as ST
@@ -13,13 +14,9 @@ rectangle CampusStay {
   usecase "UC-30 Complete a room check and door-code task" as UC30
 }
 ST -- UC16
-M -- UC16
 ST -- UC18
-M -- UC18
 ST -- UC19
-M -- UC19
 ST -- UC22
-M -- UC22
 ST -- UC30
-M -- UC30
+M -up-|> ST
 @enduml

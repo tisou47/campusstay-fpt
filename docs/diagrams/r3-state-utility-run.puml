@@ -4,9 +4,9 @@
 skinparam dpi 160
 hide empty description
 title Utility run (utility_runs.status)
-[*] --> OPEN : accountant or manager\nopens\n[term ended, one run per term\n(BR-DN-06)]
-OPEN --> PREVIEWED : accountant previews\n[all readings present\n(BR-DN-02..05)]
-PREVIEWED --> PREVIEWED : accountant previews again
-PREVIEWED --> ISSUED : accountant issues\n[preview unchanged] /\ninvoices created\n[BR-TT-09]
+[*] --> OPEN : accountant or manager\nopens\n[term ended, one run per\nterm (BR-DN-06)]\n/ run created
+OPEN --> PREVIEWED : accountant previews\n[all readings present\n(BR-DN-02 to BR-DN-05)]\n/ usage priced, split by\nUTILITY_SPLIT_MODE
+PREVIEWED --> PREVIEWED : accountant previews again\n/ shares recalculated
+PREVIEWED --> ISSUED : accountant issues\n[preview unchanged (BR-TT-09)]\n/ one invoice per student,\nprices fixed
 ISSUED --> [*]
 @enduml
