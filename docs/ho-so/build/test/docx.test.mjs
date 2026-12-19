@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { strFromU8, unzipSync } from 'fflate'
-import { captionLists, captions, fillCover, fitImages, templatePrefix } from '../lib/docx.mjs'
+import { captionLists, captions, fillChanges, fillCover, fitImages, templatePrefix } from '../lib/docx.mjs'
 
 const drawing = (cx, cy) => `<w:drawing><wp:extent cx="${cx}" cy="${cy}"/><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm></w:drawing>`
 
@@ -60,4 +60,15 @@ test('a figure caption "Short title | sentence" keeps the title in the Caption p
 test('List of Figures and List of Tables each start a new page', () => {
   const out = captionLists('<w:sdt></w:sdt>', ' SEQ Figure  SEQ Table ')
   assert.equal(out.split('<w:pageBreakBefore/>').length, 3)
+})
+
+test('Record of Changes: the date column is wide enough for dd/mm/yyyy and the table keeps its total width', () => {
+  const cell = (w) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:pStyle w:val="Bang0"/></w:pPr></w:p></w:tc>`
+  const row = `<w:tr>${[990, 810, 1234, 5770].map(cell).join('')}</w:tr>`
+  const prefix = `<w:p><w:r><w:t>Record of Changes</w:t></w:r></w:p><w:tbl><w:tblGrid><w:gridCol w:w="990"/><w:gridCol w:w="810"/><w:gridCol w:w="1234"/><w:gridCol w:w="5770"/></w:tblGrid>${row}${row}</w:tbl>`
+  const out = fillChanges(prefix, [['15/12/2026', 'A', 'X', 'Y']])
+  const grid = [...out.match(/<w:tblGrid>.*?<\/w:tblGrid>/)[0].matchAll(/w:w="(\d+)"/g)].map((m) => +m[1])
+  assert.equal(grid[0], 1250)
+  assert.equal(grid.reduce((a, b) => a + b), 8804)
+  assert.ok(out.includes('<w:tcW w:w="1250"'))
 })

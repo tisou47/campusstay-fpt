@@ -11,14 +11,15 @@ date: December 2026
 
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
-| 15/12/2026 | A | Lê Thành Minh Trung | First version, with the test runs of 15/12/2026 on `main` at `a49b8ce` |
+| 15/12/2026 | A | Lê Thành Minh Trung | First version, with the test runs of 15/12/2026 on main at a49b8ce |
 | 15/12/2026 | A | Lê Thành Minh Trung | Round 2: manual system tests of F-13 and F-16, own tests for TR-20 and TR-35, reason for F-05 and F-06 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 32: four test cases of the AI explanation (TC-221 to TC-224), runs RUN-10 and RUN-11 |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 33: import time and check-in day load measured on the production server (TC-225, TC-226), runs RUN-12 to RUN-15; H12 closed |
-| 16/12/2026 | M | Lê Thành Minh Trung | Slice 20e: the three suites run again on the product code of `main` `8a9b986` (RUN-16 to RUN-18); last successful CI run named in section 1.1; OBJ-05 set to partly met until the demonstration is timed; number of business rules corrected in section 7 |
+| 16/12/2026 | M | Lê Thành Minh Trung | Slice 20e: the three suites run again on the product code of main 8a9b986 (RUN-16 to RUN-18); last successful CI run named in section 1.1; OBJ-05 set to partly met until the demonstration is timed; number of business rules corrected in section 7 |
 | 16/12/2026 | M | Lê Thành Minh Trung | CI run of the final product code added (RUN-19) |
+| 20/12/2026 | M | Lê Thành Minh Trung | Review for version 3: CI run of main at be8375c (RUN-20); AI-01 measured on the production server with the real Claude service (RUN-21, section 5), model claude-opus-5-5 meets the threshold; the "not tested" row of AI-01 replaced; new test case TC-227 for AI-01; the eleven business rules that had no test case now have one (TC-228 to TC-237, TC-130, TC-131; 237 test cases); Record of Changes made wider in the date column |
 
-Two workbooks are delivered with this report and kept in the repository: `SEP490_Report5_Test_Cases.xlsx`, the register of every committed test case with its results, and `SEP490_Report5_Unit_Test.xlsx`, the component test design of the functions that implement business rules. Both are generated from the data files in `docs/ho-so/du-lieu/` by the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line `// R5: TC-xxx` above the test.
+Two workbooks are delivered with this report and kept in the repository: SEP490_Report5_Test_Cases.xlsx, the register of every committed test case with its results, and SEP490_Report5_Unit_Test.xlsx, the component test design of the functions that implement business rules. Both are generated from the data files of the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line // R5: TC-xxx above the test, except TC-228 to TC-237, which name the existing tests by class and method in the Procedure column.
 
 ## 1. Test Environment & Test Data
 
@@ -36,20 +37,20 @@ Two workbooks are delivered with this report and kept in the repository: `SEP490
 
 Table: Test environment and tools
 
-The automated runs RUN-01 to RUN-18 were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands. On 15/12/2026 GitHub Actions did not start any job because of a failed account payment (Report 2, risk R-04), so these runs have no CI link. CI started again on 16/12/2026 and all three jobs passed on the final product code: run 49601536480 on `main` at `97ec5fe` (RUN-19), and once more in run 49606618597 at `ca85916`.
+The automated runs RUN-01 to RUN-18 were made on a Windows 11 development machine with Docker Desktop. The CI workflow of the repository runs the same three commands. On 15/12/2026 GitHub Actions did not start any job because of a failed account payment (Report 2, risk R-04), so these runs have no CI link. CI started again on 16/12/2026 and all three jobs passed on the product code of that day: run 49601536480 on `main` at `97ec5fe` (RUN-19), and once more in run 49606618597 at `ca85916`. After the AI-01 changes (a new default model and a label next to each survey answer), which are the final product code, all three jobs passed again: run 50399788926 on `main` at `be8375c` (RUN-20).
 
 ### 1.2 Test levels and types applied
 
 | Level | What it tests | Where | Count |
 |---|---|---|---|
 | Component | One pure function: money rules, utility and damage splits, dates, codes, allocation score | Backend unit tests; the Unit Test workbook | 21 |
-| Integration | One API endpoint with the database: data rules, wrong input, permissions, state transitions, the end-to-end API script of the demonstration | Backend integration tests on PostgreSQL in Testcontainers; web and app widget tests with a fake API | 159 |
-| System | A use case through the user interface, an end-to-end workflow, a non-functional requirement | Manual tests in the browser (34), the load and security tests (5), automated end-to-end and NFR tests (7) | 46 |
+| Integration | One API endpoint with the database: data rules, wrong input, permissions, state transitions, the end-to-end API script of the demonstration | Backend integration tests on PostgreSQL in Testcontainers; web and app widget tests with a fake API | 169 |
+| System | A use case through the user interface, an end-to-end workflow, a non-functional requirement | Manual tests in the browser (34), the load and security tests (5), the AI-01 check by hand on the production server (1), automated end-to-end and NFR tests (7) | 47 |
 | Acceptance | Demonstration scenarios of each workflow, main and exception; not counted as test cases | Manual, on the local stack with demonstration data | 8 scenarios |
 
 Table: Test levels applied
 
-The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (35), equivalence partitioning (38), boundary value analysis (41), decision table (16), state transition testing (67), error guessing (24), and load or security test for the measured non-functional requirements (5).
+The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (35), equivalence partitioning (42), boundary value analysis (45), decision table (17), state transition testing (68), error guessing (25), and load or security test for the measured non-functional requirements (5).
 
 ### 1.3 Test data
 
@@ -66,7 +67,7 @@ The types of testing are functional testing of each mandatory feature, state tra
 | Real bank transfers through SePay | The webhook is tested with signed test requests (`WebhookIT`, `PaymentIT`); the demonstration build simulates the transfer (BR-TT-10) |
 | Registration peak of 1,000 students (NFR-01, NFR-02) on the current version | Measured on 11/12/2026 on an earlier version. Four new runs on 15/12/2026 stopped at 600 students or fewer because of connection errors outside the application (RUN-15) |
 | Check-in at the front desk under load | Only a few staff work there at the same time; NFR-08 covers check-in in the app |
-| The real Claude service: quality and speed of the AI explanation (threshold of AI-01, Report 3 section 4.6) | Needs a paid key that the business analyst enters on the server; to be measured on 10 rooms. The tests use a local stand-in |
+| The real Claude service in the automated runs | The automated tests use a local stand-in, so that they need no paid key and no network. The quality and speed of the AI explanation (AI-01, Report 3 section 4.6) were measured by hand on the production server on 19/12/2026 (section 5) and are not repeated in CI |
 | User acceptance with real students and dormitory staff | The project has no customer site; see section 6 |
 
 Table: Areas not tested
@@ -75,25 +76,25 @@ Table: Areas not tested
 
 ### 2.1 Committed items
 
-The Commitment sheet lists 98 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 8 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 8 = 218 committed test cases; the register holds 226, because two features got four system tests in a second round (below) and room allocation got four tests of the AI explanation in slice 32.
+The Commitment sheet lists 98 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 8 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 8 = 218 committed test cases; the register holds 237, because two features got four system tests in a second round (below) and room allocation got four tests of the AI explanation in slice 32 and one of its quality (TC-227), and ten tests of business rules that belong to no mandatory feature were registered under the nearest feature (TC-228 to TC-237, section 7).
 
 | Kind | Items | Test cases required | Test cases written | Passed |
 |---|---|---|---|---|
-| Mandatory feature (F-01 to F-20) | 20 | 140 | 148 | 148 |
+| Mandatory feature (F-01 to F-20) | 20 | 140 | 159 | 159 |
 | Main workflow (WF-01 to WF-04) | 4 | 4 | 4 | 4 |
 | State transition (TR-01 to TR-66) | 66 | 66 | 66 | 66 |
 | Non-functional requirement (NFR-01 to NFR-08) | 8 | 8 | 8 | 7 |
-| Total | 98 | 218 | 226 | 225 |
+| Total | 98 | 218 | 237 | 236 |
 
 Table: Committed items and their test cases
 
-Every item has its required tests (Commitment sheet, column Covered: 98 of 98). Each mandatory feature has seven test cases: one for the main path and one for an alternative flow at system level, three for data and rules, and two for wrong input and permissions. Two features still have their main path and alternative flow only at integration and widget level: F-05 (check in and out with an own record) and F-06 (review and dispute the statement) run in the Android app, and no phone was available for this round, so they have no system test through the user interface. The Commitment sheet gives this reason in the item text. This is why the System level count is 46 and not the 52 of the course minimum (section 3). F-13 (decide a dispute) and F-16 (record a refund) had the same gap in the first round; in round 2 (RUN-09) their main path and alternative flow were run in the browser as TC-217 to TC-220, on data prepared through the API: a checkout with a damage charge disputed by the student, and two refunds of students who left for a school reason. Their earlier API tests (TC-085, TC-086, TC-106, TC-107) stay in the register as rule tests.
+Every item has its required tests (Commitment sheet, column Covered: 98 of 98). Each mandatory feature has seven test cases: one for the main path and one for an alternative flow at system level, three for data and rules, and two for wrong input and permissions. Two features still have their main path and alternative flow only at integration and widget level: F-05 (check in and out with an own record) and F-06 (review and dispute the statement) run in the Android app, and no phone was available for this round, so they have no system test through the user interface. The Commitment sheet gives this reason in the item text. This is why the System level count is 47 and not the 52 of the course minimum (section 3). F-13 (decide a dispute) and F-16 (record a refund) had the same gap in the first round; in round 2 (RUN-09) their main path and alternative flow were run in the browser as TC-217 to TC-220, on data prepared through the API: a checkout with a damage charge disputed by the student, and two refunds of students who left for a school reason. Their earlier API tests (TC-085, TC-086, TC-106, TC-107) stay in the register as rule tests.
 
 Two state transitions had no test before this report and got one in `TermIT`: TR-04, a term moved forward by hand one step at a time (`manualForward_openActiveClosed_oneStepAtATime`), and TR-05, deleting a draft term without applications (`deleteDraftWithoutApplications_removesIt`). Two transition tests covered their transition only in part in the first round, and got their own test in round 2 (RUN-08): TR-20, assigning an unpaid application (`AllocationIT.manualAssign_unpaidApplication_isRejected_noBooking`), and TR-35, transferring an overstaying booking (`TransferIT.overstayBooking_cannotBeTransferred`). When the TC IDs were assigned, each automated test case was checked to point to a test method that exists, and its name and assertions were matched to the rule in the Covers column.
 
 ### 2.2 Key test cases
 
-The register has one row for each of the 226 test cases. The tables below show the test cases of one mandatory feature, room allocation (F-09, UC-14), with the four of the AI explanation added in slice 32, and the seven of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
+The register has one row for each of the 237 test cases. The tables below show the test cases of one mandatory feature, room allocation (F-09, UC-14), with the four of the AI explanation added in slice 32 and the quality check of the AI explanation, and the seven of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
 
 | TC ID | Description | Type | Level | Technique | Auto | Result |
 |---|---|---|---|---|---|---|
@@ -108,6 +109,7 @@ The register has one row for each of the 226 test cases. The tables below show t
 | TC-222 | AI explanation: the same room previewed again uses the saved answer | Data or rule | Integration | Equivalence partitioning | Auto | Passed |
 | TC-223 | AI explanation fails: nothing is saved and the allocation still commits | Exception or permission | Integration | Error guessing | Auto | Passed |
 | TC-224 | Only the dorm manager can ask for an AI explanation | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
+| TC-227 | AI explanation quality: 10 rooms read against the survey answers, real Claude service | Data or rule | System | Error guessing | Manual | Passed |
 
 Table: Test cases of F-09 Run room allocation
 
@@ -154,6 +156,8 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-17 | 15/12/2026 | Product code of `main` `8a9b986` | Web tests | 180 | 180 | 0 | 0 |
 | RUN-18 | 16/12/2026 | Product code of `main` `8a9b986` | Android app tests | 305 | 305 | 0 | 0 |
 | RUN-19 | 16/12/2026 | `main` `97ec5fe`, same product code as RUN-16 to RUN-18 | CI: backend, web and Android app tests | 1,402 | 1,402 | 0 | 0 |
+| RUN-20 | 19/12/2026 | `main` `be8375c`, with the AI-01 changes | CI: backend, web and Android app tests | 1,403 | 1,403 | 0 | 0 |
+| RUN-21 | 19/12/2026 | Production server, real Claude service | AI-01 threshold check on 10 rooms, by hand | 1 | 1 | 0 | 0 |
 
 Table: Test runs
 
@@ -161,7 +165,7 @@ The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS,
 
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
 
-RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code delivered for the defence (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps.
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code of `main` `8a9b986` (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps. RUN-20 is the same workflow on `main` after the AI-01 changes: 918 backend tests (116 unit and 802 integration; one new unit test, `ExplanationPromptTest.answerCarriesItsLabel`), 180 web and 305 app tests. RUN-21 is not an automated run: the explanations were produced by the real service and read by hand (section 5).
 
 ### 3.2 Thresholds of Review 1.1
 
@@ -171,25 +175,25 @@ RUN-16 to RUN-18 repeat the three commands, one after the other, on the product 
 | Use cases completed, number | ≥ 20 | 31 | Yes |
 | Open Critical defects | ≤ 1 | 0 | Yes |
 | Open Major defects | ≤ 3 | 1 | Yes |
-| Number of test cases | ≥ 218 committed | 226 | Yes |
-| Test cases passed | ≥ 75% | 99.6% (225 of 226; the sheet rounds to 100%) | Yes |
+| Number of test cases | ≥ 218 committed | 237 | Yes |
+| Test cases passed | ≥ 75% | 99.6% (236 of 237; the sheet rounds to 100%) | Yes |
 | Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
-| Test cases automated in CI | ≥ 50% | 82.7% (187 of 226; the sheet rounds to 83%) | Yes (RUN-19) |
+| Test cases automated in CI | ≥ 50% | 83.1% (197 of 237; the sheet rounds to 83%) | Yes (RUN-19, RUN-20) |
 | Main demonstration scenarios passed | ≥ 75% | 100% (4 of 4) | Yes |
 | Exception demonstration scenarios passed | ≥ 50% | 100% (4 of 4) | Yes |
 | Committed items covered | ≥ 75% | 100% (98 of 98) | Yes |
-| Component and API tests, combined minimum | 60 + 106 = 166 | 21 + 159 = 180 | Yes |
-| System tests, minimum | 2 per feature, 1 per NFR, 1 per workflow: 52 | 46 | No: F-05 and F-06 need an Android phone (section 2.1) |
+| Component and API tests, combined minimum | 60 + 106 = 166 | 21 + 169 = 190 | Yes |
+| System tests, minimum | 2 per feature, 1 per NFR, 1 per workflow: 52 | 47 | No: F-05 and F-06 need an Android phone (section 2.1) |
 
 Table: Thresholds of Review 1.1, from the Test Statistics sheet
 
-All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 187 automated test cases are part of the commands that the CI workflow runs; they passed in CI on the final product code (RUN-19).
+All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 197 automated test cases are part of the commands that the CI workflow runs; they passed in CI on the final product code (RUN-20).
 
 ### 3.3 Remaining failure and conclusion
 
 One test case fails: TC-211, NFR-01, the response time of the create-application step at 1,000 virtual students (p95 1,658 ms against 1,000 ms; an earlier run of the same day gave about 2.3 s, so the value is best read as about two seconds). It is recorded as an open defect in section 4 and as not met in section 5; the same run shows no place sold beyond the quota and no server error (NFR-02).
 
-Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met for the final product code (RUN-19), but PR #51 to #59 were merged while CI was blocked, on the checks run on the development machine. The version is ready for the defence demonstration: every workflow passes end to end and the only failure is the response time of one step at 1,000 students at the same time.
+Against the quality objectives of Report 2 section 1: QO-02 is met (`DemoScriptIT` passed in RUN-01); QO-03 is met (0 oversold, 0 server errors); QO-04 is met on the development backend (0 failed); QO-05 is met (section 4); QO-06 is met by the report tool. QO-01 is met for the final product code (RUN-20), but PR #51 to #59 were merged while CI was blocked, on the checks run on the development machine. AI-01 is met with `claude-opus-5-5` (section 5). The version is ready for the defence demonstration: every workflow passes end to end and the only failure is the response time of one step at 1,000 students at the same time.
 
 ## 4. Defect Summary
 
@@ -240,6 +244,19 @@ Table: Non-functional test results
 
 The conditions are those of Report 3 section 7. For NFR-08 the students also wait for the network: on the shared mobile phone connection of the test computer, check-in took 633 ms and one photo 16.9 s at the 95th percentile. The registration load test and the security test ran on earlier commits of `main` than the functional runs (RUN-06, RUN-07); later changes to registration and security are listed in the triage file and are covered by the functional runs of 15/12/2026.
 
+The quality threshold of the AI explanation (AI-01, Report 3 section 4.6) is not an NFR of the register. It is measured by hand because it needs the real Claude service: on 19/12/2026, on the production server, with 10 rooms of the demonstration data (DOM_A 101, 102, 105, 106, 303 and DOM_B 101, 102, 103, 105, 303), each explanation was read against the survey answers of the students in the room (TC-227, RUN-21). The threshold is 10 of 10 explanations that say nothing contrary to the answers, and at least 9 of 10 within 20 seconds.
+
+| Model | Consistent with the survey answers | Slowest answer | Cost per room | Met |
+|------------------------|--------------------|-----------|-----------------|--------|
+| `claude-opus-5-5` | 10 of 10 | 8.5 s | about 0.02 USD | Yes |
+| `claude-sonnet-5-5` | 8 of 10 | 5.4 s | not recorded | No |
+| `claude-haiku-5-5`, before PR #62 | 8 of 10 | 10.8 s | not recorded | No |
+| `claude-haiku-5-5`, after PR #62 | 4 of 10 | 9.7 s | not recorded | No |
+
+Table: AI-01 results by model
+
+PR #62 changed the text sent to the AI so that each survey answer carries its meaning next to the number. Only `claude-opus-5-5` meets the threshold, so it is the default model of the product since PR #63. A wrong but well-formed answer cannot be detected by the system, so the pair scores stay on the screen above the explanation (Report 3 section 4.6).
+
 ## 6. Validation Results
 
 The project has no customer site, so there was no acceptance test with real students or dormitory staff. Validation uses the demonstration scenarios of `docs/demo/kich-ban-demo.md`: one main and one exception scenario for each main workflow, run on 15/12/2026 by an AI agent through the browser on the local stack built from `a49b8ce` with fresh demonstration data. No outside participant took part, and no user feedback is quoted. This is the main limitation of this section: the scenarios show that the workflows run as designed, not that real users find them usable.
@@ -257,9 +274,9 @@ The project has no customer site, so there was no acceptance test with real stud
 
 Table: Demonstration scenarios
 
-![The allocation preview of scenario DS-02 shows how many students will be placed, the exceptions and the score of each room before any bed is given.](../thiet-ke/chup/lat-20d/xep-phong-1366.png){width=15cm}
+![Allocation preview, DS-02 | The allocation preview of scenario DS-02 shows how many students will be placed, the exceptions and the score of each room before any bed is given.](../thiet-ke/chup/lat-20d/xep-phong-1366.png){width=15cm}
 
-![Utility closing, used in scenario DS-04, opens the reading months and the billing run of a term in one place.](../thiet-ke/chup/lat-28/chot-dien-nuoc-1366.png){width=15cm}
+![Utility closing, DS-04 | Utility closing, used in scenario DS-04, opens the reading months and the billing run of a term in one place.](../thiet-ke/chup/lat-28/chot-dien-nuoc-1366.png){width=15cm}
 
 | Objective (Report 1) | Evidence | Status |
 |---|---|---|
@@ -278,14 +295,14 @@ Coverage is counted by conditions, not by tests: every Must functional requireme
 | Condition | Total | Covered by the register | Covered by other tests | Not covered |
 |---|---|---|---|---|
 | Must functional requirements (Report 3 section 4.3) | 28 | 28 | 0 | 0 |
-| Business rules in force (Report 3 section 3 lists 86, three of them withdrawn) | 83 | 72 | 11 | 0 |
+| Business rules in force (Report 3 section 3 lists 86, three of them withdrawn) | 83 | 83 | 0 | 0 |
 | State transitions (Report 3 section 4.4) | 66 | 66 | 0 | 0 |
 | Non-functional requirements with a threshold | 8 | 8 (7 met) | 0 | 0 |
 | Conditions of the component test design | 10 functions | 45 cases | 0 | 0 |
 
 Table: Coverage by condition
 
-The 11 business rules outside the register belong to Should or Could requirements, which are not committed items. They are still tested by automated tests that passed; the BR table names the tests and the run. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet. The rest of the path, from a business rule to its use cases and screens and from a functional requirement to its classes and tables, is in Report 3 section 9 and Report 4 section 4.
+Eleven business rules belong to Should or Could requirements or to the support of the demonstration, which are not committed items (BR-KY-06, BR-DK-07, BR-DK-08, BR-TT-10, BR-NP-06, BR-HOAN-10, BR-UT-01 to BR-UT-04 and BR-TK-07). Their automated tests already existed and passed; in this version they are registered as test cases TC-228 to TC-237 (BR-NP-06 by TC-130 and TC-131), so that every business rule in force has a test case with a result. BR-UT-04 is listed in Report 3 as moved to the user interface (a screen requirement); it keeps its row here because TC-236 tests that the student sees the own score. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet. The rest of the path, from a business rule to its use cases and screens and from a functional requirement to its classes and tables, is in Report 3 section 9 and Report 4 section 4.
 
 The error branches of the four sequence diagrams (Report 4 section 3.2) are tested in the same way. Most are cases of the register. Two are covered only by automated tests outside it: a transfer without a known invoice code (`WebhookIT.unmatchedContents_are200_andTheAccountantMatchesByHand`) and a checkout statement that changed after the student read it (`CheckoutReviewIT.accept_withOldReviewedAt_409`). One branch has no test: the last guard of the allocation commit, when the unique index on bookings refuses a bed that the locks and the changed-data check did not catch.
 
@@ -329,15 +346,15 @@ Table: Must functional requirements and their test cases
 | BR-KY-03 | FR-37 | TC-043, TC-045, TC-046 and 2 more | Passed |
 | BR-KY-04 | FR-05, FR-37 | TC-044, TC-145, TC-151 and 10 more | Passed |
 | BR-KY-05 | FR-38 | TC-137, TC-146, TC-147 and 4 more | Passed |
-| BR-KY-06 | FR-47 | Outside the register: `BusinessClockTest`, `DemoClockIT` | Passed in RUN-01 |
+| BR-KY-06 | FR-47 | TC-228 | Passed |
 | BR-DK-01 | FR-05 | TC-018, TC-019, TC-153 and 5 more | Passed |
 | BR-DK-02 | FR-05 | TC-153, TC-165, TC-008 and 4 more | Passed |
 | BR-DK-03 | FR-06 | TC-155, TC-166, TC-008, TC-012 | Passed |
 | BR-DK-04 | FR-07, FR-48 | TC-017, TC-153, TC-015, TC-021 | Passed |
 | BR-DK-05 | FR-09, FR-44 | TC-138, TC-154, TC-156 and 6 more | Passed |
 | BR-DK-06 | FR-13 | TC-157, TC-161, TC-162, TC-185 | Passed |
-| BR-DK-07 | FR-08 | Outside the register: `GroupIT` | Passed in RUN-01 |
-| BR-DK-08 | FR-04 | Outside the register: `SurveyIT` | Passed in RUN-01 |
+| BR-DK-07 | FR-08 | TC-229 | Passed |
+| BR-DK-08 | FR-04 | TC-230 | Passed |
 | BR-TT-01 | FR-09 | TC-016 | Passed |
 | BR-TT-02 | withdrawn | — | — |
 | BR-TT-03 | FR-09 | TC-016 | Passed |
@@ -347,7 +364,7 @@ Table: Must functional requirements and their test cases
 | BR-TT-07 | FR-12 | TC-158, TC-159, TC-023 | Passed |
 | BR-TT-08 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | BR-TT-09 | FR-21, FR-32 | TC-104, TC-207, TC-209 and 4 more | Passed |
-| BR-TT-10 | FR-47 | Outside the register: `WebhookIT`, `DemoSeedIT` (simulator absent outside demo; `demoSimulator_studentPaysOnlyOwnInvoice_staffPayAny`) | Passed in RUN-10 |
+| BR-TT-10 | FR-47 | TC-231 | Passed |
 | BR-XP-01 | FR-14 | TC-059, TC-192, TC-057 and 2 more | Passed |
 | BR-XP-02 | FR-14 | TC-058, TC-060, TC-061 and 4 more | Passed |
 | BR-XP-03 | FR-15, FR-16 | TC-160, TC-166, TC-193 and 2 more | Passed |
@@ -355,13 +372,13 @@ Table: Must functional requirements and their test cases
 | BR-XP-05 | FR-21 | TC-076, TC-077, TC-171 and 3 more | Passed |
 | BR-XP-06 | FR-21 | TC-073, TC-074, TC-075 and 3 more | Passed |
 | BR-XP-07 | FR-07 | TC-015, TC-021 | Passed |
-| BR-XP-08 | FR-49 | TC-221, TC-222, TC-223, TC-224 | Passed in RUN-10 |
+| BR-XP-08 | FR-49 | TC-221, TC-222, TC-223, TC-224, TC-227 | Passed in RUN-10, RUN-20 and RUN-21 |
 | BR-NP-01 | FR-18 | TC-066, TC-167, TC-178 and 6 more | Passed |
 | BR-NP-02 | FR-44 | TC-169, TC-178, TC-134 and 3 more | Passed |
 | BR-NP-03 | FR-18, FR-19 | TC-174, TC-064, TC-065 and 4 more | Passed |
 | BR-NP-04 | FR-19, FR-44 | TC-134, TC-135, TC-139, TC-140 | Passed |
 | BR-NP-05 | FR-20 | TC-128, TC-129, TC-132 and 11 more | Passed |
-| BR-NP-06 | FR-43 | Outside the register: `StaffTaskIT`, `DoorCodeIT` | Passed in RUN-01 |
+| BR-NP-06 | FR-43 | TC-130, TC-131 | Passed |
 | BR-NP-07 | FR-23, FR-44 | TC-176, TC-177, TC-036 and 6 more | Passed |
 | BR-NP-08 | FR-44 | TC-080, TC-136, TC-172 and 4 more | Passed |
 | BR-NP-09 | FR-22 | TC-078, TC-083 | Passed |
@@ -378,12 +395,12 @@ Table: Must functional requirements and their test cases
 | BR-HOAN-02 | withdrawn | — | — |
 | BR-HOAN-03 | FR-24, FR-26 | TC-078 | Passed |
 | BR-HOAN-04 | FR-24 | TC-078 | Passed |
-| BR-HOAN-05 | FR-24 | TC-078 | Passed |
+| BR-HOAN-05 | FR-24 | TC-078, TC-082, TC-084 | Passed |
 | BR-HOAN-06 | FR-44 | TC-134, TC-135, TC-139, TC-140 | Passed |
 | BR-HOAN-07 | FR-22 | TC-079, TC-175, TC-078, TC-083 | Passed |
 | BR-HOAN-08 | withdrawn | — | — |
 | BR-HOAN-09 | FR-27, FR-29 | TC-220, TC-106, TC-107 and 6 more | Passed |
-| BR-HOAN-10 | FR-28 | Outside the register: `RefundProgressIT` | Passed in RUN-01 |
+| BR-HOAN-10 | FR-28 | TC-232 | Passed |
 | BR-HOAN-11 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | BR-HOAN-12 | FR-29 | TC-106, TC-107, TC-108 and 6 more | Passed |
 | BR-DN-01 | FR-31 | TC-093, TC-094, TC-095 and 3 more | Passed |
@@ -394,10 +411,10 @@ Table: Must functional requirements and their test cases
 | BR-DN-06 | FR-32 | TC-096, TC-205, TC-208 and 2 more | Passed |
 | BR-DN-07 | FR-31 | TC-092, TC-097, TC-098 | Passed |
 | BR-DN-08 | FR-31 | TC-092, TC-097, TC-098 | Passed |
-| BR-UT-01 | FR-36 | Outside the register: `CreditIT` | Passed in RUN-01 |
-| BR-UT-02 | FR-35, FR-45 | Outside the register: `CreditIT`, `CreditGateIT` | Passed in RUN-01 |
-| BR-UT-03 | FR-35 | Outside the register: `CreditIT` | Passed in RUN-01 |
-| BR-UT-04 | FR-36 | Outside the register: `CreditIT` (score shown to the student) | Passed in RUN-01 |
+| BR-UT-01 | FR-36 | TC-233 | Passed |
+| BR-UT-02 | FR-35, FR-45 | TC-234 | Passed |
+| BR-UT-03 | FR-35 | TC-235 | Passed |
+| BR-UT-04 | FR-36 | TC-236 | Passed |
 | BR-UT-05 | FR-05 | TC-009, TC-010, TC-153 and 5 more | Passed |
 | BR-TK-01 | FR-03, FR-46 | TC-002, TC-007, TC-014 | Passed |
 | BR-TK-02 | FR-01 | TC-001, TC-003, TC-004 and 2 more | Passed |
@@ -405,7 +422,7 @@ Table: Must functional requirements and their test cases
 | BR-TK-04 | FR-02, FR-40 | TC-113, TC-114, TC-115 and 4 more | Passed |
 | BR-TK-05 | FR-39 | TC-050, TC-051, TC-052 and 4 more | Passed |
 | BR-TK-06 | FR-39 | TC-050, TC-051, TC-052 and 5 more | Passed |
-| BR-TK-07 | FR-41 | Outside the register: `SettingsIT` | Passed in RUN-01 |
+| BR-TK-07 | FR-41 | TC-237 | Passed |
 | BR-NK-01 | FR-42 | TC-120, TC-121, TC-122 and 4 more | Passed |
 | BR-NK-02 | FR-42 | TC-120, TC-121, TC-122 and 4 more | Passed |
 | BR-NK-03 | FR-42, FR-44 | TC-120, TC-121, TC-122 and 8 more | Passed |
