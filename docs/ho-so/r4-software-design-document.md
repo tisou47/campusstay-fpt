@@ -15,7 +15,7 @@ date: December 2026
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0, its 26 database migrations and the generated API description |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (section 3.6, table ai_explanations); schema and API description generated again; the simulated transfer now checks the owner of the invoice |
 | 16/12/2026 | M | Lê Thành Minh Trung | Context of ADR-01 reworded |
-| 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2) |
+| 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2), a column linking each conceptual entity to its tables (2.1), and input and output boxes on the allocation flowcharts (3.3), after comparing the report with the guideline page of the course |
 
 ## 1. Architecture Design
 
@@ -153,26 +153,26 @@ The conceptual model names what the dormitory manages, in business words. It is 
 
 ![Conceptual model: stay, utilities, discipline, audit | A booking is inspected, may cause damage shared by roommates, and is closed by a settlement that issues invoices and refund items; meter readings, violations and audit entries stand beside the stay.](../diagrams/r4-erd-concept-b.png)
 
-| Entity | Definition | Key business attributes |
-|---|---|---|
-| Building, Room, Bed | Physical places; a room has a room type and a gender, a bed belongs to one room | Building code, room number, floor, bed label, status (active, maintenance, staff only) |
-| Room type | Kind of room offered for registration | Capacity, air conditioning, utility allowance per room and term |
-| Term | Spring, Summer or Fall of a year, with its dates and prices | Start and end, renewal and registration windows, status, price per room type |
-| Student | A person who may stay; imported from the academic office | Student code, gender, cohort, major, academic status, lifestyle answers |
-| Staff member | A user account with one or more roles | Email, roles, locked or not |
-| Application | A student's request for a place in a term | New or renewal, room type, status, hold deadline, paid time |
-| Roommate group | Applicants who want to share a room | 6-character code, leader |
-| Allocation run | One preview or commit of the allocation for a room type and gender | Status, snapshot of the data, result |
-| Booking | A student's stay on one bed in one term | Status, check-in and check-out times |
-| Invoice | Money a student owes | Code `CSxxxxxxxx`, kind, amount, amount paid, due date, status |
-| Bank transfer | A transfer reported by the bank | Gateway transaction id, amount, content, result |
-| Refund item | Money the dormitory owes a student | Kind, amount, reason, refunded date and reference |
-| Inspection record | The state of the room items at check-in or check-out | Items, photos with hash and capture time |
-| Damage charge, Dispute | A charge for a damaged or missing item and a student's objection to it | Amount, split among roommates, decision |
-| Checkout settlement | The final account of a booking | Room fee refund, damage and overstay amounts |
-| Meter reading, Utility run | Monthly readings of a room and the billing of a term's utilities | Electricity and water readings; usage over allowance and shares |
-| Violation | A breach of the dormitory rules | Date, points, cancelled or not |
-| Staff task, Audit entry | Work for staff after an event; a record of a sensitive action | Kind, room; actor, time, before and after, hash |
+| Entity | Definition | Key business attributes | Stored in (section 2.2) |
+|---|---|---|---|
+| Building, Room, Bed | Physical places; a room has a room type and a gender, a bed belongs to one room | Building code, room number, floor, bed label, status (active, maintenance, staff only) | buildings, rooms, bed_spaces |
+| Room type | Kind of room offered for registration | Capacity, air conditioning, utility allowance per room and term | room_types |
+| Term | Spring, Summer or Fall of a year, with its dates and prices | Start and end, renewal and registration windows, status, price per room type | academic_terms, term_room_prices |
+| Student | A person who may stay; imported from the academic office | Student code, gender, cohort, major, academic status, lifestyle answers | students, survey_questions (answers in students) |
+| Staff member | A user account with one or more roles | Email, roles, locked or not | users |
+| Application | A student's request for a place in a term | New or renewal, room type, status, hold deadline, paid time | room_applications |
+| Roommate group | Applicants who want to share a room | 6-character code, leader | roommate_groups, group_code_failures |
+| Allocation run | One preview or commit of the allocation for a room type and gender | Status, snapshot of the data, result | allocation_batches, ai_explanations |
+| Booking | A student's stay on one bed in one term | Status, check-in and check-out times | bookings |
+| Invoice | Money a student owes | Code `CSxxxxxxxx`, kind, amount, amount paid, due date, status | invoices, invoice_lines |
+| Bank transfer | A transfer reported by the bank | Gateway transaction id, amount, content, result | payment_transactions |
+| Refund item | Money the dormitory owes a student | Kind, amount, reason, refunded date and reference | refunds, refund_accounts |
+| Inspection record | The state of the room items at check-in or check-out | Items, photos with hash and capture time | inspection_records, inspection_items, capture_tokens, uploaded_files |
+| Damage charge, Dispute | A charge for a damaged or missing item and a student's objection to it | Amount, split among roommates, decision | damage_charges, damage_charge_shares, settlement_disputes |
+| Checkout settlement | The final account of a booking | Room fee refund, damage and overstay amounts | checkout_settlements, checkout_reviews |
+| Meter reading, Utility run | Monthly readings of a room and the billing of a term's utilities | Electricity and water readings; usage over allowance and shares | utility_periods, meter_readings, utility_runs, utility_room_results, utility_shares |
+| Violation | A breach of the dormitory rules | Date, points, cancelled or not | credit_violations |
+| Staff task, Audit entry | Work for staff after an event; a record of a sensitive action | Kind, room; actor, time, before and after, hash | staff_tasks, audit_log, audit_checks |
 
 Table: Conceptual entities
 

@@ -4,10 +4,12 @@ skinparam wrapWidth 150
 skinparam dpi 160
 title Allocator.fill (3/3): numbers match the pseudocode lines
 start
+:Input: a room with a free bed and the waiting singles;
 :17 For each waiting single i:\nsum[i] = total of S(i, m) over the room's members m;
 while (18 Free bed in the room and a single waiting?) is (yes)
   :19 Seat the waiting single with the highest sum;
   :20 For each single still waiting:\nsum[i] = sum[i] + S(i, chosen);
 endwhile (no)
+:Output: the room seated with the best remaining singles;
 stop
 @enduml
