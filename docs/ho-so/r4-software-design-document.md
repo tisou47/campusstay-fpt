@@ -5,7 +5,7 @@ campus: Ho Chi Minh City
 date: December 2026
 ---
 
-<!-- Nguồn viết: code tại nhánh main (v3, sau PR #55) và lát 32, 27 migration Flyway, OpenAPI sinh từ backend, docker-compose.prod.yml, deploy/, DESIGN.md, Report 3. Đường dẫn class tính từ backend/src/main/java/vn/edu/fpt/campusstay/. -->
+<!-- Cập nhật 19/12/2026: mục 3.6 theo PR #62, #63 và số đo AI-01 ở Report 3 mục 4.6. Nguồn viết: code tại nhánh main (v3, sau PR #55) và lát 32, 27 migration Flyway, OpenAPI sinh từ backend, docker-compose.prod.yml, deploy/, DESIGN.md, Report 3. Đường dẫn class tính từ backend/src/main/java/vn/edu/fpt/campusstay/. -->
 <!-- Schema và OpenAPI sinh ngày 15/12/2026 trên một Postgres 16 docker riêng (cổng 5440, database r4schema), không phải database campusstay_fpt; kết quả ở docs/ho-so/r4-sinh/. -->
 
 ## Record of Changes
@@ -13,8 +13,9 @@ date: December 2026
 | Date | A*M, D | In charge | Change Description |
 |---|---|---|---|
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0, its 26 database migrations and the generated API description |
-| 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (section 3.6, table `ai_explanations`); schema and API description generated again; the simulated transfer now checks the owner of the invoice |
+| 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (section 3.6, table ai_explanations); schema and API description generated again; the simulated transfer now checks the owner of the invoice |
 | 16/12/2026 | M | Lê Thành Minh Trung | Context of ADR-01 reworded |
+| 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2) |
 
 ## 1. Architecture Design
 
@@ -24,7 +25,7 @@ This report describes the design of CampusStay as built. It is organised by the 
 
 CampusStay is a modular monolith: one Spring Boot application holds all business logic and talks to one PostgreSQL database. Two clients call its REST API, the web application for staff and students and the Android application for students. In production every request reaches the backend through a Cloudflare tunnel and an nginx proxy; nothing on the server is open to the Internet except SSH. Outside systems are the ones of the context diagram in Report 1 section 3 and of the external interfaces EI-01 to EI-10 in Report 3 section 6. Student files from the academic office arrive as an upload through the staff web (EI-06), so the academic system has no box of its own.
 
-![Each box runs on its own; every arrow names its protocol and whether the caller waits for the answer.](../diagrams/r4-component.png)
+![Component view | Each box runs on its own; every arrow names its protocol and whether the caller waits for the answer.](../diagrams/r4-component.png)
 
 | Component | Responsibility | Technology | Communicates with |
 |---|---|---|---|
@@ -49,7 +50,7 @@ Two choices shape the communication. Email and push never run inside the busines
 
 ### 1.2 Deployment View
 
-![Production runs four containers on one server; users reach nginx only through the Cloudflare tunnel.](../diagrams/r4-deployment.png)
+![Production deployment | Production runs four containers on one server; users reach nginx only through the Cloudflare tunnel.](../diagrams/r4-deployment.png)
 
 | Node | What runs there | Ports and limits |
 |---|---|---|
@@ -68,7 +69,7 @@ Other environments differ as follows. On a development machine the backend runs 
 
 ### 1.3 Architecture Decisions
 
-The five decisions below were taken in the design notes kept with the code (`docs/superpowers/specs/`); the business analyst approved each one.
+The five decisions below were taken in the design notes kept with the code in the project repository; the project Leader approved each one.
 
 | ADR ID and title | Context | Decision | Rejected alternatives | Consequences / trade-offs | Status |
 |---|---|---|---|---|---|
@@ -105,7 +106,16 @@ Table: Technology stack
 
 ### 1.5 Package / Module Structure
 
-The backend is one Maven module whose packages follow the business areas of ADR-01. A package calls another only through its public services; controllers stay thin and hold no business rule. The table was produced on 15/12/2026 with `ls backend/src/main/java/vn/edu/fpt/campusstay/*/ | wc -l` for each package (183 Java files in all).
+The backend is one Maven module whose packages follow the business areas of ADR-01. A package calls another only through its public services; controllers stay thin and hold no business rule. The tree and the table were produced from the source code with `ls` and `wc -l` for each package (183 Java files in all); the counts were taken on 15/12/2026 and checked again on 19/12/2026. The packages are the Backend API of section 1.1; `frontend/src` is the web application and `mobile/lib` the Android application; the backup job of section 1.1 is the script `deploy/backup.sh`, outside these trees.
+
+```text
+backend/src/main/java/vn/edu/fpt/campusstay/   183 Java files
+  allocation  audit  auth  common  credit  dashboard  inventory  jobs
+  operations  payment  refund  registration  selfservice  settings  student  utility
+backend/src/main/resources/db/migration/       27 Flyway migrations
+frontend/src/    pages (48)  components  layouts  api  auth  lib  theme.ts
+mobile/lib/      screens (14)  widgets.dart  theme.dart  api_client.dart  push.dart ...
+```
 
 | Package/module | Responsibility |
 |---|---|
@@ -139,9 +149,9 @@ Table: Packages and modules
 
 The conceptual model names what the dormitory manages, in business words. It is drawn in two parts that share the entities Student, Term, Room, Booking and Invoice.
 
-![A student applies for a room type in a term, pays the invoice, and through allocation gets a booking on one bed.](../diagrams/r4-erd-concept-a.png)
+![Conceptual model: registration and payment | A student applies for a room type in a term, pays the invoice, and through allocation gets a booking on one bed.](../diagrams/r4-erd-concept-a.png)
 
-![A booking is inspected, may cause damage shared by roommates, and is closed by a settlement that issues invoices and refund items.](../diagrams/r4-erd-concept-b.png)
+![Conceptual model: stay, utilities, discipline, audit | A booking is inspected, may cause damage shared by roommates, and is closed by a settlement that issues invoices and refund items; meter readings, violations and audit entries stand beside the stay.](../diagrams/r4-erd-concept-b.png)
 
 | Entity | Definition | Key business attributes |
 |---|---|---|
@@ -172,23 +182,23 @@ The logical model is the schema built by the 27 Flyway migrations: 45 business t
 
 <!-- src: ls backend/src/main/resources/db/migration | wc -l → 27; grep -c "^CREATE TABLE" docs/ho-so/r4-sinh/schema.sql → 46 (45 bảng nghiệp vụ + flyway_schema_history). Sơ đồ sinh bằng script đọc information_schema.columns, pg_constraint và pg_indexes của database dựng từ 26 migration; bảng ai_explanations (V27) thêm tay theo schema.sql. -->
 
-![Buildings hold rooms of one room type and gender, rooms hold beds, and each term sets a price per room type.](../diagrams/r4-erd-logical-a.png)
+![Logical model 1: buildings, rooms, terms | Buildings hold rooms of one room type and gender, rooms hold beds, and each term sets a price per room type.](../diagrams/r4-erd-logical-a.png)
 
-![A student has at most one user account; OTP codes belong to the account, violations and notices to the student.](../diagrams/r4-erd-logical-b.png)
+![Logical model 2: accounts and students | A student has at most one user account; OTP codes belong to the account, violations and notices to the student.](../diagrams/r4-erd-logical-b.png)
 
-![An application belongs to one student and term, may join a roommate group, and leads to at most one booking.](../diagrams/r4-erd-logical-c.png)
+![Logical model 3: applications and bookings | An application belongs to one student and term, may join a roommate group, and leads to at most one booking.](../diagrams/r4-erd-logical-c.png)
 
-![An invoice is paid by bank transfers; refund items and refund accounts belong to the student.](../diagrams/r4-erd-logical-d.png)
+![Logical model 4: invoices and refunds | An invoice is paid by bank transfers; refund items and refund accounts belong to the student.](../diagrams/r4-erd-logical-d.png)
 
-![Each booking has at most one check-in and one check-out record; photos come through one-time capture tokens.](../diagrams/r4-erd-logical-e.png)
+![Logical model 5: inspection records and room tasks | Each booking has at most one check-in and one check-out record; photos come through one-time capture tokens; staff tasks point to a room or a booking.](../diagrams/r4-erd-logical-e.png)
 
-![A check-out review leads to damage charges shared among bookings, disputes, and one settlement per booking.](../diagrams/r4-erd-logical-f.png)
+![Logical model 6: check-out settlement | A check-out review leads to damage charges shared among bookings, disputes, and one settlement per booking.](../diagrams/r4-erd-logical-f.png)
 
-![A utility run bills one term: results per room, shares per booking, readings per room and month.](../diagrams/r4-erd-logical-g.png)
+![Logical model 7: utilities | A utility run bills one term: results per room, shares per booking, readings per room and month.](../diagrams/r4-erd-logical-g.png)
 
-![Allocation runs, AI explanations, the audit log and its checks, job progress and settings stand apart from the business tables.](../diagrams/r4-erd-logical-h.png)
+![Logical model 8: allocation, audit, settings | Allocation runs, AI explanations, the audit log and its checks, job progress and settings stand apart from the business tables.](../diagrams/r4-erd-logical-h.png)
 
-Status columns hold exactly the states of the state machines in Report 3 section 4.4; a CHECK constraint lists them. The table gives the keys and the constraints that protect business rules.
+Status columns hold exactly the states of the state machines in Report 3 section 4.4; a CHECK constraint lists them. The design is normalised with a few deliberate copies: `damage_charges` keeps the item code and name of the catalogue (`inspection_items`) so a later change of the catalogue does not change a charge already issued, and `invoices.paid_amount` keeps the sum of the transfers applied so that debt lists need no join. No code is generated from the schema: the tables are written by hand in the Flyway migrations, the JPA entities of master data are written by hand, and Hibernate only validates them against the schema (`ddl-auto: validate`). The table gives the keys and the constraints that protect business rules.
 
 | Table | Description | Primary key | Foreign keys | Constraints / indexes |
 |---|---|---|---|---|
@@ -244,7 +254,7 @@ Table: Logical data model
 
 ### 2.3 Physical Schema
 
-The physical schema was generated on 15/12/2026: the backend was started on an empty PostgreSQL 16 database, Flyway applied the 27 migrations, and `pg_dump --schema-only --no-owner --no-privileges` wrote `docs/ho-so/r4-sinh/schema.sql`. It matches the logical model table for table and column for column, because the ERD of section 2.2 was produced from the same schema; the table of migration 27 was added to the diagram from this file. The differences are what a diagram does not show:
+The physical schema was generated on 15/12/2026: the backend was started on an empty PostgreSQL 16 database, Flyway applied the 27 migrations, and `pg_dump --schema-only --no-owner --no-privileges` wrote a schema file kept with the sources of this report. It matches the logical model table for table and column for column, because the ERD of section 2.2 was produced from the same schema; the table of migration 27 was added to the diagram from this file. The differences are what a diagram does not show:
 
 - `flyway_schema_history` is Flyway's own table, not part of the design.
 - Sequences and defaults: every `id` is a `bigint` filled by a sequence; most `created_at` columns default to `now()`.
@@ -260,17 +270,17 @@ The physical schema was generated on 15/12/2026: the backend was started on an e
 
 ### 3.1 Core Class Design
 
-The class diagrams show the classes that carry the core business rules, in five parts that follow the workflows of Report 3. Each class lists the business rules it implements under "BR". Controllers only check the input and the role, then call one service. Data records (Java records such as `BatchView`) and repositories are left out.
+The class diagrams show the classes that carry the core business rules, in five parts that follow the workflows of Report 3. Each class lists the business rules it implements under "BR". Controllers only check the input and the role, then call one service. Data records (Java records such as `BatchView`) and repositories are left out. Business data is read and written with SQL, not through entity classes (ADR-04), so the data a service owns is drawn as a table with its main columns, marked «table», and the relations between tables use the multiplicities of the database. The business rules of a class are listed in its own box under "BR" rather than in separate notes, because notes made the figures too wide to read on A4. The core has five workflows with different classes, so there are five small diagrams, none repeating another, instead of one that could not be read.
 
-![Registration: the service checks the student and takes the quota lock before inserting an application and its invoice.](../diagrams/r4-class-1-registration.png)
+![Classes 1: registration | Registration: the service checks the student and takes the quota lock before inserting an application and its invoice.](../diagrams/r4-class-1-registration.png)
 
-![Payment: the webhook controller verifies the gateway, and the payment service applies each transfer to an invoice.](../diagrams/r4-class-2-payment.png)
+![Classes 2: payment | Payment: the webhook controller verifies the gateway, and the payment service applies each transfer to an invoice.](../diagrams/r4-class-2-payment.png)
 
-![Allocation: the service loads a snapshot, the pure Allocator places applicants, and commit checks the snapshot again.](../diagrams/r4-class-3-allocation.png)
+![Classes 3: allocation | Allocation: the service loads a snapshot, the pure Allocator places applicants, and commit checks the snapshot again.](../diagrams/r4-class-3-allocation.png)
 
-![Check-out: the review service builds and settles the statement; stay rules and money rules live in StayService and MoneyPolicy.](../diagrams/r4-class-4-checkout.png)
+![Classes 4: check-out | Check-out: the review service builds and settles the statement; stay rules and money rules live in StayService and MoneyPolicy.](../diagrams/r4-class-4-checkout.png)
 
-![Jobs run on business time through one runner; the audit service writes every sensitive action and the check service verifies the chain.](../diagrams/r4-class-5-audit-jobs.png)
+![Classes 5: audit log and jobs | Jobs run on business time through one runner; the audit service writes every sensitive action and the check service verifies the chain.](../diagrams/r4-class-5-audit-jobs.png)
 
 | Class | Type | Responsibility | BR implemented |
 |---|---|---|---|
@@ -303,23 +313,27 @@ Table: Core classes
 
 ### 3.2 Key Interactions
 
-The four interactions below are where an error costs money or a bed: two requests racing for the last place, a bank transfer arriving twice or late, an allocation committed after the data changed, and a check-out settled while the student disputes it. Each diagram shows the error branches with `alt`.
+The five interactions below are where an error costs money or a bed, or where a slow outside service must not hurt the user: two requests racing for the last place, a bank transfer arriving twice or late, an allocation committed after the data changed, a check-out settled while the student disputes it, and the one outside call a user waits for, the AI explanation. Each diagram shows the error branches with `alt`.
 
-![Sequence 1: a second request for the last place waits on the advisory lock, recounts and gets QUOTA_EXHAUSTED.](../diagrams/r4-seq-1-apply.png)
+![Sequence 1: applying for the last place | Sequence 1: a second request for the last place waits on the advisory lock, recounts and gets QUOTA_EXHAUSTED.](../diagrams/r4-seq-1-apply.png)
 
 Applying is the busiest moment of the term: hundreds of students try the same room types within minutes. The lock is held only for the bucket of one term, room type and gender and only until the transaction ends, so it serialises exactly the requests that compete for the same places (ADR-02).
 
-![Sequence 2: a transfer is recorded once; the invoice and the application decide whether it is applied or refunded.](../diagrams/r4-seq-2-webhook.png)
+![Sequence 2: bank transfer webhook | Sequence 2: a transfer is recorded once; the invoice and the application decide whether it is applied or refunded.](../diagrams/r4-seq-2-webhook.png)
 
 The bank may report a transfer twice, with no invoice code, after the hold, or for an invoice already paid. The unique key on (gateway, gateway transaction id) makes the webhook idempotent, and every branch ends in a known result that the accountant sees in the transaction list.
 
-![Sequence 3: commit recomputes the snapshot under the locks; any change since the preview makes the run STALE.](../diagrams/r4-seq-3-allocation.png)
+![Sequence 3: allocation commit | Sequence 3: commit recomputes the snapshot under the locks; any change since the preview makes the run STALE.](../diagrams/r4-seq-3-allocation.png)
 
 A preview can be hours old when the manager commits it. Instead of trusting it, commit takes the batch and quota locks, recomputes the snapshot hash and writes nothing if it differs; the unique index on bookings is the last guard if a bed is taken in between.
 
-![Sequence 4: settlement refuses a changed statement or an open dispute, then writes refunds, invoices and the audit entry together.](../diagrams/r4-seq-4-checkout.png)
+![Sequence 4: check-out settlement | Sequence 4: settlement refuses a changed statement or an open dispute, then writes refunds, invoices and the audit entry together.](../diagrams/r4-seq-4-checkout.png)
 
 Settlement is reached three ways, by the student's accept, the manager's dispute decision and the timeout job, and must happen once with the numbers the student saw. The statement version and the dispute check are verified under the booking lock before any money is written.
+
+![Sequence 5: AI explanation | Every failure of the AI, from a missing key to a late or unusable answer, ends in the same empty result, and nothing is saved.](../diagrams/r4-seq-5-ai.png)
+
+This is the only call to an outside service that a person waits for, so it is where timeout and failure matter most. The service reads the data and writes the answer in separate statements and holds no transaction during the call, and a saved answer found by hash ends the call before the outside service is asked. A timeout, a refusal or an answer that breaks a limit gives the same empty result, which the screen shows as "Chưa có giải thích của AI" (section 3.6).
 
 ### 3.3 Algorithm Design
 
@@ -356,11 +370,11 @@ fill(room):
 
 The flowchart below numbers each box with the line it implements.
 
-![Lines 1 to 9: applicants and rooms are ordered, then each group is placed whole, split or listed as an exception.](../diagrams/r4-flow-allocation-a.png)
+![Allocation flow, lines 1 to 9 | Lines 1 to 9: applicants and rooms are ordered, then each group is placed whole, split or listed as an exception.](../diagrams/r4-flow-allocation-a.png)
 
-![Lines 10 to 16: rooms with occupants are filled first, then each empty room gets a seed and is filled.](../diagrams/r4-flow-allocation-b.png)
+![Allocation flow, lines 10 to 16 | Lines 10 to 16: rooms with occupants are filled first, then each empty room gets a seed and is filled.](../diagrams/r4-flow-allocation-b.png)
 
-![Lines 17 to 20: fill keeps a running total of scores, so each free bed takes the best remaining single.](../diagrams/r4-flow-allocation-c.png)
+![Allocation flow, lines 17 to 20 | Lines 17 to 20: fill keeps a running total of scores, so each free bed takes the best remaining single.](../diagrams/r4-flow-allocation-c.png)
 
 **Complexity.** With n applicants, m rooms, b free beds and q survey questions: sorting costs O(n log n + m log m); placing groups costs O(g × m) for g groups; `fill` computes each score once per seated person and waiting single, so all the fills together cost O(b × n × q).
 
@@ -375,7 +389,7 @@ The flowchart below numbers each box with the line it implements.
 
 ### 3.4 Interface / API Contract
 
-The full contract is generated from the code by springdoc-openapi: on a development machine at `http://localhost:8080/v3/api-docs` (Swagger UI at `/swagger-ui.html`), and as a file in `docs/ho-so/r4-sinh/openapi.json`, generated on 15/12/2026. Production returns 404 for both paths. The backend has 165 handler methods; the OpenAPI file lists 162 operations on 129 paths, because the 3 demo endpoints exist only with the `demo` profile.
+The full contract is generated from the code by springdoc-openapi: on a development machine at `http://localhost:8080/v3/api-docs` (Swagger UI at `/swagger-ui.html`), and as a file generated on 15/12/2026 and kept with the sources of this report. Production returns 404 for both paths. The backend has 165 handler methods; the OpenAPI file lists 162 operations on 129 paths, because the 3 demo endpoints exist only with the `demo` profile.
 
 <!-- src: grep -rhoE "@(Get|Post|Put|Patch|Delete)Mapping" backend/src/main/java | wc -l → 165; node -e "const o=require('./docs/ho-so/r4-sinh/openapi.json');let n=0;for(const p in o.paths)n+=Object.keys(o.paths[p]).length;console.log(Object.keys(o.paths).length,n)" → 129 162; 3 endpoint demo: DemoController.advance, DemoController.run, DemoPaymentController.simulate (@Profile("demo")) -->
 
@@ -452,7 +466,19 @@ Table: Screen states
 
 Table: Screen design by group
 
-All staff screens work from 1366 pixels down to 375 pixels wide without sideways scrolling (UIR-03); screenshots at both widths are in `docs/thiet-ke/chup/lat-28`.
+All staff screens work from 1366 pixels down to 375 pixels wide without sideways scrolling (UIR-03); screenshots at both widths are kept in the project repository.
+
+**Representative screens.** Four screens show the design at work on the core workflows; the other screens are in Report 3 section 5 and Report 6.
+
+![UI-03: Dashboard with a failed block | Each block of the dashboard fails on its own with a message and a retry button, while the other blocks keep their figures.](../thiet-ke/chup/lat-27/tong-quan-loi-1366.png){width=16cm}
+
+![UI-12: Room explained by AI | The drawer of a previewed room puts the pair scores first and the AI explanation below, labelled as written by AI and for information only.](../thiet-ke/chup/lat-32/giai-thich-ai-1366.png){width=16cm}
+
+![UI-23: Registration page | The student sees only the room types they may hold, with price and places left, in the same card and tag style as the staff screens.](../thiet-ke/chup/lat-29/dang-ky-1366.png){width=16cm}
+
+![UI-34: Inspection record in the app | The app asks for one task per screen: each room item, its photos with a time stamp, then submit.](../thiet-ke/chup/lat-30/bien-ban.png){height=14cm}
+
+**Design process and prototype.** The team did not use Figma, so there is no Figma link. The design was decided in code. First, three HTML samples of the dashboard (directions A, B and C, with different fonts, backgrounds and colours) were compared, and the project Leader chose direction A on 14/12/2026 without remarks; the result is written in DESIGN.md. Then the design was applied to the staff web, the student web and the app, with a screenshot of every screen at 1366 and 375 pixels wide and an automatic check for sideways scrolling. No test with students was held, so no design change comes from user testing.
 
 ### 3.6 AI Component Design
 
@@ -462,8 +488,8 @@ All staff screens work from 1366 pixels down to 375 pixels wide without sideways
 
 | Item | Design |
 |---|---|
-| Model | `claude-haiku-5-5` through the official Java SDK; another model with `AI_MODEL`. Effort `low`, at most 4,000 output tokens, including the model's own thinking |
-| Data sent | Weights of the score; active survey questions with labels and weights; for each student "Bạn 1", "Bạn 2"…, whether they already live there and their answers 1 to 5, or "survey not done"; for each pair, the lifestyle and total scores and whether cohort and major are the same |
+| Model | `claude-opus-5-5` through the official Java SDK, set by `AI_MODEL` (this is its default in the code and in `docker-compose.prod.yml`). Effort `low`, at most 4,000 output tokens, including the model's own thinking. Chosen because it was the only model that met the quality threshold of AI-01 in the measurement of 19/12/2026 (see below) |
+| Data sent | Weights of the score; active survey questions with labels and weights; for each student "Bạn 1", "Bạn 2"…, whether they already live there and their answers 1 to 5, each followed in brackets by its meaning (the label of that end of the scale for 1 or 5, "near" that label for 2 or 4, "in the middle" for 3), or "survey not done"; for each pair, the lifestyle and total scores and whether cohort and major are the same |
 | Data not sent | Name, student code, email, gender, cohort, major, room, building and every id. The order of "Bạn 1", "Bạn 2"… depends on the content, not on ids. The backend returns the list of students in that order and the web shows who is who |
 | Instructions | Fixed text in the system prompt: use only the given data, do not guess gender, character or circumstances, do not advise moving anyone, write short plain Vietnamese. Survey questions can be edited by the manager, so they travel as data in the user message, never in the instructions |
 | Answer format | Structured output with a JSON schema: `tomTat` (summary), `diemHop` (matching points), `canLuuY` (points to watch) |
@@ -471,11 +497,11 @@ All staff screens work from 1366 pixels down to 375 pixels wide without sideways
 | Fallback | Every failure gives the same result, "no explanation": the drawer says "Chưa có giải thích của AI" with "Thử lại" (try again), nothing is saved, and preview, commit and manual assignment work as before. With an empty `ANTHROPIC_API_KEY` the backend never calls out. With fewer than two surveys in the room the button is disabled with the reason, and the API answers 422 |
 | Access | Dorm manager only, because each new call costs money |
 | Monitoring | One log line per call: model, tokens in and out, milliseconds, and the result or the kind of error. The key, the data and the answer are never logged |
-| Cost | Estimated at 1,500 tokens in and 1,000 out per room, under 0.001 USD with `claude-haiku-5-5` (0.10 and 0.50 USD per million tokens). Saved answers cost nothing; `deploy/demo-reset.sh` keeps them across a demonstration reset. The spending limit is set in the Claude account |
+| Cost | Measured at about 0.02 USD per room with `claude-opus-5-5`, answered in 5.5 to 8.5 seconds, inside the 20-second limit. Saved answers cost nothing and a saved answer is found only by the same model, instructions and text; `deploy/demo-reset.sh` keeps them across a demonstration reset. The spending limit is set in the Claude account |
 
 Table: Design of the AI explanation
 
-The automated tests use a local stand-in for the service (`FakeClaude`), so they need no key and no network. The quality threshold of AI-01 needs the real service and is not measured yet.
+The automated tests use a local stand-in for the service (`FakeClaude`), so they need no key and no network. The quality threshold of AI-01 was measured on 19/12/2026 on the production server with 10 rooms of the demonstration data, each explanation read by hand against the survey answers. `claude-opus-5-5` gave 10 of 10 consistent explanations in 5.5 to 8.5 seconds. `claude-sonnet-5-5` gave 8 of 10, and `claude-haiku-5-5` gave 8 of 10 and then 4 of 10 after the meaning of each answer was added, so neither is used. The figures are in Report 3 section 4.6.
 
 <!-- src: allocation/ExplanationClient.java (TIMEOUT 20 s, MAX_TOKENS 4000, MAX_SUMMARY 400, MAX_POINTS 3, MAX_POINT 160, maxRetries 0, Effort.LOW); ExplanationPrompt.java; ExplanationService.java; V27__ai_explanations.sql; application.yml app.ai; chi phí: đặc tả lát 32 mục 4.3 -->
 

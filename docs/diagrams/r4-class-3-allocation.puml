@@ -63,11 +63,21 @@ class QuotaService <<Service>> {
 AllocationController -down-> AllocationService
 AllocationController -down-> ExplanationService
 ExplanationService -down-> ExplanationPrompt
-ExplanationService -down-> ExplanationClient
+ExplanationService -down--> ExplanationClient
 ExplanationService -left-> AllocationService
-AllocationService -down--> AllocationLoader
 AllocationService -down-> Allocator
 Allocator -down-> Compatibility
-AllocationService -down-> AllocationMailer
-AllocationService -down--> QuotaService
+AllocationService -down--> AllocationLoader
+AllocationService -down---> AllocationMailer
+AllocationLoader -[hidden]down-> AllocationMailer
+AllocationMailer -[hidden]down-> QuotaService
+AllocationService -down----> QuotaService
+class "allocation_batches" as AllocationBatch <<table>> {
+  id, term_id, room_type_id, gender
+  status, snapshot_hash
+  committed_at
+}
+
+AllocationService .down.....> AllocationBatch
+
 @enduml

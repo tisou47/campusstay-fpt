@@ -31,11 +31,11 @@
   "r3-wf-04a-readings.puml": "2248c3da55fbbed239d21c27efd132dfaf1cf9e5890c6d9c478cac870776a50e",
   "r3-wf-04b-bill.puml": "123c4261afee5337ca469b4bb64056573cb7a25780bd972255f924c1da87d9d6",
   "r3-wf-04c-debt.puml": "37b7530870f57a4d51985fb2874bd82e4b969fc5a68f614750ad2db57d886383",
-  "r4-class-1-registration.puml": "85c34beadf4f4ebe448b54db6bc5a59573cfa3d535dcc2b28e78116fc45b27ed",
-  "r4-class-2-payment.puml": "849c0be8b893471d8d50587708f89906ead6503b0db60568c4d455a149c42100",
-  "r4-class-3-allocation.puml": "c83a530f149b8c8c7051b62eb4ae65d7118a5cf0c194f79dea50f0ef0fe8cc4a",
-  "r4-class-4-checkout.puml": "7dd331e43d8d66a4be77f0a6b7b97be1d6a4d7e86a136f8877a519b8b3d605be",
-  "r4-class-5-audit-jobs.puml": "82f24e61399cbab4102513c7189d0f5c97126cd3f857adc9a0b1d951dc834cf4",
+  "r4-class-1-registration.puml": "deb538b8a4eb6f556816d87c277213b161af9196908344b8226059d4d28984b3",
+  "r4-class-2-payment.puml": "a17734d2b7394cd58235727eac01c433b760462ed8577c4f6b7c8a9ac982ff40",
+  "r4-class-3-allocation.puml": "9706ea554d0b667e6926d3cc40e8fe929dd30ec80a4fbac8e2cb9904cfe4550e",
+  "r4-class-4-checkout.puml": "ff477d81ea8c8a77486da0d1356f6c1efab76ce95ea2fb3dcad482b7af800212",
+  "r4-class-5-audit-jobs.puml": "3f3044ff5dc52a9241d3ad52213d7b2af97e3f940d202391631251a9e24796fe",
   "r4-component.puml": "bae29c17c3f6775068618774919391830a65d5c133a0b641c06e4ad13d9f1bdf",
   "r4-deployment.puml": "590f8bed4b4790dbc243896639970b5ff4dadf1cf5a133fcab9bf75f62d1d24d",
   "r4-erd-concept-a.puml": "e56af25620fab8755b3277e30221e05ef8ca7952a87e23463ac6b5d3973742bb",
@@ -54,5 +54,6 @@
   "r4-seq-1-apply.puml": "61295243141dbac15bd94dfaeb65613149da2dc36dc613d3219c6dc7c87bdb1e",
   "r4-seq-2-webhook.puml": "5887f36042b50b7e5185eee7d743b3d0c88622402567931df0a0ce0cc9311c60",
   "r4-seq-3-allocation.puml": "06039e78dbece41f964a001174ec37fb143985714161bb786365e750da2bba03",
-  "r4-seq-4-checkout.puml": "46d807a699466e22a289d50f77942a524e1aef161f80f1a506d03d85daa1813c"
+  "r4-seq-4-checkout.puml": "46d807a699466e22a289d50f77942a524e1aef161f80f1a506d03d85daa1813c",
+  "r4-seq-5-ai.puml": "61f6c86a18dedffdfceebbe337d176103bd74c87a90526cb36fdbd8138caec1f"
 }
