@@ -8,7 +8,7 @@ title WF-04 (2/3) Bill utilities
 (A)
 :After the term ends, open the utility run;
 |CampusStay|
-if (Readings complete?) then ([no])
+if (Readings complete? (BR-DN-06)) then ([no])
   :List missing rooms, no preview;
   stop
 else ([yes])

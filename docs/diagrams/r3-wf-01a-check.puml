@@ -9,7 +9,7 @@ start
 :Sign in with student code and email OTP;
 :Open registration for the next term;
 |CampusStay|
-if (Eligible?) then ([no])
+if (Eligible? (BR-DK-01, BR-UT-05)) then ([no])
   :Refuse and show the reason;
   stop
 else ([yes])

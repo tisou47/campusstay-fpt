@@ -46,7 +46,11 @@ rectangle CampusStay {
   usecase "UC-08 Self check-in/out" as UC08
   usecase "UC-09 Review statement" as UC09
 }
-M -up-|> ST
+M -- UC16
+M -- UC18
+M -- UC19
+M -- UC22
+M -- UC30
 S -- UC01
 S -- UC02
 S -- UC03

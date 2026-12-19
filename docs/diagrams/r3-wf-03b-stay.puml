@@ -9,13 +9,13 @@ title WF-03 (2/4) No-show and change room
 |CampusStay|
 |Scheduler|
 (A)
-if (No-show?) then ([yes])
+if (No-show? (BR-NP-02)) then ([yes])
   :Mark NO_SHOW, free the bed, refund REFUND_PERCENT_NO_SHOW;
   stop
 else ([no])
 endif
 |Dorm manager|
-if (Transfer needed?) then ([yes])
+if (Transfer needed? (BR-XP-05)) then ([yes])
   :Move the student to a free bed of the same gender, with a reason;
   |CampusStay|
   :Old booking TRANSFERRED, new booking CHECKED_IN;
