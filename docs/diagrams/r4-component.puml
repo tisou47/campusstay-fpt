@@ -37,13 +37,15 @@ student --> app
 web ..> edge : HTTPS, sync
 app ..> edge : HTTPS, sync
 edge ..> rest : HTTP :8080, sync
-rest -- api
-hook - api
+rest -down- api
+hook -down- api
 sepay ..> hook : HTTPS POST, sync
 api ..> db : JDBC :5432, sync
-api ..> smtp : SMTP, async
-api ..> fcm : HTTPS, after commit
-api ..> ai : HTTPS, sync, 20 s
+api .right.> smtp : SMTP, async
+api .right.> fcm : HTTPS, after commit
+api .right.> ai : HTTPS, sync, 20 s
+smtp -[hidden]down- fcm
+fcm -[hidden]down- ai
 app ..> vietqr : HTTPS image
 web ..> vietqr : HTTPS image
 backup .right.> db : pg_dump\nnightly

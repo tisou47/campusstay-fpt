@@ -15,7 +15,7 @@ date: December 2026
 | 15/12/2026 | A | Lê Thành Minh Trung | First version, written from the code of CampusStay 3.0, its 26 database migrations and the generated API description |
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI explanation (section 3.6, table ai_explanations); schema and API description generated again; the simulated transfer now checks the owner of the invoice |
 | 16/12/2026 | M | Lê Thành Minh Trung | Context of ADR-01 reworded |
-| 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2), a column linking each conceptual entity to its tables (2.1), and input and output boxes on the allocation flowcharts (3.3), after comparing the report with the guideline page of the course; after the second review: sequence 5 shows the 404 and 422 answers and the second read after saving, and a few sentences were made more exact |
+| 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2), a column linking each conceptual entity to its tables (2.1), and input and output boxes on the allocation flowcharts (3.3), after comparing the report with the guideline page of the course; after the second review: pseudocode and folder tree set in a code font aligned left, conceptual model 2/2 and the component diagram redrawn without overlapping lines; sequence 5 shows the 404 and 422 answers and the second read after saving, and a few sentences were made more exact |
 
 ## 1. Architecture Design
 
@@ -137,7 +137,7 @@ mobile/lib/      screens (14)  widgets.dart  theme.dart  api_client.dart  push.d
 | `utility` (10) | Meter readings, utility runs and shares |
 | `frontend/src` | `pages` (48 files, one per screen or tab), `components` and `components/ui` (shared parts of DESIGN.md), `layouts` (staff and student menus), `api`, `auth`, `lib` |
 | `mobile/lib` | `screens` (14 screens), `widgets.dart` (shared states), `theme.dart`, `api_client.dart`, `student_store.dart`, `push.dart` |
-| `backend/src/main/resources/db/migration` | 27 Flyway migrations, `V1__init.sql` to `V27__ai_explanations.sql` |
+| `.../db/migration` | 27 Flyway migrations, `V1__init.sql` to `V27__ai_explanations.sql` |
 
 Table: Packages and modules
 
@@ -337,7 +337,7 @@ This is the only call to an outside service that a person waits for, so it is wh
 
 ### 3.3 Algorithm Design
 
-**Problem.** For one term, room type and gender, place the paid applications on free beds so that roommate groups stay together, earlier payers are served first, and single applicants share rooms with the people they are most compatible with (BR-XP-01, BR-XP-02). Input: the applicants with their paid time, group and lifestyle answers; the rooms with free beds and current occupants; the weights. Output: a bed for each placed applicant, an exception code for each one not placed, and a report per room.
+**Problem.** For one term, room type and gender, place the paid applications on free beds so that roommate groups stay together, earlier payers are served first, and single applicants share rooms with the people they are most compatible with (BR-XP-01, BR-XP-02). Input: the applicants with their paid time, group and lifestyle answers; the rooms with free beds and current occupants; the weights. Output: a bed for each placed applicant, an exception code for each one not placed, a result per room and one report.
 
 **Compatibility score.** For students u and v with answer vectors on a 1–5 scale and question weights w, the lifestyle similarity is 100 × (1 − √(Σ w(u − v)²) / √(Σ 16w)), or 50 when they have no answered question in common. The total score is S = (W_l / 100) × lifestyle + (W_c if same cohort) + (W_m if same major), with the weights `MATCH_WEIGHT_LIFESTYLE` 60, `MATCH_WEIGHT_COHORT` 25 and `MATCH_WEIGHT_MAJOR` 15 that add up to 100 (`Compatibility.total`).
 
@@ -347,12 +347,14 @@ This is the only call to an outside service that a person waits for, so it is wh
  1  sort applicants by paid time, then student id
  2  sort rooms by building, floor, room number, id
  3  gather roommate groups; a group of one is a single
- 4  sort groups by size (largest first), then earliest payer; sort singles by paid time
+ 4  sort groups by size (largest first), then earliest payer;
+    sort singles by paid time
  5  for each group g:
- 6      r := bestFit(rooms, |g|)     -- fewest free beds left, an empty room first
+ 6      r := bestFit(rooms, |g|)   -- fewest free beds left, an empty room first
  7      if r found: seat all of g in r
  8      else if splitting is not allowed: mark g GROUP_TOO_LARGE
- 9      else: seat g part by part in the best fit for the largest free room; NO_BED when no bed is left
+ 9      else: seat g part by part in the best fit for the largest free room;
+            NO_BED when no bed is left
 10  for each room with occupants and a free bed:
 11      fill(room)
 12  for each empty room with a free bed, while a single is waiting:

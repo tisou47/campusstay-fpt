@@ -7,7 +7,6 @@ hide empty members
 skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
 title Conceptual data model (2/2): stay, utilities, discipline, audit
-left to right direction
 
 entity "Student" as student
 entity "Staff member" as staff
@@ -26,19 +25,18 @@ entity "Violation" as violation
 entity "Staff task" as task
 entity "Audit entry" as audit
 
-student ||--o{ booking : stays through
-booking ||--o{ record : is inspected in
-booking ||--o{ damage : causes
-damage }o--|{ booking : is shared by
-booking ||--o{ dispute : is contested by
-booking ||--o| settle : is closed by
-booking ||--o{ invoice : is charged by
-booking |o--o{ refund : gives back
-room ||--o{ reading : is metered by
-term ||--o| urun : is billed by
-urun ||--o{ invoice : issues
-student ||--o{ violation : commits
-staff ||--o{ violation : records
-room ||--o{ task : needs
-staff |o--o{ audit : performs
+student ||-right-o{ booking : stays through
+booking ||-up-o{ record : is inspected in
+booking }|-up-o{ damage : shares the cost of
+booking ||-up-o{ dispute : is contested by
+booking ||-down-o| settle : is closed by
+booking ||-down-o{ invoice : is charged by
+booking |o-down-o{ refund : gives back
+room ||-down-o{ reading : is metered by
+term ||-right-o| urun : is billed by
+urun ||-down-o{ invoice : issues
+student ||-down-o{ violation : commits
+staff ||-right-o{ violation : records
+room ||-right-o{ task : needs
+staff |o-down-o{ audit : performs
 @enduml
