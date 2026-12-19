@@ -26,3 +26,6 @@ skills-lock.json
 docs/SEP490_template/
 # Công cụ sinh hồ sơ tải về máy
 docs/ho-so/build/.tools/
+
+# File khóa tạm của Word
+~$*
