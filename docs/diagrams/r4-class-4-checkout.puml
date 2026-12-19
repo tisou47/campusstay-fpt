@@ -71,4 +71,11 @@ DamageChargeService -down-> DamageSplit
 StayService -down--> MoneyPolicy
 StayService -down-> LeaveReason
 StayService -down---> RefundService
+class "checkout_settlements" as CheckoutSettlement <<table>> {
+  damage_amount, room_refund_amount
+  refund_amount, leave_reason
+}
+
+StayService -down----> CheckoutSettlement
+
 @enduml

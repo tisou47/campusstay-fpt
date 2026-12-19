@@ -13,5 +13,7 @@ while (12 Another empty room, and a single waiting?) is (yes)
 endwhile (no)
 :15 Mark every single still waiting NO_BED;
 :16 Return placements, exceptions, rooms and report;
+:Output: a bed for each placed applicant, an exception code
+for each one not placed, a report per room;
 stop
 @enduml

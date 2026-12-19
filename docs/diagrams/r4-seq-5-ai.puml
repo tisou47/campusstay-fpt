@@ -1,0 +1,51 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 5: the manager asks for an AI explanation (FR-49)
+actor Manager
+participant "Allocation\nController" as C
+participant "Explanation\nService" as E
+participant "Explanation\nClient" as K
+participant "Claude API" as AI
+database PostgreSQL as DB
+
+Manager -> C : POST /admin/allocation-batches/\n{id}/rooms/{roomId}/explanation
+C -> E : explain(batchId, roomId)
+E -> DB : preview and survey\nanswers (no transaction)
+alt fewer than 2 students\nhave done the survey
+  E --> C : 422 NOT_ENOUGH_SURVEYS
+else enough surveys
+  E -> E : ExplanationPrompt.build(...)\nhash = sha256(model, system, data)
+  E -> DB : SELECT ai_explanations\nWHERE hash
+  alt saved answer found
+    E --> C : View(studentIds, saved)
+  else not saved
+    E -> K : ask(system, data, people)
+    alt ANTHROPIC_API_KEY empty
+      K --> E : empty
+    else key set
+      K -> AI : messages.create(\nstructured output, max 20 s,\nno retry)
+      alt no answer in 20 s,\nHTTP error, refused or cut off
+        AI --> K : error or stop reason\nnot END_TURN
+        K --> E : empty (one log line)
+      else answer received
+        AI --> K : tomTat, diemHop, canLuuY
+        alt empty, too long,\nmore than 3 points or\nnames a Bạn not in the room
+          K --> E : empty
+        else usable
+          K --> E : Reply(explanation, tokens)
+          E -> DB : INSERT ai_explanations\nON CONFLICT DO NOTHING
+        end
+      end
+    end
+    E --> C : View(studentIds, explanation or null)
+  end
+end
+C --> Manager : 200 View
+@enduml

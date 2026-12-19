@@ -67,4 +67,13 @@ RegistrationService --> QuotaService
 RegistrationService --> GroupService
 RegistrationService --> CreditService
 RegistrationService --> InvoiceService
+class "room_applications" as RoomApplication <<table>> {
+  id, student_id, term_id
+  room_type_id, gender, type
+  status: ApplicationStatus
+  hold_expires_at, paid_at
+}
+
+RegistrationService ..> RoomApplication
+
 @enduml
