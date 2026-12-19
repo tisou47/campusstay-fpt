@@ -8,7 +8,7 @@ title WF-04 (3/3) Track utility debt
 (B)
 :Send the utility invoice;
 |CampusStay|
-if (Paid in time?) then ([yes])
+if (Paid in time? (BR-TT-09)) then ([yes])
   :Invoice PAID;
   stop
 else ([no])
@@ -17,7 +17,7 @@ endif
 |Scheduler|
 :Send push and email, again every 30 days,\nonce the student no longer holds a bed;
 |Accountant|
-if (Collected?) then ([yes])
+if (Collected? (BR-BT-06)) then ([yes])
   :Invoice PAID;
   stop
 else ([no])

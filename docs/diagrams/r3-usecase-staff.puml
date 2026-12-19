@@ -18,5 +18,9 @@ ST -- UC18
 ST -- UC19
 ST -- UC22
 ST -- UC30
-M -up-|> ST
+UC16 -- M
+UC18 -- M
+UC19 -- M
+UC22 -- M
+UC30 -- M
 @enduml

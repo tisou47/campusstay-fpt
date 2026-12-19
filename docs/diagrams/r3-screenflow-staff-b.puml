@@ -17,7 +17,7 @@ rectangle "UI-12\nTerm detail" as KD
 rectangle "UI-17\nSurvey questions" as Q
 rectangle "UI-18\nItem catalogue" as IT
 rectangle "UI-19\nSettings" as CFG
-rectangle "UI-12 dialog:\nTransfer a student" as DLG2 #line.dashed
+rectangle "UI-12 Transfer a student" <<dialog>> as DLG2 #line.dashed
 start --> L
 L --> D : sign in
 D --> B

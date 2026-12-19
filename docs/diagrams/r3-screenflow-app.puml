@@ -18,7 +18,7 @@ rectangle "UI-37 Refund account" as ACC
 rectangle "UI-38 Profile" as PRO
 rectangle "UI-39 Lifestyle survey" as SUR
 rectangle "UI-40 Notifications" as NOT
-rectangle "UI-30 dialog:\nHold a place" as HOLD #line.dashed
+rectangle "UI-30 Hold a place" <<dialog>> as HOLD #line.dashed
 start --> L
 L --> H : sign in\nwith OTP
 push --> NOT : tap a push\nnotification
