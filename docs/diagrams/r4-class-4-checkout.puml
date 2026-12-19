@@ -76,6 +76,6 @@ class "checkout_settlements" as CheckoutSettlement <<table>> {
   refund_amount, leave_reason
 }
 
-StayService -down----> CheckoutSettlement
+StayService .down....> CheckoutSettlement
 
 @enduml

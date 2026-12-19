@@ -14,6 +14,6 @@ endwhile (no)
 :15 Mark every single still waiting NO_BED;
 :16 Return placements, exceptions, rooms and report;
 :Output: a bed for each placed applicant, an exception code
-for each one not placed, a report per room;
+for each one not placed, a result per room and one report;
 stop
 @enduml
