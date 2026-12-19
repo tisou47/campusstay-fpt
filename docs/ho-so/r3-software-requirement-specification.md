@@ -395,10 +395,10 @@ Table: UC-09 specification
 | Actor | Student |
 | Trigger | The student is owed money (a refund item exists) or wants to prepare an account before check-out. |
 | Preconditions | The student is signed in. |
-| Main flow | 1. The student opens the refund screen and enters the bank, the account number and the holder name. 2. The system saves the account and writes the audit log with the number masked. 3. The student follows each refund item of a cancellation or check-out: creation date, payment date and reference. |
-| Alternative flows | 1a. The student corrects the account after the bank returned a transfer: the item goes back into the next bank file (BR-HOAN-09). 3a. The item is not yet paid: the screen shows it as waiting. |
+| Main flow | 1. The student opens the refund screen and enters the bank, the account number and the holder name. 2. The system saves the account and writes the audit log with the number masked. 3. The student follows each refund item of a cancellation or check-out in the refund list: creation date, payment date and reference. |
+| Alternative flows | 1a. The student corrects the account after the bank returned a transfer: the item goes back into the next bank file (BR-HOAN-09). 3a. The item is not yet paid: the screen shows it as waiting. 3b. An excess from a bank transfer: the student follows it on the invoice's transaction list (column "Cần hoàn", marked "(đã hoàn)" once refunded) and receives a notification when the accountant marks it refunded. |
 | Exceptions | The bank code is not 6 digits, the account number is not 6 to 20 digits or the holder name is empty: refused. A refund item (cancellation or check-out) is in an exported transfer file and not yet marked refunded: changing the account is refused (BR-HOAN-09). An item of a student with no account stays in the queue marked "no account". |
-| Postconditions | The accountant sees the full account number; every other role sees it masked (FR-27). The student sees the date and reference once the item is paid (BR-HOAN-10). |
+| Postconditions | The accountant sees the full account number; every other role sees it masked (FR-27). The student sees the date and reference once an item of a cancellation or check-out is paid (BR-HOAN-10), and sees an excess from a transfer, and when it is refunded, on the invoice's transaction list. |
 
 Table: UC-10 specification
 
