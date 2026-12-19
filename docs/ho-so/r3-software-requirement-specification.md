@@ -17,6 +17,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Thresholds of NFR-07 and NFR-08 committed before the measurement; NFR-08 covers check-in in the app |
 | 15/12/2026 | M | Lê Thành Minh Trung | Results of NFR-07 and NFR-08 measured on the production server; the test computer used a mobile phone connection |
 | 19/12/2026 | M | Lê Thành Minh Trung | AI-01 measured on the production server: the model `claude-opus-5-5` meets the threshold (10 of 10 rooms, 5.5 to 8.5 s); the survey answers sent to the AI now carry their meaning |
+| 20/12/2026 | M | Lê Thành Minh Trung | Booking transitions: the leave reason is needed only when leaving before the term ends; caption of the no-show workflow follows the default no-show refund of 0% |
 
 ## 1. Introduction
 
@@ -229,7 +230,7 @@ The first outline of this document named this workflow "Register and pay the dep
 
 ![WF-03 part 1: Check-in | A student can only check in inside the window, and check-in is recorded with an inspection of the room.](../diagrams/r3-wf-03a-checkin.png)
 
-![WF-03 part 2: No-show and room change | A student who never comes is marked no-show and partly refunded; a room change settles the price difference.](../diagrams/r3-wf-03b-stay.png)
+![WF-03 part 2: No-show and room change | A student who never comes is marked no-show and refunded at the no-show percent (default 0%); a room change settles the price difference.](../diagrams/r3-wf-03b-stay.png)
 
 ![WF-03 part 3: Check-out statement | Every check-out starts with an inspection and a statement, and a student who stays too long is flagged OVERSTAY.](../diagrams/r3-wf-03c-statement.png)
 
@@ -776,8 +777,8 @@ Table: Booking states
 | CHECKED_IN | Grace passes | `OVERSTAY_GRACE_HOURS` after term end, not renewed on same bed (BR-NP-08) | OVERSTAY | Scheduler |
 | CHECKED_IN | New term starts | Renewed on the same bed (BR-NP-10) | CHECKED_OUT | Scheduler |
 | CHECKED_IN, OVERSTAY | Student checks out in app | Check-out record (BR-NP-03) | CHECKOUT_PENDING | Student |
-| CHECKED_IN, OVERSTAY | Staff check out | Leave reason (BR-HOAN-07); for OVERSTAY a photo and a reason | CHECKOUT_REVIEW | Dorm staff |
-| CHECKOUT_PENDING | Staff review | Items worse than the student's record have a photo (BR-NP-07) | CHECKOUT_REVIEW | Dorm staff |
+| CHECKED_IN, OVERSTAY | Staff check out | Leave reason when leaving before the term ends (BR-HOAN-07); for OVERSTAY a photo and a reason | CHECKOUT_REVIEW | Dorm staff |
+| CHECKOUT_PENDING | Staff review | Items worse than the student's record have a photo (BR-NP-07); leave reason when leaving before the term ends (BR-HOAN-07) | CHECKOUT_REVIEW | Dorm staff |
 | CHECKOUT_REVIEW | Accept, deadline, or dispute decided | (BR-NP-07, BR-BT-04) | CHECKED_OUT | Student, Scheduler, Dorm manager |
 
 Table: Booking transitions

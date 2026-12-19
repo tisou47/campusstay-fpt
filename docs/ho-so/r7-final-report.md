@@ -11,7 +11,7 @@ code: FA26SE260
 ---
 
 <!-- Phần riêng của Report 7. Script ghép chương I–III, V–VII từ Report 1–6 vào trước chương VIII. Đặc tả: docs/superpowers/specs/2026-12-15-lat-20e-r7-slide.md. -->
-<!-- src số liệu: Report 5 mục 3.2 (225/226), mục 5 (NFR-01, NFR-02, NFR-07, NFR-08), mục 6 (8 kịch bản, OBJ-01..05); docs/k6/BAO-CAO-DANG-KY.md, BAO-CAO-NHAN-PHONG.md, BAO-CAO-NHAP-SINH-VIEN.md. -->
+<!-- src số liệu: Report 5 mục 3.2 (236/237), mục 5 AI-01 (RUN-21), mục 5 (NFR-01, NFR-02, NFR-07, NFR-08), mục 6 (8 kịch bản, OBJ-01..05); docs/k6/BAO-CAO-DANG-KY.md, BAO-CAO-NHAN-PHONG.md, BAO-CAO-NHAP-SINH-VIEN.md. -->
 
 # Abstract
 
@@ -19,9 +19,9 @@ FPT University is opening a new campus in Tân Uyên whose dormitory has rules b
 
 CampusStay FPT is a dormitory management system for students and staff, with a web application and an Android application for students. It runs a whole term through four workflows: registering for a bed and paying the term fee, allocating rooms, checking in and out with photo records, and billing electricity and water. The system is running at campusstay.bid with demonstration data.
 
-The result was checked with 226 test cases, of which 225 passed, and with eight demonstration scenarios, all passed, which an AI agent ran on a local computer. In a load test of an earlier version, when 1,000 virtual students applied for 500 places within ten seconds on the production server, exactly 500 places were sold and no request met a server error. Importing 5,000 students took at most 5.24 seconds, and 95% of check-ins took 28 milliseconds or less on the server while 300 students checked in within three minutes.
+The result was checked with 237 test cases, of which 236 passed, and with eight demonstration scenarios, all passed, which an AI agent ran on a local computer. In a load test of an earlier version, when 1,000 virtual students applied for 500 places within ten seconds on the production server, exactly 500 places were sold and no request met a server error. Importing 5,000 students took at most 5.24 seconds, and 95% of check-ins took 28 milliseconds or less on the server while 300 students checked in within three minutes.
 
-Of the five objectives, three were met, one was partly met and one was not met. The demonstration script runs from start to end, but it has not been timed with a presenter. With 1,000 students applying together, 95% of applications were answered within 1,658 milliseconds, against a target of 1,000; with 600 students the same measure was 329 milliseconds. No student or dormitory staff member has tested the system yet, and the quality of the written explanations that an artificial intelligence service gives for room matches has not been measured. Both are the first steps of future work.
+Of the five objectives, three were met, one was partly met and one was not met. The demonstration script runs from start to end, but it has not been timed with a presenter. With 1,000 students applying together, 95% of applications were answered within 1,658 milliseconds, against a target of 1,000; with 600 students the same measure was 329 milliseconds. No student or dormitory staff member has tested the system yet; this is the first step of future work. The written explanations that an artificial intelligence service gives for room matches were checked by hand on 10 rooms of the demonstration data on 19/12/2026: with the chosen model, 10 of 10 agreed with the survey answers and each arrived within 9 seconds.
 
 # Acknowledgement
 
@@ -68,7 +68,7 @@ Table: Objectives and measured results
 |---|---|---|---|---|
 | 1. The registration step is too slow when 1,000 students apply within ten seconds (OBJ-02). The two CPU cores of the server were fully used at that load | Technology | Some students wait two seconds or more at the opening; no place is oversold and no request fails. The target holds up to 600 students | High | Move the server to 4 vCPU, count only the requested room type and gender while the quota lock is held, then repeat the 1,000-student test from a stable network |
 | 2. No student or dormitory staff member has tested the system. The eight scenarios were run by an AI agent through the browser (chapter VI section 6) | Testing | The workflows are known to run as designed; it is not known whether real users find them clear, or whether a front desk could work with them at the start of a term | High | Acceptance test of the eight scenarios with dormitory staff and students, with their problems recorded as defects, before any real use |
-| 3. The quality of the AI explanation was not measured with the real service (AI-01, chapter III section 4.6). Its tests use a local stand-in | Data | An explanation could contradict the survey answers without the system noticing. Allocation is not affected, because the explanation is written after the result and changes nothing | Medium | Enter the service key, ask for the explanations of 10 rooms, and accept the feature only if 10 of 10 do not contradict the answers and 9 of 10 arrive within 20 seconds |
+| 3. The quality of the AI explanation was checked once, by hand, on 10 rooms of the demonstration data (AI-01, chapter III section 4.6). Only `claude-opus-5-5` met the threshold; `claude-sonnet-5-5` and `claude-haiku-5-5` did not. The automated tests use a local stand-in | Data | A change of model, prompt or survey could make explanations contradict the answers without any automated test noticing. Allocation is not affected, because the explanation is written after the result and changes nothing | Medium | Keep `AI_MODEL` at `claude-opus-5-5`, and repeat the 10-room check by hand after any change of model, prompt or survey questions |
 
 Table: Limitations and next steps
 
@@ -92,7 +92,7 @@ AI inside the product is a separate matter:
 
 | Product feature | AI service | What it does | What stays with people and rules |
 |---|---|---|---|
-| AI-01 Explain a room match | Claude API, model `claude-haiku-5-5` | Writes a short explanation of why the students of one previewed room match, from anonymous survey answers | The allocation algorithm does not use AI, and the dorm manager decides whether to commit |
+| AI-01 Explain a room match | Claude API, model `claude-opus-5-5` (about 0.02 USD a room) | Writes a short explanation of why the students of one previewed room match, from anonymous survey answers | The allocation algorithm does not use AI, and the dorm manager decides whether to commit |
 
 Table: AI inside the product
 
