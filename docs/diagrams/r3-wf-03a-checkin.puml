@@ -8,7 +8,7 @@ title WF-03 (1/4) Check in
 start
 :Come to check in with an ASSIGNED booking;
 |CampusStay|
-if (In check-in window?) then ([no])
+if (In check-in window? (BR-NP-01)) then ([no])
   :Refuse check-in until the window opens;
   stop
 else ([yes])

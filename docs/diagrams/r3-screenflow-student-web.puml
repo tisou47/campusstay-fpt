@@ -11,7 +11,7 @@ rectangle "UI-24 My room" as ROOM
 rectangle "UI-25 Invoices" as INV
 rectangle "UI-26 Profile" as PRO
 rectangle "UI-27 Lifestyle survey" as SUR
-rectangle "UI-25 dialog:\nInvoice with VietQR" as DLG #line.dashed
+rectangle "UI-25 Invoice with VietQR" <<dialog>> as DLG #line.dashed
 start --> L
 L --> H : sign in with OTP
 H --> REG

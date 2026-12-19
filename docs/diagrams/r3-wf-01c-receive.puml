@@ -11,12 +11,12 @@ title WF-01 (3/4) Receive the payment
 :Report the incoming transfer to the webhook;
 |CampusStay|
 :Record the transaction once;
-while (Unmatched?) is ([yes])
+while (Unmatched?\n(BR-TT-05)) is ([yes])
   |Accountant|
   :Match the transfer by hand;
   |CampusStay|
 endwhile ([no])
-if (Paid in full?) then ([no])
+if (Paid in full? (BR-TT-06)) then ([no])
   :Mark invoice PARTIALLY_PAID, wait for the rest;
   stop
 else ([yes])

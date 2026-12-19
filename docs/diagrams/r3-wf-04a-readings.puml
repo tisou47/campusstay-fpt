@@ -8,7 +8,7 @@ title WF-04 (1/3) Enter meter readings
 start
 :Open the month and enter meter readings, on screen or by CSV;
 |CampusStay|
-if (Reading lower?) then ([yes])
+if (Reading lower? (BR-DN-08)) then ([yes])
   :Reject the file or row, nothing written;
   stop
 else ([no])

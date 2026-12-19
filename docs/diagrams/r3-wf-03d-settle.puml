@@ -10,10 +10,10 @@ title WF-03 (4/4) Settle
 |CampusStay|
 |Student|
 (C)
-if (Accepted?) then ([yes])
+if (Accepted? (BR-NP-07)) then ([yes])
   :Accept the statement;
 else ([no])
-  if (Disputed?) then ([yes])
+  if (Disputed? (BR-BT-04)) then ([yes])
     |Dorm manager|
     :Decide each charge: keep, reduce or waive;
   else ([no answer])

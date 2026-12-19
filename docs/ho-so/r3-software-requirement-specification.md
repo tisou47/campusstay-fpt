@@ -280,9 +280,7 @@ The system has 31 use cases at user-goal level. Use cases of the core workflows 
 
 Table: Use cases
 
-The dorm manager can also do every use case of the dorm staff, so the front desk diagram shows the manager as a specialisation of the dorm staff (the arrow with the empty head). The permission matrix in section 4.3 gives the exact roles of each function.
-
-![Use cases overview | All 31 use cases with their actors; the dorm manager inherits every use case of the dorm staff.](../diagrams/r3-usecase-overview.png)
+The dorm manager can also do every use case of the dorm staff, so the front desk diagram links the manager to the same use cases as the dorm staff. The permission matrix in section 4.3 gives the exact roles of each function.
 
 ![Use cases of the student | A student reaches every goal of the stay from registration to refunds without visiting the front desk.](../diagrams/r3-usecase-student.png)
 

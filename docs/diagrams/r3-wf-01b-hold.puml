@@ -9,7 +9,7 @@ title WF-01 (2/4) Hold the place
 |Scheduler|
 |CampusStay|
 (A)
-if (Quota left?) then ([no])
+if (Quota left? (BR-DK-04)) then ([no])
   :Refuse: quota exhausted;
   stop
 else ([yes])
@@ -17,7 +17,7 @@ endif
 :Create application PENDING_PAYMENT and term fee invoice;
 :Start hold of HOLD_HOURS;
 |Student|
-if (Student pays?) then ([no])
+if (Student pays in time? (BR-DK-05)) then ([no])
   |Scheduler|
   :Expire the application when the hold ends, return the place to the quota;
   stop

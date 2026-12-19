@@ -14,8 +14,8 @@ rectangle "UI-04\nFront desk" as FD
 rectangle "UI-05\nTasks" as T
 rectangle "UI-06\nStudents" as S
 rectangle "UI-07\nStudent detail" as SD
-rectangle "UI-04 dialog:\nCheck in or out" as DLG1 #line.dashed
-rectangle "UI-04 dialog:\nDamage dispute" as DLG3 #line.dashed
+rectangle "UI-04 Check in or out" <<dialog>> as DLG1 #line.dashed
+rectangle "UI-04 Damage dispute" <<dialog>> as DLG3 #line.dashed
 start --> L
 L --> P : sign in\n[temporary password]
 L --> D : sign in
