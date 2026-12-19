@@ -1,6 +1,7 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 title Use cases of the student
 left to right direction
 actor "Student" as S

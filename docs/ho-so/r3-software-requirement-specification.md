@@ -280,7 +280,7 @@ The system has 31 use cases at user-goal level. Use cases of the core workflows 
 
 Table: Use cases
 
-The dorm manager can also do every use case of the dorm staff, so the manager is joined to each of them in the front desk diagram. The permission matrix in section 4.3 gives the exact roles of each function.
+The dorm manager can also do every use case of the dorm staff, so the front desk diagram shows the manager as a specialisation of the dorm staff (the arrow with the empty head). The permission matrix in section 4.3 gives the exact roles of each function.
 
 ![Use cases overview | All 31 use cases with their actors; the dorm manager inherits every use case of the dorm staff.](../diagrams/r3-usecase-overview.png)
 
@@ -775,14 +775,16 @@ Table: Invoice states
 | — | Application, check-out, transfer, utility run | (BR-TT-01, BR-NP-12, BR-XP-06, BR-DN-06) | UNPAID | System |
 | UNPAID | Payment | Less than the amount (BR-TT-06) | PARTIALLY_PAID | SePay, Accountant |
 | UNPAID, PARTIALLY_PAID | Payment | Amount reached (BR-TT-06) | PAID | SePay, Accountant |
-| UNPAID, PARTIALLY_PAID | Application expired or cancelled | Registration invoice (BR-DK-05, BR-DK-06) | CANCELLED | Scheduler, Student, Dorm manager |
+| UNPAID, PARTIALLY_PAID, PAID | Application expired or cancelled | Registration invoice; a PAID one only while its application waits for allocation (BR-DK-05, BR-DK-06) | CANCELLED | Scheduler, Student, Dorm manager |
+| CANCELLED | Late full payment | Application expired with nothing paid, quota left (BR-TT-07) | PAID | SePay |
+| UNPAID, PARTIALLY_PAID | Late payment | No quota left, or the student has another application (BR-TT-07) | CANCELLED | SePay |
 | UNPAID | Write-off | Nothing paid, reason ≥ 20 characters (BR-BT-06) | CANCELLED | Accountant |
 | PARTIALLY_PAID | Write-off | Reason ≥ 20 characters; amount lowered to paid (BR-BT-06) | PAID | Accountant |
-| UNPAID, PARTIALLY_PAID | Money owed back offsets it | Price-difference invoice (BR-XP-06) | PAID or CANCELLED | Dorm manager |
+| UNPAID, PARTIALLY_PAID | Money owed back offsets it | Price-difference invoice; PAID if the new amount is not above the paid amount, CANCELLED if nothing is left (BR-XP-06) | PAID or CANCELLED | Dorm manager |
 
 Table: Invoice transitions
 
-Forbidden: paying a PAID or CANCELLED invoice (the payment is refunded, BR-TT-06); writing off a registration invoice; reopening a CANCELLED invoice.
+Forbidden: paying a PAID or CANCELLED invoice (the payment is refunded, BR-TT-06); writing off a registration invoice; reopening a CANCELLED invoice in any way other than the late full payment above.
 
 ![State machine of an invoice | An invoice ends either paid or cancelled; money paid against a closed invoice always goes back to the student.](../diagrams/r3-state-invoice.png)
 
@@ -799,7 +801,7 @@ Table: Allocation run states
 
 | From | Event | Guard (BR) | To | Actor |
 |---|---|---|---|---|
-| — | Preview | Paid applications waiting (BR-XP-01, BR-XP-02) | PREVIEW | Dorm manager |
+| — | Preview | Term open or active, renewal window closed (BR-XP-01, BR-XP-02) | PREVIEW | Dorm manager |
 | PREVIEW | Commit | Data unchanged (BR-XP-03) | COMMITTED | Dorm manager |
 | PREVIEW | Commit with changed data, or a manual assignment in the term | (BR-XP-03) | STALE | Dorm manager |
 | PREVIEW | Discard, or a new preview of the term | — | DISCARDED | Dorm manager |

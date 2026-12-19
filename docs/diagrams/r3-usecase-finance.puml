@@ -1,6 +1,7 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 title Use cases of the accountant, the administrator and the scheduler
 left to right direction
 actor "Accountant" as A

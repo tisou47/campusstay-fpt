@@ -4,12 +4,12 @@
 skinparam dpi 160
 hide empty description
 title Damage charge (damage_charges.status)
-[*] --> PENDING : statement sent with a\ndamaged or missing item\n[BR-BT-01, BR-BT-03]
-PENDING --> DISPUTED : student or roommate\ndisputes\n[BR-BT-04]
-DISPUTED --> DECIDED : manager keeps or reduces\n[BR-BT-04]
-DISPUTED --> WAIVED : manager waives\n[BR-BT-04]
-PENDING --> ISSUED : settlement creates the\ninvoice\n[BR-NP-12]
-DECIDED --> ISSUED : settlement creates the\ninvoice\n[BR-NP-12]
+[*] --> PENDING : statement sent with a\ndamaged or missing item\n[BR-BT-01, BR-BT-03]\n/ charge listed on the\nstatement
+PENDING --> DISPUTED : student or roommate\ndisputes\n[reason ≥ 20 characters,\nbefore deadline (BR-BT-04)]\n/ dispute reason saved
+DISPUTED --> DECIDED : manager keeps or reduces\n[reason given (BR-BT-04)]\n/ amount set
+DISPUTED --> WAIVED : manager waives\n[reason given (BR-BT-04)]\n/ nothing is charged
+PENDING --> ISSUED : settlement\n[BR-NP-12]\n/ damage invoice created
+DECIDED --> ISSUED : settlement\n[BR-NP-12]\n/ damage invoice created
 ISSUED --> [*]
 WAIVED --> [*]
 @enduml
