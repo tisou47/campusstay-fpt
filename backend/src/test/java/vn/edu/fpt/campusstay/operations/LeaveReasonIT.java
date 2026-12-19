@@ -52,7 +52,7 @@ class LeaveReasonIT extends OperationsTestBase {
 
     // R5: TC-082
     @Test
-    void school_byManager_refundsHalfPrice() throws Exception {
+    void school_byManager_refundsFullUnusedDays() throws Exception {
         leave(manager, "SCHOOL").andExpect(status().isOk()).andExpect(jsonPath("$.roomRefundAmount").value(2_100_000));
         assertThat(roomRefund()).isEqualTo(2_100_000);
     }

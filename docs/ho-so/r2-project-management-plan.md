@@ -15,6 +15,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Added the AI service used by the product (slice 32) |
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 20e: sizes, work packages, iteration 5 and CI figures up to PR #58; estimated AI share of each activity; tag of the defence version |
 | 16/12/2026 | M | Lê Thành Minh Trung | CI runs again on a public repository (risk R-04, sections 5, 7 and 9) |
+| 20/12/2026 | M | Lê Thành Minh Trung | AI service: model claude-opus-5-5, cost about 0.02 USD a room, AI-01 checked on 19/12/2026 (sections 5 and 8) |
 
 ## 1. Project Objectives
 
@@ -99,7 +100,7 @@ Table: Responsibilities
 | Hosting | Cloudzone VPS | Production server running the demonstration | 2 vCPU, 4 GB RAM, Ubuntu 24.04 |
 | Network and backup | Cloudflare Tunnel, Cloudflare R2 | Public HTTPS without open ports; nightly off-site backups kept 30 days | — |
 | External services | SePay, VietQR image service, Gmail SMTP, Firebase Cloud Messaging | Bank transfer reports, QR images, email, push notifications | — |
-| AI service in the product | Claude API (Anthropic), model `claude-haiku-5-5` | Explains a room match in the allocation preview | Pay per use, under 0.001 USD a room (estimate) |
+| AI service in the product | Claude API (Anthropic), model `claude-opus-5-5` | Explains a room match in the allocation preview | Pay per use, about 0.02 USD a room (measured 19/12/2026) |
 | Testing | JUnit with Testcontainers, Vitest, Flutter test, k6 | Automated tests and load tests | k6 from a development machine |
 | Device | Samsung Galaxy A12 | Test of the Android app on a real phone | Android app 1.3.0 |
 | Reports | pandoc, PlantUML, Word templates v2 of the course | Generate the reports and diagrams | pandoc 3.14, PlantUML 1.2026.10 |
@@ -149,7 +150,7 @@ The team uses an AI coding assistant for most of the writing. The table states w
 | Diagrams / documents | Claude Code | Writes PlantUML diagrams, report text and slides from the code and the rules | 90% | Lê Thành Minh Trung | Numbers carry their source command in a comment of the Markdown; the build checks traceability of Report 3; the Word files are reviewed by the analyst |
 | Code review | Claude Code, in a session separate from the one that wrote the code | Reviews the whole branch before the pull request | 90% | Lê Thành Minh Trung | Findings fixed or recorded; a person decides to merge |
 | Deployment and operation | Claude Code | Writes the deployment files and scripts, runs an update after permission | 70% | Lê Thành Minh Trung | Each server update is permitted by a person and checked afterwards |
-| Product feature | Claude API | Explains a room match to the dorm manager; never decides it | Not applicable | Lê Thành Minh Trung | Automated tests with a local stand-in for the service: no identifying data is sent, and allocation works when the AI fails; the quality threshold AI-01 of Report 3 is not measured yet |
+| Product feature | Claude API | Explains a room match to the dorm manager; never decides it | Not applicable | Lê Thành Minh Trung | Automated tests with a local stand-in for the service: no identifying data is sent, and allocation works when the AI fails; the quality threshold AI-01 of Report 3 was checked by hand on 10 rooms on 19/12/2026 and is met with `claude-opus-5-5` |
 
 Table: AI usage and verification
 

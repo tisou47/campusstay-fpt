@@ -119,7 +119,7 @@ Table: Test cases of F-09 Run room allocation
 | TC-079 | Overstay checkout cannot be sent without a photo and a reason | Alternative flow | System | Decision table | Manual | Passed |
 | TC-080 | Overstay day rate rounded, then times the rate | Data or rule | Component | Boundary value analysis | Auto | Passed |
 | TC-081 | Pro-rata rounds down to the thousand | Data or rule | Component | Boundary value analysis | Auto | Passed |
-| TC-082 | Leaving for school reasons refunds half the price | Data or rule | Integration | Decision table | Auto | Passed |
+| TC-082 | Leaving for school reasons refunds all unused days by default | Data or rule | Integration | Decision table | Auto | Passed |
 | TC-083 | Missing items 422; accountant 403 | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
 | TC-084 | Clerk cannot choose the school leave reason | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
 
