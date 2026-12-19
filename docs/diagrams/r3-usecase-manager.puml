@@ -1,6 +1,7 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+skinparam dpi 160
 title Use cases of the dorm manager alone
 left to right direction
 actor "Dorm manager" as M

@@ -4,10 +4,10 @@
 skinparam dpi 160
 hide empty description
 title Term (TermStatus)
-[*] --> DRAFT : manager creates term
-DRAFT --> OPEN : manager opens\n[four dates and all prices\nset (BR-KY-04)]
-OPEN --> ACTIVE : day reaches start date\n(BR-KY-05),\nor manager\nmoves it on early\n[BR-KY-05]
-ACTIVE --> CLOSED : day passes end date\n(BR-KY-05),\nor manager\nmoves it on early\n[BR-KY-05]
-DRAFT --> [*] : manager deletes\n[no applications]
+[*] --> DRAFT : manager creates term\n/ dates saved
+DRAFT --> OPEN : manager opens\n[four dates and all prices\nset (BR-KY-04)]\n/ students may renew\nand register
+OPEN --> ACTIVE : day reaches start date,\nor manager moves it on\n[next step only (BR-KY-05)]\n/ unallocated paid\napplications reported
+ACTIVE --> CLOSED : day passes end date,\nor manager moves it on\n[next step only (BR-KY-05)]\n/ bookings unchanged
+DRAFT --> [*] : manager deletes\n[no applications]\n/ term removed
 CLOSED --> [*]
 @enduml
