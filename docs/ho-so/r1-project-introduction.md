@@ -16,6 +16,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 7; Spring Boot version corrected in section 9 |
 | 16/12/2026 | M | Lê Thành Minh Trung | The repository is public |
 | 20/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set on 20/12/2026 on commit 85c5591 (section 7) |
+| 20/12/2026 | M | Lê Thành Minh Trung | Checked against the course guideline, Reports 2–6 and the code: short name of the context diagram; AI service in the scope, work package WP2 and section 9 (model claude-opus-5-5, about 0.02 USD a room, AI-01 met on 19/12/2026); AI use declared in section 2; app build number 1.3.0+5; "Leader decisions" in section 10 |
 
 ## 1. Project Information
 
@@ -45,6 +46,8 @@ The supervisor is Thân Thị Ngọc Vân (lecturer). The members and their role
 
 Table: Project team
 
+An AI coding assistant, Claude Code, drafted most of the specifications, code, tests and reports, including this one, under the policy of Report 2 section 8; the Leader reviewed and approved each piece.
+
 ## 3. Context & Problem Statement
 
 FPT University is building the FPT Education Complex in Thái Hòa Ward, Tân Uyên City, Bình Dương. According to the approved register, the site covers over 84,000 m² with about 130,000 m² of floor area, including dormitories, and is planned to serve up to 4,000 learners; dormitory operation is expected to begin around Q3 2026 with the first resident students in 2027. As a new campus it has no paper process to migrate from, but it also has no digital system for dormitory registration, room and bed assignment, billing and the stay itself. The dormitory follows the FPT University Dormitory Handbook (Report 3, constraint C-01): students apply each term, pay the term fee, receive a bed, sign an inspection of the room at check-in and check-out, pay for damage and for electricity and water used over the allowance, and can lose the right to stay through violations.
@@ -62,7 +65,7 @@ Table: Problems
 
 The context diagram shows what CampusStay exchanges with the people and systems around it. Each arrow is one row of the external interfaces in Report 3 section 6, named by its identifier. Screen-level data of each role (applications, decisions, settings) is specified by screen in Report 3 section 5.
 
-![CampusStay receives students, readings, photos and bank transfers, and sends mail, push notices, QR requests, CSV lists and anonymous survey answers for an AI explanation; each arrow belongs to one interface EI-01 to EI-10.](../diagrams/r1-context.png)
+![Context diagram | CampusStay receives student lists, meter readings, photos and bank transfers, and sends mail, push notices, QR requests, CSV lists and anonymous survey answers, from which the AI service returns an explanation of each room match; each arrow belongs to one interface EI-01 to EI-10.](../diagrams/r1-context.png)
 
 ## 4. Proposed Solution
 
@@ -71,7 +74,7 @@ CampusStay is a dormitory management system with a web application for staff and
 | Problem | Solution | Expected value |
 |---------|--------------------------|--------------------|
 | PB-01 | Online registration and renewal with a quota per room type and gender and a hold for unpaid applications; automatic allocation by groups and compatibility, previewed before it is committed | A bed is never promised twice; the manager allocates a whole term in one preview and one confirmation |
-| PB-02 | One invoice per charge with a VietQR code whose content is the invoice code; SePay reports each transfer and the system matches it; a refund queue that students can follow | Payments confirm themselves within seconds; the accountant only handles transfers that match nothing; students see each refund step |
+| PB-02 | One invoice per charge with a VietQR code whose content is the invoice code; SePay reports each transfer and the system matches it; a refund queue that students can follow | Payments confirm themselves as soon as the bank reports them; the accountant only handles transfers that match nothing; students see each refund step |
 | PB-03 | Inspection records with photos at check-in and check-out, damage split by rule, a checkout statement the student accepts or disputes, utilities billed per room over the allowance and split by nights stayed | Every charge has a record and a rule behind it; disputes are decided once by the manager with a reason |
 | PB-04 | Scheduled jobs on a business clock: expire holds, move term status, mark no-shows and overstays, settle unanswered statements, remind debtors | Date rules apply on time without staff action; the demonstration can move the clock forward |
 
@@ -88,9 +91,9 @@ All groups below are built; all but the AI explanation are part of the minimum v
 | Registration, renewal, roommate groups, VietQR payment and payment matching | Student, Accountant, SePay | WF-01 Register for a dorm bed and pay the term fee | MVP |
 | Room allocation: preview, commit, manual assignment | Dorm manager | WF-02 Allocate rooms for a term | MVP |
 | Check-in, room transfer, check-out, damage, disputes, overstay and refunds, in the web and the app | Dorm staff, Dorm manager, Student, Accountant | WF-03 Check in, change room, check out and settle | MVP |
-| Meter readings, term utility billing, debts and write-off | Dorm staff, Accountant | WF-04 Bill utilities and track debt | MVP |
+| Meter readings, term utility billing, debts and write-off | Dorm staff, Dorm manager, Accountant | WF-04 Bill utilities and track debt | MVP |
 | Buildings, rooms, terms and prices; student import; credit score; staff accounts; settings; audit log; dashboard | Dorm manager, System administrator | — | MVP |
-| AI explanation of roommate matching | Dorm manager | WF-02 Allocate rooms for a term | Extension |
+| AI explanation of roommate matching | Dorm manager, AI service (Claude API) | WF-02 Allocate rooms for a term | Extension |
 
 Table: Functional scope
 
@@ -140,7 +143,7 @@ Table: Project objectives
 |---|---|---|---|
 | Source code of the backend, web application and Android application | Git repository | https://github.com/tisou47/campusstay-fpt | Tag `v3.0.0` (20/12/2026, commit `85c5591`, the merge of PR #73), the defence version; earlier releases `v1.0.0` (10/12/2026) and `v2.0.0` (13/12/2026) |
 | Running system with demonstration data | Web site | https://campusstay.bid | Running since 11/12/2026 |
-| Android application for students | APK installer | https://campusstay.bid/app/campusstay.apk | Version 1.3.0, built in slice 30 (14/12/2026) |
+| Android application for students | APK installer | https://campusstay.bid/app/campusstay.apk | Version 1.3.0 (build 5, `1.3.0+5`), built in slice 30 (14/12/2026) |
 | Deployment package | Docker Compose files and scripts | `docker-compose.prod.yml`, `deploy/` in the repository | With the source code |
 | Automated tests and load tests | JUnit, Vitest, Flutter tests; k6 scripts | `backend/src/test`, `frontend/src`, `mobile/test`, `loadtest/` | With the source code |
 | Reports 1 to 7 | Word (`.docx`) generated from Markdown | `docs/ho-so/xuat/` in the repository | Before the defence |
@@ -152,7 +155,7 @@ Table: Deliverables
 | Package | Goal | Output | Lead |
 |---|---|---|---|
 | WP1 Registration and payment | Students register, renew and pay; transfers settle invoices (WF-01) | Registration, quota, holds, invoices, VietQR, SePay webhook, refund queue | Lê Thành Minh Trung |
-| WP2 Allocation | The manager allocates a term from a preview (WF-02) | Allocation engine, preview and commit, manual assignment, result emails | Lê Thành Minh Trung |
+| WP2 Allocation | The manager allocates a term from a preview (WF-02) | Allocation engine, preview and commit, manual assignment, result emails, AI explanation of each previewed room | Lê Thành Minh Trung |
 | WP3 Stay and check-out | Students check in and out with records and settle (WF-03) | Check-in and check-out on web and app, inspections with photos, transfers, damage split, disputes, overstay, refund tracking | Lê Thành Minh Trung |
 | WP4 Utilities and debt | Utilities are billed once per term and debts are followed (WF-04) | Meter readings, utility runs, debt list, reminders, write-off, dashboard | Lê Thành Minh Trung |
 | WP5 Platform and operation | The system is secure, observable and running | Sign-in, staff accounts, credit score, audit log, scheduled jobs, design system and screens, deployment on the server, backups, Android releases | Lê Thành Minh Trung |
@@ -167,6 +170,7 @@ Table: Work packages
 - Apply Flutter to the student Android application.
 - Apply a rule-based allocation engine to room assignment: earlier payment first, roommate groups kept together, single students matched by a weighted compatibility score (BR-XP-01, BR-XP-02).
 - Apply VietQR codes and the SePay bank webhook to fee collection.
+- Apply a large language model, the Claude API with the model `claude-opus-5-5`, to a written explanation of each previewed room match, sending only anonymous survey answers, pair scores and whether a pair shares cohort and major; it costs about 0.02 USD a room and met its quality threshold on 10 of 10 rooms on 19/12/2026 (AI-01, EI-10).
 - Apply SMTP email and Firebase Cloud Messaging to resident communications.
 - Apply Docker Compose, nginx and a Cloudflare Tunnel to deployment, with nightly backups.
 - Apply Wiegers' requirements practice, ISO/IEC 25010 and UML to Reports 1–4, and ISTQB test levels to Report 5.
@@ -187,7 +191,7 @@ The register was approved before the requirements were analysed; the scope chang
 | 3.2 c) Administrator: eligibility by year, programme or distance | Configurable eligibility rules | Studying status and a credit score with a minimum to register | Follows the Handbook |
 | 3.2 c) Administrator: reports and forecasts | Occupancy, revenue and turnover reports; occupancy forecast | Dashboard with occupancy, revenue of the term and debts; CSV of debts and refunds | Forecasting needs history the new campus does not have |
 | 3.2 c), d) Integration with the student information system | Live integration for enrollment | Import of CSV or Excel files behind an interface that a live connection can replace | No access to the central system |
-| 3.2 c) Billing | Dormitory fee invoice | Term fee with no deposit; damage, overstay, room price difference and utilities billed once per term | Business analyst decisions of 13/12/2026 following the Handbook (BR-TT-03, BR-DN-02) |
+| 3.2 c) Billing | Dormitory fee invoice | Term fee with no deposit; damage, overstay, room price difference and utilities billed once per term | Leader decisions of 13/12/2026 following the Handbook (BR-TT-03, BR-DN-02) |
 | Added | — | Inspection records with photos, damage split and disputes, overstay, refund tracking, credit score, tamper-evident audit log, demonstration clock | Needed to apply the Handbook and to make charges traceable |
 
 Table: Changes from the approved register
