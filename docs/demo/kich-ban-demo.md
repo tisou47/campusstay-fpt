@@ -19,7 +19,7 @@ nhất trên màn hình thật: `docs/demo/chay-thu-lat-31.md` (lát 31, 15/12/2
    **theo vai trò**: `quanly@campusstay.test` (Quản lý KTX), `quay@campusstay.test` (Nhân viên KTX), `ketoan@campusstay.test`
    (Kế toán), chưa có mật khẩu. Muốn cho hội đồng thấy phân quyền: menu **Hệ thống → Tài khoản** → dòng tài khoản →
    **Đặt lại mật khẩu** → **Đồng ý** → lấy mật khẩu tạm trong email "Tài khoản CampusStay của bạn" ở Mailpit → đăng nhập
-   ở một trình duyệt khác (lần đầu phải đổi mật khẩu). Nhân viên KTX không thấy tiền. Trên VPS email `.test` không tới
+   ở một trình duyệt khác (lần đầu phải đổi mật khẩu). Nhân viên KTX vẫn mở được trang Thanh toán nhưng không thấy doanh thu, công nợ và không thao tác được với tiền. Trên VPS email `.test` không tới
    được: tạo tài khoản bằng email thật ở **Tạo tài khoản**.
 5. Kiểm tra thanh giờ demo (dải xanh nhạt) trên cùng ghi **"Giờ demo: 03/11/2026 08:0x"**. Chữ "lệch -N ngày" là bình thường: dữ liệu mẫu
    ghim giờ demo về ngày 03/11/2026 dù hôm nay là ngày nào.

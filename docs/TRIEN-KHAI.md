@@ -336,7 +336,7 @@ Sửa `.env` rồi `docker compose -f docker-compose.prod.yml up -d` (compose t�
 | `MAIL_PASSWORD` | Google Account → Security → App passwords: tạo mới, xóa cái cũ | Không |
 | `TUNNEL_TOKEN` | Zero Trust → Tunnels → `campusstay` → Refresh token | Site gián đoạn vài giây |
 | `DB_PASSWORD` | Đổi trong Postgres trước (lệnh dưới bảng), rồi sửa `.env` | Backend khởi động lại |
-| `ADMIN_PASSWORD` | Chỉ dùng lúc tạo tài khoản đầu tiên; **chưa có cách đổi mật khẩu tài khoản đã có trên giao diện** ([biên bản phiên bản 2](BAN-GIAO-V2.md), mục T1) | Không |
+| `ADMIN_PASSWORD` | Chỉ dùng lúc tạo tài khoản đầu tiên; đổi sau đó ở trang **Đổi mật khẩu** (`/change-password`) của web nhân viên | Không |
 | Khóa R2 | Tạo token mới, cập nhật rclone (lệnh dưới bảng), xóa token cũ | Không |
 
 Hai lệnh trên nhận bí mật bằng `read -rs`: không hiện ra màn hình, không vào lịch sử lệnh. Trong vài giây lệnh chạy, bí mật vẫn có trong danh sách tiến trình của VPS (`ps`), nên chỉ chạy khi không có ai khác đăng nhập máy.
