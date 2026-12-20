@@ -147,6 +147,7 @@ Table: Project objectives
 | Deployment package | Docker Compose files and scripts | `docker-compose.prod.yml`, `deploy/` in the repository | With the source code |
 | Automated tests and load tests | JUnit, Vitest, Flutter tests; k6 scripts | `backend/src/test`, `frontend/src`, `mobile/test`, `loadtest/` | With the source code |
 | Reports 1 to 7 | Word (`.docx`) generated from Markdown | `docs/ho-so/xuat/` in the repository | Before the defence |
+| Defence slides | PowerPoint (`.pptx`) on the course template | `docs/ho-so/xuat/SEP490_Presentation.pptx` in the repository | Before the defence |
 
 Table: Deliverables
 
