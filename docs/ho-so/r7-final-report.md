@@ -50,7 +50,7 @@ There is no chapter IV: the template keeps it for a research component, and the 
 
 ## 1. Achievements vs Objectives
 
-The objectives are those of chapter I section 6, and the results those of chapter VI sections 5 and 6. The defence version is tagged `v3.0.0` (20/12/2026, commit `85c5591`, the merge of PR #73; chapter I section 7). The system runs at https://campusstay.bid, on one server with 2 vCPU and 4 GB of memory, with demonstration data; it is not used by a real dormitory.
+The objectives are those of chapter I section 6, and the results those of chapter VI sections 5 and 6. The defence version is tagged `v3.0.0` (21/12/2026, the merge commit of PR #81; chapter I section 7). The system runs at https://campusstay.bid, on one server with 2 vCPU and 4 GB of memory, with demonstration data; it is not used by a real dormitory.
 
 | Objective | Target | Result | Status (met / partly / not met) | Evidence |
 |---|---|---|---|---|
