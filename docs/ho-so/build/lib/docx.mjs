@@ -159,6 +159,19 @@ export function fitImages(xml) {
   })
 }
 
+// Số trang theo kiểu của mẫu R3 (footer1.xml): canh phải, vạch xám phía trên, dạng "6 | Page".
+const R3_PAGE_NUMBER = '<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Page Numbers (Bottom of Page)"/><w:docPartUnique/></w:docPartObj></w:sdtPr>' +
+  '<w:sdtEndPr><w:rPr><w:color w:val="7F7F7F" w:themeColor="background1" w:themeShade="7F"/><w:spacing w:val="60"/></w:rPr></w:sdtEndPr><w:sdtContent>' +
+  '<w:p><w:pPr><w:pStyle w:val="Footer"/><w:pBdr><w:top w:val="single" w:sz="4" w:space="1" w:color="D9D9D9" w:themeColor="background1" w:themeShade="D9"/></w:pBdr><w:jc w:val="right"/></w:pPr>' +
+  field('PAGE   \\* MERGEFORMAT', '1') + '<w:r><w:t xml:space="preserve"> | </w:t></w:r><w:r><w:rPr><w:color w:val="7F7F7F" w:themeColor="background1" w:themeShade="7F"/><w:spacing w:val="60"/></w:rPr><w:t>Page</w:t></w:r></w:p></w:sdtContent></w:sdt>'
+
+/** Footer trống của mẫu (R1, R2, R4–R7): thêm số trang như mẫu R3, giữ đoạn Footer trống ở cuối như R3. */
+export function pageNumberFooter(footer) {
+  const out = footer.replace(/<w:p><w:pPr><w:pStyle w:val="Footer"\/><\/w:pPr><\/w:p>/, (p) => R3_PAGE_NUMBER + p)
+  if (out === footer) throw new Error('Footer của mẫu không còn là một đoạn Footer trống')
+  return out
+}
+
 export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, changes, markdown, outPath, resourcePath }) {
   const tmp = mkdtempSync(join(tmpdir(), 'hoso-pandoc-'))
   try {
@@ -199,6 +212,16 @@ export function renderDocx({ pandoc, templatePath, cutAfterHeading1, meta, chang
     let styles = strFromU8(files['word/styles.xml'])
     styles = styles.replace(/<w:style w:type="character" w:customStyle="1" w:styleId="Marker">[\s\S]*?<\/w:style>/, '')
     files['word/styles.xml'] = strToU8(bodyStyles(styles))
+
+    // Mẫu để trống footer thì thêm số trang theo kiểu R3.
+    const sect = doc.lastIndexOf('<w:sectPr')
+    const footerId = doc.slice(sect).match(/<w:footerReference w:type="default" r:id="([^"]+)"/)?.[1]
+    const footerPath = footerId && 'word/' + target(rels, footerId)
+    if (!files[footerPath]) throw new Error(`${templatePath}: không tìm thấy footer để đánh số trang`)
+    const footer = strFromU8(files[footerPath])
+    if (!footer.includes(' PAGE ')) { // mẫu R3 đã có số trang, giữ nguyên
+      files[footerPath] = strToU8(pageNumberFooter(footer))
+    }
 
     // Word hỏi cập nhật mục lục khi mở file.
     let settings = strFromU8(files['word/settings.xml'])
