@@ -17,6 +17,7 @@ date: December 2026
 | 16/12/2026 | M | Lê Thành Minh Trung | The repository is public |
 | 20/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set on 20/12/2026 on commit 85c5591 (section 7) |
 | 20/12/2026 | M | Lê Thành Minh Trung | Checked against the course guideline, Reports 2–6 and the code: short name of the context diagram; AI service in the scope, work package WP2 and section 9 (model claude-opus-5-5, about 0.02 USD a room, AI-01 met on 19/12/2026); AI use declared in section 2; app build number 1.3.0+5; "Leader decisions" in section 10 |
+| 21/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set again on 21/12/2026 on the merge commit of PR #81, after the review of Reports 1–7 and the slides (section 7) |
 
 ## 1. Project Information
 
@@ -141,7 +142,7 @@ Table: Project objectives
 
 | Deliverable | Format | Location | Due |
 |---|---|---|---|
-| Source code of the backend, web application and Android application | Git repository | https://github.com/tisou47/campusstay-fpt | Tag `v3.0.0` (20/12/2026, commit `85c5591`, the merge of PR #73), the defence version; earlier releases `v1.0.0` (10/12/2026) and `v2.0.0` (13/12/2026) |
+| Source code of the backend, web application and Android application | Git repository | https://github.com/tisou47/campusstay-fpt | Tag `v3.0.0` (21/12/2026, the merge commit of PR #81, after the review of Reports 1–7 and the slides), the defence version; earlier releases `v1.0.0` (10/12/2026) and `v2.0.0` (13/12/2026) |
 | Running system with demonstration data | Web site | https://campusstay.bid | Running since 11/12/2026 |
 | Android application for students | APK installer | https://campusstay.bid/app/campusstay.apk | Version 1.3.0 (build 5, `1.3.0+5`), built in slice 30 (14/12/2026) |
 | Deployment package | Docker Compose files and scripts | `docker-compose.prod.yml`, `deploy/` in the repository | With the source code |

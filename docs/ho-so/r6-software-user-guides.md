@@ -16,6 +16,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Tag of the defence version in section 1 |
 | 16/12/2026 | M | Lê Thành Minh Trung | The repository is public (section 1) |
 | 20/12/2026 | M | Lê Thành Minh Trung | Review for version 3 against the code: AI model claude-opus-5-5 (the only model that met AI-01); .env read only at start-up; demonstration reset command; leave reason at check-out and the school reason refunding 100%; where a student sees each refund; check-in and check-out in the app; who opens a reading month; changing the AI model in section 4; clean-machine test repeated on 20/12/2026 at 4bbba65; menus, tabs and roles corrected; figure names shortened |
+| 21/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 of the defence version set on 21/12/2026 (section 1) |
 
 ## 1. Deliverable Package
 
@@ -23,7 +24,7 @@ Everything is in one repository. The repository is public since 16/12/2026, and 
 
 | Artefact | Version / tag | Location | Notes |
 |---|---|---|---|
-| Source code: backend, web application, Android application | Tag `v3.0.0`, to be set on the defence version | https://github.com/tisou47/campusstay-fpt | `backend/` Spring Boot, `frontend/` React, `mobile/` Flutter |
+| Source code: backend, web application, Android application | Tag `v3.0.0` (21/12/2026), the defence version | https://github.com/tisou47/campusstay-fpt | `backend/` Spring Boot, `frontend/` React, `mobile/` Flutter |
 | Deployment package | Same tag | `docker-compose.prod.yml`, `deploy/` | Docker Compose stack, nginx configuration, backup, restore and demonstration scripts |
 | Database scripts | Same tag; 27 Flyway migrations | `backend/src/main/resources/db/migration/` | Run by the backend at start-up; demonstration data in `db/demo/`, loaded only with the `demo` profile |
 | Web application | Same tag | https://campusstay.bid | Staff and students; runs the demonstration data |
