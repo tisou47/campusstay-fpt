@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { strFromU8, unzipSync } from 'fflate'
-import { captionLists, captions, fillChanges, fillCover, fitImages, templatePrefix } from '../lib/docx.mjs'
+import { captionLists, captions, fillChanges, fillCover, fitImages, pageNumberFooter, templatePrefix } from '../lib/docx.mjs'
 
 const drawing = (cx, cy) => `<w:drawing><wp:extent cx="${cx}" cy="${cy}"/><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm></w:drawing>`
 
@@ -80,4 +80,11 @@ test('Record of Changes: cells are left-aligned whether the template names the s
     const out = fillChanges(prefix, [['15/12/2026']])
     assert.ok(out.includes(`<w:pStyle w:val="${style}"/><w:jc w:val="left"/></w:pPr>`), style)
   }
+})
+
+test('page numbers: an empty footer gets the page number of the Report 3 template, right-aligned "n | Page"', () => {
+  const footer = pageNumberFooter('<w:ftr><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr></w:p></w:ftr>')
+  assert.match(footer, /<w:jc w:val="right"\/><\/w:pPr>.* PAGE   \\\* MERGEFORMAT .*<w:t xml:space="preserve"> \| <\/w:t>.*<w:t>Page<\/w:t>/)
+  assert.ok(footer.endsWith('</w:sdt><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr></w:p></w:ftr>'))
+  assert.throws(() => pageNumberFooter('<w:ftr><w:p><w:r><w:t>x</w:t></w:r></w:p></w:ftr>'))
 })
