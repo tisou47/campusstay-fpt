@@ -39,7 +39,7 @@ export function fillChanges(prefix, changes) {
   const filled = (changes.length ? changes : [[]]).map((cells) => {
     let k = 0
     return blank.replace(/(<w:p[ >][\s\S]*?)(<\/w:p>)/g, (_, p, end) => p + run(cells[k++] ?? '') + end)
-      .replace(/<w:pStyle w:val="Bang0"\/><\/w:pPr>/g, '<w:pStyle w:val="Bang0"/><w:jc w:val="left"/></w:pPr>')
+      .replace(/<w:pStyle w:val="(Bang0?)"\/><\/w:pPr>/g, '<w:pStyle w:val="$1"/><w:jc w:val="left"/></w:pPr>')
   })
   const head = tbl.slice(0, tbl.indexOf(rows[1]))
   // cột ngày rộng hơn để 15/12/2026 không bị ngắt dòng (tổng giữ 8804)
