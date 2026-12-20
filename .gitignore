@@ -29,3 +29,5 @@ docs/ho-so/build/.tools/
 
 # File khóa tạm của Word
 ~$*
+# Video demo dự phòng (scripts/demo-video): quá lớn để commit
+/docs/demo/video/
