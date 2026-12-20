@@ -124,6 +124,13 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 
 ## Dự phòng: một bước lỗi thì làm gì
 
+- **Hệ thống trên VPS không chạy được, hoặc mạng hỏng**: chiếu video demo dự phòng. Video dài 16,5 phút, đủ 12 bước, có
+  chú thích chữ, không tiếng. File `campusstay-demo.mp4` (20 MB) nằm ở `docs/demo/video/` trên máy đã quay; thư mục này
+  được gitignore nên không có trong repo, và Leader tải bản sao lên Google Drive. Mục lục từng bước nằm trong
+  `muc-luc.txt` cùng thư mục, để tua tới đúng bước đang hỏng. Video quay trên máy dev với dữ liệu mẫu (20/12/2026), khác
+  kịch bản ba chỗ: bước 2, 3 và 10 làm trên web của sinh viên, bước 10 theo cách (b), và bước 5 không có lời giải thích
+  của AI vì máy quay không có khóa API (màn ghi "Chưa có giải thích của AI"). Quay lại: `scripts/demo-video/README.md`
+  (đặt lại demo, chạy backend và web, rồi `node quay.mjs`, khoảng 17 phút).
 - **Bước 12 quên khôi phục**: chạy lại lệnh khôi phục rồi bấm **Kiểm tra toàn vẹn**. Cả hai lệnh chạy lại nhiều lần vẫn
   đúng. Nhật ký báo đỏ không chặn nghiệp vụ nào, các bước khác vẫn đi được.
 
