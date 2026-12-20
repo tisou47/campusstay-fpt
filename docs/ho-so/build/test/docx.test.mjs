@@ -72,3 +72,12 @@ test('Record of Changes: the date column is wide enough for dd/mm/yyyy and the t
   assert.equal(grid.reduce((a, b) => a + b), 8804)
   assert.ok(out.includes('<w:tcW w:w="1250"'))
 })
+
+test('Record of Changes: cells are left-aligned whether the template names the style Bang or Bang0', () => {
+  for (const style of ['Bang', 'Bang0']) {
+    const row = `<w:tr><w:tc><w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr></w:p></w:tc></w:tr>`
+    const prefix = `<w:p><w:r><w:t>Record of Changes</w:t></w:r></w:p><w:tbl>${row}${row}</w:tbl>`
+    const out = fillChanges(prefix, [['15/12/2026']])
+    assert.ok(out.includes(`<w:pStyle w:val="${style}"/><w:jc w:val="left"/></w:pPr>`), style)
+  }
+})

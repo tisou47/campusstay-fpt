@@ -16,6 +16,7 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Slice 20e: sizes, work packages, iteration 5 and CI figures up to PR #58; estimated AI share of each activity; tag of the defence version |
 | 16/12/2026 | M | Lê Thành Minh Trung | CI runs again on a public repository (risk R-04, sections 5, 7 and 9) |
 | 20/12/2026 | M | Lê Thành Minh Trung | AI service: model claude-opus-5-5, cost about 0.02 USD a room, AI-01 checked on 19/12/2026 (sections 5 and 8) |
+| 20/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set on 20/12/2026 on commit 85c5591, the merge of PR #73 (sections 3 and 9) |
 
 ## 1. Project Objectives
 
@@ -64,13 +65,13 @@ The iterations are the releases of the product. Each ends with something that ca
 | It2 Version 2 | 11/12 – 13/12/2026 | The system runs at `https://campusstay.bid`; students check in and out themselves and use the Android app | Slices 10–19, PR #10–#33 | Tag `v2.0.0` with app 1.2.1 (13/12) and handover record `docs/BAN-GIAO-V2.md` |
 | It3 Version 3, phase 1 | 13/12 – 14/12/2026 | The business rules follow the FPT Dormitory Handbook: no deposit, utilities per term, refunds by leave reason, credit score, staff accounts | Slices 21–26, PR #34–#42 | Phase 1 design approved by the business analyst; all PRs merged |
 | It4 Version 3, phase 2 | 14/12 – 15/12/2026 | New staff and student screens; app 1.3.0 tested on a real phone | Slices 27–30, PR #43–#49 | Phase 2 design approved; app test record `docs/demo/thu-app-1.3.0.md` |
-| It5 Version 3, phase 3 | from 15/12/2026 | A checked demonstration script, the reports, the AI explanation of roommate matching and new load measurements | Slices 31, 20a–20d, 32 and 33 merged (PR #50–#58); slice 20e: Final Report and defence slides | Reports and slides accepted by the business analyst; tag `v3.0.0` |
+| It5 Version 3, phase 3 | from 15/12/2026 | A checked demonstration script, the reports, the AI explanation of roommate matching and new load measurements | Slices 31, 20a–20d, 32 and 33 merged (PR #50–#58); slice 20e: Final Report and defence slides | Reports and slides accepted by the business analyst; tag `v3.0.0` on 20/12/2026 |
 
 Table: Iterations
 
 ![Each iteration ended with a demonstrable release; the whole history so far fits in two calendar weeks.](../diagrams/r2-gantt.png)
 
-The Gantt chart shows only milestones that exist in the repository: release tags and merged pull requests. Report deadlines of the Student Guide are not recorded in the repository and are not drawn. The tag `v3.0.0` of the defence version follows the last pull request and is not drawn either.
+The Gantt chart shows only milestones that exist in the repository: release tags and merged pull requests. Report deadlines of the Student Guide are not recorded in the repository and are not drawn. The tag `v3.0.0` of the defence version was set on 20/12/2026, after the status date of the chart, and is not drawn either.
 
 ## 4. Team & Responsibilities
 
@@ -162,7 +163,7 @@ Table: AI usage and verification
 - **Branches.** `main` holds released work. Each slice works on its own branch, named after the slice, for example `claude/lat-20a-ho-so-r3-b7680f` or `claude/lat-23-tien`, and reaches `main` only through a pull request.
 - **Protection of `main`.** GitHub does not protect `main`. While the repository was private, the free plan did not offer branch protection; it has been available since the repository became public, but no rule was set on 16/12/2026. Protection is the team's rule: every change goes through a pull request, and only the business analyst merges.
 - **Commits.** Short messages with a type and scope, for example `feat(demo): …`, `fix(mail): …`, `docs(lat-20): …`; all commits are made with one account, `tisou47`.
-- **Tags.** `v1.0.0` (10/12/2026) and `v2.0.0` (13/12/2026) mark the first two releases, each with its handover record. The defence version is tagged `v3.0.0` on the merge commit of the last pull request of slice 20e; Reports 6 and 7 take the place of its handover record. Single report submissions are not tagged.
+- **Tags.** `v1.0.0` (10/12/2026) and `v2.0.0` (13/12/2026) mark the first two releases, each with its handover record. The defence version is tagged `v3.0.0` (20/12/2026) on `85c5591`, the merge commit of PR #73, which updated Report 6. The project Leader chose to set the tag once Report 6 was merged, so later corrections of the reports are on `main` but not in the tag; the product code is the same. Reports 6 and 7 take the place of its handover record. Single report submissions are not tagged.
 - **Backup.** The code is on GitHub and on the development machines; the production database and photos are backed up every night to Cloudflare R2.
 
 ## 10. Deliverables & Delivery Instructions
