@@ -127,9 +127,9 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 - **Hệ thống trên VPS không chạy được, hoặc mạng hỏng**: chiếu video demo dự phòng. Video dài 16,5 phút, đủ 12 bước, có
   chú thích chữ, không tiếng. File `campusstay-demo.mp4` (20 MB) nằm ở `docs/demo/video/` trên máy đã quay; thư mục này
   được gitignore nên không có trong repo, và Leader tải bản sao lên Google Drive. Mục lục từng bước nằm trong
-  `muc-luc.txt` cùng thư mục, để tua tới đúng bước đang hỏng. Video quay trên máy dev với dữ liệu mẫu (20/12/2026), khác
-  kịch bản ba chỗ: bước 2, 3 và 10 làm trên web của sinh viên, bước 10 theo cách (b), và bước 5 không có lời giải thích
-  của AI vì máy quay không có khóa API (màn ghi "Chưa có giải thích của AI"). Quay lại: `scripts/demo-video/README.md`
+  `muc-luc.txt` cùng thư mục, để tua tới đúng bước đang hỏng. Video quay trên máy dev với dữ liệu mẫu (20/12/2026):
+  sinh viên dùng web, không dùng app, nên bước 10 làm theo cách (b). Video khác kịch bản một chỗ: bước 5 không có lời
+  giải thích của AI vì máy quay không có khóa API (màn ghi "Chưa có giải thích của AI"). Quay lại: `scripts/demo-video/README.md`
   (đặt lại demo, chạy backend và web, rồi `node quay.mjs`, khoảng 17 phút).
 - **Bước 12 quên khôi phục**: chạy lại lệnh khôi phục rồi bấm **Kiểm tra toàn vẹn**. Cả hai lệnh chạy lại nhiều lần vẫn
   đúng. Nhật ký báo đỏ không chặn nghiệp vụ nào, các bước khác vẫn đi được.
@@ -186,28 +186,17 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 
 ## Hạn chế đã biết
 
-Các lỗi nhỏ đã biết, chưa sửa, không gặp trong kịch bản trên:
+Các điểm còn lại, không gặp trong kịch bản trên. Các lỗi từng ghi ở đây đã sửa ở lát 23, 26 và 28 (đổi xuống phòng
+rẻ khi còn nợ chênh lệch, nhận phòng sớm đơn gia hạn, đổi mã tài sản đã dùng, ảnh xem trước, hai biên bản dùng chung
+ảnh, số phòng sắp theo chữ, đơn của loại phòng đã ngừng, nạp lại dữ liệu mẫu, ô CSV bắt đầu bằng tab hay xuống dòng);
+ngày 21/12/2026 sửa thêm nhãn trạng thái đè cột ở Quầy KTX và mốc thời gian sau giờ demo trong dữ liệu mẫu. Danh sách đầy đủ
+kèm test ở `docs/nghiep-vu/xep-loai-ton-dong.md`.
 
-- Đổi lên phòng đắt hơn (hóa đơn chênh lệch chưa trả) rồi đổi xuống lại: hệ thống vẫn tạo khoản hoàn trong khi hóa đơn
-  cũ còn mở.
-- Check-in sớm booking gia hạn đúng giường trong khi booking kỳ cũ còn "Đang ở": tác vụ chuyển kỳ bỏ qua, phải trả phòng
-  kỳ cũ bằng tay.
-- Đổi mã một mục tài sản đã có trong biên bản làm hỏng mốc tính hư hỏng.
-- Ảnh xem trước có thể rò bộ nhớ trình duyệt nếu đóng trang trước khi ảnh tải xong.
-- Hai biên bản tạo cùng lúc có thể dùng chung một ảnh (chỉ nhân viên làm được).
-- Hai bản xem trước xếp phòng có thể cùng "đang mở" nếu bấm xem trước đồng thời.
-- Số phòng / nhãn giường sắp theo chuỗi (101, 1001, 102…).
-- Đơn thuộc loại phòng đã ngừng hoạt động bị bỏ qua lặng lẽ khi xem trước xếp phòng.
-- Chạy lại seed demo đặt lại trạng thái bảo trì cho 2 giường R8.
-- Trường quyết toán vẫn tên `unpaidUtilityAmount` dù đã gồm cả nợ chênh lệch giá; không có số riêng cho chênh lệch giá.
+- Hai bản xem trước xếp phòng có thể cùng "đang mở" nếu bấm xem trước đồng thời. Bản xác nhận sau luôn bị báo hết
+  hiệu lực, nên không xếp trùng (chấp nhận, mục 33 trong file xếp loại).
 - Biểu đồ tiền thu theo tháng tính mọi kỳ, còn thẻ "Tiền thu kỳ …" chỉ tính kỳ đang chọn; khi hai kỳ chồng tháng thì
-  hai số khác nhau. Từ lát 28 màn Tổng quan ghi rõ phạm vi ở cả hai chỗ.
-- Thời điểm "cập nhật lúc" do database tự ghi theo giờ thật, không theo giờ demo.
-- File CSV công nợ chặn ô bắt đầu bằng `= + - @`, nhưng chưa chặn ô bắt đầu bằng ký tự tab hoặc xuống dòng.
+  hai số khác nhau. Đây là cố ý, màn Tổng quan ghi rõ phạm vi ở cả hai chỗ.
 - App Android hiện điểm uy tín từ bản 1.3.0. Bản 1.2.1 không hiện; sinh viên điểm thấp bấm gia hạn trên bản đó vẫn
   nhận đúng câu từ chối của máy chủ.
 - Giờ demo chạy theo giờ thật kể từ lúc nạp dữ liệu (nạp trước 2 ngày thì bắt đầu ở 05/11, sát giờ đóng gia hạn). Đưa
   về mốc bằng lệnh ở mục Chuẩn bị; lệnh này không làm được sau khi đã bấm Tua hay khi đã trôi quá 2 ngày.
-- Vài mốc thời gian trong dữ liệu mẫu nằm sau giờ demo 03/11: hồ sơ sinh viên ghi "Nhập từ file lúc 15/11/2026", khảo sát
-  ghi "cập nhật lúc 20/11/2026". Chỉ là chữ hiển thị, không ảnh hưởng số nào trong kịch bản.
-- Quầy KTX: nhãn trạng thái dài ("Quá hạn trả phòng", "Chờ sinh viên xác nhận") đè lên cột "Bắt đầu kỳ".
