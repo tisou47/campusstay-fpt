@@ -88,8 +88,8 @@ SELECT (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1] || (17 + i % 4) || lpad(
        CASE WHEN i % 3 = 0 THEN jsonb_build_object(
                'SLEEP_TIME', 1 + (i * 7) % 5, 'WAKE_TIME', 1 + (i * 3) % 5, 'CLEANLINESS', 1 + (i * 11) % 5,
                'NOISE', 1 + (i * 13) % 5, 'GUESTS', 1 + (i * 17) % 5, 'STUDY_IN_ROOM', 1 + (i * 19) % 5) END,
-       CASE WHEN i % 3 = 0 THEN TIMESTAMPTZ '2026-11-20 20:00+07' END,
-       TIMESTAMPTZ '2026-11-15 09:00+07'
+       CASE WHEN i % 3 = 0 THEN TIMESTAMPTZ '2026-10-20 20:00+07' END,
+       TIMESTAMPTZ '2026-10-15 09:00+07'
 FROM generate_series(1, 60) AS i
 ON CONFLICT (student_code) DO NOTHING;
 
@@ -113,8 +113,8 @@ SELECT (ARRAY['SE', 'AI', 'IA', 'GD', 'MC'])[i % 5 + 1] || (17 + i % 4) || lpad(
        CASE WHEN i % 3 <> 0 THEN jsonb_build_object(
                'SLEEP_TIME', 1 + (i * 7) % 5, 'WAKE_TIME', 1 + (i * 3) % 5, 'CLEANLINESS', 1 + (i * 11) % 5,
                'NOISE', 1 + (i * 13) % 5, 'GUESTS', 1 + (i * 17) % 5, 'STUDY_IN_ROOM', 1 + (i * 19) % 5) END,
-       CASE WHEN i % 3 <> 0 THEN TIMESTAMPTZ '2026-11-20 20:00+07' END,
-       TIMESTAMPTZ '2026-11-15 09:00+07'
+       CASE WHEN i % 3 <> 0 THEN TIMESTAMPTZ '2026-10-20 20:00+07' END,
+       TIMESTAMPTZ '2026-10-15 09:00+07'
 FROM generate_series(61, 100) AS i
 ON CONFLICT (student_code) DO NOTHING;
 

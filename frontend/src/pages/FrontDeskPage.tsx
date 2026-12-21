@@ -45,7 +45,8 @@ const baseColumns = [
       </span>
     ),
   },
-  { title: 'Trạng thái', dataIndex: 'status', width: 130, render: (s: BookingStatus) => <StatusTag tone={bookingStatusTone(s)}>{BOOKING_STATUS[s].label}</StatusTag> },
+  // 190: the longest label, "Đã xếp, chưa nhận phòng", is 173px on one line and spilled into "Bắt đầu kỳ" at 130.
+  { title: 'Trạng thái', dataIndex: 'status', width: 190, render: (s: BookingStatus) => <StatusTag tone={bookingStatusTone(s)}>{BOOKING_STATUS[s].label}</StatusTag> },
 ]
 
 function useActions() {
