@@ -1,6 +1,6 @@
 # Module nhân viên theo khu, lịch trực, giao việc — thiết kế
 
-Ngày 23/12/2026. Nhánh `claude/nhan-vien-theo-khu`. Leader đã chọn hướng A (bản gọn). Chờ Leader duyệt bản thiết kế này.
+Ngày 23/12/2026. Nhánh `claude/nhan-vien-theo-khu`. Leader đã chọn hướng A (bản gọn). **Leader đã duyệt bản thiết kế này ngày 23/12/2026.** Quyết định thêm nằm ở kế hoạch cùng ngày.
 
 ## 1. Mục đích
 
