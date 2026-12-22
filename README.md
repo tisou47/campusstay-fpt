@@ -91,6 +91,11 @@ không vào được, một rèm hỏng kèm phiếu sửa chữa do cán bộ m
 đổi ngay và một phiếu sửa chữa mới được mở. **Gửi kết quả** khi chưa kiểm hết thì mở đợt kiểm bù. Tòa B có lịch mở ngày 04/11: tua
 **+1 ngày** thì đợt của tòa B tự mở.
 
+**Đăng ký đợt 2, nhận phòng muộn:** Spring2027 có sẵn đợt 2, mở 06/01 đến 20/01/2027, vào ở từ 25/01, tiền phòng chỉ tính từ ngày đó; xem và
+sửa ở **Kỳ học → Spring2027 → Thông tin**. Tua giờ demo tới 10/01/2027: sinh viên chưa có chỗ (vd. `sv036`) đăng ký được đợt 2;
+`sv031` bấm **Xin nhận phòng muộn** ở **Phòng của tôi**, quản lý duyệt ở **Quầy KTX → Nhận phòng muộn**. Tua qua 18/01 thì `sv032`, `sv033`,
+`sv034` mất giường, còn `sv031` giữ giường tới ngày được duyệt.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

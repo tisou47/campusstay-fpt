@@ -174,7 +174,11 @@ SET status                = 'OPEN',
     renewal_open_at       = TIMESTAMPTZ '2026-11-01 08:00+07',
     renewal_close_at      = TIMESTAMPTZ '2026-11-05 17:00+07',
     registration_open_at  = TIMESTAMPTZ '2026-11-05 18:00+07',
-    registration_close_at = TIMESTAMPTZ '2026-12-20 17:00+07'
+    registration_close_at = TIMESTAMPTZ '2026-12-20 17:00+07',
+    -- Đợt 2 (GIẢ LẬP): lấp giường còn trống sau khi kỳ bắt đầu.
+    round2_open_at        = TIMESTAMPTZ '2027-01-06 08:00+07',
+    round2_close_at       = TIMESTAMPTZ '2027-01-20 17:00+07',
+    round2_move_in_on     = DATE '2027-01-25'
 WHERE code = 'SPRING_2027' AND NOT EXISTS (SELECT 1 FROM demo_clock WHERE updated_by IS NOT NULL);
 
 -- 30 sinh viên giả lập sv001..sv030 (15 nam, 15 nữ) đang ở Fall2026: xếp lần lượt vào các giường ACTIVE đúng giới tính.

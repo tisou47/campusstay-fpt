@@ -4,7 +4,7 @@ import { AUDIT_ACTION_LABELS, AUDIT_TARGET_LABELS, ROLE_LABELS, checkSummary } f
 
 const java = import.meta.glob<string>('../../../backend/src/main/java/**/*.java', { query: '?raw', import: 'default', eager: true })
 const source = (name: string) => Object.entries(java).find(([path]) => path.endsWith('/' + name))![1]
-const codes = (text: string) => [...text.matchAll(/"([A-Z][A-Z_]+)"/g)].map((m) => m[1])
+const codes = (text: string) => [...text.matchAll(/"([A-Z][A-Z0-9_]+)"/g)].map((m) => m[1])
 
 test('every audited action has a Vietnamese label', () => {
   // The first argument of audit.record: a literal, or `cond ? "X" : "Y"`.
