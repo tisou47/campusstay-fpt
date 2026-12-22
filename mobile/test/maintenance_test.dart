@@ -127,6 +127,16 @@ void main() {
     expect(jsonDecode(server.writes.single.body), {'reason': 'Vẫn rò'});
   });
 
+  testWidgets('xác nhận bị từ chối thì tải lại phiếu', (tester) async {
+    server.onWrite = (_) => jsonResponse({'code': 'INVALID_STATE', 'message': 'Phiếu đã đóng'}, 409);
+    await openList(tester);
+    await tapText(tester, 'SC-000001 · Nước / vệ sinh');
+    final before = server.reads('/me/maintenance-requests/1');
+    await tapText(tester, 'Đã sửa xong');
+    expect(find.text('Phiếu đã đóng'), findsOneWidget);
+    expect(server.reads('/me/maintenance-requests/1'), greaterThan(before));
+  });
+
   test('nhãn đủ mọi mã', () {
     for (final c in ['ELECTRICAL', 'PLUMBING', 'FURNITURE', 'OTHER']) {
       expect(maintenanceCategory, contains(c));

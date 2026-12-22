@@ -109,9 +109,9 @@ function TicketModal({ id, onClose }: { id: number; onClose: () => void }) {
     onSuccess: (_, v) => {
       message.success(v.done)
       setReopening(false)
-      qc.invalidateQueries({ queryKey: ['me', 'maintenance'] })
     },
     onError,
+    onSettled: () => qc.invalidateQueries({ queryKey: ['me', 'maintenance'] }),
   })
   const actions = detail.data?.actions ?? []
   return (

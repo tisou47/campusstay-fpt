@@ -5,7 +5,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { api } from '../api/client'
+import { api, ApiErrorResponse } from '../api/client'
 import type { MaintenanceAction, MaintenanceDetail, MaintenanceRequest } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { MaintenancePage } from './MaintenancePage'
@@ -99,4 +99,41 @@ test('marking fixed asks for a note and posts it', async () => {
   await act(async () => button('Lưu')!.click())
   await vi.waitFor(() => expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/maintenance-requests/1/resolve',
     expect.objectContaining({ method: 'POST', body: JSON.stringify({ note: 'Đã thay vòi' }) })))
+})
+
+const detailReads = () => vi.mocked(api).mock.calls.filter(([p, i]) => p === '/admin/maintenance-requests/1' && !i).length
+
+test('a refused action reloads the ticket so the buttons match its state', async () => {
+  actions = ['TAKE', 'NOTE']
+  const base = vi.mocked(api).getMockImplementation()!
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.endsWith('/take')) throw new ApiErrorResponse(409, 'INVALID_STATE', 'Phiếu đã được người khác nhận', null)
+    return base(path, init)
+  })
+  await render()
+  await openDetail()
+  const before = detailReads()
+  await act(async () => button('Nhận việc')!.click())
+  await vi.waitFor(() => expect(detailReads()).toBeGreaterThan(before))
+})
+
+test('the note dialog says students can read the note', async () => {
+  await render()
+  await openDetail()
+  await act(async () => button('Ghi chú')!.click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Sinh viên xem được ghi chú này'))
+})
+
+test('the confirm deadline shows only while the ticket waits for the student', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path.startsWith('/admin/maintenance-requests?')) return { items: [request], total: 1, page: 0, size: 20 }
+    if (path.startsWith('/admin/maintenance-requests/1')) {
+      return { ...detail([]), request: { ...request, status: 'CLOSED', confirmBy: '2026-11-06T09:00:00Z' } }
+    }
+    return []
+  })
+  await render()
+  await act(async () => (document.querySelector('[data-testid="open-1"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Hoàn tất'))
+  expect(document.body.textContent).not.toContain('Hạn sinh viên xác nhận')
 })

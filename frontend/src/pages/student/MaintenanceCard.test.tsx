@@ -4,7 +4,7 @@ import { App } from 'antd'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { api } from '../../api/client'
+import { api, ApiErrorResponse } from '../../api/client'
 import type { MaintenanceAction, MaintenanceRequest } from '../../api/types'
 import { MaintenanceCard } from './MaintenanceCard'
 
@@ -120,4 +120,19 @@ test('cancelling asks first and posts only after the student agrees', async () =
   expect(posts('/cancel')).toHaveLength(0)
   await act(async () => button('Đồng ý hủy')!.click())
   await vi.waitFor(() => expect(posts('/me/maintenance-requests/1/cancel')).toHaveLength(1))
+})
+
+test('a refused confirm reloads the ticket (it may have closed meanwhile)', async () => {
+  const base = vi.mocked(api).getMockImplementation()!
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.endsWith('/confirm')) throw new ApiErrorResponse(409, 'INVALID_STATE', 'Phiếu đã đóng', null)
+    return base(path, init)
+  })
+  await render(true)
+  await act(async () => (document.querySelector('[data-testid="ticket-1"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(button('Đã sửa xong')).toBeTruthy())
+  const reads = () => vi.mocked(api).mock.calls.filter(([p, i]) => p === '/me/maintenance-requests/1' && !i).length
+  const before = reads()
+  await act(async () => button('Đã sửa xong')!.click())
+  await vi.waitFor(() => expect(reads()).toBeGreaterThan(before))
 })

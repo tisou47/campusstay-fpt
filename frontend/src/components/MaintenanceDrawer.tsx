@@ -10,10 +10,10 @@ import { PhotoThumbs } from './PhotoThumbs'
 import { QueryState } from './ui/QueryState'
 import { StatusTag } from './ui/StatusTag'
 
-type TextAction = { path: 'notes' | 'resolve' | 'cancel'; field: 'note' | 'reason'; title: string; label: string; done: string }
+type TextAction = { path: 'notes' | 'resolve' | 'cancel'; field: 'note' | 'reason'; title: string; label: string; done: string; hint?: string }
 
 const TEXT_ACTIONS: Record<'NOTE' | 'RESOLVE' | 'CANCEL', TextAction> = {
-  NOTE: { path: 'notes', field: 'note', title: 'Ghi chú', label: 'Nội dung ghi chú', done: 'Đã lưu ghi chú' },
+  NOTE: { path: 'notes', field: 'note', title: 'Ghi chú', label: 'Nội dung ghi chú', done: 'Đã lưu ghi chú', hint: 'Sinh viên xem được ghi chú này.' },
   RESOLVE: { path: 'resolve', field: 'note', title: 'Đã sửa xong', label: 'Kết quả sửa chữa', done: 'Đã báo sinh viên xác nhận' },
   CANCEL: { path: 'cancel', field: 'reason', title: 'Hủy phiếu', label: 'Lý do hủy', done: 'Đã hủy phiếu' },
 }
@@ -47,9 +47,10 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
       message.success(v.done)
       setText(null)
       setAssigning(false)
-      qc.invalidateQueries({ queryKey: ['maintenance'] })
     },
     onError,
+    // A refused action too: the ticket changed under us, so the buttons must follow it.
+    onSettled: () => qc.invalidateQueries({ queryKey: ['maintenance'] }),
   })
 
   const openText = (a: TextAction) => {
@@ -85,7 +86,7 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
               <Descriptions.Item label="Báo lúc">{vnTime(d.request.createdAt)}</Descriptions.Item>
               <Descriptions.Item label="Người giữ">{d.request.assigneeEmail ?? 'Chưa có'}</Descriptions.Item>
               <Descriptions.Item label="Cho phép vào phòng khi vắng mặt">{d.staffMayEnter ? 'Có' : 'Không'}</Descriptions.Item>
-              {d.request.confirmBy && <Descriptions.Item label="Hạn sinh viên xác nhận">{vnTime(d.request.confirmBy)}</Descriptions.Item>}
+              {d.request.status === 'RESOLVED' && d.request.confirmBy && <Descriptions.Item label="Hạn sinh viên xác nhận">{vnTime(d.request.confirmBy)}</Descriptions.Item>}
             </Descriptions>
             <div>
               <Typography.Title level={5}>Mô tả</Typography.Title>
@@ -115,6 +116,7 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
           act.mutate({ path: text.path, body: { [text.field]: value.trim() }, done: text.done })
         }}>
         <Typography.Paragraph>{text?.label}</Typography.Paragraph>
+        {text?.hint && <Typography.Paragraph type="secondary">{text.hint}</Typography.Paragraph>}
         <Input.TextArea aria-label={text?.label} rows={4} maxLength={2000} value={value} status={blank ? 'error' : undefined}
           onChange={(e) => setValue(e.target.value)} />
         {blank && <Typography.Text type="danger">Bắt buộc nhập.</Typography.Text>}

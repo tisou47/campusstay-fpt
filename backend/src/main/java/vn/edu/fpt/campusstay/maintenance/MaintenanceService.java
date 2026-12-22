@@ -238,10 +238,13 @@ public class MaintenanceService {
     @Transactional
     public RequestDetail assign(long id, long assigneeId) {
         requireManager();
-        Row before = row(id);
+        Row before = lockRow(id);
         String email = assignees().stream().filter(a -> a.id() == assigneeId).map(Assignee::email).findFirst()
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ASSIGNEE",
                         "Chỉ giao được cho cán bộ hoặc quản lý KTX đang hoạt động"));
+        if ("IN_PROGRESS".equals(before.status()) && Objects.equals(before.assigneeId(), assigneeId)) {
+            return detailForStaff(id);
+        }
         move(id, "IN_PROGRESS", List.of("OPEN", "IN_PROGRESS"), "assignee_id = ?", assigneeId);
         event(id, CurrentUser.id(), "ASSIGNED", email);
         Map<String, Object> was = new HashMap<>();
@@ -266,7 +269,8 @@ public class MaintenanceService {
     @Transactional
     public RequestDetail resolve(long id, String note) {
         requireStaff();
-        Row row = row(id);
+        // Locked first: a reassignment that commits meanwhile must be seen before the holder check.
+        Row row = lockRow(id);
         if (!manager() && !Objects.equals(row.assigneeId(), CurrentUser.id())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_ASSIGNEE", "Chỉ người đang giữ phiếu hoặc quản lý mới đánh dấu đã sửa");
         }

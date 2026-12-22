@@ -1,11 +1,15 @@
 package vn.edu.fpt.campusstay.maintenance;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.edu.fpt.campusstay.auth.Role;
 
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -15,6 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AdminMaintenanceIT extends MaintenanceTestBase {
+
+    @Autowired TransactionTemplate tx;
 
     private String path(long id, String action) {
         return ADMIN + "/" + id + "/" + action;
@@ -174,5 +180,48 @@ class AdminMaintenanceIT extends MaintenanceTestBase {
         call(holder.token(), "POST", path(id, "resolve"), "{\"note\":\"xong\"}").andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT action FROM audit_log WHERE target_type = 'MAINTENANCE' ORDER BY id").query(String.class).list())
                 .containsExactly("MAINTENANCE_CREATED", "MAINTENANCE_TAKEN", "MAINTENANCE_RESOLVED");
+    }
+
+    @Test
+    void resolveByOldHolderLosesToConcurrentReassignment() throws Exception {
+        long id = newRequest(livingStudent("SE190030", room101));
+        Staff holder = staffUser(Role.DORM_STAFF);
+        Staff next = staffUser(Role.DORM_STAFF);
+        call(holder.token(), "POST", path(id, "take"), null).andExpect(status().isOk());
+
+        // The manager's reassignment holds the row while the old holder presses "Đã sửa xong".
+        CompletableFuture<Integer> resolve = tx.execute(s -> {
+            jdbc.sql("UPDATE maintenance_requests SET assignee_id = ? WHERE id = ?").params(next.id(), id).update();
+            CompletableFuture<Integer> f = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return call(holder.token(), "POST", path(id, "resolve"), "{\"note\":\"xong\"}").andReturn().getResponse().getStatus();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            try {
+                Thread.sleep(700);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return f;
+        });
+
+        assertThat(resolve.get(20, TimeUnit.SECONDS)).isEqualTo(403);
+        assertThat(statusOf(id)).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test
+    void reassigningToTheHolderChangesNothing() throws Exception {
+        long a = livingStudent("SE190031", room101);
+        long id = newRequest(a);
+        Staff first = staffUser(Role.DORM_STAFF);
+        call(manager, "POST", path(id, "assign"), "{\"assigneeId\":" + first.id() + "}").andExpect(status().isOk());
+        call(manager, "POST", path(id, "assign"), "{\"assigneeId\":" + first.id() + "}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.request.assigneeId").value(first.id()));
+
+        assertThat(notifications(a)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM maintenance_request_events WHERE request_id = ? AND kind = 'ASSIGNED'", id)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'MAINTENANCE_ASSIGNED'")).isEqualTo(1);
     }
 }

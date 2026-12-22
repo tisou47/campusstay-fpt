@@ -275,10 +275,11 @@ class _DetailScreenState extends _Loading<_DetailScreen, MaintenanceDetail> {
   }
 
   Future<void> _do(Future<bool> Function() write, String done) async {
-    if (await runWrite(context, write, done) && mounted) {
-      setState(() => _reopening = false);
-      await reload();
-    }
+    final ok = await runWrite(context, write, done);
+    if (!mounted) return;
+    if (ok) setState(() => _reopening = false);
+    // Refused too: the ticket changed meanwhile (closed by the job, say), so the buttons must follow it.
+    await reload();
   }
 
   Future<void> _sendReason() async {
