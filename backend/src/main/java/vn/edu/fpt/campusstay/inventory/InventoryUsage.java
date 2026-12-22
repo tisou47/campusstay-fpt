@@ -56,6 +56,11 @@ public class InventoryUsage {
                 .param("room", roomId).param("now", Timestamp.from(clock.instant())).query(Boolean.class).single();
     }
 
+    public boolean termHasRound2Applications(long termId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_applications WHERE term_id = ? AND move_in_on IS NOT NULL)")
+                .param(termId).query(Boolean.class).single();
+    }
+
     public boolean termHasApplications(long termId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_applications WHERE term_id = ?)")
                 .param(termId).query(Boolean.class).single();

@@ -3,9 +3,12 @@ package vn.edu.fpt.campusstay.inventory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -18,11 +21,13 @@ public class TermService {
 
     public record TermView(long id, Season season, int year, String code, String name, LocalDate startDate,
                            LocalDate endDate, Instant renewalOpenAt, Instant renewalCloseAt,
-                           Instant registrationOpenAt, Instant registrationCloseAt, TermStatus status) {
+                           Instant registrationOpenAt, Instant registrationCloseAt, TermStatus status,
+                           Instant round2OpenAt, Instant round2CloseAt, LocalDate round2MoveInOn) {
         static TermView of(AcademicTerm t) {
             return new TermView(t.getId(), t.getSeason(), t.getYear(), t.getCode(), t.getName(), t.getStartDate(),
                     t.getEndDate(), t.getRenewalOpenAt(), t.getRenewalCloseAt(), t.getRegistrationOpenAt(),
-                    t.getRegistrationCloseAt(), t.getStatus());
+                    t.getRegistrationCloseAt(), t.getStatus(), t.getRound2OpenAt(), t.getRound2CloseAt(),
+                    t.getRound2MoveInOn());
         }
     }
 
@@ -32,11 +37,16 @@ public class TermService {
     private final AcademicTermRepository terms;
     private final TermPriceService prices;
     private final InventoryUsage usage;
+    private final AuditService audit;
+    private final Clock clock;
 
-    public TermService(AcademicTermRepository terms, TermPriceService prices, InventoryUsage usage) {
+    public TermService(AcademicTermRepository terms, TermPriceService prices, InventoryUsage usage,
+                       AuditService audit, Clock clock) {
         this.terms = terms;
         this.prices = prices;
         this.usage = usage;
+        this.audit = audit;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +81,7 @@ public class TermService {
 
     @Transactional
     public TermView update(long id, TermController.TermRequest r) {
-        AcademicTerm t = find(id);
+        AcademicTerm t = lock(id);
         requireEditable(t);
         t.apply(r);
         validate(t, id);
@@ -92,7 +102,7 @@ public class TermService {
 
     @Transactional
     public TermView changeStatus(long id, TermStatus target) {
-        AcademicTerm t = find(id);
+        AcademicTerm t = lock(id);
         if (target.ordinal() != t.getStatus().ordinal() + 1) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_TRANSITION",
                     "Không chuyển được từ " + t.getStatus() + " sang " + target + "; trạng thái chỉ đi tiến từng bước");
@@ -108,6 +118,55 @@ public class TermService {
         }
         t.setStatus(target);
         return TermView.of(terms.saveAndFlush(t));
+    }
+
+    /**
+     * The term's second registration round (BR-DK-10). Once somebody applied in it only its closing time can change: their
+     * invoices are priced from its move-in day.
+     */
+    @Transactional
+    public TermView setRound2(long id, TermController.Round2Request r) {
+        AcademicTerm t = lock(id);
+        if (t.getStatus() != TermStatus.OPEN && t.getStatus() != TermStatus.ACTIVE) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN",
+                    "Chỉ đặt đợt 2 cho kỳ đang mở đăng ký hoặc đang diễn ra");
+        }
+        if (!r.openAt().equals(t.getRound2OpenAt()) || !r.moveInOn().equals(t.getRound2MoveInOn())) {
+            requireNoRound2Applications(id);
+        }
+        Map<String, Object> before = round2(t);
+        t.setRound2(r.openAt(), r.closeAt(), r.moveInOn());
+        checkDates(t, true);
+        if (!r.closeAt().isAfter(clock.instant())) {
+            throw invalidDates("Giờ đóng đợt 2 phải ở tương lai");
+        }
+        audit.record("TERM_ROUND2_SET", AuditTarget.term(id), before, round2(t), null);
+        return TermView.of(terms.saveAndFlush(t));
+    }
+
+    @Transactional
+    public TermView clearRound2(long id) {
+        AcademicTerm t = lock(id);
+        requireNoRound2Applications(id);
+        audit.record("TERM_ROUND2_CLEAR", AuditTarget.term(id), round2(t), null, null);
+        t.setRound2(null, null, null);
+        return TermView.of(terms.saveAndFlush(t));
+    }
+
+    private void requireNoRound2Applications(long id) {
+        if (usage.termHasRound2Applications(id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ROUND2_HAS_APPLICATIONS",
+                    "Đã có sinh viên đăng ký đợt 2 nên chỉ đổi được giờ đóng");
+        }
+    }
+
+    private static Map<String, Object> round2(AcademicTerm t) {
+        return t.getRound2OpenAt() == null ? null : Map.of("openAt", t.getRound2OpenAt().toString(),
+                "closeAt", t.getRound2CloseAt().toString(), "moveInOn", t.getRound2MoveInOn().toString());
+    }
+
+    private AcademicTerm lock(long id) {
+        return terms.lockById(id).orElseThrow(BusinessException::notFound);
     }
 
     AcademicTerm find(long id) {
@@ -156,6 +215,19 @@ public class TermService {
             }
             previous = points[i];
             strict = false;
+        }
+        if (t.getRound2OpenAt() != null) {
+            checkRound2(t);
+        }
+    }
+
+    private static void checkRound2(AcademicTerm t) {
+        if (t.getRound2MoveInOn().isBefore(t.getStartDate()) || !t.getRound2MoveInOn().isBefore(t.getEndDate())) {
+            throw invalidDates("Ngày vào ở của đợt 2 phải nằm trong kỳ, trước ngày kết thúc");
+        }
+        if (t.getRegistrationCloseAt().isAfter(t.getRound2OpenAt()) || !t.getRound2OpenAt().isBefore(t.getRound2CloseAt())
+                || t.getRound2CloseAt().isAfter(t.getRound2MoveInOn().atStartOfDay(ClockConfig.ZONE).toInstant())) {
+            throw invalidDates("Đợt 2 phải theo thứ tự: đóng đăng ký đợt 1 ≤ mở đợt 2 < đóng đợt 2 ≤ ngày vào ở");
         }
     }
 

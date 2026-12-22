@@ -1,5 +1,6 @@
 package vn.edu.fpt.campusstay.inventory;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -30,6 +31,13 @@ public class AcademicTerm extends AuditedEntity {
     private Instant renewalCloseAt;
     private Instant registrationOpenAt;
     private Instant registrationCloseAt;
+    // Second registration round (BR-DK-10): all null or all set; the column names have no underscore before the digit.
+    @Column(name = "round2_open_at")
+    private Instant round2OpenAt;
+    @Column(name = "round2_close_at")
+    private Instant round2CloseAt;
+    @Column(name = "round2_move_in_on")
+    private LocalDate round2MoveInOn;
     @Enumerated(EnumType.STRING)
     private TermStatus status = TermStatus.DRAFT;
 
@@ -51,6 +59,12 @@ public class AcademicTerm extends AuditedEntity {
         registrationCloseAt = r.registrationCloseAt();
     }
 
+    void setRound2(Instant openAt, Instant closeAt, LocalDate moveInOn) {
+        round2OpenAt = openAt;
+        round2CloseAt = closeAt;
+        round2MoveInOn = moveInOn;
+    }
+
     void setStatus(TermStatus status) { this.status = status; }
 
     boolean isEditable() {
@@ -68,5 +82,8 @@ public class AcademicTerm extends AuditedEntity {
     public Instant getRenewalCloseAt() { return renewalCloseAt; }
     public Instant getRegistrationOpenAt() { return registrationOpenAt; }
     public Instant getRegistrationCloseAt() { return registrationCloseAt; }
+    public Instant getRound2OpenAt() { return round2OpenAt; }
+    public Instant getRound2CloseAt() { return round2CloseAt; }
+    public LocalDate getRound2MoveInOn() { return round2MoveInOn; }
     public TermStatus getStatus() { return status; }
 }
