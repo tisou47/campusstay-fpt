@@ -27,11 +27,13 @@ import vn.edu.fpt.campusstay.roomcheck.CheckViews.Submitted;
 
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -63,7 +65,7 @@ public class CheckRunService {
 
     private record RunRow(long id, long scheduleId, String status, Long followUpOf) {}
 
-    private record RoomRow(long id, String status, String items, String note) {}
+    private record RoomRow(long id, String status, String items, String note, Instant checkedAt) {}
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -125,12 +127,16 @@ public class CheckRunService {
     public RoomForm save(long runId, long roomId, SaveRequest body) {
         RunRow run = openRun(runId);
         RoomRow room = lockRoom(runId, roomId);
+        maintenance.lockResolved(roomId);
         List<AssetView> now = assets.lockRoom(roomId);
         Map<Long, Finding> found = new HashMap<>();
         body.items().forEach(f -> found.put(f.assetId(), f));
         if (found.size() != now.size() || body.items().size() != now.size() || now.stream().anyMatch(a -> !found.containsKey(a.id())
                 || !found.get(a.id()).before().name().equals(a.condition()))) {
             throw new BusinessException(HttpStatus.CONFLICT, "ASSETS_CHANGED", "Sổ tài sản của phòng vừa đổi, hãy tải lại");
+        }
+        if (!Objects.equals(room.checkedAt(), body.checkedAt())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ROOM_CHANGED", "Phòng này vừa được người khác lưu, hãy xem lại rồi lưu");
         }
         for (AssetView a : now) {
             Finding f = found.get(a.id());
@@ -149,7 +155,7 @@ public class CheckRunService {
                 changed.add(a.code() + ": " + f.before() + " → " + f.condition());
             }
             if (f.condition() != Condition.OK) {
-                maintenance.openByStaff(roomId, a.id(), runId, text(f.note()));
+                maintenance.reopenOrOpenByStaff(roomId, a.id(), runId, text(f.note()));
             }
         }
         Map<Long, Condition> first = saved(room).stream().collect(Collectors.toMap(Line::assetId, Line::before));
@@ -276,7 +282,7 @@ public class CheckRunService {
     }
 
     private RoomRow roomRow(long runId, long roomId, String lock) {
-        return jdbc.sql("SELECT id, status, items::text AS items, note FROM check_run_rooms WHERE run_id = ? AND room_id = ?" + lock)
+        return jdbc.sql("SELECT id, status, items::text AS items, note, checked_at FROM check_run_rooms WHERE run_id = ? AND room_id = ?" + lock)
                 .params(runId, roomId).query(RoomRow.class).optional().orElseThrow(BusinessException::notFound);
     }
 

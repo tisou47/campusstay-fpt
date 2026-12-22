@@ -68,7 +68,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   MAINTENANCE_TAKEN: 'Nhận phiếu sửa chữa',
   MAINTENANCE_ASSIGNED: 'Giao phiếu sửa chữa',
   MAINTENANCE_RESOLVED: 'Đánh dấu đã sửa xong',
-  MAINTENANCE_REOPENED: 'Sinh viên báo chưa sửa xong',
+  MAINTENANCE_REOPENED: 'Báo chưa sửa xong',
   MAINTENANCE_CLOSED: 'Đóng phiếu sửa chữa',
   MAINTENANCE_CANCELLED: 'Hủy phiếu sửa chữa',
 }

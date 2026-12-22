@@ -44,6 +44,7 @@ public class GlobalExceptionHandler {
             Map.entry("rooms_building_id_room_number_key", ApiError.of("DUPLICATE_ROOM_NUMBER", "Số phòng đã tồn tại trong tòa")),
             Map.entry("ux_rooms_building_number_ci", ApiError.of("DUPLICATE_ROOM_NUMBER", "Số phòng đã tồn tại trong tòa")),
             Map.entry("maintenance_requests_room_id_fkey", ApiError.of("IN_USE", "Phòng có phiếu sửa chữa nên không xóa được; hãy chuyển phòng sang ngừng hoạt động")),
+            Map.entry("check_schedules_building_id_fkey", ApiError.of("IN_USE", "Tòa nhà có lịch kiểm tra phòng nên không xóa được; hãy chuyển sang vô hiệu hóa")),
             Map.entry("uq_users_email", ApiError.of("DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác")),
             Map.entry("students_student_code_key", ApiError.of("DUPLICATE_STUDENT_CODE", "MSSV này đã tồn tại")));
 

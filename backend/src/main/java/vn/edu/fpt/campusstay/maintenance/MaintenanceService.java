@@ -214,6 +214,28 @@ public class MaintenanceService {
 
     // ---- room checks ----
 
+    /** Still broken though a repair was called done: that ticket goes back to work. Otherwise a new one, if it has none. */
+    @Transactional
+    public void reopenOrOpenByStaff(long roomId, long assetId, long checkRunId, String note) {
+        List<Long> resolved = jdbc.sql("""
+                        UPDATE maintenance_requests SET status = 'IN_PROGRESS', resolved_at = NULL, confirm_by = NULL
+                        WHERE asset_id = ? AND status = 'RESOLVED' RETURNING id""").param(assetId).query(Long.class).list();
+        for (long id : resolved) {
+            String why = "KP-%06d".formatted(checkRunId) + (note == null ? "" : ": " + note);
+            event(id, CurrentUser.id(), "REOPENED", why);
+            audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"), Map.of("status", "IN_PROGRESS"), why);
+        }
+        if (resolved.isEmpty()) {
+            openByStaff(roomId, assetId, checkRunId, note);
+        }
+    }
+
+    /** Tickets before things, the order a repair locks them in. */
+    public void lockResolved(long roomId) {
+        jdbc.sql("SELECT id FROM maintenance_requests WHERE room_id = ? AND status = 'RESOLVED' ORDER BY id FOR UPDATE").param(roomId)
+                .query(Long.class).list();
+    }
+
     /**
      * A ticket for a broken or missing thing a room check found (spec 2026-12-23-kiem-tra-phong §4.4); null when the thing
      * already has one that is not closed. The caller holds the thing's register row, so two saves cannot both open one.

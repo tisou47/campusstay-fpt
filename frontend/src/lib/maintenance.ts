@@ -21,7 +21,7 @@ const EVENT: Record<string, string> = {
   NOTE: 'Ghi chú',
   RESOLVED: 'Đã sửa xong',
   CONFIRMED: 'Sinh viên xác nhận đã sửa',
-  REOPENED: 'Sinh viên báo chưa sửa xong',
+  REOPENED: 'Báo chưa sửa xong',
   CANCELLED: 'Hủy phiếu',
   AUTO_CLOSED: 'Tự đóng vì quá hạn xác nhận',
 }

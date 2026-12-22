@@ -53,7 +53,9 @@ public final class CheckViews {
     /** {@code before}: the condition the form was loaded with. */
     public record Finding(@NotNull Long assetId, @NotNull Condition before, @NotNull Condition condition, @Size(max = 500) String note) {}
 
-    public record SaveRequest(@NotNull List<@NotNull @Valid Finding> items, @Size(max = 500) String note, List<@NotNull UUID> photoIds) {}
+    /** {@code checkedAt}: the room's last save on screen; null when it had none. */
+    public record SaveRequest(@NotNull List<@NotNull @Valid Finding> items, @Size(max = 500) String note, List<@NotNull UUID> photoIds,
+                              Instant checkedAt) {}
 
     public record SubmitRequest(boolean confirmed) {}
 

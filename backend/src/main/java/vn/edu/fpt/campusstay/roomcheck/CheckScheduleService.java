@@ -85,8 +85,11 @@ public class CheckScheduleService {
         if (before.status().equals("DONE")) {
             throw invalidState();
         }
-        jdbc.sql("UPDATE check_schedules SET name = ?, scope = ?, days = ? WHERE id = ?")
-                .params(name(r), r.scope().name(), r.days(), id).update();
+        // Other rooms or other days than announced: tell the students again.
+        jdbc.sql("""
+                        UPDATE check_schedules SET notified_on = CASE WHEN scope = :scope AND days = :days THEN notified_on END,
+                                                   name = :name, scope = :scope, days = :days WHERE id = :id""")
+                .param("name", name(r)).param("scope", r.scope().name()).param("days", r.days()).param("id", id).update();
         if (!r.startOn().equals(before.firstOn()) || r.repeat() != before.repeat()) {
             requireStart(r.startOn(), r.repeat());
             jdbc.sql("UPDATE check_schedules SET repeat = ?, first_on = ?, next_on = ? WHERE id = ?")
@@ -146,8 +149,11 @@ public class CheckScheduleService {
             if (s.nextOn() == null) {
                 setNext(s, today);
             } else if (!s.nextOn().isAfter(day)) {
+                boolean waits = s.repeat() == Repeat.ONCE && hasOpenRun(s.id());
                 report.add(open(s, today));
-                setNext(s, today);
+                if (!waits) {
+                    setNext(s, today);
+                }
             }
             if (day.equals(today)) {
                 told += remind(lock(s.id()));
@@ -161,7 +167,7 @@ public class CheckScheduleService {
 
     private String open(Row s, LocalDate today) {
         if (hasOpenRun(s.id())) {
-            return s.name() + ": đợt trước chưa gửi kết quả nên bỏ lượt " + DAY.format(s.nextOn());
+            return s.name() + ": đợt trước chưa gửi kết quả nên " + (s.repeat() == Repeat.ONCE ? "lùi" : "bỏ") + " lượt " + DAY.format(s.nextOn());
         }
         List<Long> rooms = rooms(s);
         if (rooms.isEmpty()) {
@@ -169,7 +175,7 @@ public class CheckScheduleService {
         }
         LocalDate due = today.plusDays(s.days() - 1);
         long run = insertRun(s.id(), today, due, null, rooms);
-        if (!Objects.equals(s.notifiedOn(), s.nextOn())) {
+        if (!Objects.equals(s.notifiedOn(), s.nextOn()) || !s.nextOn().equals(today)) {
             tell(rooms, today, due);
         }
         return "Mở đợt kiểm %s (%s): %d phòng".formatted("KP-%06d".formatted(run), s.name(), rooms.size());

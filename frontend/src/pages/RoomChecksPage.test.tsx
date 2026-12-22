@@ -209,7 +209,7 @@ test('kiểm phòng: đồ chung trước, điền sẵn theo sổ, hỏng phả
       { assetId: 2, before: 'OK', condition: 'OK', note: null },
       { assetId: 3, before: 'DAMAGED', condition: 'DAMAGED', note: null },
     ],
-    note: null, photoIds: [],
+    note: null, photoIds: [], checkedAt: null,
   }]))
   await see('mở 1 phiếu sửa chữa')
 }, 15000)
@@ -238,6 +238,94 @@ test('sổ đổi giữa chừng: tải lại, giữ món không đổi, báo m�
   await click('Lưu phòng')
   await vi.waitFor(() => expect(sent('/admin/check-runs/12/rooms/102', 'PUT')).toHaveLength(2))
   expect(sent('/admin/check-runs/12/rooms/102', 'PUT')[1].items[0]).toEqual({ assetId: 1, before: 'MISSING', condition: 'MISSING', note: null })
+}, 15000)
+
+test('ghi chú gõ nhầm rồi chuyển lại Tốt thì không gửi', async () => {
+  await render('/room-checks/12', 'DORM_STAFF')
+  await openRoom(102)
+  await mark('Bàn học B1', 'Hỏng')
+  await type('Ghi chú Bàn học B1', 'Gãy chân')
+  await mark('Bàn học B1', 'Tốt')
+  await click('Lưu phòng')
+  await vi.waitFor(() => expect(sent('/admin/check-runs/12/rooms/102', 'PUT')[0].items[0].note).toBeNull())
+}, 15000)
+
+test('món chưa đụng tới mà sổ đổi hoặc món mới thêm cũng được nêu tên', async () => {
+  let first = true
+  vi.mocked(api).mockImplementation((async (p: string, i?: RequestInit) => {
+    if (p === '/admin/check-runs/12/rooms/102' && i?.method === 'PUT' && first) {
+      first = false
+      lines = [lines[0], { ...lines[1], before: 'DAMAGED', condition: 'DAMAGED' }, lines[2], line(4, 'Đèn', null)]
+      throw new ApiErrorResponse(409, 'ASSETS_CHANGED', 'Sổ tài sản của phòng vừa đổi, hãy tải lại', null)
+    }
+    return base(p, i)
+  }) as typeof api)
+  await render('/room-checks/12', 'DORM_STAFF')
+  await openRoom(102)
+  await click('Lưu phòng')
+  await see('Sổ vừa đổi, hãy xem lại: Bàn học B2, Đèn')
+}, 15000)
+
+test('người khác vừa lưu phòng: giữ ảnh của họ, nêu ghi chú của họ trước khi thay', async () => {
+  const theirs = '2026-12-02T03:00:00Z'
+  let saved = false
+  vi.mocked(api).mockImplementation((async (p: string, i?: RequestInit) => {
+    if (p === '/admin/check-runs/12/rooms/102') {
+      if (i?.method === 'PUT' && !saved) {
+        saved = true
+        throw new ApiErrorResponse(409, 'ROOM_CHANGED', 'Phòng vừa được người khác lưu', null)
+      }
+      if (i?.method !== 'PUT' && saved) return { room: { ...room(102, 'DONE'), checkedAt: theirs }, lines, note: 'Tường ẩm', photoIds: ['p1'] }
+    }
+    return base(p, i)
+  }) as typeof api)
+  await render('/room-checks/12', 'DORM_STAFF')
+  await openRoom(102)
+  await type('Ghi chú của phòng', 'Phòng sạch')
+  await click('Lưu phòng')
+  await see('Người khác vừa ghi: “Tường ẩm”')
+  await click('Lưu phòng')
+  await vi.waitFor(() => expect(sent('/admin/check-runs/12/rooms/102', 'PUT')).toHaveLength(2))
+  expect(sent('/admin/check-runs/12/rooms/102', 'PUT')[1]).toMatchObject({ note: 'Phòng sạch', photoIds: ['p1'], checkedAt: theirs })
+}, 15000)
+
+test('đợt bị gửi trong lúc ghi: lựa chọn chưa lưu không hiện như kết quả', async () => {
+  vi.mocked(api).mockImplementation((async (p: string, i?: RequestInit) => {
+    if (p === '/admin/check-runs/12/rooms/102' && i?.method === 'PUT') {
+      theRun = { ...run, status: 'SUBMITTED' }
+      throw new ApiErrorResponse(409, 'RUN_SUBMITTED', 'Đợt kiểm đã gửi kết quả', null)
+    }
+    return base(p, i)
+  }) as typeof api)
+  await render('/room-checks/12', 'DORM_STAFF')
+  await openRoom(102)
+  await mark('Bàn học B1', 'Hỏng')
+  await type('Ghi chú Bàn học B1', 'Gãy chân')
+  await click('Lưu phòng')
+  await vi.waitFor(() => expect(button('Lưu phòng')).toBeUndefined())
+  expect(text()).not.toContain('Gãy chân')
+}, 15000)
+
+test('phòng chưa có món nào trong sổ vẫn ghi chú và lưu được', async () => {
+  lines = []
+  await render('/room-checks/12', 'DORM_STAFF')
+  await see('DOM_A-102')
+  await act(async () => (document.querySelector('[data-testid="room-102"]') as HTMLElement).click())
+  await see('Sổ tài sản của phòng chưa có món nào')
+  await type('Ghi chú của phòng', 'Phòng trống')
+  await click('Lưu phòng')
+  await vi.waitFor(() => expect(sent('/admin/check-runs/12/rooms/102', 'PUT')[0]).toMatchObject({ items: [], note: 'Phòng trống' }))
+}, 15000)
+
+test('đóng ngăn khi chưa lưu thì hỏi lại', async () => {
+  await render('/room-checks/12', 'DORM_STAFF')
+  await openRoom(102)
+  await mark('Bàn học B1', 'Hỏng')
+  await act(async () => (document.querySelector('.ant-drawer-close') as HTMLElement).click())
+  await see('Bỏ kết quả chưa lưu?')
+  expect(field('Tình trạng Bàn học B1')).toBeTruthy()
+  await click('Bỏ')
+  await vi.waitFor(() => expect(field('Tình trạng Bàn học B1')).toBeNull())
 }, 15000)
 
 test('không vào được', async () => {

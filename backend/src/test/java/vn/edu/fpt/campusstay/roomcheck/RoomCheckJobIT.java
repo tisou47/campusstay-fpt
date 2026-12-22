@@ -87,6 +87,43 @@ class RoomCheckJobIT extends CheckTestBase {
         assertThat(notices(a)).isEqualTo(1);
     }
 
+    /** Told nobody (empty rooms only), then the group is corrected the same day: the residents still hear of it. */
+    @Test
+    void groupCorrected_toldAgain() throws Exception {
+        long id = schedule("EMPTY", "WEEKLY", "2026-12-10", 3);
+        assertThat(notices(a)).isZero();
+        call(manager, "PUT", SCHEDULES + "/" + id, body("ALL", "WEEKLY", "2026-12-10", 3)).andExpect(status().isOk());
+        assertThat(notices(a)).isEqualTo(1);
+        call(manager, "PUT", SCHEDULES + "/" + id, body("ALL", "WEEKLY", "2026-12-10", 5)).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ? ORDER BY id DESC LIMIT 1").param(a).query(String.class).single())
+                .contains("14/12/2026");
+    }
+
+    /** Told of 10/12, but the run opens on 17/12: the students hear the real days. */
+    @Test
+    void openedLate_toldTheRealDays() throws Exception {
+        schedule("ALL", "WEEKLY", "2026-12-10", 3);
+        assertThat(notices(a)).isEqualTo(1);
+        tickAfter(8);
+        assertThat(notices(a)).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ? ORDER BY id DESC LIMIT 1").param(a).query(String.class).single())
+                .contains("17/12/2026").contains("19/12/2026");
+    }
+
+    /** A one-off turn that finds the last run open waits for it instead of ending unseen. */
+    @Test
+    void onceWaitsForTheOpenRun() throws Exception {
+        long id = schedule("ALL", "WEEKLY", "2026-12-10", 3);
+        tickAfter(1);
+        call(manager, "PUT", SCHEDULES + "/" + id, body("ALL", "ONCE", "2026-12-12", 3)).andExpect(status().isOk());
+        assertThat(tickAfter(3)).containsExactly("Kiểm tra tòa A: đợt trước chưa gửi kết quả nên lùi lượt 12/12/2026");
+        schedules().andExpect(jsonPath("$[0].status").value("ACTIVE"));
+        jdbc.sql("UPDATE check_runs SET status = 'SUBMITTED'").update();
+        tickAfter(4);
+        assertThat(count("SELECT count(*) FROM check_runs")).isEqualTo(2);
+        schedules().andExpect(jsonPath("$[0].status").value("DONE"));
+    }
+
     @Test
     void opensOnTheDay() throws Exception {
         long id = schedule("ALL", "WEEKLY", "2026-12-12", 5);

@@ -42,7 +42,14 @@ class CheckRunIT extends CheckTestBase {
 
     /** What the form shows now, with these findings ({@code asset id → condition}) and a note on each. */
     String findings(long roomId, Map<Long, String> found) throws Exception {
-        return edit(read(call(staff, "GET", path(run, roomId), null).andExpect(status().isOk()), "$.lines"), found, "Hỏng khi kiểm tra", List.of());
+        return seen(roomId, edit(read(call(staff, "GET", path(run, roomId), null).andExpect(status().isOk()), "$.lines"), found,
+                "Hỏng khi kiểm tra", List.of()));
+    }
+
+    /** The same body from someone who has the room's last save on screen. */
+    String seen(long roomId, String body) throws Exception {
+        String at = read(call(staff, "GET", path(run, roomId), null), "$.room.checkedAt");
+        return at == null ? body : body.replaceFirst("\\{", "{\"checkedAt\":\"" + at + "\",");
     }
 
     static String edit(List<Map<String, Object>> lines, Map<Long, String> found, String note, List<String> photoIds) {
@@ -165,6 +172,38 @@ class CheckRunIT extends CheckTestBase {
         assertThat(tickets(desk)).isEqualTo(1);
     }
 
+    /** Nothing in the register differs, yet a form loaded before a colleague's save must not wipe their photos and note. */
+    @Test
+    void savedMeanwhileByAColleague() throws Exception {
+        String late = findings(room101, Map.of());
+        String first = edit(read(call(staff, "GET", path(run, room101), null), "$.lines"), Map.of(), null, List.of(staffPhoto()));
+        save(room101, first.replaceFirst("\\{", "{\"note\":\"Tường ẩm\",")).andExpect(status().isOk());
+        save(room101, late).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOM_CHANGED"));
+        call(staff, "GET", path(run, room101), null).andExpect(jsonPath("$.note").value("Tường ẩm")).andExpect(jsonPath("$.photoIds", hasSize(1)));
+        save(room101, findings(room101, Map.of())).andExpect(status().isOk());
+    }
+
+    /** Marked as fixed, then found still broken: the same ticket goes back to work instead of closing by itself. */
+    @Test
+    void ticketWaitingForTheStudentIsReopened() throws Exception {
+        long desk = asset(room101, "B1", "DESK");
+        call(token(a), "POST", "/me/maintenance-requests", """
+                {"category":"FURNITURE","description":"Bàn gãy","urgency":"NORMAL","staffMayEnter":true,"assetId":%d}""".formatted(desk))
+                .andExpect(status().isCreated());
+        long ticket = count("SELECT max(id) FROM maintenance_requests");
+        call(manager, "POST", "/admin/maintenance-requests/" + ticket + "/take", null).andExpect(status().isOk());
+        call(manager, "POST", "/admin/maintenance-requests/" + ticket + "/resolve", "{\"note\":\"Đã sửa\"}").andExpect(status().isOk());
+        save(room101, findings(room101, Map.of(desk, "DAMAGED"))).andExpect(status().isOk());
+        assertThat(tickets(desk)).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT status || ' ' || (confirm_by IS NULL AND resolved_at IS NULL) FROM maintenance_requests WHERE id = ?")
+                .param(ticket).query(String.class).single()).isEqualTo("IN_PROGRESS true");
+        assertThat(jdbc.sql("SELECT note FROM maintenance_request_events WHERE request_id = ? AND kind = 'REOPENED'").param(ticket)
+                .query(String.class).list()).containsExactly("KP-%06d: Hỏng khi kiểm tra".formatted(run));
+        tickAfter(5);
+        assertThat(jdbc.sql("SELECT status FROM maintenance_requests WHERE id = ?").param(ticket).query(String.class).single())
+                .isEqualTo("IN_PROGRESS");
+    }
+
     @Test
     void registerChangedMeanwhile() throws Exception {
         long desk = asset(room101, "B1", "DESK");
@@ -212,7 +251,7 @@ class CheckRunIT extends CheckTestBase {
                 .andExpect(jsonPath("$.code").value("TOO_MANY_PHOTOS"));
         List<String> two = eleven.subList(0, 2);
         save(room101, edit(lines, Map.of(), null, two)).andExpect(status().isOk()).andExpect(jsonPath("$.photoIds", hasSize(2)));
-        save(room101, edit(lines, Map.of(), null, List.of(two.get(0), eleven.get(5)))).andExpect(status().isOk());
+        save(room101, seen(room101, edit(lines, Map.of(), null, List.of(two.get(0), eleven.get(5))))).andExpect(status().isOk());
         call(staff, "GET", path(run, room101), null).andExpect(jsonPath("$.photoIds", hasSize(2)));
         List<Map<String, Object>> other = read(call(staff, "GET", path(run, room102), null), "$.lines");
         save(room102, edit(other, Map.of(), null, List.of(two.get(0)))).andExpect(status().isUnprocessableContent())

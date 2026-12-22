@@ -49,6 +49,13 @@ class CheckScheduleIT extends CheckTestBase {
     }
 
     @Test
+    void buildingWithASchedule_cannotBeDeleted() throws Exception {
+        schedule("ALL", "WEEKLY", "2026-12-20", 3);
+        call(manager, "DELETE", "/admin/buildings/" + buildingA, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IN_USE"));
+    }
+
+    @Test
     void editKeepsTheOpenRun() throws Exception {
         room(r4, "101", Gender.MALE);
         long id = schedule("ALL", "WEEKLY", "2026-12-10", 3);
