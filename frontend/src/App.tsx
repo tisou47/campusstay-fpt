@@ -13,6 +13,7 @@ import { FrontDeskPage } from './pages/FrontDeskPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DebtsPage } from './pages/DebtsPage'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
+import { AssetsPage } from './pages/AssetsPage'
 import { InspectionItemsPage } from './pages/InspectionItemsPage'
 import { PaymentsPage } from './pages/PaymentsPage'
 import { LoginPage } from './pages/LoginPage'
@@ -71,6 +72,7 @@ export default function App() {
                   <Route path="/buildings" element={<BuildingsPage />} />
                   <Route path="/room-types" element={<RoomTypesPage />} />
                   <Route path="/rooms" element={<RoomsPage />} />
+                  <Route path="/room-assets" element={<AssetsPage />} />
                   <Route path="/terms" element={<TermsPage />} />
                   <Route path="/terms/:id" element={<TermDetailPage />} />
                   <Route path="/settings" element={<SettingsPage />} />

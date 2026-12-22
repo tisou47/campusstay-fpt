@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type RoomType } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { RoomTypeItemsModal } from '../components/RoomTypeItemsModal'
 import { DataTable } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
@@ -16,15 +17,17 @@ export function RoomTypesPage() {
   const qc = useQueryClient()
   const onError = useApiError()
   const [editing, setEditing] = useState<Partial<RoomType> | null>(null)
+  const [items, setItems] = useState<RoomType | null>(null)
   const [form] = Form.useForm()
   const types = useQuery({ queryKey: ['room-types'], queryFn: () => api<RoomType[]>('/admin/room-types') })
 
   const save = useMutation({
     mutationFn: (values: Partial<RoomType>) =>
       editing?.id
-        ? api(`/admin/room-types/${editing.id}`, json('PUT', { ...values, capacity: values.capacity ?? editing.capacity }))
-        : api('/admin/room-types', json('POST', values)),
-    onSuccess: () => {
+        ? api<RoomType>(`/admin/room-types/${editing.id}`, json('PUT', { ...values, capacity: values.capacity ?? editing.capacity }))
+        : api<RoomType>('/admin/room-types', json('POST', values)),
+    onSuccess: (saved) => {
+      if (!editing?.id) setItems(saved) // it starts with the whole catalog: take out what it lacks
       setEditing(null)
       qc.invalidateQueries({ queryKey: ['room-types'] })
     },
@@ -70,10 +73,11 @@ export function RoomTypesPage() {
                 {
                   title: '',
                   key: 'actions',
-                  width: 130,
+                  width: 210,
                   render: (_: unknown, t: RoomType) => (
                     <Space>
                       <Button size="small" onClick={() => open(t)}>Sửa</Button>
+                      <Button size="small" onClick={() => setItems(t)}>Tài sản</Button>
                       <Popconfirm title={`Xóa loại phòng ${t.code}?`} onConfirm={() => remove.mutate(t.id)}>
                         <Button size="small" danger>Xóa</Button>
                       </Popconfirm>
@@ -86,6 +90,7 @@ export function RoomTypesPage() {
       />
         )}
       </QueryState>
+      <RoomTypeItemsModal type={items} onClose={() => setItems(null)} />
       <Modal
         title={editing?.id ? 'Sửa loại phòng' : 'Thêm loại phòng'}
         open={editing !== null}

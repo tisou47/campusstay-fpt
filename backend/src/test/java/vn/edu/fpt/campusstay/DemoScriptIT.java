@@ -104,8 +104,9 @@ class DemoScriptIT extends IntegrationTest {
         assertThat((String) JsonPath.read(result, "$.result")).isEqualTo("MATCHED");
     }
 
-    String allOk(Map<String, String> overrides) throws Exception {
-        List<String> codes = JsonPath.read(ok(staff, "GET", "/admin/inspection-items", null), "$[?(@.active == true)].code");
+    /** Everything the stay's bed and room hold; {@code query} names another bed when moving there. */
+    String allOk(long booking, String query, Map<String, String> overrides) throws Exception {
+        List<String> codes = JsonPath.read(ok(staff, "GET", "/admin/bookings/" + booking + "/inspection-items" + query, null), "$[*].code");
         return codes.stream().map(c -> "{\"code\":\"%s\",\"condition\":\"%s\"}".formatted(c, overrides.getOrDefault(c, "OK")))
                 .collect(Collectors.joining(",", "[", "]"));
     }
@@ -229,7 +230,7 @@ class DemoScriptIT extends IntegrationTest {
                         .file(new MockMultipartFile("file", "giuong.png", "image/png", PNG)).header("Authorization", staff))
                 .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b035 + "/check-in",
-                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(Map.of()), photo));
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(b035, "", Map.of()), photo));
         assertThat(rowStatus("bookings", b035)).isEqualTo("CHECKED_IN");
 
         // Step 6b (lát 24) — Fall's last month has ended: December's readings, then the term's run (plan, Task 8).
@@ -258,7 +259,8 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(targets).isNotEmpty();
         String moved = ok(manager, "POST", "/admin/bookings/" + b035 + "/transfer",
                 "{\"bedSpaceId\":%s,\"reason\":\"Xin đổi sang phòng 4 người\",\"inspection\":{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}}"
-                        .formatted(targets.getFirst().get("bedSpaceId"), allOk(Map.of())));
+                        .formatted(targets.getFirst().get("bedSpaceId"),
+                                allOk(b035, "?bedSpaceId=" + targets.getFirst().get("bedSpaceId"), Map.of())));
         BigDecimal diff = money(moved, "$.diff");
         assertThat(diff).isPositive();
         long newBooking = id(moved, "$.booking.id");
@@ -284,7 +286,7 @@ class DemoScriptIT extends IntegrationTest {
                 .andExpect(status().is2xxSuccessful())), "$.id");
         ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
                 "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
-                        .formatted(allOk(Map.of("CEILING_LIGHT", "MISSING")), lampPhoto));
+                        .formatted(allOk(b004, "", Map.of("CEILING_LIGHT", "MISSING")), lampPhoto));
         // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
         String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
         assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room

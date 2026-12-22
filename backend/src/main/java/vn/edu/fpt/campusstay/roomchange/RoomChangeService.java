@@ -247,7 +247,7 @@ public class RoomChangeService {
     @Transactional(readOnly = true)
     public AdminDetail get(long id) {
         Row r = row(id, "");
-        return new AdminDetail(view(id), r.kind().equals("MOVE") && r.status().equals("PENDING") ? targets(r) : List.of());
+        return new AdminDetail(view(id), r.bookingId(), r.kind().equals("MOVE") && r.status().equals("PENDING") ? targets(r) : List.of());
     }
 
     /** The move and the decision commit together: if the stay cannot move, the request keeps waiting. */

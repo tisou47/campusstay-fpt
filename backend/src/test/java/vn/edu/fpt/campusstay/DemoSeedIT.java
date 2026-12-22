@@ -382,6 +382,75 @@ class DemoSeedIT extends IntegrationTest {
         org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(seen, "$.length()")).isEqualTo(3);
     }
 
+    private List<String> strings(String sql) {
+        return jdbc.sql(sql).query(String.class).list();
+    }
+
+    private static final String ASSETS = """
+            FROM room_assets a JOIN inspection_items i ON i.id = a.item_id JOIN rooms r ON r.id = a.room_id
+            JOIN room_types t ON t.id = r.room_type_id WHERE a.removed_at IS NULL""";
+
+    @Test
+    void demoRegister_fanRoomsHaveAFan_noAirConditioner() {
+        org.assertj.core.api.Assertions.assertThat(strings("SELECT t.code || ' ' || i.code || ' ' || count(DISTINCT r.id) " + ASSETS
+                        + " AND i.code IN ('FAN', 'AIR_CON') GROUP BY t.code, i.code"))
+                .containsExactlyInAnyOrder("R4_AC AIR_CON 12", "R6_AC AIR_CON 12", "R8_FAN FAN 12");
+        org.assertj.core.api.Assertions.assertThat(strings("SELECT DISTINCT i.scope || ' ' || i.category " + ASSETS + " AND i.code = 'FAN'"))
+                .containsExactly("SHARED Thiết bị");
+    }
+
+    @Test
+    void demoRegister_everyBedAndRoom() {
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT r.room_number FROM bed_spaces b JOIN rooms r ON r.id = b.room_id WHERE NOT EXISTS
+                (SELECT 1 FROM room_assets a JOIN inspection_items i ON i.id = a.item_id WHERE a.bed_space_id = b.id AND i.code = 'DESK')""")).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT a.id::text FROM room_assets a
+                WHERE NOT EXISTS (SELECT 1 FROM room_asset_events e WHERE e.asset_id = a.id AND e.kind = 'ADDED')""")).isEmpty();
+    }
+
+    /** A demo record lists exactly what its bed and room hold, and a thing broken in it is broken in the register. */
+    @Test
+    void demoRegister_matchesTheRecords() {
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT b.id::text FROM inspection_records n JOIN bookings b ON b.id = n.booking_id JOIN bed_spaces bs ON bs.id = b.bed_space_id
+                WHERE (SELECT string_agg(x ->> 'code', ',' ORDER BY x ->> 'code') FROM jsonb_array_elements(n.items) x) IS DISTINCT FROM
+                      (SELECT string_agg(i.code, ',' ORDER BY i.code) FROM room_assets a JOIN inspection_items i ON i.id = a.item_id
+                       WHERE a.removed_at IS NULL AND (a.bed_space_id = bs.id OR a.room_id = bs.room_id AND a.bed_space_id IS NULL))""")).isEmpty();
+        String broken = """
+                SELECT DISTINCT b.bed_space_id::text FROM inspection_records n JOIN bookings b ON b.id = n.booking_id
+                CROSS JOIN LATERAL jsonb_array_elements(n.items) x WHERE x ->> 'code' = 'DESK' AND x ->> 'condition' = 'DAMAGED'""";
+        org.assertj.core.api.Assertions.assertThat(strings("SELECT a.bed_space_id::text " + ASSETS + " AND i.code = 'DESK' AND a.condition = 'DAMAGED'"))
+                .isNotEmpty().containsExactlyInAnyOrderElementsOf(strings(broken));
+    }
+
+    @Test
+    void demoRegister_theOpenRepairNamesTheLight() {
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT s.email || ' ' || i.code || ' ' || a.condition || ' ' || (a.room_id = m.room_id)
+                FROM maintenance_requests m JOIN students s ON s.id = m.reporter_student_id
+                JOIN room_assets a ON a.id = m.asset_id JOIN inspection_items i ON i.id = a.item_id"""))
+                .containsExactly("sv007@demo.campusstay.local CEILING_LIGHT DAMAGED true");
+    }
+
+    /** Loading the file again adds nothing, and does not bring back what staff took out, repaired or turned off. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void demoRegister_reseedKeepsStaffChanges() throws Exception {
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_data.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        jdbc.sql("UPDATE room_assets SET removed_at = now() WHERE id = (SELECT min(a.id) " + ASSETS + " AND i.code = 'FAN')").update();
+        jdbc.sql("UPDATE room_assets SET condition = 'OK' WHERE condition = 'DAMAGED'").update();
+        jdbc.sql("DELETE FROM room_type_items ti USING inspection_items i WHERE i.id = ti.item_id AND i.code = 'FAN'").update();
+        jdbc.sql("UPDATE inspection_items SET active = FALSE WHERE code = 'FAN'").update();
+        String all = "SELECT (SELECT count(*) FROM room_assets) || ' ' || (SELECT count(*) FROM room_assets WHERE removed_at IS NULL) || ' ' "
+                + "|| (SELECT count(*) FROM room_assets WHERE condition <> 'OK') || ' ' || (SELECT count(*) FROM room_asset_events) || ' ' "
+                + "|| (SELECT count(*) FROM room_type_items) || ' ' || (SELECT active FROM inspection_items WHERE code = 'FAN')";
+        List<String> before = strings(all);
+        jdbc.sql(seed).update();
+        org.assertj.core.api.Assertions.assertThat(strings(all)).isEqualTo(before);
+    }
+
     @Test
     void demoTermination_oneOpen() throws Exception {
         String quanly = "Bearer " + jwtService.issue(users.findByEmail("quanly@campusstay.test").orElseThrow()).token();

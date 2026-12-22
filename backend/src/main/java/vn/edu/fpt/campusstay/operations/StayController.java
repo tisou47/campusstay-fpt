@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.edu.fpt.campusstay.asset.AssetViews;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.selfservice.CheckoutReviewService;
 
 import java.util.List;
@@ -21,8 +23,11 @@ public class StayController {
     private final StayService stays;
     private final InspectionService inspections;
     private final CheckoutReviewService reviews;
+    private final RoomAssetService assets;
 
-    public StayController(StayService stays, InspectionService inspections, CheckoutReviewService reviews) {
+    public StayController(StayService stays, InspectionService inspections, CheckoutReviewService reviews,
+                          RoomAssetService assets) {
+        this.assets = assets;
         this.reviews = reviews;
         this.stays = stays;
         this.inspections = inspections;
@@ -36,6 +41,14 @@ public class StayController {
     @GetMapping("/bookings/{id}")
     StayService.BookingView booking(@PathVariable long id) {
         return stays.get(id);
+    }
+
+    /** The lines of this booking's record; with {@code bedSpaceId}, of the bed it is about to move to. */
+    @GetMapping("/bookings/{id}/inspection-items")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
+    List<AssetViews.RecordItem> inspectionItems(@PathVariable long id, @RequestParam(required = false) Long bedSpaceId) {
+        StayService.BookingView booking = stays.get(id);
+        return assets.recordItems(bedSpaceId == null ? booking.bedSpaceId() : bedSpaceId);
     }
 
     @PostMapping("/bookings/{id}/check-in")

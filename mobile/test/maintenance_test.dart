@@ -101,6 +101,54 @@ void main() {
     });
   });
 
+  testWidgets('chọn món bị hỏng thì phiếu mang mã món; chi tiết phiếu ghi tên món', (tester) async {
+    server.data['/me/assets'] = [
+      {'id': 12, 'code': 'TS-000012', 'name': 'Bàn học', 'scope': 'PERSONAL', 'condition': 'OK'},
+      {'id': 13, 'code': 'TS-000013', 'name': 'Quạt', 'scope': 'SHARED', 'condition': 'OK'},
+    ];
+    (server.data['/me/maintenance-requests/1']['request'] as Map)
+      ..['assetId'] = 13
+      ..['assetCode'] = 'TS-000013'
+      ..['assetName'] = 'Quạt';
+    await openList(tester);
+    await tapText(tester, 'Báo hư hỏng');
+    await tapText(tester, 'Điện');
+    await tester.enterText(find.byKey(const ValueKey('description')), 'Quạt không quay');
+    await tester.tap(find.byKey(const ValueKey('asset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quạt (đồ chung)').last);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Gửi phiếu');
+    expect(jsonDecode(reports().single.body), containsPair('assetId', 13));
+
+    await tapText(tester, 'SC-000001 · Nước / vệ sinh');
+    expect(find.text('Quạt · TS-000013'), findsOneWidget);
+  });
+
+  testWidgets('không tải được danh sách món thì không hiện ô chọn, phiếu vẫn gửi được', (tester) async {
+    await openList(tester);
+    await tapText(tester, 'Báo hư hỏng');
+    expect(find.byKey(const ValueKey('asset')), findsNothing);
+  });
+
+  testWidgets('màn 320, tên món 100 ký tự: ô chọn món không tràn', (tester) async {
+    server.data['/me/assets'] = [
+      {'id': 12, 'code': 'TS-000012', 'name': 'Bàn học dài ' * 8, 'scope': 'SHARED', 'condition': 'OK'},
+    ];
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openApp(tester, server, size: const Size(320, 640), tab: 'Phòng');
+    await tapText(tester, 'Sửa chữa');
+    await tapText(tester, 'Báo hư hỏng');
+    await tester.ensureVisible(find.byKey(const ValueKey('asset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('asset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Bàn học dài').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bàn học dài'), findsOneWidget);
+  });
+
   testWidgets('đủ 5 ảnh thì nút chụp mờ đi', (tester) async {
     await openList(tester);
     await tapText(tester, 'Báo hư hỏng');

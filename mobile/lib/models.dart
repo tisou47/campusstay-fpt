@@ -534,11 +534,28 @@ class Catalog {
 }
 
 class CatalogItem {
-  CatalogItem.fromJson(Json j) : code = j['code'], name = j['name'], category = j['category'], scope = j['scope'];
+  CatalogItem.fromJson(Json j)
+    : code = j['code'],
+      name = j['name'],
+      category = j['category'],
+      scope = j['scope'],
+      condition = j['condition'] ?? 'OK';
 
   final String code;
   final String name;
   final String category;
+  final String scope;
+
+  /// What the register says now.
+  final String condition;
+}
+
+/// What the student may report as broken: a thing of their bed, or one the room shares.
+class MyAsset {
+  MyAsset.fromJson(Json j) : id = j['id'], name = j['name'], scope = j['scope'];
+
+  final int id;
+  final String name;
   final String scope;
 }
 
@@ -640,7 +657,8 @@ class MaintenanceRequest {
       description = j['description'],
       reporterName = j['reporterName'],
       createdAt = DateTime.parse(j['createdAt']),
-      confirmBy = _time(j['confirmBy']);
+      confirmBy = _time(j['confirmBy']),
+      asset = j['assetName'] == null ? null : '${j['assetName']} · ${j['assetCode']}';
 
   final int id;
   final String code;
@@ -652,6 +670,9 @@ class MaintenanceRequest {
   final String reporterName;
   final DateTime createdAt;
   final DateTime? confirmBy;
+
+  /// Name and code of the broken thing, when the ticket names one.
+  final String? asset;
 }
 
 class MaintenanceEvent {

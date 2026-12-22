@@ -93,14 +93,16 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
       width={withRecord ? 900 : 640} destroyOnHidden>
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)} ({booking.roomTypeName})</Typography.Paragraph>}
       <Space orientation="vertical" style={{ width: '100%' }}>
-        <BedPicker targets={targets} loading={isLoading} value={bed} onChange={setBed} />
+        <BedPicker targets={targets} loading={isLoading} value={bed} onChange={(b) => { setBed(b); setRecord(emptyInspection) }} />
         <Input.TextArea rows={2} maxLength={500} placeholder="Lý do đổi phòng (bắt buộc)" value={reason} onChange={(e) => setReason(e.target.value)} />
         {checkedIn && (
           <Checkbox checked={withRecord} onChange={(e) => setWithRecord(e.target.checked)}>
             Lập biên bản nhận phòng ở phòng mới (làm mốc so hư hỏng khi trả phòng)
           </Checkbox>
         )}
-        {checkedIn && withRecord && <InspectionForm value={record} onChange={setRecord} />}
+        {checkedIn && withRecord && (bed ? (
+          <InspectionForm bookingId={booking.id} bedSpaceId={bed} value={record} onChange={setRecord} />
+        ) : <Typography.Text type="secondary">Chọn giường mới để hiện các món cần kiểm.</Typography.Text>)}
       </Space>
     </Modal>
   )

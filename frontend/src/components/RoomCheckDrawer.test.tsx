@@ -13,8 +13,8 @@ vi.mock('../api/client', async (original) => ({ ...(await original<object>()), a
 vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
 
 const ITEMS = [
-  { id: 1, code: 'DESK', name: 'Bàn học', sortOrder: 1, active: true, damagePrice: 300000, scope: 'PERSONAL', category: 'Nội thất' },
-  { id: 2, code: 'LAMP', name: 'Đèn', sortOrder: 2, active: true, damagePrice: 100000, scope: 'SHARED', category: 'Nội thất' },
+  { id: 1, code: 'DESK', name: 'Bàn học', sortOrder: 1, active: true, damagePrice: 300000, scope: 'PERSONAL', category: 'Nội thất', condition: 'OK' },
+  { id: 2, code: 'LAMP', name: 'Đèn', sortOrder: 2, active: true, damagePrice: 100000, scope: 'SHARED', category: 'Nội thất', condition: 'OK' },
 ]
 const record = (kind: string) => ({
   id: kind === 'CHECK_IN' ? 1 : 2, bookingId: 9, kind, photoIds: [], note: null, createdAt: '2026-12-11T03:00:00Z',
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_STAFF'] } } as unknown as ReturnType<typeof useAuth>)
   vi.mocked(api).mockImplementation(async (path: string) => {
-    if (path === '/admin/inspection-items') return ITEMS
+    if (path === '/admin/bookings/9/inspection-items') return ITEMS
     if (path === '/admin/bookings/9/checkout-review') {
       return {
         booking: { id: 9, status: 'CHECKOUT_PENDING', checkOutDate: '2026-12-31', endDate: '2026-12-31', studentCode: 'SE180001',
@@ -72,7 +72,7 @@ test('chọn Hỏng cho một món thì hiện ô ảnh của món đó và gử
 
 test('có quyết định buộc rời thì ngăn kiểm phòng khóa lý do và tính được ngay', async () => {
   vi.mocked(api).mockImplementation(async (path: string) => {
-    if (path === '/admin/inspection-items') return ITEMS
+    if (path === '/admin/bookings/9/inspection-items') return ITEMS
     if (path === '/admin/bookings/9/checkout-review') {
       return {
         booking: { id: 9, status: 'CHECKOUT_PENDING', checkOutDate: '2026-12-10', endDate: '2026-12-31', studentCode: 'SE180001',

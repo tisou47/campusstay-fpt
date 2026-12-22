@@ -87,11 +87,14 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
               {request.wantedRoomTypeName ? `loại đã xin (${request.wantedRoomTypeName})` : 'phòng hiện tại'}.
             </Typography.Text>
             {targets?.length === 0 && <Alert type="warning" showIcon title="Không còn giường trống phù hợp" />}
-            <BedPicker targets={targets} loading={detail.isFetching} value={free ? bed : null} onChange={setBed} />
+            <BedPicker targets={targets} loading={detail.isFetching} value={free ? bed : null}
+              onChange={(b) => { setBed(b); setRecord(emptyInspection) }} />
             <Checkbox checked={withRecord} onChange={(e) => setWithRecord(e.target.checked)}>
               Lập biên bản nhận phòng ở phòng mới (không lập thì sinh viên tự khai)
             </Checkbox>
-            {withRecord && <InspectionForm value={record} onChange={setRecord} />}
+            {withRecord && (free && bed ? (
+              <InspectionForm bookingId={detail.data!.bookingId} bedSpaceId={bed} value={record} onChange={setRecord} />
+            ) : <Typography.Text type="secondary">Chọn giường mới để hiện các món cần kiểm.</Typography.Text>)}
           </Space>
         ) : request && (
           <Typography.Text>

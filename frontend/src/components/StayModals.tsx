@@ -71,7 +71,7 @@ export function CheckInModal({ booking, onClose }: { booking: Booking | null; on
       onOk={() => checkIn.mutate()} confirmLoading={checkIn.isPending} okButtonProps={{ disabled: uploading }} destroyOnHidden>
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)}</Typography.Paragraph>}
       <Typography.Paragraph type="secondary">Mục hỏng hoặc mất lúc nhận phòng là có sẵn từ trước, không tính cho sinh viên.</Typography.Paragraph>
-      <InspectionForm value={value} onChange={setValue} />
+      {booking && <InspectionForm bookingId={booking.id} value={value} onChange={setValue} />}
       <Input.TextArea style={{ marginTop: 12 }} rows={2} maxLength={1000} placeholder="Ghi chú biên bản" value={note} onChange={(e) => setNote(e.target.value)} />
     </Modal>
   )
@@ -152,7 +152,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
         <>
           {overstay && <Alert type="warning" showIcon style={{ marginBottom: 12 }} title="Sinh viên đang ở quá hạn: cần ít nhất một ảnh và lý do trả phòng hộ (tối thiểu 20 ký tự) ở ô ghi chú." />}
           {baseline.length === 0 && <Alert type="info" showIcon style={{ marginBottom: 12 }} title="Không có biên bản nhận phòng: hệ thống không tự tính hư hỏng, hãy nhập số tiền và lý do nếu có." />}
-          <InspectionForm value={value} baseline={baseline} onChange={(v) => { setValue(v); setPreview(null) }} />
+          {booking && <InspectionForm bookingId={booking.id} value={value} baseline={baseline} onChange={(v) => { setValue(v); setPreview(null) }} />}
           <Input.TextArea style={{ marginTop: 12 }} rows={2} maxLength={1000} placeholder={overstay ? 'Lý do trả phòng hộ (bắt buộc, tối thiểu 20 ký tự)' : 'Ghi chú biên bản'} value={note} onChange={(e) => setNote(e.target.value)} />
           <Divider />
           <Space wrap align="start">

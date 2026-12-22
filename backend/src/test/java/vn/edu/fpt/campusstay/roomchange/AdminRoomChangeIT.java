@@ -86,7 +86,8 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
         long old = bookingOf(a);
         long id = sendMove(a, r2);
         long bed = bed(room201, "B1");
-        List<Number> shown = read(call(manager, "GET", admin(id), null), "$.targets[?(@.bedSpaceId == " + bed + ")].diff");
+        List<Number> shown = read(call(manager, "GET", admin(id), null).andExpect(jsonPath("$.bookingId").value(old)),
+                "$.targets[?(@.bedSpaceId == " + bed + ")].diff");
 
         approve(id, bed).andExpect(status().isOk()).andExpect(jsonPath("$.request.status").value("APPROVED"))
                 .andExpect(jsonPath("$.targets", hasSize(0)));

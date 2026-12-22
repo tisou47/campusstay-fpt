@@ -5,6 +5,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.common.PageResult;
@@ -52,10 +53,11 @@ public class RoomService {
     private final BuildingRepository buildingRepo;
     private final RoomTypeRepository roomTypeRepo;
     private final InventoryUsage usage;
+    private final RoomAssetService assets;
 
     public RoomService(RoomRepository rooms, BedSpaceRepository beds, BuildingService buildings,
                        RoomTypeService roomTypes, BuildingRepository buildingRepo, RoomTypeRepository roomTypeRepo,
-                       InventoryUsage usage) {
+                       InventoryUsage usage, RoomAssetService assets) {
         this.rooms = rooms;
         this.beds = beds;
         this.buildings = buildings;
@@ -63,6 +65,7 @@ public class RoomService {
         this.buildingRepo = buildingRepo;
         this.roomTypeRepo = roomTypeRepo;
         this.usage = usage;
+        this.assets = assets;
     }
 
     @Transactional(readOnly = true)
@@ -90,6 +93,8 @@ public class RoomService {
         Room room = rooms.save(new Room(r.buildingId(), type.getId(), r.floor(), r.roomNumber(), r.gender(),
                 r.status(), r.note()));
         addBeds(room.getId(), 1, type.getCapacity());
+        beds.flush();
+        assets.fill(List.of(room.getId()), "Tạo phòng");
         return get(room.getId());
     }
 
@@ -114,6 +119,8 @@ public class RoomService {
                 .map(n -> new Room(r.buildingId(), type.getId(), r.floor(), n, r.gender(), RoomStatus.ACTIVE, null))
                 .toList());
         created.forEach(room -> addBeds(room.getId(), 1, type.getCapacity()));
+        beds.flush();
+        assets.fill(created.stream().map(Room::getId).toList(), "Tạo phòng");
         return created.size();
     }
 
@@ -128,9 +135,14 @@ public class RoomService {
             throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
                     "Phòng đang có sinh viên ở trong kỳ đang mở hoặc đang diễn ra nên không đổi được giới tính hay loại phòng");
         }
+        // Otherwise an edited note would bring back what the manager took out of the room.
+        boolean refill = type.getId() != room.getRoomTypeId().longValue() || beds.findByRoomId(id).size() < type.getCapacity();
         resizeBeds(id, type.getCapacity());
         room.update(type.getId(), r.floor(), r.roomNumber(), r.gender(), r.status(), r.note());
         rooms.saveAndFlush(room);
+        if (refill) {
+            assets.fill(List.of(id), "Đổi loại phòng");
+        }
         return get(id);
     }
 

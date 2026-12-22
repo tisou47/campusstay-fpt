@@ -18,6 +18,7 @@ const request: MaintenanceRequest = {
   id: 1, code: 'SC-000001', roomId: 3, roomLabel: 'DOM_A-101', buildingId: 1, category: 'PLUMBING', urgency: 'URGENT',
   status: 'IN_PROGRESS', description: 'Vòi rò nước', assigneeId: 7, assigneeEmail: 'quay@campusstay.test',
   reporterCode: 'SE180001', reporterName: 'Nguyễn Văn A', createdAt: '2026-11-02T14:15:00Z', resolvedAt: null, confirmBy: null,
+  assetId: 12, assetCode: 'TS-000012', assetName: 'Vòi sen',
 }
 const detail = (actions: MaintenanceAction[]): MaintenanceDetail => ({
   request, staffMayEnter: true, photoIds: ['p1'], actions,
@@ -71,6 +72,7 @@ test('the detail shows the description, history and only the allowed buttons', a
   await render()
   await openDetail()
   expect(document.body.textContent).toContain('Vòi rò nước')
+  expect(document.body.textContent).toContain('Vòi sen · TS-000012')
   expect(document.body.textContent).toContain('Cho phép vào phòng khi vắng mặt')
   expect(button('Đã sửa xong')).toBeTruthy()
   expect(button('Ghi chú')).toBeTruthy()

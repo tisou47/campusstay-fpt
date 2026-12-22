@@ -81,6 +81,11 @@ tòa A thấy cả 3 tin. Đăng tin thì điện thoại đã cài app nhận t
 **Vận hành → Buộc rời**; sinh viên thấy ở trang chủ và trang phòng trên web, app. Tua giờ demo sang 11/11/2026 thì sinh viên được nhắc và
 hiện ở **Quầy KTX → Cần check-out bắt buộc**. Trả phòng cho `sv024` thì lý do đã khóa là kỷ luật.
 
+**Tài sản phòng:** sổ tài sản mẫu là **giả lập**. Phòng quạt (x05, x06) có quạt, không có điều hòa; biên bản nhận, trả phòng chỉ hỏi
+các món đang có của giường và phòng. Vài bàn học đã hỏng sẵn, và đèn trần phòng `sv007` đang hỏng, gắn với phiếu sửa chữa đang xử lý:
+bấm **Đã sửa xong** ở phiếu đó thì món về Tốt trong sổ. Xem mọi món ở **Phòng và kỳ → Tài sản phòng**, thêm món ở **Phòng → Tài sản**,
+chọn món chuẩn ở **Loại phòng → Tài sản**.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

@@ -67,7 +67,7 @@ class _RecordScreenState extends State<RecordScreen> {
       };
       final missing = make != null && records.every((r) => r.kind != make);
       if (missing && !tooLate) {
-        catalog = await widget.store.catalog();
+        catalog = await widget.store.catalog(widget.stay.bookingId);
         draft = (_draft ?? await drafts.read(widget.stay.bookingId, make))..keepOnly(catalog);
       } else if (make != null) {
         await drafts.clear();
@@ -227,6 +227,7 @@ class _RecordScreenState extends State<RecordScreen> {
             Text(labelOf(itemScope, item.scope), style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
+        if (item.condition != 'OK') Text('Sổ tài sản đang ghi: ${labelOf(condition, item.condition)}'),
         if (atCheckIn != null)
           Text(
             'Lúc nhận: ${labelOf(condition, atCheckIn.condition)}${atCheckIn.note == null ? '' : ' (${atCheckIn.note})'}',

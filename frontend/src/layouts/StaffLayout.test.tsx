@@ -76,7 +76,7 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
   expect(items()).toEqual([
     'Tổng quan',
     'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Sinh viên',
-    'Tòa nhà', 'Loại phòng', 'Phòng', 'Kỳ học',
+    'Tòa nhà', 'Loại phòng', 'Phòng', 'Tài sản phòng', 'Kỳ học',
     'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
     'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
   ])

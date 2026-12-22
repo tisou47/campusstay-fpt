@@ -16,7 +16,7 @@ public final class MaintenanceViews {
     public record RequestView(long id, String code, long roomId, String roomLabel, long buildingId, String category,
                               String urgency, String status, String description, Long assigneeId, String assigneeEmail,
                               String reporterCode, String reporterName, Instant createdAt, Instant resolvedAt,
-                              Instant confirmBy) {}
+                              Instant confirmBy, Long assetId, String assetCode, String assetName) {}
 
     /** {@code actorLabel}: the staff member's email, the student's name, or "Hệ thống" for a job. */
     public record EventView(Instant at, String actorLabel, String kind, String note) {}
@@ -29,5 +29,9 @@ public final class MaintenanceViews {
                                 @NotBlank @Size(max = 2000) String description,
                                 @NotBlank @Pattern(regexp = "NORMAL|URGENT") String urgency,
                                 boolean staffMayEnter,
-                                @Size(max = 5) List<@NotNull UUID> photoIds) {}
+                                @Size(max = 5) List<@NotNull UUID> photoIds,
+                                Long assetId) {}
+
+    /** A thing the student may report as broken: of their bed, or shared by the room. */
+    public record MyAsset(long id, String code, String name, String scope, String condition) {}
 }

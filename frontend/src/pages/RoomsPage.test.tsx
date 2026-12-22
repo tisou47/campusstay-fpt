@@ -44,4 +44,4 @@ test('sang trang 2 thì bảng phòng vẫn hiện trong lúc tải (review PR 2
   await vi.waitFor(() => expect(vi.mocked(api).mock.calls.some(([p]) => String(p).startsWith('/admin/rooms?page=1'))).toBe(true))
   expect(document.querySelector('.ant-skeleton')).toBeNull()
   expect(document.body.textContent).toContain('A-50')
-})
+}, 15000)

@@ -38,6 +38,7 @@ const NAV: NavGroup[] = [
       { key: '/buildings', label: 'Tòa nhà', roles: [] },
       { key: '/room-types', label: 'Loại phòng', roles: [] },
       { key: '/rooms', label: 'Phòng', roles: [] },
+      { key: '/room-assets', label: 'Tài sản phòng', roles: ['DORM_STAFF', 'DORM_MANAGER'] },
       { key: '/terms', label: 'Kỳ học', roles: [] },
     ],
   },
