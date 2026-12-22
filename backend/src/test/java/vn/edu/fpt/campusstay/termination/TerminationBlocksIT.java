@@ -131,4 +131,13 @@ class TerminationBlocksIT extends OperationsTestBase {
                 .params(ts(NOW.minusSeconds(60)), ts(NOW.plusSeconds(3600)), spring).update();
         call(token(leaver), "POST", "/me/applications", "{\"type\":\"NEW\",\"roomTypeId\":" + r4 + "}").andExpect(status().isCreated());
     }
+
+    /** The room page asks this before showing the button: it must say why, not fail. */
+    @Test
+    void roomChangeOptionsSayWhyNot() throws Exception {
+        decide();
+        call(token(leaver), "GET", CHANGE + "/options", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canSend").value(false))
+                .andExpect(jsonPath("$.blockedReason").value("Sinh viên đang có quyết định phải rời ký túc xá"));
+    }
 }

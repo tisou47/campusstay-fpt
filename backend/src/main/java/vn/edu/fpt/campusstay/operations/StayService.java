@@ -302,7 +302,7 @@ public class StayService {
                 .param(studentId).query(Boolean.class).single();
     }
 
-    @Transactional(readOnly = true)
+    /** Not @Transactional: a caller may catch this, and a throw through the proxy would doom its transaction. */
     public void requireNoTermination(long studentId) {
         if (terminationOpen(studentId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "TERMINATION_OPEN", "Sinh viên đang có quyết định phải rời ký túc xá");

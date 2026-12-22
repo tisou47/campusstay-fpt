@@ -112,7 +112,7 @@ function ForcedTab() {
           <DataTable<Booking> rowKey="id" size="small" dataSource={data} pagination={false}
             locale={{ emptyText: 'Không có sinh viên nào phải rời mà còn giữ giường.' }}
             columns={[...baseColumns, {
-              title: 'Vì sao', key: 'why',
+              title: 'Vì sao', key: 'why', width: 165,
               render: (_: unknown, b) => (
                 <Space wrap>
                   {b.academicStatus !== 'ACTIVE' && (
