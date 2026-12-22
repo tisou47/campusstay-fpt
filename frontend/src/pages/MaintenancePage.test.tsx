@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { App } from 'antd'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { api } from '../api/client'
+import type { MaintenanceAction, MaintenanceDetail, MaintenanceRequest } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
+import { MaintenancePage } from './MaintenancePage'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+vi.mock('../api/client', async (original) => ({ ...(await original<object>()), api: vi.fn(), blobUrl: vi.fn(async () => 'blob:x') }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
+
+const request: MaintenanceRequest = {
+  id: 1, code: 'SC-000001', roomId: 3, roomLabel: 'DOM_A-101', buildingId: 1, category: 'PLUMBING', urgency: 'URGENT',
+  status: 'IN_PROGRESS', description: 'Vòi rò nước', assigneeId: 7, assigneeEmail: 'quay@campusstay.test',
+  reporterCode: 'SE180001', reporterName: 'Nguyễn Văn A', createdAt: '2026-11-02T14:15:00Z', resolvedAt: null, confirmBy: null,
+}
+const detail = (actions: MaintenanceAction[]): MaintenanceDetail => ({
+  request, staffMayEnter: true, photoIds: ['p1'], actions,
+  events: [{ at: '2026-11-02T14:15:00Z', actorLabel: 'Nguyễn Văn A', kind: 'CREATED', note: null },
+           { at: '2026-11-03T01:00:00Z', actorLabel: 'quay@campusstay.test', kind: 'TAKEN', note: null }],
+})
+
+let root: Root
+let actions: MaintenanceAction[]
+beforeEach(() => {
+  const media = { matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }
+  vi.stubGlobal('matchMedia', () => media)
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  actions = ['NOTE', 'RESOLVE']
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path.startsWith('/admin/maintenance-requests?')) return { items: [request], total: 1, page: 0, size: 20 }
+    if (path.startsWith('/admin/maintenance-requests/1')) return detail(actions)
+    return []
+  })
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_STAFF'] } } as unknown as ReturnType<typeof useAuth>)
+  root = createRoot(document.body.appendChild(document.createElement('div')))
+})
+afterEach(() => {
+  act(() => root.unmount())
+  document.body.innerHTML = ''
+  vi.unstubAllGlobals()
+  vi.mocked(api).mockReset()
+})
+
+const render = async () => {
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><App><MaintenancePage /></App></MemoryRouter></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('SC-000001'))
+}
+const button = (text: string) =>
+  [...document.querySelectorAll('button')].find((b) => b.textContent?.replace(/\s/g, '') === text.replace(/\s/g, ''))
+const openDetail = async () => {
+  await act(async () => (document.querySelector('[data-testid="open-1"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Nhận việc'))
+}
+
+test('lists tickets with code, room, category and urgency', async () => {
+  await render()
+  expect(document.body.textContent).toContain('DOM_A-101')
+  expect(document.body.textContent).toContain('Nước / vệ sinh')
+  expect(document.body.textContent).toContain('Khẩn')
+  expect(document.body.textContent).toContain('Đang xử lý')
+})
+
+test('the detail shows the description, history and only the allowed buttons', async () => {
+  await render()
+  await openDetail()
+  expect(document.body.textContent).toContain('Vòi rò nước')
+  expect(document.body.textContent).toContain('Cho phép vào phòng khi vắng mặt')
+  expect(button('Đã sửa xong')).toBeTruthy()
+  expect(button('Ghi chú')).toBeTruthy()
+  expect(button('Nhận việc')).toBeUndefined()
+  expect(button('Giao việc')).toBeUndefined()
+  expect(button('Hủy phiếu')).toBeUndefined()
+})
+
+test('marking fixed asks for a note and posts it', async () => {
+  await render()
+  await openDetail()
+  await act(async () => button('Đã sửa xong')!.click())
+  const box = await vi.waitFor(() => {
+    const t = document.querySelector('textarea[aria-label="Kết quả sửa chữa"]') as HTMLTextAreaElement | null
+    expect(t).toBeTruthy()
+    return t!
+  })
+  await act(async () => button('Lưu')!.click())
+  expect(vi.mocked(api).mock.calls.some(([p]) => String(p).endsWith('/resolve'))).toBe(false)
+
+  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+  await act(async () => {
+    setValue.call(box, 'Đã thay vòi')
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => button('Lưu')!.click())
+  await vi.waitFor(() => expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/maintenance-requests/1/resolve',
+    expect.objectContaining({ method: 'POST', body: JSON.stringify({ note: 'Đã thay vòi' }) })))
+})

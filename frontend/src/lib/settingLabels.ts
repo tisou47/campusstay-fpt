@@ -17,6 +17,7 @@ export const SETTING_LABELS: Record<string, string> = {
   CAPTURE_TOKEN_MINUTES: 'Hiệu lực mã chụp ảnh (phút)',
   CHECKOUT_TASK_HOURS: 'Hạn kiểm tra phòng và đổi mã cửa (giờ)',
   DISPUTE_HOURS: 'Hạn đồng ý hoặc khiếu nại bảng kê (giờ)',
+  MAINTENANCE_CONFIRM_DAYS: 'Hạn sinh viên xác nhận phiếu sửa chữa (ngày)',
   OVERSTAY_GRACE_HOURS: 'Ân hạn trả phòng sau khi hết kỳ (giờ)',
   OVERSTAY_RATE: 'Hệ số tiền ở quá hạn',
   REFUND_PERCENT_VOLUNTARY: 'Hoàn tiền phòng khi tự xin rời, bảo lưu, thôi học (%)',

@@ -42,6 +42,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ACCOUNT_LOCK: 'Khóa tài khoản',
   ACCOUNT_UNLOCK: 'Mở khóa tài khoản',
   ACCOUNT_RESET_PASSWORD: 'Đặt lại mật khẩu',
+  MAINTENANCE_CREATED: 'Tạo phiếu sửa chữa',
+  MAINTENANCE_TAKEN: 'Nhận phiếu sửa chữa',
+  MAINTENANCE_ASSIGNED: 'Giao phiếu sửa chữa',
+  MAINTENANCE_RESOLVED: 'Đánh dấu đã sửa xong',
+  MAINTENANCE_REOPENED: 'Sinh viên báo chưa sửa xong',
+  MAINTENANCE_CLOSED: 'Đóng phiếu sửa chữa',
+  MAINTENANCE_CANCELLED: 'Hủy phiếu sửa chữa',
 }
 
 export const AUDIT_TARGET_LABELS: Record<string, string> = {
@@ -57,6 +64,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   INSPECTION_ITEM: 'Mục tài sản',
   TERM: 'Kỳ học',
   ACCOUNT: 'Tài khoản',
+  MAINTENANCE: 'Phiếu sửa chữa',
 }
 
 export const ROLE_LABELS: Record<string, string> = {

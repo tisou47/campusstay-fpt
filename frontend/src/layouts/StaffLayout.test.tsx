@@ -75,7 +75,7 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
   expect(groupTitles()).toEqual(['Vận hành', 'Phòng và kỳ', 'Tiền', 'Hệ thống'])
   expect(items()).toEqual([
     'Tổng quan',
-    'Quầy KTX', 'Việc cần làm', 'Sinh viên',
+    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Sinh viên',
     'Tòa nhà', 'Loại phòng', 'Phòng', 'Kỳ học',
     'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
     'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
@@ -86,6 +86,7 @@ test('kế toán không thấy mục ngoài quyền, nhóm vẫn còn mục thì
   roles = ['ACCOUNTANT']
   await render()
   expect(items()).not.toContain('Việc cần làm')
+  expect(items()).not.toContain('Sửa chữa')
   expect(items()).not.toContain('Tài khoản')
   expect(groupTitles()).toContain('Vận hành')
 })
