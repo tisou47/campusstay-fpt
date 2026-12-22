@@ -14,6 +14,7 @@ import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.PageResult;
+import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -63,11 +64,13 @@ public class AnnouncementService {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final AuditService audit;
+    private final NotificationService notifications;
 
-    public AnnouncementService(JdbcClient jdbc, Clock clock, AuditService audit) {
+    public AnnouncementService(JdbcClient jdbc, Clock clock, AuditService audit, NotificationService notifications) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     // ---- manager ----
@@ -99,7 +102,15 @@ public class AnnouncementService {
         AdminView view = view(id);
         audit.record("ANNOUNCEMENT_CREATE", AuditTarget.announcement(id), null,
                 Map.of("title", view.title(), "audience", view.audience(), "buildings", view.buildingCodes()), null);
+        notifications.pushOnly(phoneOwners(id), view.title(), view.body());
         return view;
+    }
+
+    /** Students the post is meant for now who can sign in and have a phone. */
+    private List<Long> phoneOwners(long id) {
+        return jdbc.sql("SELECT s.id FROM students s JOIN users u ON u.student_id = s.id AND u.enabled JOIN announcements a ON a.id = ? WHERE "
+                        + AUDIENCE + " AND EXISTS (SELECT 1 FROM device_tokens d WHERE d.student_id = s.id) ORDER BY s.id")
+                .param(id).query(Long.class).list();
     }
 
     /** {@code status}: ACTIVE (shown now), CLOSED (removed or expired) or null for all. */

@@ -57,6 +57,11 @@ public class NotificationService {
         afterCommit(() -> devices.push(studentId, title, body));
     }
 
+    /** Only the push: the text itself is kept elsewhere (bảng tin). */
+    public void pushOnly(List<Long> studentIds, String title, String body) {
+        afterCommit(() -> studentIds.forEach(id -> devices.push(id, title, body)));
+    }
+
     /** The accountant recorded a refund as sent. The bank reference stays off the lock screen. */
     @Transactional
     public void refunded(long studentId, BigDecimal amount, LocalDate on) {
