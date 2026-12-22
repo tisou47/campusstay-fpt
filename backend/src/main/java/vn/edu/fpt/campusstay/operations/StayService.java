@@ -155,7 +155,7 @@ public class StayService {
     public BookingView checkIn(long bookingId, InspectionService.RecordInput input) {
         Locked b = lock(bookingId);
         requireCheckInAllowed(b);
-        long record = inspections.insert(bookingId, "CHECK_IN", inspections.items(input), input);
+        long record = inspections.insert(bookingId, "CHECK_IN", inspections.items(b.bedSpaceId(), input), input);
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN', check_in_date = ? WHERE id = ?").params(today(), bookingId).update();
         audit.record("STAFF_CHECKIN", AuditTarget.booking(bookingId), Map.of("status", b.status()), Map.of("status", "CHECKED_IN",
                 "inspectionId", record, "photos", input.photoIds() == null ? 0 : input.photoIds().size()), null);
@@ -259,7 +259,7 @@ public class StayService {
         }
         requireStatus(b, "CHECKED_IN");
         LeaveReason leaveReason = leaveReason(b, today(), input.leaveReason());
-        List<InspectionService.Item> items = inspections.items(input.record());
+        List<InspectionService.Item> items = inspections.items(b.bedSpaceId(), input.record());
         SettlementPlan p = plan(b, basis(items, input, leaveReason), today(), true);
         inspections.insert(bookingId, "CHECK_OUT", items, input.record());
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(p.leaveDate(), bookingId).update();
@@ -623,7 +623,7 @@ public class StayService {
             throw bedTaken();
         }
         if (checkedIn && input.inspection() != null) {
-            inspections.insert(newId, "CHECK_IN", inspections.items(input.inspection()), input.inspection());
+            inspections.insert(newId, "CHECK_IN", inspections.items(bed.id(), input.inspection()), input.inspection());
         }
         if (checkedIn) {
             // Slice 13 spec 6.5: someone left the old room, so its door code must change.

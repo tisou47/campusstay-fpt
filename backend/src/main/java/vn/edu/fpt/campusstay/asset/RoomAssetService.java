@@ -7,16 +7,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.fpt.campusstay.asset.AssetViews.AssetEvent;
 import vn.edu.fpt.campusstay.asset.AssetViews.AssetView;
+import vn.edu.fpt.campusstay.asset.AssetViews.RecordItem;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
+import vn.edu.fpt.campusstay.operations.InspectionService;
 import vn.edu.fpt.campusstay.operations.InspectionService.Condition;
 
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -154,6 +157,16 @@ public class RoomAssetService {
                 .param("bed", bedSpaceId).query(AssetView.class).list();
     }
 
+    /** Every line of an inspection record for this bed, in the catalog's order. */
+    public List<RecordItem> recordItems(long bedSpaceId) {
+        return jdbc.sql("""
+                        SELECT a.id AS asset_id, i.code, i.name, i.category, i.scope, i.damage_price, a.condition
+                        FROM room_assets a JOIN inspection_items i ON i.id = a.item_id
+                        WHERE a.removed_at IS NULL AND i.active AND (a.bed_space_id = :bed OR (a.bed_space_id IS NULL
+                            AND a.room_id = (SELECT room_id FROM bed_spaces WHERE id = :bed)))
+                        ORDER BY i.sort_order, i.id""").param("bed", bedSpaceId).query(RecordItem.class).list();
+    }
+
     @Transactional(readOnly = true)
     public List<AssetEvent> events(long id) {
         List<AssetEvent> events = jdbc.sql("""
@@ -225,6 +238,21 @@ public class RoomAssetService {
         jdbc.sql("UPDATE room_assets SET condition = ? WHERE id = ?").params(to.name(), id).update();
         event(id, "CONDITION", row.condition(), to.name(), source, sourceId, note);
         return true;
+    }
+
+    /**
+     * A record tells the register what it found (spec §4.2 rule 6). A student checking in can only report something worse:
+     * their "OK" never clears what staff marked. The caller holds the booking lock.
+     */
+    public void applyRecord(long bedSpaceId, List<InspectionService.Item> items, boolean byStaff, Long recordId) {
+        Map<String, InspectionService.Item> found = new HashMap<>();
+        items.forEach(i -> found.put(i.code(), i));
+        recordItems(bedSpaceId).stream().sorted(Comparator.comparingLong(RecordItem::assetId)).forEach(a -> {
+            InspectionService.Item i = found.get(a.code());
+            if (i != null && i.condition() != a.condition() && (byStaff || i.condition() != Condition.OK)) {
+                change(a.assetId(), i.condition(), "INSPECTION", recordId, i.note());
+            }
+        });
     }
 
     // ---------------------------------------------------------------- helpers

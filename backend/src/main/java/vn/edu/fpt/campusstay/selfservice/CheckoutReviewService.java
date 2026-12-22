@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
@@ -105,10 +106,13 @@ public class CheckoutReviewService {
     private final NotificationService notifications;
     private final AuditService audit;
     private final DamageChargeService charges;
+    private final RoomAssetService assets;
 
     public CheckoutReviewService(JdbcClient jdbc, Clock clock, JsonMapper json, SettingsService settings, StayService stays,
                                  InspectionService inspections, FileStorage files, StaffTaskService tasks,
-                                 NotificationService notifications, AuditService audit, DamageChargeService charges) {
+                                 NotificationService notifications, AuditService audit, DamageChargeService charges,
+                                 RoomAssetService assets) {
+        this.assets = assets;
         this.charges = charges;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -137,7 +141,7 @@ public class CheckoutReviewService {
         StayService.Locked b = stays.find(bookingId);
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         LeaveReason leaveReason = stays.leaveReason(b, leaveDate(bookingId), in.leaveReason());
-        List<InspectionService.Item> items = reviewItems(bookingId, in);
+        List<InspectionService.Item> items = reviewItems(b, in);
         files.requireReviewPhotos(in.photoIds(), in.itemPhotoIds());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
         return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), leaveReason),
@@ -151,7 +155,7 @@ public class CheckoutReviewService {
         StayService.Locked b = stays.lock(bookingId);
         StayService.requireStatus(b, "CHECKOUT_PENDING");
         LeaveReason leaveReason = stays.leaveReason(b, leaveDate(bookingId), in.leaveReason());
-        List<InspectionService.Item> items = reviewItems(bookingId, in);
+        List<InspectionService.Item> items = reviewItems(b, in);
         String[] photos = files.requireReviewPhotos(in.photoIds(), in.itemPhotoIds()); // every staff photo, so the student and app 1.2.1 see them
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
@@ -159,6 +163,9 @@ public class CheckoutReviewService {
                 "CHECKOUT_REVIEW");
         Instant due = sendStatement(b, items, photos, in.itemPhotoIds() == null ? Map.of() : in.itemPhotoIds(), in.damageAmount(),
                 in.damageReason(), in.note(), statement);
+        assets.applyRecord(b.bedSpaceId(), items, true, jdbc.sql(
+                        "SELECT id FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_OUT' ORDER BY id DESC LIMIT 1")
+                .param(bookingId).query(Long.class).optional().orElse(null));
         tasks.markInspected(bookingId);
         audit.record("CHECKOUT_REVIEW_CONFIRM", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_PENDING"),
                 leave(statement, Map.of("status", "CHECKOUT_REVIEW", "dueAt", due.toString(), "roomRefundAmount", statement.roomRefundAmount())),
@@ -177,7 +184,7 @@ public class CheckoutReviewService {
         }
         StayService.requireStatus(b, "CHECKED_IN", "OVERSTAY");
         LeaveReason leaveReason = stays.leaveReason(b, stays.today(), in.leaveReason());
-        List<InspectionService.Item> items = inspections.items(in.record());
+        List<InspectionService.Item> items = inspections.items(b.bedSpaceId(), in.record());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
         return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), leaveReason),
                         stays.today(), false)
@@ -211,7 +218,7 @@ public class CheckoutReviewService {
         }
         InspectionService.RecordInput record = new InspectionService.RecordInput(
                 in.items() == null ? List.of() : in.items(), in.photoIds(), in.note());
-        List<InspectionService.Item> items = inspections.items(record);
+        List<InspectionService.Item> items = inspections.items(b.bedSpaceId(), record);
         inspections.closeDueCheckIn(bookingId);
         LocalDate today = stays.today();
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
@@ -349,9 +356,9 @@ public class CheckoutReviewService {
     }
 
     /** The clerk's full item list; an item they turned DAMAGED/MISSING against the student's record needs its own photo. */
-    private List<InspectionService.Item> reviewItems(long bookingId, ReviewInput in) {
-        List<InspectionService.Item> items = inspections.items(new InspectionService.RecordInput(in.items(), in.photoIds(), in.note()));
-        Map<String, InspectionService.Condition> student = inspections.forBooking(bookingId).stream()
+    private List<InspectionService.Item> reviewItems(StayService.Locked b, ReviewInput in) {
+        List<InspectionService.Item> items = inspections.items(b.bedSpaceId(), new InspectionService.RecordInput(in.items(), in.photoIds(), in.note()));
+        Map<String, InspectionService.Condition> student = inspections.forBooking(b.id()).stream()
                 .filter(r -> r.kind().equals("CHECK_OUT")).reduce((x, y) -> y).map(r -> r.items().stream()
                         .collect(Collectors.toMap(InspectionService.Item::code, InspectionService.Item::condition)))
                 .orElse(Map.of());

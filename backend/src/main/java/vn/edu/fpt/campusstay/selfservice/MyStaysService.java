@@ -3,8 +3,10 @@ package vn.edu.fpt.campusstay.selfservice;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.asset.AssetViews.RecordItem;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
+import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.operations.FileStorage;
-import vn.edu.fpt.campusstay.operations.InspectionItemService;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.settings.SettingKey;
@@ -40,20 +42,18 @@ public class MyStaysService {
 
     public record SharedDamage(String itemName, BigDecimal total, BigDecimal amount, Instant dueAt, boolean disputed) {}
 
-    public record CatalogItem(String code, String name, String category, String scope, BigDecimal damagePrice) {}
-
-    public record Catalog(int minOverviewPhotos, int maxPhotos, List<CatalogItem> items) {}
+    public record Catalog(int minOverviewPhotos, int maxPhotos, List<RecordItem> items) {}
 
     private final JdbcClient jdbc;
     private final SettingsService settings;
     private final StayService stays;
-    private final InspectionItemService items;
+    private final RoomAssetService assets;
 
-    public MyStaysService(JdbcClient jdbc, SettingsService settings, StayService stays, InspectionItemService items) {
+    public MyStaysService(JdbcClient jdbc, SettingsService settings, StayService stays, RoomAssetService assets) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.stays = stays;
-        this.items = items;
+        this.assets = assets;
     }
 
     @Transactional(readOnly = true)
@@ -121,8 +121,20 @@ public class MyStaysService {
         return out;
     }
 
-    public Catalog catalog() {
-        return new Catalog(settings.getInt(SettingKey.MIN_OVERVIEW_PHOTOS), FileStorage.MAX_STUDENT_PHOTOS, items.active().stream()
-                .map(i -> new CatalogItem(i.code(), i.name(), i.category(), i.scope(), i.damagePrice())).toList());
+    /** App 1.3.0 sends no {@code bookingId}: then it is the stay they are in, else the next one they will check in to. */
+    @Transactional(readOnly = true)
+    public Catalog catalog(long studentId, Long bookingId) {
+        List<Long> beds = bookingId != null
+                ? jdbc.sql("SELECT bed_space_id FROM bookings WHERE id = ? AND student_id = ?").params(bookingId, studentId)
+                        .query(Long.class).list()
+                : jdbc.sql("""
+                        SELECT b.bed_space_id FROM bookings b JOIN academic_terms t ON t.id = b.term_id
+                        WHERE b.student_id = ? AND b.status IN ('ASSIGNED', """ + BookingStatuses.STAYING_SQL + """
+                        ) ORDER BY b.status = 'ASSIGNED', t.start_date, b.id LIMIT 1""").param(studentId).query(Long.class).list();
+        if (bookingId != null && beds.isEmpty()) {
+            throw BusinessException.notFound();
+        }
+        return new Catalog(settings.getInt(SettingKey.MIN_OVERVIEW_PHOTOS), FileStorage.MAX_STUDENT_PHOTOS,
+                beds.isEmpty() ? List.of() : assets.recordItems(beds.getFirst()));
     }
 }

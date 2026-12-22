@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.asset.AssetViews.RecordItem;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
@@ -31,6 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Inspection records (spec slice 7 §3.2). Each item copies the catalog's name and current damage price, so later
@@ -60,50 +64,57 @@ public class InspectionService {
                                      @Size(max = 1000) String note) {}
 
     private final JdbcClient jdbc;
-    private final InspectionItemService catalog;
+    private final RoomAssetService assets;
     private final FileStorage files;
     private final JsonMapper json;
     private final Clock clock;
     private final SettingsService settings;
     private final AuditService audit;
 
-    public InspectionService(JdbcClient jdbc, InspectionItemService catalog, FileStorage files, JsonMapper json, Clock clock,
+    public InspectionService(JdbcClient jdbc, RoomAssetService assets, FileStorage files, JsonMapper json, Clock clock,
                              SettingsService settings, AuditService audit) {
         this.settings = settings;
         this.audit = audit;
         this.jdbc = jdbc;
-        this.catalog = catalog;
+        this.assets = assets;
         this.files = files;
         this.json = json;
         this.clock = clock;
     }
 
-    /** Checks the input against the active catalog and returns the items as they will be stored. */
-    public List<Item> items(RecordInput input) {
-        Map<String, InspectionItemService.ItemView> active = new LinkedHashMap<>();
-        catalog.active().forEach(i -> active.put(i.code(), i));
+    /** Checks the input against what the bed and its room hold and returns the items as they will be stored. */
+    public List<Item> items(long bedSpaceId, RecordInput input) {
+        Map<String, RecordItem> held = new LinkedHashMap<>();
+        assets.recordItems(bedSpaceId).forEach(i -> held.put(i.code(), i));
         Set<String> seen = new HashSet<>();
         for (ItemInput i : input.items()) {
-            if (!active.containsKey(i.code()) || !seen.add(i.code())) {
+            if (!held.containsKey(i.code()) || !seen.add(i.code())) {
                 throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "UNKNOWN_ITEM",
-                        "Mục " + i.code() + " không có trong danh mục đang dùng hoặc bị lặp", Map.of("code", i.code()));
+                        "Mục " + i.code() + " không có trong sổ tài sản của phòng hoặc bị lặp", Map.of("code", i.code()));
             }
         }
-        List<String> missing = active.keySet().stream().filter(c -> !seen.contains(c)).toList();
+        List<String> missing = held.keySet().stream().filter(c -> !seen.contains(c)).toList();
         if (!missing.isEmpty()) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "MISSING_ITEMS",
                     "Biên bản còn thiếu " + missing.size() + " mục", Map.of("missing", missing));
         }
-        return input.items().stream().map(i -> {
-            InspectionItemService.ItemView c = active.get(i.code());
+        Map<String, ItemInput> given = input.items().stream().collect(Collectors.toMap(ItemInput::code, Function.identity()));
+        return held.values().stream().map(c -> {
+            ItemInput i = given.get(c.code());
             String note = i.note() == null || i.note().isBlank() ? null : i.note().trim();
             return new Item(c.code(), c.name(), i.condition(), note, c.damagePrice());
-        }).sorted((a, b) -> Integer.compare(active.get(a.code()).sortOrder(), active.get(b.code()).sortOrder())).toList();
+        }).toList();
     }
 
-    /** A record made by staff: validates photos and stores it; the caller holds the booking row lock. */
+    /** A record made by staff: validates photos, stores it and updates the register; the caller holds the booking row lock. */
     public long insert(long bookingId, String kind, List<Item> items, RecordInput input) {
-        return insert(bookingId, kind, items, files.requirePhotos(input.photoIds()), input.note(), "STAFF", false, Map.of());
+        long id = insert(bookingId, kind, items, files.requirePhotos(input.photoIds()), input.note(), "STAFF", false, Map.of());
+        assets.applyRecord(bedOf(bookingId), items, true, id);
+        return id;
+    }
+
+    private long bedOf(long bookingId) {
+        return jdbc.sql("SELECT bed_space_id FROM bookings WHERE id = ?").param(bookingId).query(Long.class).single();
     }
 
     private long insert(long bookingId, String kind, List<Item> items, String[] photos, String note, String submittedByRole,
@@ -119,7 +130,7 @@ public class InspectionService {
     }
 
     /**
-     * Slice 13 spec 5.2: a record the student makes in the app. Every active item; a damaged or missing one needs a note
+     * Slice 13 spec 5.2: a record the student makes in the app. Every item of the bed and room; a damaged or missing one needs a note
      * and a photo; enough overview photos; every photo taken with a capture token of this booking and kind (plan ruling
      * 6: {@code photo_paths} holds them all, {@code item_photos} only says which item each belongs to). One per kind.
      * The caller holds the booking row lock.
@@ -129,7 +140,8 @@ public class InspectionService {
                 .params(bookingId, kind).query(Boolean.class).single()) {
             throw new BusinessException(HttpStatus.CONFLICT, "RECORD_ALREADY_SUBMITTED", "Biên bản này đã được nộp, không sửa được");
         }
-        List<Item> items = items(new RecordInput(in.items().stream()
+        long bed = bedOf(bookingId);
+        List<Item> items = items(bed, new RecordInput(in.items().stream()
                 .map(i -> new ItemInput(i.code(), i.condition(), i.note())).toList(), null, in.note()));
         Map<String, List<String>> itemPhotos = new LinkedHashMap<>();
         List<UUID> all = new ArrayList<>(in.overviewPhotoIds() == null ? List.of() : in.overviewPhotoIds());
@@ -157,6 +169,9 @@ public class InspectionService {
         }
         String[] photos = files.requireCapturedPhotos(all, bookingId, kind);
         long id = insert(bookingId, kind, items, photos, in.note(), "STUDENT", false, itemPhotos);
+        if (kind.equals("CHECK_IN")) { // a check-out waits for staff to confirm it (CheckoutReviewService.confirm)
+            assets.applyRecord(bed, items, false, id);
+        }
         audit.record("INSPECTION_SUBMIT", AuditTarget.inspection(id), null,
                 Map.of("bookingId", bookingId, "kind", kind, "role", "STUDENT", "photos", photos.length), null);
         return id;
@@ -179,13 +194,14 @@ public class InspectionService {
                 .param(bookingId).query(Boolean.class).single();
     }
 
-    private List<Item> allOk() {
-        return catalog.active().stream().map(c -> new Item(c.code(), c.name(), Condition.OK, null, c.damagePrice())).toList();
+    private List<Item> fromRegister(long bookingId) {
+        return assets.recordItems(bedOf(bookingId)).stream()
+                .map(c -> new Item(c.code(), c.name(), c.condition(), null, c.damagePrice())).toList();
     }
 
-    /** Slice 13 spec 5.3: the student did not send their check-in record in time; every active item counts as OK. */
+    /** Slice 13 spec 5.3: the student did not send their check-in record in time; it says what the register says (BR-NP-04). */
     public long autoAcceptCheckIn(long bookingId, int hours) {
-        long id = insert(bookingId, "CHECK_IN", allOk(), new String[0], "Tự chốt sau " + hours + " giờ", "AUTO", true, Map.of());
+        long id = insert(bookingId, "CHECK_IN", fromRegister(bookingId), new String[0], "Tự chốt sau " + hours + " giờ", "AUTO", true, Map.of());
         audit.record("INSPECTION_AUTO", AuditTarget.inspection(id), null, Map.of("bookingId", bookingId), null);
         return id;
     }
@@ -205,7 +221,7 @@ public class InspectionService {
      *  would write it, so a preview reads the same damage. */
     public List<Item> baseline(long bookingId) {
         if (checkInDue(bookingId)) {
-            return allOk();
+            return fromRegister(bookingId);
         }
         return jdbc.sql("""
                         WITH RECURSIVE chain AS (

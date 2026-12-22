@@ -2,6 +2,7 @@ package vn.edu.fpt.campusstay.selfservice;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.edu.fpt.campusstay.student.SurveyService;
 
@@ -26,7 +27,7 @@ public class MyStaysController {
     }
 
     @GetMapping("/inspection-items")
-    MyStaysService.Catalog catalog() {
-        return stays.catalog();
+    MyStaysService.Catalog catalog(@RequestParam(required = false) Long bookingId) {
+        return stays.catalog(students.currentStudentId(), bookingId);
     }
 }
