@@ -3,6 +3,7 @@ package vn.edu.fpt.campusstay.termination;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.SimpleMailMessage;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 import vn.edu.fpt.campusstay.operations.OperationsTestBase;
@@ -10,6 +11,9 @@ import vn.edu.fpt.campusstay.operations.OperationsTestBase;
 import java.time.Instant;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,6 +82,16 @@ class TerminationOverdueIT extends OperationsTestBase {
         jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_PENDING' WHERE id = ?").param(stay).update();
         day("2026-12-20");
         assertThat(reminders()).isEqualTo(2);
+    }
+
+    /** Spec §2: a decision is told in the app only, never by email. */
+    @Test
+    void neverEmails() throws Exception {
+        long id = decide("2026-12-15");
+        day("2026-12-16");
+        assertThat(reminders()).isEqualTo(1);
+        call(manager, "POST", "/admin/terminations/" + id + "/cancel", "{\"reason\":\"Đã xem xét lại hồ sơ\"}").andExpect(status().isOk());
+        verify(mailSender, after(500).never()).send(any(SimpleMailMessage.class));
     }
 
     @Test

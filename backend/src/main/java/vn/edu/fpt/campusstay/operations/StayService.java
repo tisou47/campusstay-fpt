@@ -277,7 +277,19 @@ public class StayService {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
                     "Sinh viên đã nhận phòng kỳ sau, hãy ra quyết định cho lượt ở đó");
         }
-        return leaveUnused(b, "CANCELLED", 100, null, reason, write);
+        // What came in for the term, not today's price: a difference written off or never invoiced (ROOM_DIFF_MODE NONE)
+        // was not paid, and a cheaper room's refund already went back.
+        BigDecimal received = jdbc.sql("""
+                        SELECT greatest(0,
+                            coalesce((SELECT sum(i.paid_amount) FROM invoices i WHERE i.kind = 'REGISTRATION' AND i.application_id = o.application_id), 0)
+                          - coalesce((SELECT sum(l.amount) FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id
+                                      WHERE l.line_type = 'DEPOSIT' AND i.kind = 'REGISTRATION' AND i.application_id = o.application_id), 0)
+                          + coalesce((SELECT sum(i.paid_amount) FROM invoices i JOIN bookings x ON x.id = i.booking_id
+                                      WHERE i.kind = 'ROOM_DIFF' AND x.application_id = o.application_id), 0)
+                          - coalesce((SELECT sum(f.amount) FROM refunds f JOIN bookings x ON x.id = f.booking_id
+                                      WHERE f.kind = 'ROOM_DIFF' AND x.application_id = o.application_id), 0))
+                        FROM bookings o WHERE o.id = ?""").param(bookingId).query(BigDecimal.class).single();
+        return leaveUnused(b, "CANCELLED", 100, received, null, reason, write);
     }
 
     /** A decision to leave the dorm is in force: not cancelled, and the student has not left yet. */
@@ -303,7 +315,7 @@ public class StayService {
             String academic = jdbc.sql("SELECT academic_status FROM students WHERE id = ?").param(b.studentId())
                     .query(String.class).single();
             if (academic.equals("RESERVED") || academic.equals("DROPPED")) {
-                return leaveUnused(b, "CANCELLED", settings.getInt(LeaveReason.VOLUNTARY.percentKey()), LeaveReason.VOLUNTARY,
+                return leaveUnused(b, "CANCELLED", settings.getInt(LeaveReason.VOLUNTARY.percentKey()), null, LeaveReason.VOLUNTARY,
                         "Buộc rời trước khi nhận phòng", write);
             }
         }
@@ -418,11 +430,13 @@ public class StayService {
      * A booking that ends before the student ever moved in: forced leave (CANCELLED) or no-show (NO_SHOW). Room fee
      * back for the whole term at {@code percent}.
      */
-    Settlement leaveUnused(Locked b, String newStatus, int percent, LeaveReason leaveReason, String reason, boolean write) {
+    /** {@code received}: pay back exactly this instead of the price less open differences; the open ones are still closed. */
+    Settlement leaveUnused(Locked b, String newStatus, int percent, BigDecimal received, LeaveReason leaveReason, String reason,
+                           boolean write) {
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
         List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write);
-        roomRefund = roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
+        roomRefund = received != null ? received : roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
         boolean otherBooking = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
                         ))""")
@@ -444,7 +458,7 @@ public class StayService {
     public void noShow(long bookingId) {
         Locked b = lock(bookingId);
         if (b.status().equals("ASSIGNED")) {
-            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), null, "Không đến nhận phòng", true);
+            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), null, null, "Không đến nhận phòng", true);
         }
     }
 

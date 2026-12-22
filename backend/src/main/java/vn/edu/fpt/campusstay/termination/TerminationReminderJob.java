@@ -40,7 +40,7 @@ class TerminationReminderJob implements DailyJob {
                         SELECT b.student_id, d.leave_by FROM terminations d JOIN bookings b ON b.id = d.booking_id
                         WHERE d.cancelled_at IS NULL AND d.leave_by < ? AND b.status = 'CHECKED_IN' ORDER BY d.id""")
                 .param(day).query(Due.class).list();
-        due.forEach(d -> notifications.notify(d.studentId(), "Bạn đã quá hạn rời ký túc xá",
+        due.forEach(d -> notifications.inApp(d.studentId(), "Bạn đã quá hạn rời ký túc xá",
                 "Hạn rời là ngày " + d.leaveBy().format(DAY) + ". Hãy trả phòng ngay trên app hoặc tại quầy ký túc xá."));
         return due.isEmpty() ? List.of() : List.of(due.size() + " sinh viên quá hạn rời ký túc xá được nhắc");
     }

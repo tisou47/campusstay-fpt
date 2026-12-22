@@ -105,7 +105,7 @@ public class TerminationService {
                 .query(Long.class).single();
         audit.record("TERMINATION_CREATE", AuditTarget.booking(b.id()), null,
                 Map.of("id", id, "reason", r.reason(), "leaveBy", r.leaveBy().toString(), "nextTerms", nextTerms), note);
-        notifications.notify(b.studentId(), "Quyết định rời ký túc xá", "Bạn phải trả phòng trước hết ngày "
+        notifications.inApp(b.studentId(), "Quyết định rời ký túc xá", "Bạn phải trả phòng trước hết ngày "
                 + r.leaveBy().format(DAY) + ". Lý do: "
                 + (r.reason().equals("DISCIPLINE") ? "kỷ luật" : "từ phía nhà trường") + ". "
                 + nextTerms.stream().map(t -> "Đơn đăng ký kỳ " + t.termName() + " đã được hủy"
@@ -138,7 +138,7 @@ public class TerminationService {
                 .params(CurrentUser.id(), Timestamp.from(clock.instant()), why, id).update();
         audit.record("TERMINATION_CANCEL", AuditTarget.booking(b.id()), Map.of("id", id, "status", before.status()),
                 Map.of("id", id, "status", "CANCELLED"), why);
-        notifications.notify(b.studentId(), "Quyết định rời ký túc xá đã được hủy",
+        notifications.inApp(b.studentId(), "Quyết định rời ký túc xá đã được hủy",
                 "Bạn không còn phải rời ký túc xá theo quyết định trước. Lý do hủy: " + why);
         return view(id);
     }

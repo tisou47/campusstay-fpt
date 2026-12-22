@@ -8,6 +8,7 @@ import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 import vn.edu.fpt.campusstay.operations.OperationsTestBase;
 import vn.edu.fpt.campusstay.payment.PaymentService;
+import vn.edu.fpt.campusstay.settings.SettingKey;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -133,6 +134,47 @@ class TerminationNextTermIT extends OperationsTestBase {
         assertThat(bookingStatus(moved)).isEqualTo("CANCELLED");
         assertThat(goingBack()).isEqualTo(3_000_000);
         assertThat(jdbc.sql("SELECT status FROM invoices WHERE kind = 'ROOM_DIFF'").query(String.class).single()).isEqualTo("CANCELLED");
+    }
+
+    /** Pays 3.000.000 for R4, then the manager moves the next-term bed to the 4.200.000 R2. */
+    private long paidThenMovedToDearer() throws Exception {
+        long app = apply();
+        pay(app, 3_000_000);
+        long next = assign(app, bed(room, "B2"));
+        call(manager, "POST", "/admin/bookings/" + next + "/transfer", "{\"bedSpaceId\":%d,\"reason\":\"Phòng cũ ồn\"}"
+                .formatted(bed(room(r2, "201", Gender.MALE), "B1"))).andExpect(status().isOk());
+        return app;
+    }
+
+    @Test
+    void writtenOffDifferenceIsNotPaidOut() throws Exception {
+        paidThenMovedToDearer();
+        long diff = jdbc.sql("SELECT id FROM invoices WHERE kind = 'ROOM_DIFF'").query(Long.class).single();
+        call(accountant, "POST", "/admin/invoices/" + diff + "/write-off", "{\"reason\":\"Quản lý chuyển phòng, sinh viên không phải trả\"}")
+                .andExpect(status().isOk());
+        decide("SCHOOL").andExpect(status().isCreated());
+        assertThat(goingBack()).isEqualTo(3_000_000);
+    }
+
+    @Test
+    void withoutDifferenceInvoices_exactlyWhatWasPaidGoesBack() throws Exception {
+        setting(SettingKey.ROOM_DIFF_MODE, "NONE");
+        paidThenMovedToDearer();
+        decide("SCHOOL").andExpect(status().isCreated());
+        assertThat(goingBack()).isEqualTo(3_000_000);
+    }
+
+    @Test
+    void paidDifferenceGoesBackToo_andACheaperRoomsRefundIsNotGivenTwice() throws Exception {
+        paidThenMovedToDearer();
+        String code = jdbc.sql("SELECT code FROM invoices WHERE kind = 'ROOM_DIFF'").query(String.class).single();
+        payments.receive("TEST", "D1", BigDecimal.valueOf(1_200_000), code, clock.instant(), null).orElseThrow();
+        long dearer = jdbc.sql("SELECT id FROM bookings WHERE term_id = ? AND status = 'ASSIGNED'").param(spring).query(Long.class).single();
+        call(manager, "POST", "/admin/bookings/" + dearer + "/transfer", "{\"bedSpaceId\":%d,\"reason\":\"Phòng cũ ồn\"}"
+                .formatted(bed(room, "B3"))).andExpect(status().isOk());
+        assertThat(goingBack()).isEqualTo(1_200_000); // the cheaper room's own refund
+        decide("SCHOOL").andExpect(status().isCreated());
+        assertThat(goingBack()).isEqualTo(4_200_000);
     }
 
     @Test

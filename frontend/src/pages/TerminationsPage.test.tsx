@@ -113,7 +113,7 @@ const fill = async (reason: string) => {
 
 test('bảng hiện đủ năm trạng thái, lý do, hạn; lọc gửi lên máy chủ', async () => {
   await render()
-  for (const t of ['Quá hạn', 'Chờ rời', 'Đang quyết toán', 'Đã rời', 'Đã hủy', 'Kỷ luật', 'Từ phía nhà trường', '07/12/2026', 'DOM_A-101']) {
+  for (const t of ['Quá hạn', 'Chờ rời', 'Đang quyết toán', 'Đã rời', 'Đã hủy', 'Kỷ luật', 'Từ phía nhà trường', '07/12/2026', 'DOM_A-101', 'Quản lý A']) {
     expect(text()).toContain(t)
   }
   await choose('Trạng thái', 'Quá hạn')

@@ -58,6 +58,7 @@ export function TerminationsPage() {
               { title: 'Kỳ', dataIndex: 'termName' },
               { title: 'Lý do', dataIndex: 'reason', render: (r: TerminationReason) => TERMINATION_REASON[r] },
               { title: 'Rời trước hết ngày', dataIndex: 'leaveBy', render: (d: string) => dayjs(d).format('DD/MM/YYYY') },
+              { title: 'Người ra', dataIndex: 'createdBy' },
               { title: 'Trạng thái', dataIndex: 'status', render: (s: Status) => <StatusTag tone={TERMINATION_STATUS[s].tone}>{TERMINATION_STATUS[s].label}</StatusTag> },
             ]}
           />
