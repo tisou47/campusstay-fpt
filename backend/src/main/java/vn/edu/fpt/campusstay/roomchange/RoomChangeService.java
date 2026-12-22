@@ -323,6 +323,35 @@ public class RoomChangeService {
                 .map(StayService.TypeDiff::diff).findFirst().orElse(BigDecimal.ZERO);
     }
 
+    // ---- job ----
+
+    /** Closes what can no longer happen at {@code now}; returns how many. Runs again harmlessly. */
+    @Transactional
+    public int expire(Instant now) {
+        Timestamp at = Timestamp.from(now);
+        List<Long> late = jdbc.sql("""
+                        UPDATE room_change_requests SET status = 'EXPIRED', updated_at = ?
+                        WHERE status = 'INVITED' AND respond_by <= ? RETURNING id""")
+                .params(at, at).query(Long.class).list();
+        for (long id : late) {
+            audit.record("ROOM_CHANGE_EXPIRED", AuditTarget.roomChange(id), Map.of("status", "INVITED"),
+                    Map.of("status", "EXPIRED"), "Quá hạn trả lời");
+            notifier.expired(id);
+        }
+        List<Long> stale = jdbc.sql("""
+                        UPDATE room_change_requests c SET status = 'CANCELLED', decision_note = 'Lượt ở đã thay đổi', updated_at = ?
+                        WHERE c.status IN ('INVITED', 'PENDING') AND EXISTS
+                            (SELECT 1 FROM bookings b WHERE b.id IN (c.booking_id, c.partner_booking_id) AND b.status <> 'CHECKED_IN')
+                        RETURNING c.id""")
+                .param(at).query(Long.class).list();
+        for (long id : stale) {
+            audit.record("ROOM_CHANGE_CANCELLED", AuditTarget.roomChange(id), null, Map.of("status", "CANCELLED"),
+                    "Lượt ở đã thay đổi");
+            notifier.stale(id);
+        }
+        return late.size() + stale.size();
+    }
+
     // ---- rules ----
 
     /** Spec §4.3 rule 1, in the order a student can act on. */
