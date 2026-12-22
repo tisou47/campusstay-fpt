@@ -108,3 +108,16 @@ test('a student who left sees history but cannot report', async () => {
   await render(false)
   expect(button('Báo hư hỏng')).toBeUndefined()
 })
+
+test('cancelling asks first and posts only after the student agrees', async () => {
+  list = [ticket(1, 'OPEN')]
+  actions = ['CANCEL']
+  await render(true)
+  await act(async () => (document.querySelector('[data-testid="ticket-1"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(button('Hủy phiếu')).toBeTruthy())
+  await act(async () => button('Hủy phiếu')!.click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Hủy phiếu SC-000001?'))
+  expect(posts('/cancel')).toHaveLength(0)
+  await act(async () => button('Đồng ý hủy')!.click())
+  await vi.waitFor(() => expect(posts('/me/maintenance-requests/1/cancel')).toHaveLength(1))
+})

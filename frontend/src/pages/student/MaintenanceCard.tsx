@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Checkbox, Flex, Input, List, Modal, Radio, Space, Timeline, Typography } from 'antd'
+import { Alert, App, Button, Card, Checkbox, Flex, Input, List, Modal, Popconfirm, Radio, Space, Timeline, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { json, type MaintenanceCategory, type MaintenanceDetail, type MaintenanceRequest, type MaintenanceUrgency } from '../../api/types'
@@ -138,7 +138,10 @@ function TicketModal({ id, onClose }: { id: number; onClose: () => void }) {
               )}
               {actions.includes('REOPEN') && <Button onClick={() => { setReason(''); setTried(false); setReopening(true) }}>Chưa sửa xong</Button>}
               {actions.includes('CANCEL') && (
-                <Button danger loading={act.isPending} onClick={() => act.mutate({ path: 'cancel', done: 'Đã hủy phiếu' })}>Hủy phiếu</Button>
+                <Popconfirm title={`Hủy phiếu ${d.request.code}?`} description="Phiếu đã hủy không mở lại được." okText="Đồng ý hủy"
+                  cancelText="Không" onConfirm={() => act.mutate({ path: 'cancel', done: 'Đã hủy phiếu' })}>
+                  <Button danger loading={act.isPending}>Hủy phiếu</Button>
+                </Popconfirm>
               )}
             </Space>
             {reopening && (
