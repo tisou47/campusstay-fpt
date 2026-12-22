@@ -585,6 +585,9 @@ export interface Booking {
   roomTypeName: string
   previousBookingId: number | null
   note: string | null
+  /** Of the decision to leave the dorm on this stay, not cancelled; null without one. */
+  terminationReason: TerminationReason | null
+  leaveBy: string | null
 }
 
 export interface InspectionItem {
@@ -1138,6 +1141,35 @@ export interface RoomChangeOptions {
 export interface RoomChangeDetail {
   request: RoomChangeRequest
   targets: TransferTarget[]
+}
+
+export type TerminationReason = 'DISCIPLINE' | 'SCHOOL'
+
+/** A decision that a student living here must leave by the end of `leaveBy`. */
+export interface TerminationDecision {
+  id: number
+  bookingId: number
+  studentCode: string
+  fullName: string
+  termName: string
+  room: string
+  bedLabel: string
+  reason: TerminationReason
+  note: string
+  leaveBy: string
+  status: 'OPEN' | 'OVERDUE' | 'LEAVING' | 'LEFT' | 'CANCELLED'
+  createdBy: string
+  createdAt: string
+  cancelledBy: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+}
+
+/** A later term's application that the decision cancels. */
+export interface TerminationNextTerm {
+  applicationId: number
+  termName: string
+  refund: number
 }
 
 export type AnnouncementCategory = 'REGISTRATION' | 'FINANCE' | 'RULES' | 'OPERATIONS'

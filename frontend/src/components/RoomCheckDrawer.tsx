@@ -80,7 +80,7 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
   const [note, setNote] = useState('')
   const [damage, setDamage] = useState<number | null>(null)
   const [reason, setReason] = useState('')
-  const [leaveReason, setLeaveReason] = useState<LeaveReason | null>(null)
+  const [picked, setLeaveReason] = useState<LeaveReason | null>(null)
   const [preview, setPreview] = useState<Settlement | null>(null)
   const [doorCode, setDoorCode] = useState(false)
   const { data, isLoading } = useQuery({
@@ -89,6 +89,7 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
     enabled: bookingId !== null,
   })
   const value = edited ?? fromRecord(data?.checkOut ?? null)
+  const leaveReason = data?.booking.terminationReason ?? picked
   const close = () => {
     setValue(null)
     setNote('')
@@ -168,7 +169,7 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
                 <Input style={{ width: 360 }} maxLength={500} placeholder="Lý do (bắt buộc khi sửa số tiền)" value={reason}
                   onChange={(e) => edit(() => setReason(e.target.value))} />
               </Space>
-              {early && <LeaveReasonSelect value={leaveReason} onChange={(v) => edit(() => setLeaveReason(v))} />}
+              {early && <LeaveReasonSelect value={leaveReason} locked={!!data.booking.terminationReason} onChange={(v) => edit(() => setLeaveReason(v))} />}
               {preview && <SettlementTable s={preview} statement />}
               <Space style={{ marginTop: 16 }}>
                 <Button onClick={() => calc.mutate()} loading={calc.isPending} disabled={uploading || (early && leaveReason === null)}>Tính bảng kê</Button>

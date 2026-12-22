@@ -101,3 +101,17 @@ test('bảng kê cũ trừ nợ điện nước vào cọc thì không ghi "tín
   expect(document.body.textContent).toContain('Nợ điện nước')
   expect(document.body.textContent).not.toContain('Điện nước tính sau khi kết thúc kỳ')
 })
+
+test('có quyết định buộc rời thì lý do điền sẵn và khóa, nhân viên tính được ngay cả lý do nhà trường', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) => (path === '/clock' ? CLOCK : path.endsWith('/preview') ? SETTLEMENT : []))
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_STAFF'] } } as unknown as ReturnType<typeof useAuth>)
+  const booking = { id: 3, status: 'CHECKED_IN', endDate: '2027-02-07', terminationReason: 'SCHOOL', leaveBy: '2026-12-15' } as Booking
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><CheckOutModal booking={booking} onClose={() => {}} /></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.querySelector('.leave-reason.ant-select-disabled')?.textContent).toContain('Lý do khách quan từ nhà trường'))
+  const ok = document.querySelector<HTMLButtonElement>('.ant-modal-footer .ant-btn-primary')!
+  expect(ok.disabled).toBe(false)
+  await act(async () => ok.click())
+  const sent = vi.mocked(api).mock.calls.find(([p]) => p === '/admin/bookings/3/check-out/preview')
+  expect(JSON.parse(sent![1]!.body as string).leaveReason).toBe('SCHOOL')
+})
