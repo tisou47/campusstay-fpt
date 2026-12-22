@@ -72,7 +72,7 @@ class NoDepositIT extends OperationsTestBase {
     void noShow_onlyRoomFeeRefund() {
         long assigned = booking(student("SE180002", Gender.MALE), bed(room(r4, "102", Gender.MALE), "B1"), spring, "ASSIGNED");
         heldDeposit(jdbc.sql("SELECT student_id FROM bookings WHERE id = ?").param(assigned).query(Long.class).single());
-        stays.noShow(assigned);
+        stays.noShow(assigned, java.time.LocalDate.parse("2027-04-01"));
         assertThat(bookingStatus(assigned)).isEqualTo("NO_SHOW");
         assertThat(count("SELECT count(*) FROM refunds WHERE kind = 'DEPOSIT'")).isZero();
     }

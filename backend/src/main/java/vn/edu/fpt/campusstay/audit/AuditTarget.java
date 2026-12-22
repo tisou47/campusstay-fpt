@@ -73,6 +73,10 @@ public record AuditTarget(String type, String id) {
         return new AuditTarget("INVOICE", String.valueOf(id));
     }
 
+    public static AuditTarget lateCheckIn(long id) {
+        return new AuditTarget("LATE_CHECKIN", String.valueOf(id));
+    }
+
     public static AuditTarget term(long id) {
         return new AuditTarget("TERM", String.valueOf(id));
     }

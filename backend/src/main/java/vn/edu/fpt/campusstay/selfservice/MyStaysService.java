@@ -7,6 +7,7 @@ import vn.edu.fpt.campusstay.asset.AssetViews.RecordItem;
 import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.operations.FileStorage;
+import vn.edu.fpt.campusstay.operations.LateCheckInService;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.settings.SettingKey;
@@ -30,14 +31,14 @@ public class MyStaysService {
      * is nothing to answer. {@code disputedAt}: anyone's dispute, which holds the statement until the manager decides;
      * {@code disputed}: this student's own. {@code sharedDamages}: this student's shares of a roommate's check-out still
      * open to dispute. {@code termination}: null unless a decision to leave is in force. {@code checkInDeadline}: null
-     * unless the student still has to check in.
+     * unless the student still has to check in. {@code lateCheckIn}: null unless ASSIGNED.
      */
     public record StayView(long bookingId, long termId, String termName, LocalDate startDate, LocalDate endDate, String room,
                            String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
                            LocalDate checkInFrom, boolean checkInAllowed, boolean rollsOver, boolean renewedSameBed,
                            Instant reportDueAt, Instant reviewDueAt, Instant disputedAt, boolean disputed,
                            List<SharedDamage> sharedDamages, Termination termination, LocalDate moveInOn,
-                           LocalDate checkInDeadline) {}
+                           LocalDate checkInDeadline, LateCheckInService.LateCheckIn lateCheckIn) {}
 
     /** The student must leave the dorm by the end of {@code leaveBy}; {@code overdue}: that day has passed and they have not. */
     public record Termination(String reason, String note, LocalDate leaveBy, boolean overdue) {}
@@ -50,12 +51,15 @@ public class MyStaysService {
     private final SettingsService settings;
     private final StayService stays;
     private final RoomAssetService assets;
+    private final LateCheckInService late;
 
-    public MyStaysService(JdbcClient jdbc, SettingsService settings, StayService stays, RoomAssetService assets) {
+    public MyStaysService(JdbcClient jdbc, SettingsService settings, StayService stays, RoomAssetService assets,
+                         LateCheckInService late) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.stays = stays;
         this.assets = assets;
+        this.late = late;
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +71,7 @@ public class MyStaysService {
         int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
         LocalDate today = stays.today();
         Map<Long, List<SharedDamage>> shared = sharedDamages(studentId);
-        return jdbc.sql("""
+        List<Row> rows = jdbc.sql("""
                         SELECT bk.id AS booking_id, t.id AS term_id, t.name AS term_name, t.status AS term_status, t.start_date,
                                t.end_date, bu.code || '-' || r.room_number AS room, bs.label AS bed_label, bk.status,
                                bk.check_in_date, bk.check_out_date,
@@ -93,7 +97,9 @@ public class MyStaysService {
                             AND bk.status IN (""" + BookingStatuses.STAYING_SQL + """
                             )
                         WHERE bk.student_id = ? ORDER BY t.start_date DESC, bk.id DESC""")
-                .param(studentId).query(Row.class).list().stream().map(r -> {
+                .param(studentId).query(Row.class).list();
+        Map<Long, LateCheckInService.LateCheckIn> asked = late.forBookings(rows.stream().map(Row::bookingId).toList());
+        return rows.stream().map(r -> {
                     LocalDate from = r.moveInOn().minusDays(early);
                     // The same rule as StayService.requireCheckInAllowed.
                     boolean allowed = r.status().equals("ASSIGNED") && !r.rollsOver()
@@ -104,7 +110,8 @@ public class MyStaysService {
                             shared.getOrDefault(r.bookingId(), List.of()),
                             r.leaveBy() == null ? null : new Termination(r.leaveReason(), r.leaveNote(), r.leaveBy(),
                                     r.leaveBy().isBefore(today) && (r.status().equals("CHECKED_IN") || r.status().equals("OVERSTAY"))),
-                            r.moveInOn(), r.status().equals("ASSIGNED") && !r.rollsOver() ? r.deadline() : null);
+                            r.moveInOn(), r.status().equals("ASSIGNED") && !r.rollsOver() ? r.deadline() : null,
+                            asked.get(r.bookingId()));
                 }).toList();
     }
 

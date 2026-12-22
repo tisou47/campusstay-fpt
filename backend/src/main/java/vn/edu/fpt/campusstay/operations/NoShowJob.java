@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 /**
  * Spec slice 7 §6, for day d: an ASSIGNED booking of a started term (OPEN or ACTIVE: the status job may run after
- * this one on the start day) with d past its last day to check in becomes NO_SHOW, its bed goes back and money is
+ * this one on the start day) with d past its last day to check in (see StayService.LOST_SQL) becomes NO_SHOW, its bed goes back and money is
  * settled; three days before that last day the report warns and each student gets a reminder email.
  */
 @Component
@@ -46,12 +46,12 @@ class NoShowJob implements DailyJob {
         record Due(long id, String termName) {}
         List<Due> due = jdbc.sql("""
                         SELECT bk.id, t.name AS term_name FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id %s
-                        WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND %s < ?
-                          AND""".formatted(StayService.JOIN_APPLICATION, StayService.DEADLINE_SQL) + StayService.NOT_ROLLING_OVER + """
+                        WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND %s
+                          AND""".formatted(StayService.JOIN_APPLICATION, StayService.LOST_SQL) + StayService.NOT_ROLLING_OVER + """
 
                         ORDER BY bk.id""")
-                .param(day).query(Due.class).list();
-        due.forEach(d -> stays.noShow(d.id()));
+                .param("day", day).query(Due.class).list();
+        due.forEach(d -> stays.noShow(d.id(), day));
         due.stream().collect(Collectors.groupingBy(Due::termName, Collectors.counting())).forEach((term, n) ->
                 out.add("Kỳ " + term + ": " + n + " booking không đến nhận phòng, giường được trả lại"));
 

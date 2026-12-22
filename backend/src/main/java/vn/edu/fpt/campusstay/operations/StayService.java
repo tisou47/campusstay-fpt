@@ -77,6 +77,14 @@ public class StayService {
     public static final String DEADLINE_SQL = "coalesce(bk.hold_until, " + MOVE_IN_SQL + " + coalesce((SELECT CAST(value AS integer)"
             + " FROM system_settings WHERE key = 'NO_SHOW_DAYS'), " + SettingKey.NO_SHOW_DAYS.defaultValue() + "))";
 
+    /** The request {@code l} is about the stay {@code bk}: not left from a stay the student lost earlier in the term. */
+    static final String LATE_REQUEST_OF_STAY = "(ra.id IS NULL OR l.created_at >= ra.created_at)";
+
+    /** On day {@code :day} the bed goes back: the last day is past, and no waiting late request asks for a day still to come. */
+    static final String LOST_SQL = DEADLINE_SQL + " < :day AND NOT EXISTS (SELECT 1 FROM late_checkin_requests l"
+            + " WHERE l.student_id = bk.student_id AND l.term_id = bk.term_id AND l.status = 'PENDING' AND l.requested_on >= :day AND "
+            + LATE_REQUEST_OF_STAY + ")";
+
     static final String BOOKING_SELECT = """
             SELECT bk.id, bk.student_id, s.student_code, s.full_name, s.gender, s.academic_status, bk.term_id,
                    t.name AS term_name, t.status AS term_status, t.start_date, t.end_date, bk.status, bk.check_in_date,
@@ -482,11 +490,17 @@ public class StayService {
                 leaveReason == null ? null : leaveReason.name());
     }
 
-    /** Spec §6, from the daily job (inside its day's transaction): skipped when the booking moved on meanwhile. */
+    /**
+     * Spec §6, from the daily job for {@code day} (inside its day's transaction): skipped when the booking moved on or its
+     * last day changed meanwhile.
+     */
     @Transactional
-    public void noShow(long bookingId) {
+    public void noShow(long bookingId, LocalDate day) {
         Locked b = lock(bookingId);
-        if (b.status().equals("ASSIGNED")) {
+        boolean lost = jdbc.sql("SELECT EXISTS (SELECT 1 FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id "
+                        + JOIN_APPLICATION + " WHERE bk.id = :id AND bk.status = 'ASSIGNED' AND " + LOST_SQL + ")")
+                .param("id", bookingId).param("day", day).query(Boolean.class).single();
+        if (lost) {
             leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), null, null, "Không đến nhận phòng", true);
         }
     }
