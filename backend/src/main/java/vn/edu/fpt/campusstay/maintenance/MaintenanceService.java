@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
@@ -12,9 +13,11 @@ import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.CreateRequest;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.EventView;
+import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.MyAsset;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.RequestDetail;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.RequestView;
 import vn.edu.fpt.campusstay.operations.FileStorage;
+import vn.edu.fpt.campusstay.operations.InspectionService.Condition;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -42,15 +45,17 @@ public class MaintenanceService {
             SELECT m.id, 'SC-' || lpad(m.id::text, greatest(6, length(m.id::text)), '0') AS code, m.room_id,
                    bu.code || '-' || r.room_number AS room_label, bu.id AS building_id, m.category, m.urgency, m.status,
                    m.description, m.assignee_id, u.email AS assignee_email, s.student_code AS reporter_code,
-                   s.full_name AS reporter_name, m.created_at, m.resolved_at, m.confirm_by
+                   s.full_name AS reporter_name, m.created_at, m.resolved_at, m.confirm_by, m.asset_id,
+                   'TS-' || lpad(m.asset_id::text, greatest(6, length(m.asset_id::text)), '0') AS asset_code, i.name AS asset_name
             FROM maintenance_requests m JOIN rooms r ON r.id = m.room_id JOIN buildings bu ON bu.id = r.building_id
-            JOIN students s ON s.id = m.reporter_student_id LEFT JOIN users u ON u.id = m.assignee_id""";
+            JOIN students s ON s.id = m.reporter_student_id LEFT JOIN users u ON u.id = m.assignee_id
+            LEFT JOIN room_assets a ON a.id = m.asset_id LEFT JOIN inspection_items i ON i.id = a.item_id""";
 
     /** The student's current stay: the room they live in now. */
-    record Living(long bookingId, long roomId) {}
+    record Living(long bookingId, long roomId, long bedSpaceId) {}
 
     /** The fields the rules read. */
-    record Row(long id, long roomId, long reporterStudentId, String status, boolean staffMayEnter, Long assigneeId) {}
+    record Row(long id, long roomId, long reporterStudentId, String status, boolean staffMayEnter, Long assigneeId, Long assetId) {}
 
     final JdbcClient jdbc;
     final Clock clock;
@@ -58,9 +63,11 @@ public class MaintenanceService {
     final MaintenanceNotifier notifier;
     final SettingsService settings;
     private final FileStorage files;
+    private final RoomAssetService assets;
 
     public MaintenanceService(JdbcClient jdbc, Clock clock, AuditService audit, FileStorage files,
-                              MaintenanceNotifier notifier, SettingsService settings) {
+                              MaintenanceNotifier notifier, SettingsService settings, RoomAssetService assets) {
+        this.assets = assets;
         this.jdbc = jdbc;
         this.clock = clock;
         this.audit = audit;
@@ -74,6 +81,9 @@ public class MaintenanceService {
     @Transactional
     public RequestDetail create(long studentId, CreateRequest body) {
         Living living = living(studentId).orElseThrow(MaintenanceService::notLiving);
+        if (body.assetId() != null && assets.ofBed(living.bedSpaceId()).stream().noneMatch(a -> a.id() == body.assetId())) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "ASSET_NOT_YOURS", "Món này không thuộc giường hoặc phòng của bạn");
+        }
         List<UUID> photoIds = body.photoIds() == null ? List.of() : body.photoIds();
         String[] paths = files.requireCapturedPhotos(photoIds, living.bookingId(), "MAINTENANCE");
         if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM maintenance_request_photos WHERE file_id::text = ANY (CAST(? AS text[])))")
@@ -83,10 +93,10 @@ public class MaintenanceService {
         }
         long id = jdbc.sql("""
                         INSERT INTO maintenance_requests (room_id, booking_id, reporter_student_id, category, urgency,
-                                                          description, staff_may_enter, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                                                          description, staff_may_enter, created_at, asset_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
                 .params(living.roomId(), living.bookingId(), studentId, body.category(), body.urgency(),
-                        body.description().strip(), body.staffMayEnter(), Timestamp.from(clock.instant()))
+                        body.description().strip(), body.staffMayEnter(), Timestamp.from(clock.instant()), body.assetId())
                 .query(Long.class).single();
         for (UUID photo : photoIds) {
             jdbc.sql("INSERT INTO maintenance_request_photos (request_id, file_id) VALUES (?, ?)").params(id, photo).update();
@@ -95,6 +105,13 @@ public class MaintenanceService {
         audit.record("MAINTENANCE_CREATED", AuditTarget.maintenance(id), null,
                 Map.of("roomId", living.roomId(), "category", body.category(), "urgency", body.urgency()), null);
         return detailForStudent(studentId, id);
+    }
+
+    /** Empty when they do not live here now. */
+    @Transactional(readOnly = true)
+    public List<MyAsset> assets(long studentId) {
+        return living(studentId).map(l -> assets.ofBed(l.bedSpaceId())).orElse(List.of()).stream()
+                .map(a -> new MyAsset(a.id(), a.code(), a.itemName(), a.scope(), a.condition())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -135,6 +152,7 @@ public class MaintenanceService {
         requireReporterLiving(studentId, id);
         move(id, "IN_PROGRESS", List.of("RESOLVED"), "resolved_at = NULL, confirm_by = NULL");
         event(id, CurrentUser.id(), "REOPENED", reason.strip());
+        tellRegister(row(id), Condition.DAMAGED);
         audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
                 Map.of("status", "IN_PROGRESS"), reason.strip());
         return detailForStudent(studentId, id);
@@ -278,6 +296,7 @@ public class MaintenanceService {
         Instant confirmBy = now.plus(Duration.ofDays(settings.getInt(SettingKey.MAINTENANCE_CONFIRM_DAYS)));
         move(id, "RESOLVED", List.of("IN_PROGRESS"), "resolved_at = ?, confirm_by = ?", Timestamp.from(now), Timestamp.from(confirmBy));
         event(id, CurrentUser.id(), "RESOLVED", note.strip());
+        tellRegister(row, Condition.OK);
         audit.record("MAINTENANCE_RESOLVED", AuditTarget.maintenance(id), Map.of("status", "IN_PROGRESS"),
                 Map.of("status", "RESOLVED", "confirmBy", confirmBy.toString()), null);
         notifier.resolved(id);
@@ -362,7 +381,7 @@ public class MaintenanceService {
 
     Row lockRow(long id) {
         return jdbc.sql("""
-                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id
+                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id, asset_id
                         FROM maintenance_requests WHERE id = ? FOR UPDATE""")
                 .param(id).query(Row.class).optional().orElseThrow(BusinessException::notFound);
     }
@@ -371,16 +390,23 @@ public class MaintenanceService {
         return new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Phiếu không còn ở trạng thái cho phép thao tác này");
     }
 
+    /** The ticket's thing, when it names one still in the room, is now {@code condition} (spec 2026-12-22-tai-san-phong §4.2). */
+    private void tellRegister(Row row, Condition condition) {
+        if (row.assetId() != null) {
+            assets.change(row.assetId(), condition, "MAINTENANCE", row.id(), null);
+        }
+    }
+
     Optional<Living> living(long studentId) {
         return jdbc.sql("""
-                        SELECT bk.id AS booking_id, bs.room_id FROM bookings bk JOIN bed_spaces bs ON bs.id = bk.bed_space_id
+                        SELECT bk.id AS booking_id, bs.room_id, bs.id AS bed_space_id FROM bookings bk JOIN bed_spaces bs ON bs.id = bk.bed_space_id
                         WHERE bk.student_id = ? AND bk.status IN ('CHECKED_IN', 'OVERSTAY') ORDER BY bk.id DESC LIMIT 1""")
                 .param(studentId).query(Living.class).optional();
     }
 
     Row row(long id) {
         return jdbc.sql("""
-                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id
+                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id, asset_id
                         FROM maintenance_requests WHERE id = ?""")
                 .param(id).query(Row.class).optional().orElseThrow(BusinessException::notFound);
     }
