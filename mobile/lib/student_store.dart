@@ -15,6 +15,7 @@ const _stays = '/me/stays';
 const _announcements = '/me/announcements';
 const _notifications = '/me/notifications';
 const _privacy = '/me/privacy';
+const _familyDays = '/me/family-days';
 const _parts = {
   _registration: 'đăng ký',
   _invoices: 'hóa đơn',
@@ -29,6 +30,7 @@ const _parts = {
   '/me/profile': 'hồ sơ',
   '/clock': 'giờ máy chủ',
   _privacy: 'dữ liệu cá nhân',
+  _familyDays: 'ngày gia đình',
 };
 const _pollEvery = Duration(seconds: 5);
 
@@ -68,6 +70,9 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Null until loaded, and from an older server that has no privacy API.
   Privacy? privacy;
+
+  /// Null until loaded, and from an older server that has no family days.
+  List<FamilyDay>? familyDays;
 
   /// Posts and own notifications together.
   int get unread =>
@@ -115,6 +120,11 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     _load('/me/credit', (j) => credit = Credit.fromJson(j)),
     _load('/me/profile', (j) => profile = Student.fromJson(j)),
     _load(_privacy, (j) => privacy = Privacy.fromJson(j), absent: () => privacy = null),
+    _load(
+      _familyDays,
+      (j) => familyDays = [for (final d in j as List) FamilyDay.fromJson(d)],
+      absent: () => familyDays = null,
+    ),
     _load('/clock', (j) {
       clock = ClockInfo.fromJson(j);
       serverClock = ServerClock(clock!.now);
@@ -151,6 +161,11 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> readNotice(String version) => _write('POST', '/me/privacy/notice', {'version': version});
 
   Future<bool> requestErasure(String? reason) => _write('POST', '/me/privacy/erasure', {'reason': reason});
+
+  Future<bool> registerFamily(int dayId, Map<String, Object> body) =>
+      _write('POST', '/me/family-days/$dayId/registration', body);
+
+  Future<bool> cancelFamily(int dayId) => _write('DELETE', '/me/family-days/$dayId/registration');
 
   Future<bool> checkIn(int bookingId) => _write('POST', '/me/bookings/$bookingId/check-in');
 

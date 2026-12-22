@@ -75,7 +75,7 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
   expect(groupTitles()).toEqual(['Vận hành', 'Phòng và kỳ', 'Tiền', 'Hệ thống'])
   expect(items()).toEqual([
     'Tổng quan',
-    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Kiểm tra phòng', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Sinh viên', 'Yêu cầu xóa dữ liệu',
+    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Kiểm tra phòng', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Ngày gia đình', 'Sinh viên', 'Yêu cầu xóa dữ liệu',
     'Tòa nhà', 'Loại phòng', 'Phòng', 'Tài sản phòng', 'Kỳ học',
     'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
     'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
@@ -131,4 +131,9 @@ test('chỉ quản lý KTX thấy Yêu cầu xóa dữ liệu, và mục đó đ
       <MemoryRouter initialEntries={['/students/erasure-requests']}><App><StaffLayout /></App></MemoryRouter>
     </QueryClientProvider>))
   expect(nav().querySelector('li.ant-menu-item-selected')?.textContent).toBe('Yêu cầu xóa dữ liệu')
+})
+
+test('chỉ quản lý KTX thấy Ngày gia đình', () => {
+  const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/family-days'))
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false, false])
 })

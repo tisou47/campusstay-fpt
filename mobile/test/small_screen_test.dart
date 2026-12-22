@@ -56,6 +56,49 @@ void main() {
     expect(find.text('Gửi yêu cầu'), findsOneWidget);
   });
 
+  testWidgets('phòng: ngày gia đình bị hủy với lý do 500 ký tự liền, rồi màn đăng ký người thân', (tester) async {
+    Map<String, Object?> day(int id, String? cancelReason) => {
+      'id': id,
+      'title': 'Ngày gia đình tháng 1 của ký túc xá FPT, khu sinh hoạt chung',
+      'area': 'Sảnh tầng 1 tòa A',
+      'note': 'y' * 300,
+      'heldOn': '2027-01-10',
+      'buildingCodes': ['DOM_A', 'DOM_B', 'DOM_C'],
+      'registrationClosesAt': '2027-01-08T10:00:00Z',
+      'maxGuests': 3,
+      'cancelReason': cancelReason,
+      'canRegister': cancelReason == null,
+      'slots': [
+        {'id': 11, 'startsAt': '2027-01-10T02:00:00Z', 'endsAt': '2027-01-10T04:00:00Z', 'remaining': 0},
+        {'id': 12, 'startsAt': '2027-01-10T07:00:00Z', 'endsAt': '2027-01-10T09:00:00Z', 'remaining': 4000},
+      ],
+      'registration': cancelReason == null
+          ? null
+          : {
+              'slotId': 12,
+              'startsAt': '2027-01-10T07:00:00Z',
+              'endsAt': '2027-01-10T09:00:00Z',
+              'canCancel': false,
+              'guests': [
+                {
+                  'id': 1,
+                  'fullName': 'Nguyễn Thị ' * 9,
+                  'relationship': 'Bà ngoại',
+                  'birthYear': 1950,
+                  'status': 'OVERDUE',
+                },
+              ],
+            },
+    };
+    final server = FakeServer()..data['/me/family-days'] = [day(3, 'z' * 500), day(4, null)];
+    await open(tester, server, tab: 'Phòng');
+    await tester.scrollUntilVisible(find.textContaining('zzzz'), 200);
+    await tapText(tester, 'Đăng ký người thân');
+    await tapText(tester, 'Thêm người thân');
+    await tapText(tester, 'Thêm người thân');
+    expect(find.text('Người thân 3'), findsOneWidget);
+  });
+
   testWidgets('khảo sát', (tester) async {
     await open(tester, FakeServer()..data['/me/survey'] = fixture('survey_empty'));
     await tapText(tester, 'Làm khảo sát');

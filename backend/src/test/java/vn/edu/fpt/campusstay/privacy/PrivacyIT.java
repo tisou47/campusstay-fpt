@@ -33,14 +33,14 @@ class PrivacyIT extends OperationsTestBase {
     void notice_isRememberedPerVersion_andBlocksNothing() throws Exception {
         call(token(a), "GET", "/me/profile", null).andExpect(status().isOk());
         call(token(a), "GET", "/me/privacy", null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.noticeVersion").value("2026-12"))
+                .andExpect(jsonPath("$.noticeVersion").value("2026-12-2"))
                 .andExpect(jsonPath("$.readVersion").value(nullValue())).andExpect(jsonPath("$.erasure").value(nullValue()));
         call(token(a), "POST", "/me/privacy/notice", "{\"version\":\"2025-01\"}").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("NOTICE_OUTDATED"));
         for (int i = 0; i < 2; i++) { // pressing twice is fine
-            call(token(a), "POST", "/me/privacy/notice", "{\"version\":\"2026-12\"}").andExpect(status().isNoContent());
+            call(token(a), "POST", "/me/privacy/notice", "{\"version\":\"2026-12-2\"}").andExpect(status().isNoContent());
         }
-        call(token(a), "GET", "/me/privacy", null).andExpect(jsonPath("$.readVersion").value("2026-12"))
+        call(token(a), "GET", "/me/privacy", null).andExpect(jsonPath("$.readVersion").value("2026-12-2"))
                 .andExpect(jsonPath("$.readAt").value("2026-12-09T03:00:00Z"));
         call(token(b), "GET", "/me/privacy", null).andExpect(jsonPath("$.readVersion").value(nullValue()));
         call(manager, "GET", "/me/privacy", null).andExpect(status().isForbidden());

@@ -42,6 +42,7 @@ test('chưa đọc: đủ sáu đoạn của thông báo; bấm Tôi đã đọc
   await render(FRESH)
   for (const head of ['KTX giữ gì:', 'Để làm gì:', 'Ai xem được:', 'Giữ bao lâu:', 'Phần không xóa được:', 'Quyền của bạn:']) expect(text()).toContain(head)
   expect(text()).toContain('Bản sao lưu cũ tự hết hạn sau 30 ngày.')
+  expect(text()).toContain('ảnh phòng khi nhận, trả, kiểm tra và sửa chữa; họ tên, quan hệ và năm sinh của người thân bạn đăng ký ngày gia đình (tự xóa, mặc định sau 90 ngày).')
   await act(async () => button('Tôi đã đọc')!.click())
   await vi.waitFor(() => expect(posts('/me/privacy/notice')).toEqual([{ version: '2026-12' }]))
 })
