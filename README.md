@@ -77,6 +77,10 @@ giá nên không phát sinh tiền. Số ngày chờ trả lời lời mời ở
 ngày 07/11/2026). Quản lý đăng, ghim và gỡ tin ở **Vận hành → Bảng tin**. Sinh viên đọc bằng nút chuông trên web và app: `sv027` ở
 tòa A thấy cả 3 tin. Đăng tin thì điện thoại đã cài app nhận thông báo đẩy, nếu máy chủ có khóa Firebase.
 
+**Buộc rời:** `sv024` có một quyết định kỷ luật **giả lập**, phải rời trước hết ngày 10/11/2026. Quản lý ra và hủy quyết định ở
+**Vận hành → Buộc rời**; sinh viên thấy ở trang chủ và trang phòng trên web, app. Tua giờ demo sang 11/11/2026 thì sinh viên được nhắc và
+hiện ở **Quầy KTX → Cần check-out bắt buộc**. Trả phòng cho `sv024` thì lý do đã khóa là kỷ luật.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

@@ -451,6 +451,16 @@ SELECT a.id, b.id FROM announcements a JOIN buildings b ON b.code = 'DOM_A'
 WHERE a.audience = 'BUILDINGS' AND a.title = 'Giả lập: Tạm ngừng cấp nước tòa A'
   AND NOT EXISTS (SELECT 1 FROM announcement_buildings x WHERE x.announcement_id = a.id);
 
+-- Buộc rời — GIẢ LẬP: sv024 có quyết định kỷ luật, còn hạn rời tới hết 10/11. Chỉ chèn khi chưa có quyết định nào.
+INSERT INTO terminations (booking_id, reason, note, leave_by, created_by, created_at)
+SELECT b.id, 'DISCIPLINE', 'Giả lập: vi phạm nội quy ký túc xá nhiều lần, đã được nhắc nhở bằng văn bản.', DATE '2026-11-10', u.id,
+       TIMESTAMPTZ '2026-11-02 16:00+07'
+FROM students s
+JOIN academic_terms t ON t.code = 'FALL_2026'
+JOIN bookings b ON b.student_id = s.id AND b.term_id = t.id AND b.status = 'CHECKED_IN'
+JOIN users u ON u.email = 'quanly@campusstay.test'
+WHERE s.email = 'sv024@demo.campusstay.local' AND NOT EXISTS (SELECT 1 FROM terminations);
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))

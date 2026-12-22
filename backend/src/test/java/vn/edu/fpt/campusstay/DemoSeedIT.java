@@ -381,4 +381,18 @@ class DemoSeedIT extends IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(seen, "$.length()")).isEqualTo(3);
     }
+
+    @Test
+    void demoTermination_oneOpen() throws Exception {
+        String quanly = "Bearer " + jwtService.issue(users.findByEmail("quanly@campusstay.test").orElseThrow()).token();
+        String list = mvc.perform(get("/api/v1/admin/terminations").header("Authorization", quanly))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(list, "$.total")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(java.util.List.of(JsonPath.<String>read(list, "$.items[0].reason"),
+                JsonPath.<String>read(list, "$.items[0].leaveBy"), JsonPath.<String>read(list, "$.items[0].status")))
+                .containsExactly("DISCIPLINE", "2026-11-10", "OPEN");
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                SELECT s.email FROM terminations d JOIN bookings b ON b.id = d.booking_id JOIN students s ON s.id = b.student_id""")
+                .query(String.class).list()).containsExactly("sv024@demo.campusstay.local");
+    }
 }
