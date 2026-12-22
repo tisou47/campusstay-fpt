@@ -62,6 +62,10 @@ public class InspectionItemService {
         if (!before.code().equals(r.code()) && used(before.code())) {
             throw new BusinessException(HttpStatus.CONFLICT, "CODE_IN_USE", "Mục này đã có trong biên bản nên không đổi mã được");
         }
+        if (!before.scope().equals(r.scope()) && inRegister(id, " AND removed_at IS NULL")) {
+            throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
+                    "Mục này đang có trong sổ tài sản của phòng nên không đổi đồ riêng, đồ chung được");
+        }
         try {
             jdbc.sql("""
                             UPDATE inspection_items SET code = ?, name = ?, sort_order = ?, active = ?, damage_price = ?, scope = ?,
@@ -84,6 +88,10 @@ public class InspectionItemService {
             throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
                     "Mục này đã có trong biên bản nên không xóa được; hãy chuyển sang vô hiệu hóa");
         }
+        if (inRegister(id, "")) {
+            throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
+                    "Mục này đã có trong sổ tài sản của phòng nên không xóa được; hãy chuyển sang vô hiệu hóa");
+        }
         jdbc.sql("DELETE FROM inspection_items WHERE id = ?").param(id).update();
         audit.record("INSPECTION_ITEM_DELETE", AuditTarget.inspectionItem(id), item, null, null);
     }
@@ -94,6 +102,10 @@ public class InspectionItemService {
                         SELECT EXISTS (SELECT 1 FROM inspection_records r, jsonb_array_elements(r.items) e
                                        WHERE e->>'code' = ?)""")
                 .param(code).query(Boolean.class).single();
+    }
+
+    private boolean inRegister(long id, String only) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_assets WHERE item_id = ?" + only + ")").param(id).query(Boolean.class).single();
     }
 
     /** Locked, so the "before" in the audit log is what this change really replaced. */

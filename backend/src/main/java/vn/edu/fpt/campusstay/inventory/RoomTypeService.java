@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.asset.RoomAssetService;
 import vn.edu.fpt.campusstay.common.BusinessException;
 
 import java.math.BigDecimal;
@@ -28,11 +29,13 @@ public class RoomTypeService {
     private final RoomTypeRepository roomTypes;
     private final RoomRepository rooms;
     private final JdbcClient jdbc;
+    private final RoomAssetService assets;
 
-    public RoomTypeService(RoomTypeRepository roomTypes, RoomRepository rooms, JdbcClient jdbc) {
+    public RoomTypeService(RoomTypeRepository roomTypes, RoomRepository rooms, JdbcClient jdbc, RoomAssetService assets) {
         this.roomTypes = roomTypes;
         this.rooms = rooms;
         this.jdbc = jdbc;
+        this.assets = assets;
     }
 
     @Transactional(readOnly = true)
@@ -51,7 +54,9 @@ public class RoomTypeService {
     @Transactional
     public RoomTypeView create(RoomTypeController.RoomTypeRequest r) {
         checkCode(r.code(), -1L);
-        return view(roomTypes.save(new RoomType(r)));
+        RoomType t = roomTypes.saveAndFlush(new RoomType(r));
+        assets.startType(t.getId(), t.isHasAirConditioner());
+        return view(t);
     }
 
     @Transactional

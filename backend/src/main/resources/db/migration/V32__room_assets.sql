@@ -32,7 +32,7 @@ CREATE TABLE room_asset_events (
     to_condition   VARCHAR(10),
     source         VARCHAR(12) NOT NULL CHECK (source IN ('MANUAL', 'INSPECTION', 'MAINTENANCE')),
     source_id      BIGINT,
-    note           VARCHAR(500)
+    note           TEXT
 );
 CREATE INDEX ix_room_asset_events_asset ON room_asset_events (asset_id, id);
 
