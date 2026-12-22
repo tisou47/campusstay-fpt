@@ -182,3 +182,31 @@ test('ô mã nhóm có nhãn; hộp hỏi hủy đơn ghi rõ hai nút', async (
   const labels = () => Array.from(document.querySelectorAll('.ant-popconfirm-buttons button')).map((b) => b.textContent)
   await vi.waitFor(() => expect(labels()).toEqual(['Giữ đơn', 'Hủy đơn']))
 })
+
+// Đợt 2: giá máy chủ trả đã tính từ ngày vào ở.
+const ROUND2: Registration = {
+  ...REG, phase: 'REGISTRATION', phaseClosesAt: '2027-01-20T10:00:00Z', renewal: null, creditScore: 100, moveInOn: '2027-01-25',
+  roomTypes: [{ ...ROOM_TYPE, price: 1900000 }],
+}
+
+test('đợt 2: ghi ngày vào ở, giá là giá từ ngày vào ở', async () => {
+  await render(ROUND2)
+  expect(document.body.textContent).toContain('Đợt 2, vào ở từ 25/01/2027')
+  expect(document.body.textContent).toContain('từ ngày vào ở')
+  expect(document.body.textContent).not.toContain('cả kỳ')
+})
+
+test('đợt 2: đơn của đợt 2 ghi Giá từ ngày vào ở; đợt 1 vẫn Giá cả kỳ', async () => {
+  const app = {
+    id: 1, type: 'NEW', roomTypeName: 'Phòng 4 người', price: 1900000, bedLabel: null, status: 'PAID_WAITING_ALLOCATION',
+    holdExpiresAt: '2027-01-15T03:00:00Z', group: null, moveInOn: '2027-01-25',
+  } as unknown as Application
+  await render({ ...ROUND2, current: app })
+  expect(document.body.textContent).toContain('Giá từ ngày vào ở')
+  expect(document.body.textContent).toContain('Đợt 2, vào ở từ 25/01/2027')
+  expect(document.body.textContent).not.toContain('Giá cả kỳ')
+  await act(async () => root.render(null))
+  await render({ ...REG, current: { ...app, moveInOn: null } })
+  expect(document.body.textContent).toContain('Giá cả kỳ')
+  expect(document.body.textContent).not.toContain('Đợt 2')
+})
