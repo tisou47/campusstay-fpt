@@ -129,8 +129,13 @@ public class FileStorage {
                             OR EXISTS (SELECT 1 FROM checkout_reviews r JOIN bookings b ON b.id = r.booking_id
                                        WHERE b.student_id = ? AND ? = ANY (r.photo_paths))
                             OR EXISTS (SELECT 1 FROM uploaded_files f JOIN users u ON u.id = f.uploaded_by
-                                       WHERE f.id = ? AND u.student_id = ?)""")
-                .params(studentId, id.toString(), studentId, id.toString(), id, studentId).query(Boolean.class).single()) {
+                                       WHERE f.id = ? AND u.student_id = ?)
+                            OR EXISTS (SELECT 1 FROM maintenance_request_photos p
+                                       JOIN maintenance_requests m ON m.id = p.request_id
+                                       JOIN bed_spaces bs ON bs.room_id = m.room_id JOIN bookings b ON b.bed_space_id = bs.id
+                                       WHERE p.file_id = ? AND b.student_id = ? AND b.status IN ('CHECKED_IN', 'OVERSTAY'))""")
+                .params(studentId, id.toString(), studentId, id.toString(), id, studentId, id, studentId)
+                .query(Boolean.class).single()) {
             throw BusinessException.notFound();
         }
         try {

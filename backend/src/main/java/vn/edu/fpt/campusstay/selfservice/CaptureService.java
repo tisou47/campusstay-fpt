@@ -53,7 +53,8 @@ public class CaptureService {
                         FROM bookings WHERE id = ? AND student_id = ?""")
                 .params(bookingId, studentId).query(Own.class).optional().orElseThrow(BusinessException::notFound);
         boolean allowed = b.status().equals("CHECKED_IN") && (recordKind.equals("CHECK_OUT") || !b.hasCheckIn())
-                || b.status().equals("OVERSTAY") && recordKind.equals("CHECK_OUT");
+                || b.status().equals("OVERSTAY") && recordKind.equals("CHECK_OUT")
+                || recordKind.equals("MAINTENANCE") && (b.status().equals("CHECKED_IN") || b.status().equals("OVERSTAY"));
         if (!allowed) {
             throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
                     "Không chụp ảnh biên bản được với booking đang ở trạng thái " + b.status());
