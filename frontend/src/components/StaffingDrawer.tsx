@@ -8,6 +8,7 @@ import { useApiError } from '../lib/useApiError'
 import { useCatalogs } from '../pages/RoomFormModal'
 
 const QUEUE = 'QUEUE'
+const same = (a: Shift[], b: Shift[]) => JSON.stringify(a) === JSON.stringify(b)
 
 /** One person's buildings, shifts and tickets (spec nhan-vien-theo-khu 5.1–5.4). Each part saves on its own. */
 export function StaffingDrawer({ person, week, editable, people, onClose }: {
@@ -101,14 +102,17 @@ export function StaffingDrawer({ person, week, editable, people, onClose }: {
                     </Button>
                     {person.custom && (
                       <Button disabled={save.isPending} onClick={() => save.mutate({
-                        path: `${base}/weeks/${week}`, init: json('DELETE'), done: () => 'Tuần này đã về theo mẫu' })}>
+                        path: `${base}/weeks/${week}`, init: json('DELETE'), done: () => 'Tuần này đã về theo mẫu' },
+                        { onSuccess: () => setWeekShifts(person.template) })}>
                         Trở về mẫu
                       </Button>
                     )}
                   </>
                 ) : (
                   <Button type="primary" disabled={save.isPending} onClick={() => save.mutate({
-                    path: `${base}/template`, init: json('PUT', { shifts: template }), done: () => 'Đã lưu mẫu' })}>
+                    path: `${base}/template`, init: json('PUT', { shifts: template }), done: () => 'Đã lưu mẫu' },
+                    // A week that follows the template shows the new one, unless it is being edited.
+                    { onSuccess: () => !person.custom && same(weekShifts, person.shifts) && setWeekShifts(template) })}>
                     Lưu mẫu
                   </Button>
                 )}

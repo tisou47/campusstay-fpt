@@ -135,3 +135,47 @@ test('a week passed, or someone who may not edit, only reads', async () => {
   expect(button('Chuyển phiếu')).toBeUndefined()
   expect(drawer().textContent).toContain('06:00–14:00')
 })
+
+const ends = () => [...drawer().querySelectorAll('input[aria-label="Giờ kết thúc"]')].map((i) => (i as HTMLInputElement).value)
+const pick = async (mode: 'WEEK' | 'TEMPLATE') =>
+  act(async () => (drawer().querySelector(`input[value="${mode}"]`) as HTMLInputElement).click())
+const saved = async (label: string, method: string, path: string) => {
+  await vi.waitFor(() => expect(button(label)!.disabled).toBe(false))
+  await act(async () => button(label)!.click())
+  await vi.waitFor(() => expect(calls(method).some(([p]) => p === path)).toBe(true))
+  await vi.waitFor(() => expect(button(label)?.disabled ?? false).toBe(false))
+}
+
+test('going back to the template shows the template\'s shifts, not the week just dropped', async () => {
+  await render()
+  await openPerson('8')
+  expect(ends()).toEqual(['06:00'])
+  await saved('Trở về mẫu', 'DELETE', '/admin/staffing/8/weeks/2026-12-07')
+  await vi.waitFor(() => expect(ends()).toEqual([]))
+})
+
+test('a template just saved shows in a week that follows it', async () => {
+  await render()
+  await openPerson('7')
+  await pick('TEMPLATE')
+  await act(async () => button('Thêm ca')!.click())
+  await saved('Lưu mẫu', 'PUT', '/admin/staffing/7/template')
+  await pick('WEEK')
+  expect(ends()).toEqual(['14:00', '16:00'])
+})
+
+test('a week being edited keeps what was typed when the template is saved', async () => {
+  await render()
+  await openPerson('7')
+  const end = drawer().querySelector('input[aria-label="Giờ kết thúc"]') as HTMLInputElement
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  await act(async () => {
+    setValue.call(end, '15:00')
+    end.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await pick('TEMPLATE')
+  await act(async () => button('Thêm ca')!.click())
+  await saved('Lưu mẫu', 'PUT', '/admin/staffing/7/template')
+  await pick('WEEK')
+  expect(ends()).toEqual(['15:00'])
+})
