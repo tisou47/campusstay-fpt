@@ -90,7 +90,7 @@ Người viết tự quyết thêm (đánh dấu (*) ở dưới), Leader xem kh
 
 ### 5.4 Nhắc quá giờ
 
-15 phút sau khi khung kết thúc(*), sinh viên còn người thân ở trong nhận một thông báo, chỉ một lần cho mỗi đăng ký. Không trừ điểm uy tín.
+15 phút sau khi khung kết thúc(*), sinh viên còn người thân ở trong nhận một thông báo, chỉ một lần cho mỗi đăng ký, ghi số người chứ không ghi tên. Không trừ điểm uy tín.
 
 ### 5.5 Số liệu
 
