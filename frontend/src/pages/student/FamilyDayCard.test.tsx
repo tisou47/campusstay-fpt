@@ -32,17 +32,21 @@ const REGISTERED: StudentFamilyDay = {
 let root: Root
 let days: StudentFamilyDay[]
 let refuse: ApiErrorResponse | null
+let now: string
+| null
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   days = [OPEN]
   refuse = null
+  now = '2027-01-05T03:00:00Z'
   vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => {
     if (init?.method) {
       if (refuse) throw refuse
       return REGISTERED
     }
     if (path === '/me/family-days') return days
+    if (path === '/clock') return { now, zone: 'Asia/Ho_Chi_Minh' }
     throw new Error(path)
   })
   root = createRoot(document.body.appendChild(document.createElement('div')))
@@ -158,4 +162,18 @@ test('không hủy được nữa thì không có nút; ngày bị hủy hiện 
   await vi.waitFor(() => expect(text()).toContain('Ngày gia đình đã bị hủy'))
   expect(text()).toContain('Mưa bão, dời sang tháng sau')
   expect(button('Hủy đăng ký')).toBeUndefined()
+})
+
+test('không đăng ký được thì nói vì sao: hết hạn, hoặc mọi khung đã hết chỗ', async () => {
+  days = [{ ...OPEN, canRegister: false }]
+  now = '2027-01-08T10:00:01Z'
+  await render()
+  await vi.waitFor(() => expect(text()).toContain('Đã hết hạn đăng ký'))
+  expect(button('Đăng ký người thân')).toBeUndefined()
+  await act(async () => root.render(null))
+  days = [{ ...OPEN, canRegister: false, slots: OPEN.slots.map((s) => ({ ...s, remaining: 0 })) }]
+  now = '2027-01-05T03:00:00Z'
+  await render()
+  await vi.waitFor(() => expect(text()).toContain('Các khung giờ đã hết chỗ'))
+  expect(text()).not.toContain('Đã hết hạn đăng ký')
 })

@@ -26,7 +26,9 @@ export function FamilyDayDeskTab() {
   const [page, setPage] = useState(0)
   const [checking, setChecking] = useState<DeskGuest | null>(null)
 
-  const dayId = picked ?? days.data?.items.find((d) => d.heldOn === today)?.id
+  const todays = days.data?.items.filter((d) => d.heldOn === today) ?? []
+  // A day cancelled and made again on the same date: open the live one.
+  const dayId = picked ?? (todays.find((d) => d.status !== 'CANCELLED') ?? todays[0])?.id
   const day = days.data?.items.find((d) => d.id === dayId)
   const params = `q=${encodeURIComponent(q)}&slotId=${slotId ?? ''}&status=${status ?? ''}&page=${page}&size=50`
   const guests = useQuery({

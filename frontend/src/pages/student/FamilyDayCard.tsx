@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Flex, Input, List, Modal, Popconfirm, Radio, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../../api/client'
-import { json, type StudentFamilyDay } from '../../api/types'
+import { json, type ClockInfo, type StudentFamilyDay } from '../../api/types'
 import { QueryState } from '../../components/ui/QueryState'
 import { StatusTag } from '../../components/ui/StatusTag'
 import { guestName, GUEST_STATUS, slotTime } from '../../lib/familyDay'
@@ -41,6 +41,9 @@ function Day({ day, onRegister }: { day: StudentFamilyDay; onRegister: () => voi
     onError,
     onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   })
+  const { data: clock } = useQuery({ queryKey: ['clock'], queryFn: () => api<ClockInfo>('/clock') })
+  const closed = clock !== undefined && Date.parse(clock.now) > Date.parse(day.registrationClosesAt)
+  const whyNot = closed ? 'Đã hết hạn đăng ký' : day.slots.every((s) => s.remaining === 0) ? 'Các khung giờ đã hết chỗ' : null
   const reg = day.registration
   return (
     <Space orientation="vertical" size={6} style={{ width: '100%' }}>
@@ -72,12 +75,12 @@ function Day({ day, onRegister }: { day: StudentFamilyDay; onRegister: () => voi
             </Popconfirm>
           )}
         </>
-      ) : day.canRegister && (
+      ) : day.canRegister ? (
         <>
           <Typography.Text type="secondary">Hạn đăng ký: {vnTime(day.registrationClosesAt)}</Typography.Text>
           <Button type="primary" onClick={onRegister} style={{ alignSelf: 'flex-start' }}>Đăng ký người thân</Button>
         </>
-      )}
+      ) : day.cancelReason === null && whyNot && <Typography.Text type="secondary">{whyNot}</Typography.Text>}
     </Space>
   )
 }

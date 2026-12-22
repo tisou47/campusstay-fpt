@@ -159,3 +159,14 @@ test('hôm nay không có ngày gia đình thì nói rõ và vẫn chọn đư�
   await choose('Ngày gia đình', '10/01/2027')
   await vi.waitFor(() => expect(row(2)?.textContent).toContain('Quá giờ'))
 })
+
+test('hôm nay có một ngày đã hủy và một ngày tạo lại thì mở sẵn ngày chưa hủy', async () => {
+  const cancelled: FamilyDay = { ...TODAY, id: 5, title: 'Ngày gia đình (đã hủy)', status: 'CANCELLED', cancelReason: 'Đổi khung giờ cho hợp lý' }
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/clock') return { now: '2027-01-10T01:50:00Z', zone: 'Asia/Ho_Chi_Minh' }
+    if (path === '/admin/family-days?page=0&size=20') return { items: [cancelled, TODAY], total: 2, page: 0, size: 20 }
+    return { items: GUESTS, total: 3, page: 0, size: 50 }
+  })
+  await render()
+  await vi.waitFor(() => expect(reads()[0]).toMatch(/^\/admin\/family-days\/4\/guests\?/))
+})
