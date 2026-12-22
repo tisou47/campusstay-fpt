@@ -102,8 +102,8 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 |---|---|---|---|---|---|
 | BR-NP-01 | Được nhận phòng từ `CHECKIN_EARLY_DAYS` ngày trước ngày bắt đầu kỳ, khi kỳ đang mở hoặc đang diễn ra. | FPT: Cẩm nang (nhận phòng theo lịch) · CampusStay: đặc tả lát 7 | `CHECKIN_EARLY_DAYS` | `StayService.requireCheckInAllowed` | Đang chạy |
 | BR-NP-02 | Quá `NO_SHOW_DAYS` ngày từ ngày bắt đầu kỳ mà chưa nhận phòng thì là không đến; giường được trả lại. | CampusStay: đặc tả lát 7 §6 | `NO_SHOW_DAYS` | `operations/NoShowJob`, `StayService.noShow` | Đang chạy |
-| BR-NP-03 | Nhận phòng và trả phòng đều có biên bản tình trạng tài sản. Tự lập thì cần ít nhất `MIN_OVERVIEW_PHOTOS` ảnh toàn cảnh. Ảnh chụp trong app bằng mã chụp dùng một lần, hết hạn sau `CAPTURE_TOKEN_MINUTES` phút. | FPT: Cẩm nang (bàn giao tài sản) · CampusStay: đặc tả lát 13, lát 17 | `MIN_OVERVIEW_PHOTOS`, `CAPTURE_TOKEN_MINUTES` | `operations/InspectionService`, `selfservice/CaptureService` | Đang chạy |
-| BR-NP-04 | Sinh viên tự nhận phòng thì có `CHECKIN_REPORT_HOURS` giờ để nộp biên bản; quá hạn thì biên bản tự chốt với mọi mục Tốt. | CampusStay: đặc tả lát 13 §5.3 | `CHECKIN_REPORT_HOURS` | `selfservice/CheckInReportJob` | Đang chạy |
+| BR-NP-03 | Nhận phòng và trả phòng đều có biên bản tình trạng tài sản, gồm các món trong sổ của giường và phòng đó (BR-TS-03). Tự lập thì cần ít nhất `MIN_OVERVIEW_PHOTOS` ảnh toàn cảnh. Ảnh chụp trong app bằng mã chụp dùng một lần, hết hạn sau `CAPTURE_TOKEN_MINUTES` phút. | FPT: Cẩm nang (bàn giao tài sản) · CampusStay: đặc tả lát 13, lát 17 | `MIN_OVERVIEW_PHOTOS`, `CAPTURE_TOKEN_MINUTES` | `operations/InspectionService`, `selfservice/CaptureService` | Đang chạy |
+| BR-NP-04 | Sinh viên tự nhận phòng thì có `CHECKIN_REPORT_HOURS` giờ để nộp biên bản; quá hạn thì biên bản tự chốt theo tình trạng đang ghi trong sổ tài sản: món đã hỏng từ trước vẫn ghi hỏng, sinh viên không phải đền. | CampusStay: đặc tả lát 13 §5.3 | `CHECKIN_REPORT_HOURS` | `selfservice/CheckInReportJob` | Đang chạy |
 | BR-NP-05 | Mỗi phòng có mã cửa, lưu mã hóa. Chỉ người đang ở phòng thấy mã. Mã không bao giờ vào nhật ký, log hay thông báo đẩy. | CampusStay: đặc tả lát 13 §3 | — | `selfservice/DoorCodeService`, `DoorCodeCipher` | Đang chạy |
 | BR-NP-06 | Sau mỗi lượt trả phòng, hoặc nhận phòng khi phòng chưa có mã, nhân viên có việc kiểm phòng và đổi mã cửa, hạn `CHECKOUT_TASK_HOURS` giờ. | CampusStay: đặc tả lát 13 | `CHECKOUT_TASK_HOURS` | `selfservice/StaffTaskService` | Đang chạy |
 | BR-NP-07 | Trả phòng: nhân viên kiểm phòng, gửi bảng kê. Sinh viên có `DISPUTE_HOURS` giờ để đồng ý hoặc khiếu nại; hết hạn không phản hồi thì tự quyết toán theo bảng kê. | CampusStay: đặc tả lát 13 §6, lát 14 §4 | `DISPUTE_HOURS` | `selfservice/CheckoutReviewService`, `SettlementDueJob` | Đang chạy |
@@ -117,7 +117,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
 |---|---|---|---|---|---|
-| BR-BT-01 | Tài sản tốt lúc nhận mà hỏng hoặc mất lúc trả thì bồi thường theo giá đền trong danh mục tài sản. | FPT: Cẩm nang (hư hỏng lập biên bản bồi thường) | — | `StayService.plan`, `InspectionItemService` | Đang chạy |
+| BR-BT-01 | Tài sản tốt lúc nhận mà hỏng hoặc mất lúc trả thì bồi thường theo giá đền trong danh mục tài sản. Chỉ tính các món trong sổ của giường và phòng đó. | FPT: Cẩm nang (hư hỏng lập biên bản bồi thường) | — | `StayService.plan`, `InspectionItemService` | Đang chạy |
 | BR-BT-02 | Nhân viên sửa tiền bồi thường khác mức hệ thống tính thì bắt buộc ghi lý do, và sinh viên thấy lý do trên bảng kê. | CampusStay: đặc tả lát 7 §8.2 · biên bản phiên bản 2 lỗi 59 | — | `StayService.plan` (`DAMAGE_REASON_REQUIRED`), `CheckoutReviewService.forStudent` (`damageReason`) | Đang chạy |
 | BR-BT-03 | Đồ dùng chung của phòng hỏng thì chia cho những người cùng ở, theo phần dư lớn nhất tới nghìn đồng. Người cùng phòng được báo phần của mình và hạn khiếu nại. | CampusStay: đặc tả lát 14 §3 | — | `selfservice/DamageChargeService`, `DamageSplit` | Đang chạy |
 | BR-BT-04 | Sinh viên khiếu nại bảng kê hoặc phần chia của mình, kèm lý do ít nhất 20 ký tự. Quản lý quyết từng khoản: giữ, giảm, miễn, có ghi lý do (không đòi số ký tự tối thiểu); quyết định là cuối cùng. | CampusStay: đặc tả lát 14 §4 · BA 15/12/2026: PR #51 (A1) | — | `selfservice/DisputeService` | Đang chạy |
@@ -193,6 +193,16 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-CD-03 | Khi quyết định còn hiệu lực, sinh viên không đăng ký, gia hạn, đổi phòng, hoán đổi giường, và nhân viên không chuyển giường cho sinh viên đó. | CampusStay: đặc tả 22/12/2026 chấm dứt giữa kỳ §4 (Leader chốt 22/12/2026) | — | `StayService.requireNoTermination` | Đang chạy |
 | BR-CD-04 | Trả phòng khi có quyết định thì lý do rời lấy từ quyết định, không ai chọn lý do khác được. Tiền hoàn theo BR-HOAN-03 tới 05. | CampusStay: đặc tả 22/12/2026 chấm dứt giữa kỳ §4 (Leader chốt 22/12/2026) | — | `StayService.leaveReason` | Đang chạy |
 | BR-CD-05 | Qua hạn rời mà chưa trả phòng thì sinh viên được nhắc mỗi ngày một lần và vào danh sách buộc trả phòng ở Quầy KTX; hệ thống không tự trả phòng. Quản lý hủy được quyết định, kèm lý do, tới trước khi sinh viên trả phòng. | CampusStay: đặc tả 22/12/2026 chấm dứt giữa kỳ §4 (Leader chốt 22/12/2026) | — | `TerminationReminderJob`, `StayService.forcedCheckouts`, `TerminationService.cancel` | Đang chạy |
+
+## Tài sản phòng (`TS`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-TS-01 | Mỗi loại phòng có danh sách món chuẩn do Quản lý KTX chọn từ danh mục tài sản. Phòng và giường tạo mới có sẵn các món này. Đổi danh sách không đổi phòng đang có; muốn áp dụng thì bấm bổ sung, chỉ thêm món còn thiếu, không bỏ món nào. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `asset/RoomAssetService.setTypeItems`, `applyType`, `fill` | Đang chạy |
+| BR-TS-02 | Mỗi món trong phòng là một dòng có mã `TS-000000`: đồ cá nhân theo giường, đồ dùng chung theo phòng. Quản lý KTX thêm và bỏ món; nhân viên đổi tình trạng kèm lý do. Bỏ món vẫn giữ lịch sử. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `asset/RoomAssetService` | Đang chạy |
+| BR-TS-03 | Biên bản nhận và trả phòng hỏi đúng các món đang có của giường và phòng đó, không hỏi cả danh mục. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `RoomAssetService.recordItems`, `InspectionService.items` | Đang chạy |
+| BR-TS-04 | Biên bản nhân viên lập hoặc xác nhận thì cập nhật tình trạng món trong sổ. Biên bản nhận phòng sinh viên tự nộp chỉ ghi thêm hư hỏng, không đưa món đang hỏng về Tốt. Biên bản trả phòng sinh viên tự nộp chưa đổi sổ, chờ nhân viên xác nhận. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `RoomAssetService.applyRecord` | Đang chạy |
+| BR-TS-05 | Sinh viên báo sửa chữa có thể chọn món bị hỏng của giường hoặc phòng mình, không bắt buộc. Đánh dấu đã sửa xong thì món về Tốt; sinh viên báo chưa xong thì món về Hỏng. Hủy hoặc tự đóng phiếu không đổi sổ. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `maintenance/MaintenanceService.tellRegister` | Đang chạy |
 
 ## Nhật ký kiểm toán (`NK`)
 

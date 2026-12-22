@@ -38,6 +38,33 @@ CROSS JOIN LATERAL generate_series(1, rt.capacity) AS n
 WHERE b.code IN ('DOM_A', 'DOM_B')
 ON CONFLICT (room_id, label) DO NOTHING;
 
+-- Tài sản phòng — GIẢ LẬP: phòng quạt có quạt, không có điều hòa. Chỉ lập một lần: món nhân viên đã bỏ, đã sửa hoặc đã tắt
+-- trong danh mục thì nạp lại không đưa trở về.
+UPDATE inspection_items SET active = TRUE, scope = 'SHARED', category = 'Thiết bị'
+WHERE code = 'FAN' AND NOT EXISTS (SELECT 1 FROM room_assets a WHERE a.item_id = inspection_items.id);
+
+INSERT INTO room_type_items (room_type_id, item_id)
+SELECT t.id, i.id FROM room_types t CROSS JOIN inspection_items i
+WHERE t.code IN ('R4_AC', 'R6_AC', 'R8_FAN') AND i.active
+  AND (i.code <> 'AIR_CON' OR t.has_air_conditioner) AND (i.code <> 'FAN' OR NOT t.has_air_conditioner)
+  AND (i.code = 'FAN' OR NOT EXISTS (SELECT 1 FROM room_type_items x WHERE x.room_type_id = t.id))
+  AND NOT EXISTS (SELECT 1 FROM room_assets a JOIN rooms r ON r.id = a.room_id WHERE r.room_type_id = t.id AND a.item_id = i.id)
+ON CONFLICT DO NOTHING;
+
+WITH added AS (
+    INSERT INTO room_assets (room_id, bed_space_id, item_id, created_at)
+    SELECT r.id, bs.id, i.id, TIMESTAMPTZ '2026-09-01 08:00+07'
+    FROM rooms r JOIN buildings b ON b.id = r.building_id AND b.code IN ('DOM_A', 'DOM_B')
+    JOIN room_type_items ti ON ti.room_type_id = r.room_type_id JOIN inspection_items i ON i.id = ti.item_id AND i.active
+    LEFT JOIN bed_spaces bs ON bs.room_id = r.id AND i.scope = 'PERSONAL'
+    WHERE (i.scope = 'SHARED' OR bs.id IS NOT NULL)
+      AND NOT EXISTS (SELECT 1 FROM room_assets a
+                      WHERE a.room_id = r.id AND a.item_id = i.id AND a.bed_space_id IS NOT DISTINCT FROM bs.id)
+    ORDER BY r.id, bs.id NULLS LAST, i.sort_order
+    RETURNING id, created_at)
+INSERT INTO room_asset_events (asset_id, at, kind, to_condition, source, note)
+SELECT id, created_at, 'ADDED', 'OK', 'MANUAL', 'Giả lập: lập sổ ban đầu' FROM added;
+
 -- Vài giường bảo trì / dành cho cán bộ.
 UPDATE bed_spaces bs SET status = s.status, note = s.note
 FROM (VALUES ('DOM_A', '101', 'B1', 'MAINTENANCE', 'Giả lập: gãy thanh giường'),
@@ -223,11 +250,24 @@ SELECT b.id, 'CHECK_IN',
        (SELECT jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name, 'damagePrice', i.damage_price,
                    'condition', CASE WHEN i.code = 'DESK' AND substring(s.email, 3, 3)::int % 5 = 0 THEN 'DAMAGED' ELSE 'OK' END)
                    ORDER BY i.sort_order)
-        FROM inspection_items i WHERE i.active),
+        FROM room_assets a JOIN inspection_items i ON i.id = a.item_id JOIN bed_spaces bs ON bs.id = b.bed_space_id
+        WHERE a.removed_at IS NULL AND (a.bed_space_id = bs.id OR a.room_id = bs.room_id AND a.bed_space_id IS NULL)),
        'Giả lập: biên bản nhận phòng đầu kỳ', TIMESTAMPTZ '2026-09-07 09:00+07'
 FROM bookings b JOIN students s ON s.id = b.student_id JOIN academic_terms t ON t.id = b.term_id
 WHERE t.code = 'FALL_2026' AND b.status = 'CHECKED_IN' AND s.email LIKE '%@demo.campusstay.local'
 ON CONFLICT (booking_id, kind) DO NOTHING;
+
+-- Bàn hỏng sẵn trong biên bản mẫu cũng hỏng trong sổ. Món đã có lần đổi tình trạng thì thôi: nhân viên đã sửa trên màn hình.
+WITH broken AS (
+    UPDATE room_assets a SET condition = 'DAMAGED'
+    FROM inspection_records n JOIN bookings b ON b.id = n.booking_id
+    WHERE n.note = 'Giả lập: biên bản nhận phòng đầu kỳ' AND a.bed_space_id = b.bed_space_id AND a.removed_at IS NULL
+      AND a.item_id = (SELECT id FROM inspection_items WHERE code = 'DESK')
+      AND n.items @> '[{"code": "DESK", "condition": "DAMAGED"}]'
+      AND NOT EXISTS (SELECT 1 FROM room_asset_events e WHERE e.asset_id = a.id AND e.kind = 'CONDITION')
+    RETURNING a.id, n.id AS record_id, n.created_at)
+INSERT INTO room_asset_events (asset_id, at, kind, from_condition, to_condition, source, source_id)
+SELECT id, created_at, 'CONDITION', 'OK', 'DAMAGED', 'INSPECTION', record_id FROM broken;
 
 -- Lát 7 — GIẢ LẬP: sv031..sv034 (2 nam, 2 nữ) đã được xếp phòng Spring2027 (đơn đã trả đủ, booking ASSIGNED, chưa
 -- nhận phòng) ở tầng 3, dùng để demo check-in, đổi phòng và no-show. Đồng hồ demo phải tua tới gần 04/01/2027.
@@ -296,7 +336,9 @@ FROM demo_move;
 INSERT INTO inspection_records (booking_id, kind, items, note, created_at)
 SELECT b.id, 'CHECK_IN',
        (SELECT jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name, 'damagePrice', i.damage_price,
-                   'condition', 'OK') ORDER BY i.sort_order) FROM inspection_items i WHERE i.active),
+                   'condition', a.condition) ORDER BY i.sort_order)
+        FROM room_assets a JOIN inspection_items i ON i.id = a.item_id JOIN bed_spaces bs ON bs.id = b.bed_space_id
+        WHERE a.removed_at IS NULL AND (a.bed_space_id = bs.id OR a.room_id = bs.room_id AND a.bed_space_id IS NULL)),
        'Giả lập: biên bản nhận phòng khi đổi phòng', TIMESTAMPTZ '2026-10-15 09:00+07'
 FROM bookings b JOIN demo_move m ON m.old_id = b.previous_booking_id
 ON CONFLICT (booking_id, kind) DO NOTHING;
@@ -388,6 +430,18 @@ JOIN academic_terms t ON t.id = b.term_id AND t.code = 'FALL_2026'
 JOIN bed_spaces bs ON bs.id = b.bed_space_id
 JOIN users u ON u.email = 'quay@campusstay.test'
 WHERE NOT EXISTS (SELECT 1 FROM maintenance_requests m WHERE m.reporter_student_id = s.id AND m.description = v.description);
+
+-- Phiếu đèn trần của sv007 gắn đúng món trong sổ, sổ ghi hỏng: bấm "Đã sửa xong" thì món về Tốt.
+WITH light AS (
+    UPDATE maintenance_requests m SET asset_id = a.id
+    FROM room_assets a JOIN inspection_items i ON i.id = a.item_id AND i.code = 'CEILING_LIGHT'
+    WHERE m.description = 'Giả lập: đèn trần chập chờn, lúc sáng lúc tắt' AND m.status = 'IN_PROGRESS' AND m.asset_id IS NULL
+      AND a.room_id = m.room_id AND a.removed_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM room_asset_events e WHERE e.asset_id = a.id AND e.kind = 'CONDITION')
+    RETURNING a.id, m.created_at),
+broken AS (UPDATE room_assets a SET condition = 'DAMAGED' FROM light WHERE a.id = light.id)
+INSERT INTO room_asset_events (asset_id, at, kind, from_condition, to_condition, source, note)
+SELECT id, created_at + INTERVAL '12 hours', 'CONDITION', 'OK', 'DAMAGED', 'MANUAL', 'Giả lập: ghi hỏng khi nhận phiếu' FROM light;
 
 -- Nhật ký của các phiếu mẫu vừa chèn (phiếu thật luôn có dòng "CREATED" nên không bị chèn thêm).
 INSERT INTO maintenance_request_events (request_id, at, actor_id, kind, note)
