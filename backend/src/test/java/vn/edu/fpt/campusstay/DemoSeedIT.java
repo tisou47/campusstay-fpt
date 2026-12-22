@@ -327,7 +327,7 @@ class DemoSeedIT extends IntegrationTest {
     @Test
     void demoMaintenance_oneTicketPerStatus_onFallRooms() {
         java.util.List<String> statuses = jdbc.sql("SELECT status FROM maintenance_requests ORDER BY status").query(String.class).list();
-        org.assertj.core.api.Assertions.assertThat(statuses).containsExactly("CLOSED", "IN_PROGRESS", "OPEN", "RESOLVED");
+        org.assertj.core.api.Assertions.assertThat(statuses).containsExactly("CLOSED", "IN_PROGRESS", "OPEN", "OPEN", "RESOLVED"); // one OPEN comes from the room check
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
                         SELECT count(*) FROM maintenance_requests m JOIN bookings b ON b.id = m.booking_id
                         JOIN students s ON s.id = m.reporter_student_id JOIN academic_terms t ON t.id = b.term_id
@@ -446,6 +446,51 @@ class DemoSeedIT extends IntegrationTest {
         String all = "SELECT (SELECT count(*) FROM room_assets) || ' ' || (SELECT count(*) FROM room_assets WHERE removed_at IS NULL) || ' ' "
                 + "|| (SELECT count(*) FROM room_assets WHERE condition <> 'OK') || ' ' || (SELECT count(*) FROM room_asset_events) || ' ' "
                 + "|| (SELECT count(*) FROM room_type_items) || ' ' || (SELECT active FROM inspection_items WHERE code = 'FAN')";
+        List<String> before = strings(all);
+        jdbc.sql(seed).update();
+        org.assertj.core.api.Assertions.assertThat(strings(all)).isEqualTo(before);
+    }
+
+    @Test
+    void demoRoomChecks_oneOpenRun() {
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT b.code || ' ' || cr.starts_on || ' ' || cr.due_on || ' ' || cr.status || ' ' || x.status || ' ' || count(*)
+                FROM check_runs cr JOIN check_schedules s ON s.id = cr.schedule_id JOIN buildings b ON b.id = s.building_id
+                JOIN check_run_rooms x ON x.run_id = cr.id GROUP BY b.code, cr.id, x.status"""))
+                .containsExactlyInAnyOrder("DOM_A 2026-11-02 2026-11-06 OPEN DONE 3", "DOM_A 2026-11-02 2026-11-06 OPEN UNREACHABLE 1",
+                        "DOM_A 2026-11-02 2026-11-06 OPEN PENDING 14");
+        // The one broken thing: in the result, in the register and on its ticket alike.
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT (e ->> 'itemName') || ' ' || (e ->> 'before') || ' ' || (e ->> 'condition') || ' ' || a.condition || ' ' || m.status
+                    || ' ' || (e ->> 'requestCode' = 'SC-' || lpad(m.id::text, 6, '0'))
+                FROM check_run_rooms x CROSS JOIN LATERAL jsonb_array_elements(x.items) e
+                JOIN room_assets a ON a.id = (e ->> 'assetId')::bigint JOIN maintenance_requests m ON m.asset_id = a.id AND m.check_run_id = x.run_id
+                WHERE e ->> 'condition' <> 'OK'""")).containsExactly("Rèm OK DAMAGED DAMAGED OPEN true");
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT x.id::text FROM check_run_rooms x WHERE x.status = 'DONE' AND jsonb_array_length(x.items) <>
+                    (SELECT count(*) FROM room_assets a WHERE a.room_id = x.room_id AND a.removed_at IS NULL)""")).isEmpty();
+    }
+
+    @Test
+    void demoRoomChecks_opensTomorrow() {
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT b.code || ' ' || s.repeat || ' ' || s.next_on || ' ' || s.status FROM check_schedules s JOIN buildings b ON b.id = s.building_id"""))
+                .containsExactlyInAnyOrder("DOM_A MONTHLY 2026-12-02 ACTIVE", "DOM_B WEEKLY 2026-11-04 ACTIVE");
+    }
+
+    /** Loading the file again leaves what staff did since: a paused schedule, a handed-in run, a repaired thing. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void demoRoomChecks_reseedKeepsStaffChanges() throws Exception {
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_data.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        jdbc.sql("UPDATE check_schedules SET status = 'PAUSED'").update();
+        jdbc.sql("UPDATE check_runs SET status = 'SUBMITTED'").update();
+        jdbc.sql("UPDATE maintenance_requests SET status = 'CLOSED' WHERE check_run_id IS NOT NULL").update();
+        jdbc.sql("UPDATE room_assets SET condition = 'OK'").update();
+        String all = "SELECT (SELECT string_agg(status, ',') FROM check_schedules) || ' ' || (SELECT string_agg(status, ',') FROM check_runs) || ' ' "
+                + "|| (SELECT count(*) FROM check_run_rooms) || ' ' || (SELECT count(*) FROM maintenance_requests) || ' ' "
+                + "|| (SELECT count(*) FROM room_assets WHERE condition <> 'OK')";
         List<String> before = strings(all);
         jdbc.sql(seed).update();
         org.assertj.core.api.Assertions.assertThat(strings(all)).isEqualTo(before);

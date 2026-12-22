@@ -204,6 +204,16 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-TS-04 | Biên bản nhân viên lập hoặc xác nhận thì cập nhật tình trạng món trong sổ. Biên bản nhận phòng sinh viên tự nộp chỉ ghi thêm hư hỏng, không đưa món đang hỏng về Tốt: món đó được ghi hỏng từ trước trong biên bản nên không phải đền. Biên bản trả phòng sinh viên tự nộp chưa đổi sổ, chờ nhân viên xác nhận. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `RoomAssetService.applyRecord` | Đang chạy |
 | BR-TS-05 | Sinh viên báo sửa chữa có thể chọn món bị hỏng của giường hoặc phòng mình, không bắt buộc. Đánh dấu đã sửa xong thì món về Tốt; sinh viên báo chưa xong thì món về Hỏng. Hủy hoặc tự đóng phiếu không đổi sổ. | CampusStay: đặc tả 22/12/2026 tài sản phòng §4 (Leader chốt 22/12/2026) | — | `maintenance/MaintenanceService.tellRegister` | Đang chạy |
 
+## Kiểm tra phòng định kỳ (`KT`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-KT-01 | Quản lý KTX lập lịch kiểm tra theo tòa và nhóm phòng (tất cả, đang có người, trống), một lần hoặc lặp hằng tuần, hằng tháng, mỗi kỳ. Tới ngày thì đợt kiểm tự mở, chốt danh sách phòng lúc mở. Đợt trước của lịch chưa gửi kết quả thì bỏ qua lượt đó. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `roomcheck/CheckScheduleService`, `CheckDates`, `RoomCheckJob` | Đang chạy |
+| BR-KT-02 | Sinh viên trong các phòng sắp kiểm được báo trước 1 ngày. Lịch lập, sửa hoặc chạy lại để bắt đầu ngay ngày mai thì báo ngay khi lưu. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckScheduleService`, `RoomCheckJob` | Đang chạy |
+| BR-KT-03 | Cán bộ kiểm từng phòng theo sổ tài sản, chỉ sửa món khác sổ. Món mới hỏng hoặc mất phải có ghi chú. Sổ đổi trong lúc kiểm thì không lưu đè, phải xem lại món đã đổi. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckRunService.save` | Đang chạy |
+| BR-KT-04 | Lưu phòng thì tình trạng món được ghi ngay vào sổ, và món hỏng, mất chưa có phiếu đang mở thì hệ thống mở một phiếu sửa chữa không có người báo. Phiếu này đóng ngay khi đánh dấu đã sửa xong, không chờ sinh viên xác nhận. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckRunService.save`, `maintenance/MaintenanceService.openByStaff` | Đang chạy |
+| BR-KT-05 | Gửi kết quả khi còn phòng chưa kiểm hoặc không vào được thì phải xác nhận; các phòng đó sang một đợt kiểm bù 3 ngày. Đợt kiểm bù không sinh thêm đợt bù. Đợt đã gửi không sửa được. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckRunService.submit` | Đang chạy |
+
 ## Nhật ký kiểm toán (`NK`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
