@@ -1160,3 +1160,23 @@ export interface AdminAnnouncement {
   removedAt: string | null
   readCount: number
 }
+
+/** A post on the bảng tin, as a student sees it. */
+export interface Announcement {
+  id: number
+  category: AnnouncementCategory
+  title: string
+  body: string
+  pinned: boolean
+  read: boolean
+  createdAt: string
+}
+
+/** A notification sent to this student only. */
+export interface AppNotification {
+  id: number
+  title: string
+  body: string
+  read: boolean
+  createdAt: string
+}

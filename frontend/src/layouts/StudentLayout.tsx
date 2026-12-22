@@ -1,10 +1,11 @@
-import { FileTextOutlined, FormOutlined, HomeOutlined, IdcardOutlined, KeyOutlined, ProfileOutlined } from '@ant-design/icons'
-import { Button, ConfigProvider, Grid, Layout, Menu } from 'antd'
+import { BellOutlined, FileTextOutlined, FormOutlined, HomeOutlined, IdcardOutlined, KeyOutlined, ProfileOutlined } from '@ant-design/icons'
+import { Badge, Button, ConfigProvider, Grid, Layout, Menu } from 'antd'
 import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { DemoClockBar } from '../components/DemoClockBar'
 import { Logo } from '../components/ui/Logo'
+import { useNotices } from '../lib/notices'
 
 const NAV = [
   { key: '/student', label: 'Trang chủ', icon: <HomeOutlined /> },
@@ -21,6 +22,7 @@ export function StudentLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { md } = Grid.useBreakpoint()
+  const { unread } = useNotices()
   // The bottom bar is reachable mid-page: a new page must still open at its top.
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -49,6 +51,10 @@ export function StudentLayout() {
           ) : (
             <div style={{ flex: 1 }} />
           )}
+          <Badge count={unread} size="small" offset={[-6, 6]}>
+            <Button type="text" icon={<BellOutlined />} onClick={() => navigate('/student/notifications')}
+              aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} />
+          </Badge>
           <Button onClick={logout}>Đăng xuất</Button>
         </Layout.Header>
         <Layout.Content className="cs-content" style={{ maxWidth: 720, width: '100%', margin: '0 auto' }}>
