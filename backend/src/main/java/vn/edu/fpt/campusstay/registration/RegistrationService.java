@@ -421,8 +421,17 @@ public class RegistrationService {
                 .params(next.name(), Timestamp.from(now), note, app.id()).update();
     }
 
-    /** The renewal's old bed can still take it: active bed, room and building, same gender and room type, no booking. */
+    /**
+     * The renewal's old bed can still take it: active bed, room and building, same gender and room type, no booking,
+     * and the student has not moved out of it.
+     */
     private boolean renewalBedUsable(App app) {
+        // The lock waits for a room change being approved right now, and makes the next one wait for this payment.
+        String oldStay = jdbc.sql("SELECT status FROM bookings WHERE id = ? FOR SHARE").param(app.renewalFromBookingId())
+                .query(String.class).single();
+        if (oldStay.equals("TRANSFERRED")) {
+            return false;
+        }
         return jdbc.sql("""
                         SELECT bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND b.active AND r.gender = :gender
                                AND r.room_type_id = :type

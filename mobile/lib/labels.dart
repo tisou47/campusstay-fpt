@@ -57,6 +57,19 @@ String labelOf(Map<String, String> labels, String value) => labels[value] ?? 'Tr
 String invoiceStatusLabel(String status, num paidAmount) =>
     status == 'CANCELLED' && paidAmount > 0 ? 'Đã hủy — hoàn tiền' : labelOf(invoiceStatus, status);
 
+/// Đơn đổi phòng (spec 2026-12-22-doi-phong).
+const roomChangeKind = {'MOVE': 'Chuyển phòng', 'SWAP': 'Hoán đổi'};
+
+const roomChangeStatus = {
+  'INVITED': 'Chờ người được mời đồng ý',
+  'PENDING': 'Chờ duyệt',
+  'APPROVED': 'Đã đổi',
+  'REJECTED': 'Bị từ chối',
+  'DECLINED': 'Lời mời bị từ chối',
+  'EXPIRED': 'Hết hạn',
+  'CANCELLED': 'Đã hủy',
+};
+
 /// Phiếu sửa chữa (spec 2026-12-22-bao-tri).
 const maintenanceCategory = {
   'ELECTRICAL': 'Điện',

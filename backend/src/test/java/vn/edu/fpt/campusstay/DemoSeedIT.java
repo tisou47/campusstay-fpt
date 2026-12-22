@@ -346,4 +346,22 @@ class DemoSeedIT extends IntegrationTest {
                         WHERE NOT EXISTS (SELECT 1 FROM maintenance_request_events e WHERE e.request_id = m.id AND e.kind = 'CREATED')""")
                 .query(Long.class).single()).isZero();
     }
+
+    @Test
+    void demoRoomChanges_threeOpenRequests() {
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT kind || '/' || status FROM room_change_requests ORDER BY id")
+                .query(String.class).list()).containsExactlyInAnyOrder("MOVE/PENDING", "SWAP/INVITED", "SWAP/PENDING");
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT count(*) FROM room_change_requests c JOIN bookings a ON a.id = c.booking_id
+                        JOIN bookings b ON b.id = c.partner_booking_id
+                        JOIN bed_spaces x ON x.id = a.bed_space_id JOIN rooms rx ON rx.id = x.room_id
+                        JOIN bed_spaces y ON y.id = b.bed_space_id JOIN rooms ry ON ry.id = y.room_id
+                        WHERE a.status = 'CHECKED_IN' AND b.status = 'CHECKED_IN' AND a.term_id = b.term_id AND rx.id <> ry.id
+                          AND rx.gender = ry.gender AND rx.room_type_id = ry.room_type_id AND c.bed_space_id = a.bed_space_id
+                          AND c.partner_bed_space_id = b.bed_space_id AND c.respond_by > ?""")
+                .param(java.sql.Timestamp.from(ANCHOR)).query(Long.class).single()).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT count(*) FROM room_change_requests c JOIN room_applications ra
+                          ON ra.renewal_from_booking_id IN (c.booking_id, c.partner_booking_id)""").query(Long.class).single()).isZero();
+    }
 }

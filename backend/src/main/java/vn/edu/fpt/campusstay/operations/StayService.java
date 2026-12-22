@@ -613,6 +613,89 @@ public class StayService {
                 .list();
     }
 
+    public record SwapResult(BookingView first, BookingView second) {}
+
+    /**
+     * Two students trade beds (spec 2026-12-22 doi-phong §5.2). Equal prices only, so no money moves; nor does any
+     * cluster's head count, so no quota lock. Both leave before either arrives: ux_bookings_bed_term counts holders.
+     */
+    @Transactional
+    public SwapResult swap(long bookingA, long bookingB, String reason) {
+        LongStream.of(bookingA, bookingB).sorted().forEach(this::lock);
+        Locked a = find(bookingA);
+        Locked b = find(bookingB);
+        requireStatus(a, "CHECKED_IN");
+        requireStatus(b, "CHECKED_IN");
+        if (a.termId() != b.termId() || roomOf(a.bedSpaceId()) == roomOf(b.bedSpaceId())
+                || !bed(a.bedSpaceId(), a.termId()).gender().equals(bed(b.bedSpaceId(), b.termId()).gender())
+                || !samePrice(a.termId(), roomTypeOfBed(a.bedSpaceId()), roomTypeOfBed(b.bedSpaceId()))) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "SWAP_NOT_ALLOWED",
+                    "Chỉ hoán đổi được giữa hai phòng khác nhau, cùng giới tính và cùng giá trong một kỳ");
+        }
+        if (!a.termStatus().equals("OPEN") && !a.termStatus().equals("ACTIVE")) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN",
+                    "Chỉ đổi phòng được trong kỳ đang mở hoặc đang diễn ra");
+        }
+        jdbc.sql("UPDATE bookings SET status = 'TRANSFERRED', check_out_date = ? WHERE id IN (?, ?)")
+                .params(today(), bookingA, bookingB).update();
+        return new SwapResult(takeBed(a, b.bedSpaceId(), reason), takeBed(b, a.bedSpaceId(), reason));
+    }
+
+    private BookingView takeBed(Locked old, long bedId, String reason) {
+        long id = jdbc.sql("""
+                        INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date,
+                            previous_booking_id, note)
+                        VALUES (?, ?, ?, ?, 'CHECKED_IN', ?, ?, ?) RETURNING id""")
+                .params(old.applicationId(), old.studentId(), bedId, old.termId(), today(), old.id(), reason)
+                .query(Long.class).single();
+        requireCheckInReport(id);
+        tasks.openDoorCode(roomOf(old.bedSpaceId()), old.id());
+        audit.record("ROOM_SWAP", AuditTarget.booking(old.id()), Map.of("bedSpaceId", old.bedSpaceId()),
+                Map.of("bookingId", id, "bedSpaceId", bedId), reason);
+        return get(id);
+    }
+
+    /** A new bed without a check-in record has no baseline for damage: its student reports it within CHECKIN_REPORT_HOURS. */
+    @Transactional
+    public void requireCheckInReport(long bookingId) {
+        jdbc.sql("""
+                        UPDATE bookings SET checkin_report_due_at = ? WHERE id = ? AND NOT EXISTS
+                            (SELECT 1 FROM inspection_records r WHERE r.booking_id = bookings.id AND r.kind = 'CHECK_IN')""")
+                .params(Timestamp.from(clock.instant().plus(Duration.ofHours(settings.getInt(SettingKey.CHECKIN_REPORT_HOURS)))),
+                        bookingId).update();
+    }
+
+    /** One room type, or two whose prices this term are both set and equal. */
+    @Transactional(readOnly = true)
+    public boolean samePrice(long termId, long typeA, long typeB) {
+        if (typeA == typeB) {
+            return true;
+        }
+        BigDecimal a = termPrice(termId, typeA);
+        BigDecimal b = termPrice(termId, typeB);
+        return a != null && b != null && a.compareTo(b) == 0;
+    }
+
+    /** {@code price} is null when the type has none this term. */
+    public record TypeDiff(long roomTypeId, String name, BigDecimal price, BigDecimal diff) {}
+
+    /** Room types with a room of the student's gender, and what moving there today would cost (as {@link #transfer}). */
+    @Transactional(readOnly = true)
+    public List<TypeDiff> typeDiffs(long bookingId) {
+        Locked b = find(bookingId);
+        BigDecimal oldPrice = termPrice(b.termId(), roomTypeOfBed(b.bedSpaceId()));
+        return jdbc.sql("""
+                        SELECT rt.id, rt.name, p.price FROM room_types rt
+                        LEFT JOIN term_room_prices p ON p.room_type_id = rt.id AND p.term_id = ?
+                        WHERE rt.active AND EXISTS (SELECT 1 FROM rooms r WHERE r.room_type_id = rt.id AND r.status = 'ACTIVE'
+                            AND r.gender = (SELECT gender FROM students WHERE id = ?))
+                        ORDER BY rt.name, rt.id""")
+                .params(b.termId(), b.studentId())
+                .query((rs, i) -> new TypeDiff(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("price"),
+                        diff(b, oldPrice, rs.getBigDecimal("price"), today())))
+                .list();
+    }
+
     // A side with no price this term moves no money (review I3): never a refund or charge of the whole fee.
     private BigDecimal diff(Locked b, BigDecimal oldPrice, BigDecimal newPrice, LocalDate day) {
         if (oldPrice == null || newPrice == null || !settings.getString(SettingKey.ROOM_DIFF_MODE).equals("PRORATA")) {

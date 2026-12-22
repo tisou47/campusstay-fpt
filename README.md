@@ -67,6 +67,12 @@ qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục b
 ngày 05/11/2026: tua giờ demo qua mốc đó thì hệ thống tự đóng phiếu (số ngày chờ ở **Cấu hình**, mục
 `MAINTENANCE_CONFIRM_DAYS`).
 
+**Đổi phòng:** có 3 đơn **giả lập**. `sv018` xin chuyển sang phòng 4 người có điều hòa, đang chờ duyệt. `sv015` mời `sv027`
+hoán đổi giường: đăng nhập `sv027` để đồng ý hoặc từ chối trong **Phòng của tôi**; tua giờ demo qua 20:00 ngày 05/11/2026 thì
+lời mời tự hết hạn. `sv020` và `sv030` đã đồng ý hoán đổi, chờ duyệt. Quản lý duyệt hoặc từ chối ở **Vận hành → Đổi phòng**.
+Duyệt chuyển phòng thì phải chọn giường, hệ thống lập hóa đơn hoặc khoản hoàn cho tiền chênh; hoán đổi chỉ giữa hai phòng cùng
+giá nên không phát sinh tiền. Số ngày chờ trả lời lời mời ở **Cấu hình**, mục `ROOM_SWAP_INVITE_DAYS`.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

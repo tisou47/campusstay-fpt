@@ -13,6 +13,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   STAFF_CHECKOUT: 'Nhân viên trả phòng hộ',
   STAFF_CHECKOUT_OVERSTAY: 'Trả phòng hộ đơn quá hạn',
   ROOM_TRANSFER: 'Đổi phòng',
+  ROOM_SWAP: 'Hoán đổi giường',
+  ROOM_CHANGE_SENT: 'Gửi đơn đổi phòng',
+  ROOM_CHANGE_ACCEPTED: 'Đồng ý hoán đổi giường',
+  ROOM_CHANGE_DECLINED: 'Từ chối lời mời hoán đổi',
+  ROOM_CHANGE_CANCELLED: 'Hủy đơn đổi phòng',
+  ROOM_CHANGE_EXPIRED: 'Lời mời hoán đổi hết hạn',
+  ROOM_CHANGE_APPROVED: 'Duyệt đơn đổi phòng',
+  ROOM_CHANGE_REJECTED: 'Từ chối đơn đổi phòng',
   CHECKOUT_REVIEW_CONFIRM: 'Xác nhận kiểm tra phòng',
   DAMAGE_CHARGE_CREATE: 'Lập khoản bồi thường',
   DAMAGE_SPLIT_EDIT: 'Sửa cách chia bồi thường',
@@ -65,6 +73,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   TERM: 'Kỳ học',
   ACCOUNT: 'Tài khoản',
   MAINTENANCE: 'Phiếu sửa chữa',
+  ROOM_CHANGE: 'Đơn đổi phòng',
 }
 
 export const ROLE_LABELS: Record<string, string> = {

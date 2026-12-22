@@ -57,7 +57,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
     protected void resetOperations() {
         clearAudit();
         jdbc.sql("""
-                TRUNCATE maintenance_request_events, maintenance_request_photos, maintenance_requests, notifications, staff_tasks, utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, uploaded_files, capture_tokens, allocation_batches, job_runs,
+                TRUNCATE room_change_requests, maintenance_request_events, maintenance_request_photos, maintenance_requests, notifications, staff_tasks, utility_shares, utility_room_results, meter_readings, utility_periods, checkout_settlements, refunds, refund_accounts, inspection_records, uploaded_files, capture_tokens, allocation_batches, job_runs,
                          payment_transactions, deposits, invoice_lines, invoices, group_code_failures, bookings,
                          room_applications, roommate_groups, term_room_prices, academic_terms, bed_spaces, rooms,
                          room_types, buildings RESTART IDENTITY CASCADE""").update();

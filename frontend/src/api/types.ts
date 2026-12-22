@@ -1088,3 +1088,54 @@ export interface MaintenanceDetail {
   events: MaintenanceEvent[]
   actions: MaintenanceAction[]
 }
+
+// ---- Đổi phòng (spec 2026-12-22-doi-phong) ----
+
+export type RoomChangeKind = 'MOVE' | 'SWAP'
+export type RoomChangeStatus = 'INVITED' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED'
+
+export interface RoomChangeRequest {
+  id: number
+  code: string
+  kind: RoomChangeKind
+  status: RoomChangeStatus
+  studentCode: string
+  studentName: string
+  bedLabel: string
+  roomTypeName: string
+  partnerCode: string | null
+  /** Null for the sender until the invited student agrees; so is the bed. */
+  partnerName: string | null
+  partnerBedLabel: string | null
+  wantedRoomTypeId: number | null
+  wantedRoomTypeName: string | null
+  reason: string
+  respondBy: string | null
+  decisionNote: string | null
+  createdAt: string
+  decidedAt: string | null
+}
+
+export interface RoomChangeItem {
+  request: RoomChangeRequest
+  incoming: boolean
+  actions: ('CANCEL' | 'ACCEPT' | 'DECLINE')[]
+}
+
+export interface RoomTypeDiff {
+  roomTypeId: number
+  name: string
+  price: number | null
+  diff: number
+}
+
+export interface RoomChangeOptions {
+  canSend: boolean
+  blockedReason: string | null
+  roomTypes: RoomTypeDiff[]
+}
+
+export interface RoomChangeDetail {
+  request: RoomChangeRequest
+  targets: TransferTarget[]
+}

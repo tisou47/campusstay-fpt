@@ -216,7 +216,7 @@ public class DashboardService {
      * once its application is committed (PAID_WAITING_ALLOCATION / ALLOCATED); during the hold (PENDING_PAYMENT, paid
      * short or not at all) or after it lapsed (EXPIRED, LATE_PAYMENT_HOLD, CANCELLED) not paying only loses the hold.
      */
-    static final String DEBT_INVOICE = """
+    public static final String DEBT_INVOICE = """
             i.status IN ('UNPAID', 'PARTIALLY_PAID') AND i.amount > i.paid_amount
             AND (i.kind <> 'REGISTRATION' OR EXISTS (SELECT 1 FROM room_applications a WHERE a.id = i.application_id
                                                      AND a.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')))""";

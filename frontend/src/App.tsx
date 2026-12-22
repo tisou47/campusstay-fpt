@@ -23,6 +23,7 @@ import { StudentDetailPage } from './pages/StudentDetailPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { SurveyQuestionsPage } from './pages/SurveyQuestionsPage'
 import { MaintenancePage } from './pages/MaintenancePage'
+import { RoomChangesPage } from './pages/RoomChangesPage'
 import { TasksPage } from './pages/TasksPage'
 import { StudentHomePage } from './pages/student/StudentHomePage'
 import { RegistrationPage } from './pages/student/RegistrationPage'
@@ -79,6 +80,7 @@ export default function App() {
                   <Route path="/front-desk" element={<FrontDeskPage />} />
                   <Route path="/tasks" element={<TasksPage />} />
                   <Route path="/maintenance" element={<MaintenancePage />} />
+                  <Route path="/room-changes" element={<RoomChangesPage />} />
                   <Route path="/inspection-items" element={<InspectionItemsPage />} />
                   <Route path="/utility-readings" element={<UtilityReadingsPage />} />
                   <Route path="/utility-periods" element={<UtilityPeriodsPage />} />

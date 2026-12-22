@@ -406,6 +406,29 @@ WHERE s.email LIKE '%@demo.campusstay.local' AND m.description LIKE 'Giả lập
        OR x.kind = 'RESOLVED' AND m.resolved_at IS NOT NULL OR x.kind = 'CONFIRMED' AND m.closed_at IS NOT NULL)
 ORDER BY m.id, x.ord;
 
+-- Đổi phòng — GIẢ LẬP: sv018 xin sang phòng 4 máy lạnh, sv015 mời sv027 hoán đổi (hạn trả lời 05/11 20:00), sv020 và
+-- sv030 đã đồng ý hoán đổi, chờ quản lý duyệt. Chỉ chèn khi sinh viên còn ở Fall2026 và chưa có đơn nào.
+INSERT INTO room_change_requests (kind, term_id, student_id, booking_id, bed_space_id, partner_student_id, partner_booking_id,
+                                  partner_bed_space_id, wanted_room_type_id, reason, status, respond_by, created_at, updated_at)
+SELECT v.kind, b.term_id, s.id, b.id, b.bed_space_id, ps.id, pb.id, pb.bed_space_id, rt.id, v.reason, v.status, v.respond_by,
+       v.created_at, v.created_at
+FROM (VALUES ('MOVE', 'sv018@demo.campusstay.local', NULL, 'R4_AC', 'Giả lập: phòng hiện tại nóng, em muốn sang phòng có máy lạnh',
+              'PENDING', NULL::timestamptz, TIMESTAMPTZ '2026-11-02 20:30+07'),
+             ('SWAP', 'sv015@demo.campusstay.local', 'sv027@demo.campusstay.local', NULL, 'Giả lập: muốn ở gần bạn cùng nhóm đồ án',
+              'INVITED', TIMESTAMPTZ '2026-11-05 20:00+07', TIMESTAMPTZ '2026-11-02 20:00+07'),
+             ('SWAP', 'sv020@demo.campusstay.local', 'sv030@demo.campusstay.local', NULL, 'Giả lập: hai bạn muốn ở cùng bạn cùng lớp',
+              'PENDING', TIMESTAMPTZ '2026-11-04 19:00+07', TIMESTAMPTZ '2026-11-01 19:00+07'))
+     AS v (kind, email, partner_email, wanted, reason, status, respond_by, created_at)
+JOIN students s ON s.email = v.email
+JOIN academic_terms t ON t.code = 'FALL_2026'
+JOIN bookings b ON b.student_id = s.id AND b.term_id = t.id AND b.status = 'CHECKED_IN'
+LEFT JOIN students ps ON ps.email = v.partner_email
+LEFT JOIN bookings pb ON pb.student_id = ps.id AND pb.term_id = t.id AND pb.status = 'CHECKED_IN'
+LEFT JOIN room_types rt ON rt.code = v.wanted
+WHERE (v.kind = 'MOVE' OR pb.id IS NOT NULL)
+  AND NOT EXISTS (SELECT 1 FROM room_change_requests c
+                  WHERE c.student_id IN (s.id, ps.id) OR c.partner_student_id IN (s.id, ps.id));
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))

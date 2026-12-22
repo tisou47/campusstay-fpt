@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../api_client.dart';
 import '../format.dart';
 import '../labels.dart';
 import '../models.dart';
@@ -14,45 +13,6 @@ const _maxPhotos = 5;
 void openMaintenance(BuildContext context, StudentStore store, MyStay stay) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => MaintenanceScreen(store, stay)));
 
-/// Loads [load] once and again on [reload]; shows its error with a retry.
-abstract class _Loading<W extends StatefulWidget, T> extends State<W> {
-  T? data;
-  ApiException? error;
-  int _request = 0;
-
-  Future<T> load();
-
-  @override
-  void initState() {
-    super.initState();
-    reload();
-  }
-
-  Future<void> reload() async {
-    final mine = ++_request;
-    try {
-      final value = await load();
-      if (!mounted || mine != _request) return;
-      setState(() {
-        data = value;
-        error = null;
-      });
-    } on ApiException catch (e) {
-      if (mounted && mine == _request) setState(() => error = e);
-    }
-  }
-
-  List<Widget> get errorNotice => [
-    if (error != null)
-      Notice(
-        NoticeKind.error,
-        'Không tải được phiếu sửa chữa.',
-        description: error!.message,
-        action: TextButton(onPressed: reload, child: const Text('Thử lại')),
-      ),
-  ];
-}
-
 /// The tickets of the room [stay] lives in, and the way to report a new one (spec 2026-12-22 §5).
 class MaintenanceScreen extends StatefulWidget {
   const MaintenanceScreen(this.store, this.stay, {super.key});
@@ -64,7 +24,10 @@ class MaintenanceScreen extends StatefulWidget {
   State<MaintenanceScreen> createState() => _MaintenanceScreenState();
 }
 
-class _MaintenanceScreenState extends _Loading<MaintenanceScreen, List<MaintenanceRequest>> {
+class _MaintenanceScreenState extends Loading<MaintenanceScreen, List<MaintenanceRequest>> {
+  @override
+  String get loadError => 'Không tải được phiếu sửa chữa.';
+
   @override
   Future<List<MaintenanceRequest>> load() => widget.store.maintenance();
 
@@ -260,10 +223,13 @@ class _DetailScreen extends StatefulWidget {
   State<_DetailScreen> createState() => _DetailScreenState();
 }
 
-class _DetailScreenState extends _Loading<_DetailScreen, MaintenanceDetail> {
+class _DetailScreenState extends Loading<_DetailScreen, MaintenanceDetail> {
   bool _reopening = false;
   bool _tried = false;
   final _reason = TextEditingController();
+
+  @override
+  String get loadError => 'Không tải được phiếu sửa chữa.';
 
   @override
   Future<MaintenanceDetail> load() => widget.store.maintenanceDetail(widget.id);
