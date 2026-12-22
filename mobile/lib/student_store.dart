@@ -177,7 +177,11 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     return (code: json['code'] as String?, message: json['message'] as String?);
   }
 
-  Future<Catalog> catalog() async => Catalog.fromJson(await _api.get('/me/inspection-items'));
+  /// The things of that stay's bed and room.
+  Future<Catalog> catalog(int bookingId) async =>
+      Catalog.fromJson(await _api.get('/me/inspection-items?bookingId=$bookingId'));
+
+  Future<List<MyAsset>> assets() async => [for (final a in await _api.get('/me/assets') as List) MyAsset.fromJson(a)];
 
   Future<List<InspectionRecord>> records(int bookingId) async => [
     for (final r in await _api.get('/me/bookings/$bookingId/inspections') as List) InspectionRecord.fromJson(r),

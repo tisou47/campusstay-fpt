@@ -67,7 +67,7 @@ class _RecordScreenState extends State<RecordScreen> {
       };
       final missing = make != null && records.every((r) => r.kind != make);
       if (missing && !tooLate) {
-        catalog = await widget.store.catalog();
+        catalog = await widget.store.catalog(widget.stay.bookingId);
         draft = (_draft ?? await drafts.read(widget.stay.bookingId, make))..keepOnly(catalog);
       } else if (make != null) {
         await drafts.clear();

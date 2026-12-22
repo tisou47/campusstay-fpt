@@ -86,6 +86,58 @@ test('the report form has no photo field, says so, shows open tickets and posts 
   })
 })
 
+const openReport = async () => {
+  await render(true)
+  await act(async () => button('Báo hư hỏng')!.click())
+  await vi.waitFor(() => expect(document.querySelector('input[value="ELECTRICAL"]')).toBeTruthy())
+}
+const sendReport = async () => {
+  await act(async () => (document.querySelector('input[value="ELECTRICAL"]') as HTMLInputElement).click())
+  await setText(document.querySelector('textarea[aria-label="Mô tả hư hỏng"]') as HTMLTextAreaElement, 'Quạt không quay')
+  await act(async () => button('Gửi phiếu')!.click())
+  await vi.waitFor(() => expect(posts('/me/maintenance-requests')).toHaveLength(1))
+  return JSON.parse(posts('/me/maintenance-requests')[0][1]!.body as string)
+}
+const withAssets = (answer: () => unknown) => {
+  const base = vi.mocked(api).getMockImplementation()!
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => (path === '/me/assets' ? answer() : base(path, init)))
+}
+
+test('the student may name the broken thing of their bed or room', async () => {
+  withAssets(() => [
+    { id: 12, code: 'TS-000012', name: 'Bàn học', scope: 'PERSONAL', condition: 'OK' },
+    { id: 13, code: 'TS-000013', name: 'Quạt', scope: 'SHARED', condition: 'OK' },
+  ])
+  await openReport()
+  const select = await vi.waitFor(() => {
+    const s = document.querySelector('[aria-label="Món bị hỏng"]')?.closest('.ant-select')
+    expect(s).toBeTruthy()
+    return s as HTMLElement
+  })
+  await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) })
+  const option = await vi.waitFor(() => {
+    const o = [...document.querySelectorAll<HTMLElement>('.ant-select-item-option')].find((e) => e.textContent === 'Quạt (đồ chung)')
+    expect(o).toBeTruthy()
+    return o!
+  })
+  await act(async () => option.click())
+  expect(await sendReport()).toMatchObject({ assetId: 13 })
+})
+
+test('without the list of things the report can still be sent', async () => {
+  withAssets(() => { throw new ApiErrorResponse(500, 'INTERNAL', 'Lỗi', null) })
+  await openReport()
+  expect(document.querySelector('[aria-label="Món bị hỏng"]')).toBeNull()
+  expect(await sendReport()).not.toHaveProperty('assetId')
+})
+
+test('the ticket names its thing', async () => {
+  list = [{ ...ticket(1, 'OPEN'), assetId: 13, assetCode: 'TS-000013', assetName: 'Quạt' }]
+  await render(true)
+  await act(async () => (document.querySelector('[data-testid="ticket-1"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Quạt · TS-000013'))
+})
+
 test('a fixed ticket offers confirm and not-fixed; not-fixed needs a reason', async () => {
   await render(true)
   await act(async () => (document.querySelector('[data-testid="ticket-1"]') as HTMLElement).click())

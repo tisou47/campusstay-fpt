@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api_client.dart';
 import '../format.dart';
 import '../labels.dart';
 import '../models.dart';
@@ -100,6 +101,22 @@ class _ReportScreenState extends State<_ReportScreen> {
   bool _staffMayEnter = false;
   final _photos = <String>[];
   bool _tried = false;
+  List<MyAsset> _assets = const [];
+  int? _asset;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAssets();
+  }
+
+  /// Naming the thing is optional: without the list the report still goes out.
+  Future<void> _loadAssets() async {
+    try {
+      final assets = await widget.store.assets();
+      if (mounted) setState(() => _assets = assets);
+    } on ApiException catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -122,6 +139,7 @@ class _ReportScreenState extends State<_ReportScreen> {
       'urgency': _urgency,
       'staffMayEnter': _staffMayEnter,
       'photoIds': _photos,
+      'assetId': ?_asset,
     };
     if (await runWrite(context, () => widget.store.reportProblem(body), 'Đã gửi phiếu sửa chữa') && mounted) {
       Navigator.pop(context);
@@ -164,6 +182,25 @@ class _ReportScreenState extends State<_ReportScreen> {
                 ),
                 if (_tried && _category == null)
                   Text('Chọn loại hư hỏng.', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                if (_assets.isNotEmpty)
+                  DropdownButtonFormField<int?>(
+                    key: const ValueKey('asset'),
+                    isExpanded: true,
+                    initialValue: _asset,
+                    decoration: const InputDecoration(labelText: 'Món bị hỏng (không bắt buộc)'),
+                    items: [
+                      const DropdownMenuItem(child: Text('Không chọn')),
+                      for (final a in _assets)
+                        DropdownMenuItem(
+                          value: a.id,
+                          child: Text(
+                            a.scope == 'SHARED' ? '${a.name} (đồ chung)' : a.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => _asset = v,
+                  ),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -279,6 +316,7 @@ class _DetailScreenState extends Loading<_DetailScreen, MaintenanceDetail> {
                     InfoRow('Loại', labelOf(maintenanceCategory, d.request.category)),
                     InfoRow('Mức', labelOf(maintenanceUrgency, d.request.urgency)),
                     InfoRow('Phòng', d.request.roomLabel),
+                    if (d.request.asset != null) InfoRow('Món bị hỏng', d.request.asset!),
                     Text(d.request.description),
                     if (d.photoIds.isNotEmpty) Photos(store, d.photoIds),
                     if (d.request.status == 'RESOLVED' && d.request.confirmBy != null)

@@ -634,6 +634,15 @@ export interface RoomAsset {
   createdAt: string
 }
 
+/** What a student may report as broken: a thing of their bed, or one the room shares. */
+export interface MyAsset {
+  id: number
+  code: string
+  name: string
+  scope: 'PERSONAL' | 'SHARED'
+  condition: Condition
+}
+
 export interface AssetEvent {
   at: string
   actorLabel: string

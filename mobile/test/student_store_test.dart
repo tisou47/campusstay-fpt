@@ -183,7 +183,8 @@ void main() {
     final store = await open(tester);
     final before = server.reads('/me/stays');
     expect((await store.doorCode()).code, '2580');
-    expect((await store.catalog()).items, hasLength(17));
+    expect((await store.catalog(34)).items, hasLength(17));
+    expect(server.requests.last.url.query, 'bookingId=34');
     expect((await store.records(34)).single.kind, 'CHECK_IN');
     expect(await store.photo('p1'), [1, 2]);
     server.onWrite = (_) => jsonResponse({'token': 'abc', 'expiresAt': '2026-11-03T01:05:00Z'}, 201);

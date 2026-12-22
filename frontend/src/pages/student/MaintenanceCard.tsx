@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Checkbox, Flex, Input, List, Modal, Popconfirm, Radio, Space, Timeline, Typography } from 'antd'
+import { Alert, App, Button, Card, Checkbox, Flex, Input, List, Modal, Popconfirm, Radio, Select, Space, Timeline, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../../api/client'
-import { json, type MaintenanceCategory, type MaintenanceDetail, type MaintenanceRequest, type MaintenanceUrgency } from '../../api/types'
+import { json, type MaintenanceCategory, type MaintenanceDetail, type MaintenanceRequest, type MaintenanceUrgency, type MyAsset } from '../../api/types'
 import { PhotoThumbs } from '../../components/PhotoThumbs'
 import { QueryState } from '../../components/ui/QueryState'
 import { StatusTag } from '../../components/ui/StatusTag'
@@ -52,10 +52,13 @@ function ReportModal({ openTickets, onClose }: { openTickets: MaintenanceRequest
   const [urgency, setUrgency] = useState<MaintenanceUrgency>('NORMAL')
   const [description, setDescription] = useState('')
   const [staffMayEnter, setStaffMayEnter] = useState(false)
+  const [assetId, setAssetId] = useState<number>()
   const [tried, setTried] = useState(false)
+  // Optional: without the list the report still goes out.
+  const assets = useQuery({ queryKey: ['me', 'assets'], queryFn: () => api<MyAsset[]>('/me/assets'), retry: false })
   const send = useMutation({
     mutationFn: () => api<MaintenanceDetail>('/me/maintenance-requests',
-      json('POST', { category, description: description.trim(), urgency, staffMayEnter, photoIds: [] })),
+      json('POST', { category, description: description.trim(), urgency, staffMayEnter, photoIds: [], assetId })),
     onSuccess: (d) => {
       message.success(`Đã gửi phiếu ${d.request.code}`)
       qc.invalidateQueries({ queryKey: ['me', 'maintenance'] })
@@ -79,6 +82,13 @@ function ReportModal({ openTickets, onClose }: { openTickets: MaintenanceRequest
         <Radio.Group value={category} onChange={(e) => setCategory(e.target.value)}
           options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))} />
         {tried && !category && <Typography.Text type="danger">Chọn loại hư hỏng.</Typography.Text>}
+        {!!assets.data?.length && (
+          <>
+            <Typography.Text>Món bị hỏng (không bắt buộc)</Typography.Text>
+            <Select aria-label="Món bị hỏng" allowClear placeholder="Chọn món" style={{ width: '100%' }} value={assetId} onChange={setAssetId}
+              options={assets.data.map((a) => ({ value: a.id, label: a.scope === 'SHARED' ? `${a.name} (đồ chung)` : a.name }))} />
+          </>
+        )}
         <Typography.Text>Mức độ</Typography.Text>
         <Radio.Group value={urgency} onChange={(e) => setUrgency(e.target.value)}
           options={URGENCIES.map((u) => ({ value: u, label: urgencyLabel(u) }))} />
@@ -121,6 +131,7 @@ function TicketModal({ id, onClose }: { id: number; onClose: () => void }) {
           <Space orientation="vertical" style={{ width: '100%' }}>
             <StatusTag tone={statusTone(d.request.status)}>{statusLabel(d.request.status)}</StatusTag>
             <Typography.Text>{categoryLabel(d.request.category)} · {urgencyLabel(d.request.urgency)} · {d.request.roomLabel}</Typography.Text>
+            {d.request.assetId && <Typography.Text>Món bị hỏng: {d.request.assetName} · {d.request.assetCode}</Typography.Text>}
             <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{d.request.description}</Typography.Paragraph>
             {d.photoIds.length > 0 && <PhotoThumbs ids={d.photoIds} />}
             {d.request.confirmBy && d.request.status === 'RESOLVED' && (
