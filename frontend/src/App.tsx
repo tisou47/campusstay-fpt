@@ -25,6 +25,7 @@ import { ErasureRequestsPage } from './pages/ErasureRequestsPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { SurveyQuestionsPage } from './pages/SurveyQuestionsPage'
 import { MaintenancePage } from './pages/MaintenancePage'
+import { StaffingPage } from './pages/StaffingPage'
 import { RoomCheckRunPage } from './pages/RoomCheckRunPage'
 import { RoomChecksPage } from './pages/RoomChecksPage'
 import { AnnouncementsPage } from './pages/AnnouncementsPage'
@@ -90,6 +91,7 @@ export default function App() {
                   <Route path="/front-desk" element={<FrontDeskPage />} />
                   <Route path="/tasks" element={<TasksPage />} />
                   <Route path="/maintenance" element={<MaintenancePage />} />
+                  <Route path="/staffing" element={<StaffingPage />} />
                   <Route path="/room-checks" element={<RoomChecksPage />} />
                   <Route path="/room-checks/:id" element={<RoomCheckRunPage />} />
                   <Route path="/room-changes" element={<RoomChangesPage />} />
