@@ -191,7 +191,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-RT-02 | Sinh viên tải được dữ liệu của chính mình thành một tệp. Tệp không có tên cán bộ và không có dữ liệu của sinh viên khác; ảnh chỉ ghi mã và ngày. Mỗi lần tải ghi nhật ký. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.2 | — | `privacy/PersonalDataExport` | Đang chạy |
 | BR-RT-03 | Sinh viên xin xóa dữ liệu; mỗi lúc một yêu cầu. Chỉ quản lý KTX duyệt hoặc từ chối (từ chối phải có lý do), đã quyết định thì không đổi. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `PrivacyService.request`, `approve`, `reject` | Đang chạy |
 | BR-RT-04 | Chưa gửi và chưa duyệt được khi còn: lượt ở, đơn đang xử lý, hóa đơn nợ, khoản KTX chưa hoàn, báo đã chuyển khoản đang chờ, khiếu nại hoặc bồi thường chưa xong, kỳ đã ở chưa chốt điện nước. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 và kế hoạch | — | `privacy/ErasureBlockers` | Đang chạy |
-| BR-RT-05 | Duyệt là ẩn danh, không hoàn tác: xóa họ tên, email, khảo sát, số tài khoản, thông báo, thiết bị; khóa tài khoản. Giữ MSSV, giới tính, khóa, ngành, chứng từ tiền, lượt ở, các đơn, ảnh và nhật ký. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `PrivacyService.approve` | Đang chạy |
+| BR-RT-05 | Duyệt là ẩn danh, không hoàn tác: xóa họ tên, email, khảo sát, số tài khoản, thông báo, thiết bị, tên người thân đã đăng ký; khóa tài khoản. Giữ MSSV, giới tính, khóa, ngành, chứng từ tiền, lượt ở, các đơn, ảnh và nhật ký. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `PrivacyService.approve` | Đang chạy |
 | BR-RT-06 | Hồ sơ đã ẩn danh không sửa được, và lệnh nhập danh sách bỏ qua dòng của người đó. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `StudentService.update`, `StudentImportService` | Đang chạy |
 | BR-RT-07 | Số tài khoản nhận hoàn tự xóa sau `REFUND_ACCOUNT_KEEP_DAYS` ngày kể từ lần hoàn cuối hoặc lần sửa cuối, khi sinh viên không còn ở và không còn khoản nào chờ hoàn. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.4 | `REFUND_ACCOUNT_KEEP_DAYS` | `privacy/RefundAccountPurgeJob` | Đang chạy |
 
@@ -232,6 +232,16 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-KT-03 | Cán bộ kiểm từng phòng theo sổ tài sản, chỉ sửa món khác sổ. Món mới hỏng hoặc mất phải có ghi chú. Sổ đổi, hoặc người khác vừa lưu phòng đó, thì không lưu đè, phải xem lại. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckRunService.save` | Đang chạy |
 | BR-KT-04 | Lưu phòng thì tình trạng món được ghi ngay vào sổ, và món hỏng, mất chưa có phiếu đang mở thì hệ thống mở một phiếu sửa chữa không có người báo. Món có phiếu đang chờ sinh viên xác nhận mà vẫn hỏng thì phiếu đó quay lại Đang xử lý. Phiếu này đóng ngay khi đánh dấu đã sửa xong, không chờ sinh viên xác nhận. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckRunService.save`, `maintenance/MaintenanceService.openByStaff` | Đang chạy |
 | BR-KT-05 | Gửi kết quả khi còn phòng chưa kiểm hoặc không vào được thì phải xác nhận; các phòng đó sang một đợt kiểm bù 3 ngày. Đợt kiểm bù không sinh thêm đợt bù. Đợt đã gửi không sửa được. Đợt kiểm không tính tiền ai; bồi thường vẫn theo biên bản trả phòng. | CampusStay: đặc tả 23/12/2026 kiểm tra phòng §4 (Leader chốt 23/12/2026) | — | `CheckRunService.submit` | Đang chạy |
+
+## Ngày gia đình (`GD`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-GD-01 | Chỉ quản lý KTX công bố ngày gia đình, cho một hoặc nhiều tòa, chia khung giờ có số khách tối đa. Tạo là công bố, không sửa được; hủy phải có lý do, và không hủy được khi đã có khách vào hoặc khung cuối đã qua. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.1 | — | `FamilyDayService` | Đang chạy |
+| BR-GD-02 | Sinh viên đang ở các tòa đó đăng ký người thân cho một khung giờ, trong hạn và trong số chỗ còn lại, được nhận ngay. Phải có ít nhất một người từ 18 tuổi, tính theo năm sinh. Hủy được trước khi khung bắt đầu và khi chưa có ai vào. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.2 | — | `StudentFamilyDayService` | Đang chạy |
+| BR-GD-03 | Quầy kiểm giấy tờ rồi mới ghi khách vào, từ 15 phút trước khung giờ tới khi khung kết thúc. Mỗi khách vào một lần; ghi nhầm thì hoàn tác. Ghi ra được bất cứ lúc nào. Sinh viên đã rời KTX thì không nhận khách. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.3 | — | `GuestDeskService` | Đang chạy |
+| BR-GD-04 | Khách còn ở trong 15 phút sau khi khung kết thúc thì sinh viên được nhắc một lần. Không trừ điểm uy tín. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.4 | — | `GuestOverdueJob` | Đang chạy |
+| BR-GD-05 | Chỉ giữ họ tên, quan hệ, năm sinh của khách; tự xóa sau `GUEST_KEEP_DAYS` ngày kể từ ngày gia đình, và xóa ngay khi sinh viên được ẩn danh. Tên khách không vào nhật ký hay thông báo. Giờ vào, ra được giữ để đếm. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.6 | `GUEST_KEEP_DAYS` (90) | `GuestPurgeJob`, `PrivacyService.approve` | Đang chạy |
 
 ## Nhật ký kiểm toán (`NK`)
 

@@ -167,6 +167,8 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | Dữ liệu gì của sinh viên được gửi cho AI? | Câu trả lời khảo sát và điểm từng cặp của "Bạn 1", "Bạn 2"…, kèm cùng khóa / cùng ngành có hay không. Không gửi tên, MSSV, email, tên khóa, tên ngành, số phòng | `allocation/ExplanationIT.nothingIdentifiable_isSent` |
 | Sinh viên đòi xóa dữ liệu thì sao? | Xong hết nợ và lượt ở thì gửi yêu cầu, quản lý duyệt thì tài khoản bị ẩn danh. Chứng từ tiền, ảnh và nhật ký giữ lại kèm MSSV | `privacy/ErasureIT` |
 | Vì sao không xóa sạch cả nhật ký? | Nhật ký nối thành chuỗi băm để chống sửa, xóa một dòng là đứt chuỗi. Vì vậy dòng nhật ký mới không ghi tên và số tài khoản đầy đủ | `privacy/ErasureIT.approve_anonymises_andKeepsTheBooks` |
+| Hai sinh viên cùng giành chỗ cuối của khung giờ thăm? | Chỉ một người được, người kia thấy còn bao nhiêu chỗ | `familyday/FamilyDayRaceIT` |
+| Tên người thân giữ bao lâu? | 90 ngày sau ngày gia đình rồi tự xóa; nhật ký không ghi tên, chỉ còn số liệu | `familyday/GuestJobsIT` |
 | Tiền điện nước chia thế nào, có lệch đồng nào không? | Chia theo số đêm ở, phần dư chia theo phần dư lớn nhất, tổng khớp từng đồng | `utility/UtilitySplitTest.spec44_nights`, `operations/UtilityRunIT.spec44_preview_nights` |
 | Định mức tính thế nào? | Theo phòng, cả kỳ: 200 số điện, 12 khối nước; phần vượt chia theo đêm hoặc chia đều (cài đặt) | `utility/UtilitySplitTest.spec44_equal` |
 | Đổi phòng giữa kỳ thì điện nước tính sao? | Đêm ở chia theo từng phòng, một hóa đơn hai dòng | `operations/UtilityRunIT.transferMidTerm_sharePerRoom` |

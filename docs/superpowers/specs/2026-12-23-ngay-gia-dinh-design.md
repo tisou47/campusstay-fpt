@@ -129,10 +129,10 @@ vẫn còn sau khi tên khách bị xóa. Không có thao tác "đóng ngày"(*)
 
 ### 6.2 Backend
 
-- Package `familyday`: `FamilyDayService` (quản lý, quầy), `StudentFamilyDayService`, hai controller, `GuestOverdueJob` (`InstantJob`),
+- Package `familyday`: `FamilyDayService` (quản lý), `GuestDeskService`, `StudentFamilyDayService`, hai controller, `GuestOverdueJob` (`InstantJob`),
   `GuestPurgeJob` (`DailyJob`).
-- Đăng ký khóa dòng sinh viên, dòng ngày, rồi dòng khung, sau đó mới đếm khách của các đăng ký chưa hủy. Hủy ngày và ghi khách vào
-  khóa cùng thứ tự, nên không có khách vào một ngày vừa bị hủy.
+- Đăng ký, hủy đăng ký, hủy ngày và mọi thao tác của quầy khóa dòng `family_days` trước, nên không quá số chỗ và không có khách vào
+  một ngày vừa bị hủy.
 - Nhật ký: `FAMILY_DAY_CREATE`, `FAMILY_DAY_CANCEL`, `FAMILY_DAY_REGISTER`, `FAMILY_DAY_UNREGISTER`, `GUEST_CHECK_IN`,
   `GUEST_CHECK_OUT`, `GUEST_CHECK_IN_UNDO`, `GUEST_PURGE`. Chỉ ghi mã số và số lượng, không ghi tên khách.
 
@@ -171,7 +171,8 @@ Trần Văn Nam     Bố        SE170001 · A-101       09:00–11:00    Quá gi
 
 ## 8. Rủi ro và chỗ chưa biết
 
-- Chưa đối chiếu với quy định khách thăm thật của KTX FPT: giờ thăm, giấy tờ, nơi tiếp.
+- Cẩm nang KTX Hòa Lạc (nguồn ở `quy-tac.md`) chỉ ghi: KTX mở cửa 05:00–22:30, và người không có nhiệm vụ không được vào. Không có quy
+  định về giờ thăm, giấy tờ, nơi tiếp. Hệ thống chưa chặn khung giờ ngoài 05:00–22:30.
 - Tên khách do sinh viên gõ; người thân không trực tiếp đồng ý. Màn đăng ký chỉ nêu mục đích và hạn giữ, chưa có ý kiến pháp lý.
 - Sinh viên rời KTX sau khi đăng ký vẫn chiếm chỗ của khung cho tới khi tự hủy.
 - Lý do hủy và ghi chú là chữ tự do: người viết có thể gõ tên khách vào đó.

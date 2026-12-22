@@ -104,6 +104,9 @@ ghi giao dịch thấy trên sao kê, hoặc từ chối kèm lý do.
 **Vận hành → Yêu cầu xóa dữ liệu**: tên, email, khảo sát, số tài khoản bị xóa, tài khoản đóng và **không khôi phục được**, nên dùng một sinh viên
 không cần cho phần demo khác. `sv007` đang ở nên chưa gửi được yêu cầu, màn hình ghi rõ lý do.
 
+**Ngày gia đình:** quản lý mở **Vận hành → Ngày gia đình**, công bố một ngày cho tòa mà `sv007` đang ở. `sv007` vào **Phòng của tôi → Ngày gia đình**
+để đăng ký người thân. Tua giờ tới khung thăm, mở **Quầy KTX → Ngày gia đình** để ghi khách vào và ra; tua quá khung 15 phút thì sinh viên được nhắc.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút
