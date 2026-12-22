@@ -150,6 +150,18 @@ public class FileStorage {
         return requirePhotos(ids, MAX_PHOTOS);
     }
 
+    /** A checked room's photos: {@link #requirePhotos(List)}, and not already of another room check or a repair ticket. */
+    public void requireCheckPhotos(List<UUID> ids, long runRoomId) {
+        String[] paths = requirePhotos(ids);
+        if (jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM check_run_photos WHERE file_id::text = ANY (CAST(:paths AS text[])) AND run_room_id <> :room)
+                            OR EXISTS (SELECT 1 FROM maintenance_request_photos WHERE file_id::text = ANY (CAST(:paths AS text[])))""")
+                .param("paths", paths).param("room", runRoomId).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_PHOTO", "Ảnh đã thuộc phòng hoặc phiếu khác",
+                    Map.of("photoIds", ids));
+        }
+    }
+
     /** A staff checkout review: at most {@link #MAX_PHOTOS} general photos and {@link #MAX_ITEM_PHOTOS} per item, all checked together. */
     public String[] requireReviewPhotos(List<UUID> general, Map<String, List<UUID>> perItem) {
         List<UUID> all = new java.util.ArrayList<>(general == null ? List.of() : general);
