@@ -21,7 +21,7 @@ import java.util.Map;
 public class CaptureController {
 
     public record TokenRequest(@NotNull Long bookingId,
-                               @NotNull @Pattern(regexp = "CHECK_IN|CHECK_OUT") String recordKind) {}
+                               @NotNull @Pattern(regexp = "CHECK_IN|CHECK_OUT|MAINTENANCE") String recordKind) {}
 
     private final CaptureService capture;
     private final SurveyService students;

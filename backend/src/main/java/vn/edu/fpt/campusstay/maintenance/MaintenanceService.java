@@ -1,0 +1,427 @@
+package vn.edu.fpt.campusstay.maintenance;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.fpt.campusstay.audit.AuditService;
+import vn.edu.fpt.campusstay.audit.AuditTarget;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.auth.Role;
+import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.PageResult;
+import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.CreateRequest;
+import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.EventView;
+import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.RequestDetail;
+import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.RequestView;
+import vn.edu.fpt.campusstay.operations.FileStorage;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
+
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Phiếu sửa chữa (spec 2026-12-22-bao-tri-design §4). A student living in a room (booking CHECKED_IN or OVERSTAY) reports
+ * for that room and sees every ticket of it; a student who left still sees, read-only, the tickets they reported.
+ */
+@Service
+public class MaintenanceService {
+
+    static final String SELECT = """
+            SELECT m.id, 'SC-' || lpad(m.id::text, greatest(6, length(m.id::text)), '0') AS code, m.room_id,
+                   bu.code || '-' || r.room_number AS room_label, bu.id AS building_id, m.category, m.urgency, m.status,
+                   m.description, m.assignee_id, u.email AS assignee_email, s.student_code AS reporter_code,
+                   s.full_name AS reporter_name, m.created_at, m.resolved_at, m.confirm_by
+            FROM maintenance_requests m JOIN rooms r ON r.id = m.room_id JOIN buildings bu ON bu.id = r.building_id
+            JOIN students s ON s.id = m.reporter_student_id LEFT JOIN users u ON u.id = m.assignee_id""";
+
+    /** The student's current stay: the room they live in now. */
+    record Living(long bookingId, long roomId) {}
+
+    /** The fields the rules read. */
+    record Row(long id, long roomId, long reporterStudentId, String status, boolean staffMayEnter, Long assigneeId) {}
+
+    final JdbcClient jdbc;
+    final Clock clock;
+    final AuditService audit;
+    final MaintenanceNotifier notifier;
+    final SettingsService settings;
+    private final FileStorage files;
+
+    public MaintenanceService(JdbcClient jdbc, Clock clock, AuditService audit, FileStorage files,
+                              MaintenanceNotifier notifier, SettingsService settings) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+        this.audit = audit;
+        this.files = files;
+        this.notifier = notifier;
+        this.settings = settings;
+    }
+
+    // ---- student ----
+
+    @Transactional
+    public RequestDetail create(long studentId, CreateRequest body) {
+        Living living = living(studentId).orElseThrow(MaintenanceService::notLiving);
+        List<UUID> photoIds = body.photoIds() == null ? List.of() : body.photoIds();
+        String[] paths = files.requireCapturedPhotos(photoIds, living.bookingId(), "MAINTENANCE");
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM maintenance_request_photos WHERE file_id::text = ANY (CAST(? AS text[])))")
+                .param(paths).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_PHOTO", "Ảnh đã thuộc phiếu sửa chữa khác",
+                    Map.of("photoIds", photoIds));
+        }
+        long id = jdbc.sql("""
+                        INSERT INTO maintenance_requests (room_id, booking_id, reporter_student_id, category, urgency,
+                                                          description, staff_may_enter, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                .params(living.roomId(), living.bookingId(), studentId, body.category(), body.urgency(),
+                        body.description().strip(), body.staffMayEnter(), Timestamp.from(clock.instant()))
+                .query(Long.class).single();
+        for (UUID photo : photoIds) {
+            jdbc.sql("INSERT INTO maintenance_request_photos (request_id, file_id) VALUES (?, ?)").params(id, photo).update();
+        }
+        event(id, CurrentUser.id(), "CREATED", null);
+        audit.record("MAINTENANCE_CREATED", AuditTarget.maintenance(id), null,
+                Map.of("roomId", living.roomId(), "category", body.category(), "urgency", body.urgency()), null);
+        return detailForStudent(studentId, id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RequestView> listForStudent(long studentId) {
+        long roomId = living(studentId).map(Living::roomId).orElse(-1L);
+        return jdbc.sql(SELECT + " WHERE m.reporter_student_id = ? OR m.room_id = ? ORDER BY m.id DESC")
+                .params(studentId, roomId).query(RequestView.class).list();
+    }
+
+    @Transactional(readOnly = true)
+    public RequestDetail getForStudent(long studentId, long id) {
+        return detailForStudent(studentId, id);
+    }
+
+    @Transactional
+    public RequestDetail cancelByStudent(long studentId, long id) {
+        requireReporterLiving(studentId, id);
+        move(id, "CANCELLED", List.of("OPEN"), "closed_at = ?", Timestamp.from(clock.instant()));
+        event(id, CurrentUser.id(), "CANCELLED", null);
+        audit.record("MAINTENANCE_CANCELLED", AuditTarget.maintenance(id), Map.of("status", "OPEN"),
+                Map.of("status", "CANCELLED"), null);
+        return detailForStudent(studentId, id);
+    }
+
+    @Transactional
+    public RequestDetail confirm(long studentId, long id) {
+        requireReporterLiving(studentId, id);
+        move(id, "CLOSED", List.of("RESOLVED"), "closed_at = ?", Timestamp.from(clock.instant()));
+        event(id, CurrentUser.id(), "CONFIRMED", null);
+        audit.record("MAINTENANCE_CLOSED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
+                Map.of("status", "CLOSED"), null);
+        return detailForStudent(studentId, id);
+    }
+
+    /** Not fixed after all: back to whoever held it, the deadline gone (spec §4.2). */
+    @Transactional
+    public RequestDetail reopen(long studentId, long id, String reason) {
+        requireReporterLiving(studentId, id);
+        move(id, "IN_PROGRESS", List.of("RESOLVED"), "resolved_at = NULL, confirm_by = NULL");
+        event(id, CurrentUser.id(), "REOPENED", reason.strip());
+        audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
+                Map.of("status", "IN_PROGRESS"), reason.strip());
+        return detailForStudent(studentId, id);
+    }
+
+    /** Closes every RESOLVED ticket past its deadline at {@code now}; returns how many. Runs again harmlessly. */
+    @Transactional
+    public int autoClose(Instant now) {
+        List<Long> due = jdbc.sql("""
+                        UPDATE maintenance_requests SET status = 'CLOSED', closed_at = ?
+                        WHERE status = 'RESOLVED' AND confirm_by <= ? RETURNING id""")
+                .params(Timestamp.from(now), Timestamp.from(now)).query(Long.class).list();
+        for (long id : due) {
+            event(id, null, "AUTO_CLOSED", null);
+            audit.record("MAINTENANCE_CLOSED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
+                    Map.of("status", "CLOSED"), "Quá hạn xác nhận");
+            notifier.autoClosed(id);
+        }
+        return due.size();
+    }
+
+    /** The ticket as {@code studentId} may see it: 404 when it is neither theirs nor of the room they live in. */
+    RequestDetail detailForStudent(long studentId, long id) {
+        Row row = row(id);
+        Optional<Living> living = living(studentId);
+        boolean inRoom = living.isPresent() && living.get().roomId() == row.roomId();
+        boolean reporter = row.reporterStudentId() == studentId;
+        if (!inRoom && !reporter) {
+            throw BusinessException.notFound();
+        }
+        List<String> actions = new ArrayList<>();
+        if (inRoom && reporter) {
+            switch (row.status()) {
+                case "OPEN" -> actions.add("CANCEL");
+                case "RESOLVED" -> actions.addAll(List.of("CONFIRM", "REOPEN"));
+                default -> { }
+            }
+        }
+        return detail(row, actions);
+    }
+
+    /** The reporter, still living in the ticket's room; otherwise 404 / 403 NOT_REPORTER / 409 NOT_LIVING. */
+    Row requireReporterLiving(long studentId, long id) {
+        Row row = row(id);
+        Optional<Living> living = living(studentId);
+        boolean inRoom = living.isPresent() && living.get().roomId() == row.roomId();
+        if (row.reporterStudentId() != studentId) {
+            if (!inRoom) {
+                throw BusinessException.notFound();
+            }
+            throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_REPORTER", "Chỉ người báo phiếu mới làm được thao tác này");
+        }
+        if (!inRoom) {
+            throw notLiving();
+        }
+        return row;
+    }
+
+    // ---- staff ----
+
+    public record Assignee(long id, String email) {}
+
+    private static final List<String> NOT_CLOSED = List.of("OPEN", "IN_PROGRESS", "RESOLVED");
+
+    @Transactional(readOnly = true)
+    public PageResult<RequestView> list(Long buildingId, String status, String category, String urgency, int page, int size) {
+        requireStaff();
+        String where = " WHERE (CAST(? AS bigint) IS NULL OR bu.id = ?)"
+                + " AND (CASE WHEN CAST(? AS text) IS NULL THEN m.status = ANY (CAST(? AS text[])) ELSE m.status = ? END)"
+                + " AND (CAST(? AS text) IS NULL OR m.category = ?) AND (CAST(? AS text) IS NULL OR m.urgency = ?)";
+        Object[] params = {buildingId, buildingId, status, NOT_CLOSED.toArray(String[]::new), status, category, category,
+                urgency, urgency};
+        long total = jdbc.sql("SELECT count(*) FROM (" + SELECT + where + ") x").params(params).query(Long.class).single();
+        List<Object> pageParams = new ArrayList<>(Arrays.asList(params)); // filters may be null
+        pageParams.add(size);
+        pageParams.add((long) page * size);
+        List<RequestView> items = jdbc.sql(SELECT + where
+                        + " ORDER BY m.urgency = 'URGENT' DESC, m.created_at, m.id LIMIT ? OFFSET ?")
+                .params(pageParams).query(RequestView.class).list();
+        return new PageResult<>(items, total, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public RequestDetail getForStaff(long id) {
+        requireStaff();
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail take(long id) {
+        requireStaff();
+        row(id);
+        move(id, "IN_PROGRESS", List.of("OPEN"), "assignee_id = ?", CurrentUser.id());
+        event(id, CurrentUser.id(), "TAKEN", null);
+        audit.record("MAINTENANCE_TAKEN", AuditTarget.maintenance(id), Map.of("status", "OPEN"),
+                Map.of("status", "IN_PROGRESS", "assigneeId", CurrentUser.id()), null);
+        notifier.taken(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail assign(long id, long assigneeId) {
+        requireManager();
+        Row before = lockRow(id);
+        String email = assignees().stream().filter(a -> a.id() == assigneeId).map(Assignee::email).findFirst()
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ASSIGNEE",
+                        "Chỉ giao được cho cán bộ hoặc quản lý KTX đang hoạt động"));
+        if ("IN_PROGRESS".equals(before.status()) && Objects.equals(before.assigneeId(), assigneeId)) {
+            return detailForStaff(id);
+        }
+        move(id, "IN_PROGRESS", List.of("OPEN", "IN_PROGRESS"), "assignee_id = ?", assigneeId);
+        event(id, CurrentUser.id(), "ASSIGNED", email);
+        Map<String, Object> was = new HashMap<>();
+        was.put("status", before.status());
+        was.put("assigneeId", before.assigneeId());
+        audit.record("MAINTENANCE_ASSIGNED", AuditTarget.maintenance(id), was,
+                Map.of("status", "IN_PROGRESS", "assigneeId", assigneeId), null);
+        notifier.taken(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail note(long id, String note) {
+        requireStaff();
+        if (!NOT_CLOSED.contains(lockRow(id).status())) {
+            throw invalidState();
+        }
+        event(id, CurrentUser.id(), "NOTE", note.strip());
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail resolve(long id, String note) {
+        requireStaff();
+        // Locked first: a reassignment that commits meanwhile must be seen before the holder check.
+        Row row = lockRow(id);
+        if (!manager() && !Objects.equals(row.assigneeId(), CurrentUser.id())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_ASSIGNEE", "Chỉ người đang giữ phiếu hoặc quản lý mới đánh dấu đã sửa");
+        }
+        Instant now = clock.instant();
+        Instant confirmBy = now.plus(Duration.ofDays(settings.getInt(SettingKey.MAINTENANCE_CONFIRM_DAYS)));
+        move(id, "RESOLVED", List.of("IN_PROGRESS"), "resolved_at = ?, confirm_by = ?", Timestamp.from(now), Timestamp.from(confirmBy));
+        event(id, CurrentUser.id(), "RESOLVED", note.strip());
+        audit.record("MAINTENANCE_RESOLVED", AuditTarget.maintenance(id), Map.of("status", "IN_PROGRESS"),
+                Map.of("status", "RESOLVED", "confirmBy", confirmBy.toString()), null);
+        notifier.resolved(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail cancelByManager(long id, String reason) {
+        requireManager();
+        Row before = row(id);
+        move(id, "CANCELLED", NOT_CLOSED, "cancel_reason = ?, closed_at = ?", reason.strip(), Timestamp.from(clock.instant()));
+        event(id, CurrentUser.id(), "CANCELLED", reason.strip());
+        audit.record("MAINTENANCE_CANCELLED", AuditTarget.maintenance(id), Map.of("status", before.status()),
+                Map.of("status", "CANCELLED"), reason.strip());
+        notifier.cancelled(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Assignee> assignees() {
+        requireManager();
+        return jdbc.sql("""
+                        SELECT id, email FROM users
+                        WHERE enabled AND student_id IS NULL AND roles && ARRAY['DORM_STAFF', 'DORM_MANAGER']::text[]
+                        ORDER BY email""")
+                .query(Assignee.class).list();
+    }
+
+    RequestDetail detailForStaff(long id) {
+        Row row = row(id);
+        boolean manager = manager();
+        boolean holder = Objects.equals(row.assigneeId(), CurrentUser.id());
+        List<String> actions = new ArrayList<>();
+        switch (row.status()) {
+            case "OPEN" -> {
+                actions.addAll(List.of("TAKE", "NOTE"));
+                if (manager) {
+                    actions.addAll(List.of("ASSIGN", "CANCEL"));
+                }
+            }
+            case "IN_PROGRESS" -> {
+                actions.add("NOTE");
+                if (holder || manager) {
+                    actions.add("RESOLVE");
+                }
+                if (manager) {
+                    actions.addAll(List.of("ASSIGN", "CANCEL"));
+                }
+            }
+            case "RESOLVED" -> {
+                actions.add("NOTE");
+                if (manager) {
+                    actions.add("CANCEL");
+                }
+            }
+            default -> { }
+        }
+        return detail(row, actions);
+    }
+
+    private static boolean manager() {
+        return CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN);
+    }
+
+    private static void requireStaff() {
+        if (!manager() && !CurrentUser.hasRole(Role.DORM_STAFF)) {
+            throw forbidden();
+        }
+    }
+
+    private static void requireManager() {
+        if (!manager()) {
+            throw forbidden();
+        }
+    }
+
+    private static BusinessException forbidden() {
+        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này");
+    }
+
+    // ---- shared ----
+
+    Row lockRow(long id) {
+        return jdbc.sql("""
+                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id
+                        FROM maintenance_requests WHERE id = ? FOR UPDATE""")
+                .param(id).query(Row.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    static BusinessException invalidState() {
+        return new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Phiếu không còn ở trạng thái cho phép thao tác này");
+    }
+
+    Optional<Living> living(long studentId) {
+        return jdbc.sql("""
+                        SELECT bk.id AS booking_id, bs.room_id FROM bookings bk JOIN bed_spaces bs ON bs.id = bk.bed_space_id
+                        WHERE bk.student_id = ? AND bk.status IN ('CHECKED_IN', 'OVERSTAY') ORDER BY bk.id DESC LIMIT 1""")
+                .param(studentId).query(Living.class).optional();
+    }
+
+    Row row(long id) {
+        return jdbc.sql("""
+                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id
+                        FROM maintenance_requests WHERE id = ?""")
+                .param(id).query(Row.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    RequestDetail detail(Row row, List<String> actions) {
+        RequestView view = jdbc.sql(SELECT + " WHERE m.id = ?").param(row.id()).query(RequestView.class).single();
+        List<String> photos = jdbc.sql("SELECT file_id::text FROM maintenance_request_photos WHERE request_id = ? ORDER BY file_id")
+                .param(row.id()).query(String.class).list();
+        List<EventView> events = jdbc.sql("""
+                        SELECT e.at, COALESCE(s.full_name, u.email, 'Hệ thống') AS actor_label, e.kind, e.note
+                        FROM maintenance_request_events e LEFT JOIN users u ON u.id = e.actor_id
+                        LEFT JOIN students s ON s.id = u.student_id
+                        WHERE e.request_id = ? ORDER BY e.id""")
+                .param(row.id()).query(EventView.class).list();
+        return new RequestDetail(view, row.staffMayEnter(), photos, events, actions);
+    }
+
+    /**
+     * {@code status} ← {@code to} when it is one of {@code from}, with the extra {@code set} clause; 409 INVALID_STATE
+     * when another change got there first.
+     */
+    void move(long id, String to, List<String> from, String set, Object... setParams) {
+        List<Object> params = new ArrayList<>();
+        params.add(to);
+        params.addAll(List.of(setParams));
+        params.add(id);
+        params.add(from.toArray(String[]::new));
+        int changed = jdbc.sql("UPDATE maintenance_requests SET status = ?" + (set == null ? "" : ", " + set)
+                        + " WHERE id = ? AND status = ANY (CAST(? AS text[]))")
+                .params(params).update();
+        if (changed == 0) {
+            throw invalidState();
+        }
+    }
+
+    void event(long requestId, Long actorId, String kind, String note) {
+        jdbc.sql("INSERT INTO maintenance_request_events (request_id, at, actor_id, kind, note) VALUES (?, ?, ?, ?, ?)")
+                .params(requestId, Timestamp.from(clock.instant()), actorId, kind, note).update();
+    }
+
+    static BusinessException notLiving() {
+        return new BusinessException(HttpStatus.CONFLICT, "NOT_LIVING", "Bạn chỉ thao tác được với phiếu của phòng đang ở");
+    }
+}

@@ -41,6 +41,8 @@ public enum SettingKey {
             "Hạn (giờ) để nhân viên kiểm tra phòng và đổi mã cửa sau khi có người trả phòng hoặc nhận phòng chưa có mã."),
     DISPUTE_HOURS(SettingType.INTEGER, "SELF_SERVICE", "72", 1, 720,
             "Số giờ sinh viên có để xem bảng kê trả phòng; hết hạn mà không phản hồi thì hệ thống tự quyết toán."),
+    MAINTENANCE_CONFIRM_DAYS(SettingType.INTEGER, "SELF_SERVICE", "3", 1, 30,
+            "Số ngày sinh viên có để xác nhận phiếu sửa chữa đã sửa xong; quá hạn thì hệ thống tự đóng phiếu."),
     OVERSTAY_GRACE_HOURS(SettingType.INTEGER, "SELF_SERVICE", "24", 0, 168,
             "Số giờ ân hạn sau ngày kết thúc kỳ; quá giờ này mà sinh viên chưa trả phòng thì đơn thành \"Quá hạn trả phòng\", "
                     + "bị tính tiền quá hạn và được nhắc mỗi ngày."),

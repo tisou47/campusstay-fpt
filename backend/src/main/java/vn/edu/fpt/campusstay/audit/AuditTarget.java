@@ -17,6 +17,10 @@ public record AuditTarget(String type, String id) {
         return new AuditTarget("REFUND", String.valueOf(id));
     }
 
+    public static AuditTarget maintenance(long id) {
+        return new AuditTarget("MAINTENANCE", String.valueOf(id));
+    }
+
     public static AuditTarget setting(String key) {
         return new AuditTarget("SETTING", key);
     }

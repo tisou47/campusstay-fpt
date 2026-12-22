@@ -60,6 +60,13 @@ bạn cùng phòng; nhóm `GRP7MX` có 7 nam ở loại R8_FAN, cố ý quá l�
 Xếp phòng bị chặn khi đợt gia hạn chưa đóng (mã `RENEWAL_WINDOW_OPEN`), nên trước khi xem trước, quản lý **tua thời gian
 qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục bên dưới). Xếp tay một sinh viên vẫn làm được bất cứ lúc nào.
 
+**Sửa chữa:** có 4 phiếu sửa chữa **giả lập**, mỗi trạng thái một phiếu, của `sv005` (Mới, khẩn), `sv007` (Đang xử lý),
+`sv009` (Chờ xác nhận) và `sv011` (Hoàn tất); ba phiếu sau do `quay@campusstay.test` giữ. Cán bộ quầy và quản lý vào
+**Vận hành → Sửa chữa** để nhận, giao, ghi chú, đánh dấu đã sửa hoặc hủy phiếu. Sinh viên báo hỏng và xác nhận ở
+**Phòng của tôi** (web không gửi ảnh; app chụp được tối đa 5 ảnh). Phiếu "Chờ xác nhận" của `sv009` hết hạn lúc 16:00
+ngày 05/11/2026: tua giờ demo qua mốc đó thì hệ thống tự đóng phiếu (số ngày chờ ở **Cấu hình**, mục
+`MAINTENANCE_CONFIRM_DAYS`).
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

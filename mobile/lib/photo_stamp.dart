@@ -54,7 +54,14 @@ List<String> stampLines({
   required String token,
 }) => [
   ['MSSV $studentCode', 'PHONG ${withoutAccents(room)}', itemCode ?? 'TOAN CANH'].join(_gap),
-  [formatVn(now), kind == 'CHECK_OUT' ? 'TRA PHONG' : 'NHAN PHONG'].join(_gap),
+  [
+    formatVn(now),
+    switch (kind) {
+      'CHECK_OUT' => 'TRA PHONG',
+      'MAINTENANCE' => 'SUA CHUA',
+      _ => 'NHAN PHONG',
+    },
+  ].join(_gap),
   token,
 ];
 

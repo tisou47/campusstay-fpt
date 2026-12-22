@@ -14,25 +14,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Self-service tests (slice 13) on the operations fixtures, with the student's photo and record helpers. */
-abstract class SelfServiceTestBase extends OperationsTestBase {
+public abstract class SelfServiceTestBase extends OperationsTestBase {
 
-    String captureToken(long studentId, long bookingId, String kind) throws Exception {
+    protected String captureToken(long studentId, long bookingId, String kind) throws Exception {
         return read(call(token(studentId), "POST", "/me/capture-tokens",
                 "{\"bookingId\":%d,\"recordKind\":\"%s\"}".formatted(bookingId, kind)).andExpect(status().isCreated()), "$.token");
     }
 
-    ResultActions upload(long studentId, byte[] bytes, String token, String sha) throws Exception {
+    protected ResultActions upload(long studentId, byte[] bytes, String token, String sha) throws Exception {
         return mvc.perform(multipart(API + "/me/photos").file(new MockMultipartFile("file", "p.jpg", "image/jpeg", bytes))
                 .param("token", token).param("sha256", sha).header("Authorization", token(studentId)));
     }
 
     /** A photo the student takes in the app for the booking's record of {@code kind}; returns its id. */
-    String photo(long studentId, long bookingId, String kind) throws Exception {
+    protected String photo(long studentId, long bookingId, String kind) throws Exception {
         String t = captureToken(studentId, bookingId, kind);
         return read(upload(studentId, jpeg(1), t, sha(jpeg(1))).andExpect(status().isCreated()), "$.id");
     }
 
-    List<String> photos(long studentId, long bookingId, String kind, int n) throws Exception {
+    protected List<String> photos(long studentId, long bookingId, String kind, int n) throws Exception {
         List<String> out = new java.util.ArrayList<>();
         for (int i = 0; i < n; i++) {
             out.add(photo(studentId, bookingId, kind));
@@ -62,11 +62,11 @@ abstract class SelfServiceTestBase extends OperationsTestBase {
     }
 
     /** A minimal JPEG header followed by a distinguishing byte. */
-    static byte[] jpeg(int n) {
+    protected static byte[] jpeg(int n) {
         return new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, (byte) n};
     }
 
-    static String sha(byte[] bytes) throws Exception {
+    protected static String sha(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     }
 }

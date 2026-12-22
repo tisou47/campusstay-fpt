@@ -33,6 +33,18 @@ void main() {
     ]);
   });
 
+  test('stampLines: ảnh sửa chữa ghi SUA CHUA', () {
+    final lines = stampLines(
+      studentCode: 'AI170016',
+      room: 'B-105',
+      itemCode: null,
+      now: DateTime.utc(2026, 11, 3, 13, 15),
+      kind: 'MAINTENANCE',
+      token: 'x',
+    );
+    expect(lines[1], '03/11/2026 20:15   SUA CHUA');
+  });
+
   test('stampLines: ảnh toàn cảnh, trả phòng, tên phòng có dấu', () {
     final lines = stampLines(
       studentCode: 'AI170016',

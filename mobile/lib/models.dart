@@ -584,3 +584,56 @@ class AppNotification {
   final bool read;
   final DateTime createdAt;
 }
+
+/// A phiếu sửa chữa as the list shows it.
+class MaintenanceRequest {
+  MaintenanceRequest.fromJson(Json j)
+    : id = j['id'],
+      code = j['code'],
+      roomLabel = j['roomLabel'],
+      category = j['category'],
+      urgency = j['urgency'],
+      status = j['status'],
+      description = j['description'],
+      reporterName = j['reporterName'],
+      createdAt = DateTime.parse(j['createdAt']),
+      confirmBy = _time(j['confirmBy']);
+
+  final int id;
+  final String code;
+  final String roomLabel;
+  final String category;
+  final String urgency;
+  final String status;
+  final String description;
+  final String reporterName;
+  final DateTime createdAt;
+  final DateTime? confirmBy;
+}
+
+class MaintenanceEvent {
+  MaintenanceEvent.fromJson(Json j)
+    : at = DateTime.parse(j['at']),
+      actorLabel = j['actorLabel'],
+      kind = j['kind'],
+      note = j['note'];
+
+  final DateTime at;
+  final String actorLabel;
+  final String kind;
+  final String? note;
+}
+
+/// One ticket with its history; [actions] are what this student may do now (CANCEL, CONFIRM, REOPEN).
+class MaintenanceDetail {
+  MaintenanceDetail.fromJson(Json j)
+    : request = MaintenanceRequest.fromJson(j['request']),
+      photoIds = [for (final id in j['photoIds'] as List) id as String],
+      events = [for (final e in j['events'] as List) MaintenanceEvent.fromJson(e)],
+      actions = [for (final a in j['actions'] as List) a as String];
+
+  final MaintenanceRequest request;
+  final List<String> photoIds;
+  final List<MaintenanceEvent> events;
+  final List<String> actions;
+}

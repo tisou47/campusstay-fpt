@@ -1047,3 +1047,44 @@ export interface AuditCheck {
   errorKind: 'CONTENT' | 'LINK' | 'TAIL' | 'PHOTO' | null
   badPhotos: { photoId: string; auditId: number; problem: 'MISSING' | 'CHANGED' }[]
 }
+
+// ---- Sửa chữa (spec 2026-12-22-bao-tri) ----
+
+export type MaintenanceStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'CANCELLED'
+export type MaintenanceCategory = 'ELECTRICAL' | 'PLUMBING' | 'FURNITURE' | 'OTHER'
+export type MaintenanceUrgency = 'NORMAL' | 'URGENT'
+export type MaintenanceAction = 'CANCEL' | 'CONFIRM' | 'REOPEN' | 'TAKE' | 'ASSIGN' | 'NOTE' | 'RESOLVE'
+
+export interface MaintenanceRequest {
+  id: number
+  code: string
+  roomId: number
+  roomLabel: string
+  buildingId: number
+  category: MaintenanceCategory
+  urgency: MaintenanceUrgency
+  status: MaintenanceStatus
+  description: string
+  assigneeId: number | null
+  assigneeEmail: string | null
+  reporterCode: string
+  reporterName: string
+  createdAt: string
+  resolvedAt: string | null
+  confirmBy: string | null
+}
+
+export interface MaintenanceEvent {
+  at: string
+  actorLabel: string
+  kind: string
+  note: string | null
+}
+
+export interface MaintenanceDetail {
+  request: MaintenanceRequest
+  staffMayEnter: boolean
+  photoIds: string[]
+  events: MaintenanceEvent[]
+  actions: MaintenanceAction[]
+}
