@@ -17,7 +17,7 @@ List<Widget> paymentReportRows(BuildContext context, StudentStore store, Invoice
         'Đang chờ kế toán kiểm tra',
         description: 'Bạn báo đã chuyển ${formatVnd(report!.amount)} ngày ${formatDate(report.transferredOn)}.',
       ),
-      if (invoice.applicationId != null && owed && invoice.dueAt != null)
+      if (invoice.applicationId != null && invoice.payment != null && invoice.dueAt != null)
         Text('Suất phòng được giữ tới ${formatVn(invoice.dueAt!)}'),
     ],
     if (report?.status == 'REJECTED' && owed) ...[

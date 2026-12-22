@@ -104,6 +104,12 @@ void main() {
     expect(find.text('Tôi đã chuyển khoản'), findsNothing);
   });
 
+  testWidgets('đang chờ nhưng đơn đã hết hạn: không nói suất còn được giữ', (tester) async {
+    await open(tester, {'status': 'CANCELLED', 'payment': null, 'canReport': false, 'report': report('WAITING')});
+    expect(find.text('Đang chờ kế toán kiểm tra'), findsOneWidget);
+    expect(find.textContaining('Suất phòng được giữ'), findsNothing);
+  });
+
   testWidgets('bị từ chối: lý do; báo lại được thì có nút, hết lượt thì mời tới văn phòng', (tester) async {
     await open(tester, {
       'canReport': true,
