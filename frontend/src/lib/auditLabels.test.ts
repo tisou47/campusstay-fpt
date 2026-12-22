@@ -49,3 +49,10 @@ test('checkSummary says what is wrong and where', () => {
   expect(checkSummary({ ...failed, errorKind: 'CONTENT', brokenId: 57, badPhotos: bad(1) }))
     .toBe('Không đạt: nội dung bị sửa ở dòng 57; 1 ảnh bị sửa hoặc mất')
 })
+
+test('ngày gia đình: 8 hành động và đích FAMILY_DAY có nhãn (đặc tả 6.2, máy chủ làm song song)', () => {
+  const actions = ['FAMILY_DAY_CREATE', 'FAMILY_DAY_CANCEL', 'FAMILY_DAY_REGISTER', 'FAMILY_DAY_UNREGISTER',
+    'GUEST_CHECK_IN', 'GUEST_CHECK_OUT', 'GUEST_CHECK_IN_UNDO', 'GUEST_PURGE']
+  expect(actions.filter((a) => !AUDIT_ACTION_LABELS[a])).toEqual([])
+  expect(AUDIT_TARGET_LABELS.FAMILY_DAY).toBe('Ngày gia đình')
+})

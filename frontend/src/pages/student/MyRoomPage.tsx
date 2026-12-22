@@ -12,6 +12,7 @@ import { formatVnd } from '../../lib/format'
 import { bookingStatusLabel } from '../../lib/tasks'
 import { mustLeave, mustLeaveText, TERMINATION_REASON } from '../../lib/termination'
 import { fmtDate, fmtDateTime } from '../TermsPage'
+import { FamilyDayCard } from './FamilyDayCard'
 import { MaintenanceCard } from './MaintenanceCard'
 import { RoomChangeCard } from './RoomChangeCard'
 
@@ -53,6 +54,7 @@ export function MyRoomPage() {
       </QueryState>
       <RoomChangeCard living={query.data?.status === 'ALLOCATED' && query.data.bookingStatus === 'CHECKED_IN'} />
       <MaintenanceCard living={query.data?.status === 'ALLOCATED' && ['CHECKED_IN', 'OVERSTAY'].includes(query.data.bookingStatus ?? '')} />
+      <FamilyDayCard />
       <Records />
       <Refunds />
     </Space>

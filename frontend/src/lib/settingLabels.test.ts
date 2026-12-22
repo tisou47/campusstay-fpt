@@ -7,3 +7,7 @@ test('every backend setting has a Vietnamese label', () => {
   expect(keys).toContain('OVERSTAY_RATE')
   expect(keys.filter((k) => !SETTING_LABELS[k])).toEqual([])
 })
+
+test('GUEST_KEEP_DAYS có nhãn theo kế hoạch', () => {
+  expect(SETTING_LABELS.GUEST_KEEP_DAYS).toBe('Số ngày giữ tên người thân sau ngày gia đình')
+})

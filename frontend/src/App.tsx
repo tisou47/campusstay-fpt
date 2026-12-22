@@ -28,6 +28,7 @@ import { MaintenancePage } from './pages/MaintenancePage'
 import { RoomCheckRunPage } from './pages/RoomCheckRunPage'
 import { RoomChecksPage } from './pages/RoomChecksPage'
 import { AnnouncementsPage } from './pages/AnnouncementsPage'
+import { FamilyDaysPage } from './pages/FamilyDaysPage'
 import { TerminationsPage } from './pages/TerminationsPage'
 import { RoomChangesPage } from './pages/RoomChangesPage'
 import { TasksPage } from './pages/TasksPage'
@@ -93,6 +94,7 @@ export default function App() {
                   <Route path="/room-checks/:id" element={<RoomCheckRunPage />} />
                   <Route path="/room-changes" element={<RoomChangesPage />} />
                   <Route path="/announcements" element={<AnnouncementsPage />} />
+                  <Route path="/family-days" element={<FamilyDaysPage />} />
                   <Route path="/terminations" element={<TerminationsPage />} />
                   <Route path="/inspection-items" element={<InspectionItemsPage />} />
                   <Route path="/utility-readings" element={<UtilityReadingsPage />} />

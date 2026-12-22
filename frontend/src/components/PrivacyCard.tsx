@@ -9,7 +9,7 @@ import { QueryState } from './ui/QueryState'
 
 /** The notice, word for word the same as the app's (kế hoạch quyền riêng tư, "Chữ của thông báo"). */
 const NOTICE: [string, string][] = [
-  ['KTX giữ gì:', 'họ tên, MSSV, email trường, giới tính, khóa, ngành; câu trả lời khảo sát; đơn đăng ký, lượt ở, hóa đơn, khoản hoàn; số tài khoản nhận hoàn; lý do bạn viết trong các đơn; ảnh phòng khi nhận, trả, kiểm tra và sửa chữa.'],
+  ['KTX giữ gì:', 'họ tên, MSSV, email trường, giới tính, khóa, ngành; câu trả lời khảo sát; đơn đăng ký, lượt ở, hóa đơn, khoản hoàn; số tài khoản nhận hoàn; lý do bạn viết trong các đơn; ảnh phòng khi nhận, trả, kiểm tra và sửa chữa; họ tên, quan hệ và năm sinh của người thân bạn đăng ký ngày gia đình (tự xóa sau 90 ngày).'],
   ['Để làm gì:', 'xếp phòng, thu và hoàn tiền, sửa chữa, giải quyết khiếu nại.'],
   ['Ai xem được:', 'cán bộ KTX theo vai trò. Chỉ kế toán thấy đủ số tài khoản của bạn.'],
   ['Giữ bao lâu:', 'số tài khoản nhận hoàn tự xóa sau khi không còn khoản nào cần hoàn một thời gian (mặc định 90 ngày). Phần còn lại giữ tới khi bạn xin xóa.'],

@@ -1455,3 +1455,74 @@ export interface ErasureRequest {
   note: string | null
   blockers: string[]
 }
+
+// ---- Ngày gia đình ----
+
+export type GuestStatus = 'NOT_ARRIVED' | 'INSIDE' | 'OVERDUE' | 'LEFT' | 'NO_SHOW'
+
+/** Name, relationship and birth year are null once purged (90 days after the day, or the student erased). */
+export interface FamilyGuest {
+  id: number
+  fullName: string | null
+  relationship: string | null
+  birthYear: number | null
+  status: GuestStatus
+}
+
+export interface StudentFamilyDay {
+  id: number
+  title: string
+  area: string
+  note: string | null
+  heldOn: string
+  buildingCodes: string[]
+  registrationClosesAt: string
+  maxGuests: number
+  cancelReason: string | null
+  canRegister: boolean
+  slots: { id: number; startsAt: string; endsAt: string; remaining: number }[]
+  registration: { slotId: number; startsAt: string; endsAt: string; canCancel: boolean; guests: FamilyGuest[] } | null
+}
+
+export interface FamilyDaySlot {
+  id: number
+  startsAt: string
+  endsAt: string
+  capacity: number
+  registered: number
+  arrived: number
+  /** Includes overdue. */
+  inside: number
+  overdue: number
+  noShow: number
+}
+
+export interface FamilyDay {
+  id: number
+  title: string
+  area: string
+  note: string | null
+  heldOn: string
+  buildingCodes: string[]
+  registrationClosesAt: string
+  maxGuests: number
+  /** UPCOMING includes a day in progress. */
+  status: 'UPCOMING' | 'ENDED' | 'CANCELLED'
+  cancelReason: string | null
+  createdBy: string
+  createdAt: string
+  canCancel: boolean
+  slots: FamilyDaySlot[]
+}
+
+export interface DeskGuest extends FamilyGuest {
+  studentCode: string
+  studentName: string
+  room: string | null
+  slotId: number
+  startsAt: string
+  endsAt: string
+  checkedInAt: string | null
+  checkedOutAt: string | null
+  canCheckIn: boolean
+}
