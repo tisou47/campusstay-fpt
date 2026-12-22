@@ -59,8 +59,8 @@ SWAP:  INVITED ──► PENDING (bạn được mời đồng ý) | DECLINED | 
        PENDING ──► APPROVED | REJECTED | CANCELLED
 ```
 
-Nhãn: `INVITED` "Chờ bạn đồng ý", `PENDING` "Chờ duyệt", `APPROVED` "Đã đổi", `REJECTED` "Bị từ chối",
-`DECLINED` "Bạn đã từ chối", `EXPIRED` "Hết hạn", `CANCELLED` "Đã hủy". "Đang mở" = `INVITED` hoặc `PENDING`.
+Nhãn: `INVITED` "Chờ người được mời đồng ý", `PENDING` "Chờ duyệt", `APPROVED` "Đã đổi", `REJECTED` "Bị từ chối",
+`DECLINED` "Lời mời bị từ chối", `EXPIRED` "Hết hạn", `CANCELLED` "Đã hủy". "Đang mở" = `INVITED` hoặc `PENDING`.
 
 ### 4.3 Quy tắc
 
@@ -148,7 +148,7 @@ Trả về hai `BookingView` mới. Phần dùng chung với `transfer` (chèn l
 
 ### 5.3 API
 
-Sinh viên (`/api/v1/student/room-changes`):
+Sinh viên (`/api/v1/me/room-changes`):
 - `GET` — đơn mình gửi hoặc được mời, mới nhất trước, kèm `actions` mình làm được (`CANCEL`, `ACCEPT`, `DECLINE`).
 - `GET /options` — có gửi được không (và vì sao không), danh sách loại phòng để chọn kèm `diff` ước tính.
 - `POST` `{kind, reason, wantedRoomTypeId?, partnerStudentCode?}`.
@@ -167,8 +167,8 @@ phòng hiện tại → mong muốn / bạn hoán đổi, trạng thái, ngày g
 `MOVE` mở hộp chọn giường dùng lại phần chọn giường và biên bản của hộp "Đổi phòng" ở `OccupancyTab`. Menu chỉ hiện
 cho `DORM_MANAGER`.
 
-**Web sinh viên**: thẻ **Đổi phòng** trong **Phòng của tôi**, chỉ hiện khi đang `CHECKED_IN`: nút "Xin đổi phòng"
-(hộp: chọn Chuyển phòng / Hoán đổi, lý do, loại phòng mong muốn kèm tiền chênh hoặc MSSV bạn), danh sách đơn, lời mời gửi tới với
+**Web sinh viên**: thẻ **Đổi phòng** trong **Phòng của tôi**: nút "Xin đổi phòng"
+(chỉ khi `CHECKED_IN`; hộp: chọn Chuyển phòng / Hoán đổi, lý do, loại phòng mong muốn kèm tiền chênh hoặc MSSV bạn), danh sách đơn, lời mời gửi tới với
 nút Đồng ý / Từ chối, hỏi lại trước khi hủy.
 
 **App sinh viên**: màn **Đổi phòng** mở từ thẻ phòng, cùng chức năng như web.
