@@ -167,6 +167,9 @@ class TicketQueueIT extends TicketQueueTestBase {
         assertThat(holder(fixed)).isEqualTo(from.id());
         assertThat(kinds(working)).containsExactly("ASSIGNED");
         assertThat(notifications(student)).isZero();
+        // Who holds an OPEN ticket is not the student's business (decision 4), the transfer line included.
+        call(token(student), "GET", ME + "/" + open, null).andExpect(jsonPath("$.events").isEmpty());
+        call(token(student), "GET", ME + "/" + working, null).andExpect(jsonPath("$.events[*].kind", contains("ASSIGNED")));
 
         // From a locked account too, back to the queue.
         jdbc.sql("UPDATE users SET enabled = FALSE WHERE id = ?").param(to.id()).update();
@@ -217,7 +220,8 @@ class TicketQueueIT extends TicketQueueTestBase {
         ticket(roomB, "OPEN", null, "NORMAL", NOW);
         ticket(room101, "OPEN", null, "NORMAL", NOW);
         ticket(room101, "RESOLVED", me.id(), "NORMAL", NOW);
-        call(me.token(), "GET", ADMIN + "?mine=true", null).andExpect(jsonPath("$.total").value(2)); // not closed, like the list
+        call(me.token(), "GET", ADMIN + "?mine=true", null).andExpect(jsonPath("$.total").value(1)); // what the dashboard counts
+        call(me.token(), "GET", ADMIN + "?mine=true&status=RESOLVED", null).andExpect(jsonPath("$.total").value(1));
         call(me.token(), "GET", ADMIN + "?mine=true&status=IN_PROGRESS", null).andExpect(jsonPath("$.items[*].id", contains((int) mine)));
         call(me.token(), "GET", ADMIN + "?myBuildings=true", null).andExpect(jsonPath("$.total").value(2));
         call(me.token(), "GET", ADMIN, null).andExpect(jsonPath("$.total").value(4));

@@ -10,6 +10,9 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,6 +21,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * lock, and a manual assignment against a lock. No ticket may stay with a locked account. Repeated: one round may miss.
  */
 class TicketQueueRaceIT extends TicketQueueTestBase {
+
+    @Autowired PlatformTransactionManager transactions;
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 
     private static List<Object> together(List<Callable<Object>> work) throws Exception {
         try (ExecutorService pool = Executors.newFixedThreadPool(work.size())) {
@@ -49,6 +62,33 @@ class TicketQueueRaceIT extends TicketQueueTestBase {
             assertThat(holder(id)).isEqualTo(taker.id());
             assertThat(statusOf(id)).isEqualTo("IN_PROGRESS");
         }
+    }
+
+    /**
+     * Taking while an admin locks the account: the take waits on the account row, and once the lock commits it is
+     * refused. The lock is held by hand here, so the take is sure to be waiting when it commits.
+     */
+    @Test
+    void takingWhileTheAccountIsLocked_isRefused() throws Exception {
+        Staff gone = worker("[]");
+        long id = ticket(room101, "OPEN", null, "NORMAL", NOW);
+        try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
+            Future<Integer> taking = new TransactionTemplate(transactions).execute(tx -> {
+                jdbc.sql("SELECT id FROM users WHERE id = ? FOR UPDATE").param(gone.id()).query(Long.class).single();
+                Future<Integer> f = pool.submit(() -> call(gone.token(), "POST", ADMIN + "/" + id + "/take", null)
+                        .andReturn().getResponse().getStatus());
+                for (int i = 0; i < 200 && jdbc.sql(
+                        "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()")
+                        .query(Long.class).single() == 0; i++) {
+                    sleep(50);
+                }
+                jdbc.sql("UPDATE users SET enabled = FALSE WHERE id = ?").param(gone.id()).update();
+                return f;
+            });
+            assertThat(taking.get()).isEqualTo(403);
+        }
+        assertThat(holder(id)).isNull();
+        assertThat(statusOf(id)).isEqualTo("OPEN");
     }
 
     @Test

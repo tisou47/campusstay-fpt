@@ -182,6 +182,14 @@ class StaffingIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM staff_schedules WHERE user_id = ?", an.id())).isZero();
         assertThat(count("SELECT count(*) FROM staff_buildings WHERE user_id = ?", an.id())).isZero();
 
+        // Closed after they got it: they keep it, and the rest still saves.
+        jdbc.sql("UPDATE buildings SET active = TRUE WHERE id = ?").param(inactive).update();
+        buildings(an.id(), inactive).andExpect(status().isNoContent());
+        jdbc.sql("UPDATE buildings SET active = FALSE WHERE id = ?").param(inactive).update();
+        buildings(an.id(), inactive, buildingA).andExpect(status().isNoContent());
+        assertThat(count("SELECT count(*) FROM staff_buildings WHERE user_id = ?", an.id())).isEqualTo(2);
+        jdbc.sql("DELETE FROM staff_buildings WHERE user_id = ?").param(an.id()).update();
+
         long studentUser = jdbc.sql("SELECT id FROM users WHERE student_id = ?").param(student("SE180001", Gender.MALE)).query(Long.class).single();
         for (long nobody : new long[]{person("Kế toán", Role.ACCOUNTANT).id(), studentUser, 99_999}) {
             template(nobody, MORNING).andExpect(status().isNotFound());

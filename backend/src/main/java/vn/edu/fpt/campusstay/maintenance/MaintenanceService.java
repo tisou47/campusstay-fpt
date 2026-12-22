@@ -307,7 +307,9 @@ public class MaintenanceService {
                 + " AND (CAST(? AS bigint) IS NULL OR m.assignee_id = ?)"
                 + " AND (CASE WHEN CAST(? AS text) IS NULL THEN m.status = ANY (CAST(? AS text[])) ELSE m.status = ? END)"
                 + " AND (CAST(? AS text) IS NULL OR m.category = ?) AND (CAST(? AS text) IS NULL OR m.urgency = ?)";
-        Object[] params = {buildingId, buildingId, buildings, buildings, me, me, status, NOT_CLOSED.toArray(String[]::new), status, category, category,
+        // Mine and no status: what the dashboard counts, the tickets still to fix.
+        List<String> unfiltered = mine ? List.of("OPEN", "IN_PROGRESS") : NOT_CLOSED;
+        Object[] params = {buildingId, buildingId, buildings, buildings, me, me, status, unfiltered.toArray(String[]::new), status, category, category,
                 urgency, urgency};
         long total = jdbc.sql("SELECT count(*) FROM (" + SELECT + where + ") x").params(params).query(Long.class).single();
         List<Object> pageParams = new ArrayList<>(Arrays.asList(params)); // filters may be null
@@ -328,7 +330,10 @@ public class MaintenanceService {
     @Transactional
     public RequestDetail take(long id) {
         requireStaff();
-        queue.lockWorking(CurrentUser.id()); // the account before the ticket, the order an account lock takes them in
+        // The account before the ticket, as an account lock takes them; locked meanwhile: refused, not held by a locked account.
+        if (!queue.lockWorking(CurrentUser.id())) {
+            throw forbidden();
+        }
         row(id);
         move(id, "IN_PROGRESS", List.of("OPEN"), "assignee_id = ?", CurrentUser.id());
         event(id, CurrentUser.id(), "TAKEN", null);
@@ -513,8 +518,8 @@ public class MaintenanceService {
                         SELECT e.at, COALESCE(s.full_name, u.email, 'Hệ thống') AS actor_label, e.kind, e.note
                         FROM maintenance_request_events e LEFT JOIN users u ON u.id = e.actor_id
                         LEFT JOIN students s ON s.id = u.student_id
-                        WHERE e.request_id = ? AND NOT (? AND e.kind IN ('AUTO_ASSIGNED', 'RELEASED')) ORDER BY e.id""")
-                .params(row.id(), student).query(EventView.class).list();
+                        WHERE e.request_id = ? AND NOT (? AND (e.kind IN ('AUTO_ASSIGNED', 'RELEASED') OR (? AND e.kind = 'ASSIGNED'))) ORDER BY e.id""")
+                .params(row.id(), student, "OPEN".equals(row.status())).query(EventView.class).list();
         return new RequestDetail(view, row.staffMayEnter(), photos, events, actions);
     }
 

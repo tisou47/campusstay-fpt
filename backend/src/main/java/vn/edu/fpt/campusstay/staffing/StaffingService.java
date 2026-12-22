@@ -100,13 +100,17 @@ public class StaffingService {
     public void setBuildings(long userId, List<Long> buildingIds) {
         requireManager();
         Set<Long> wanted = new HashSet<>(buildingIds);
-        if (wanted.contains(null) || jdbc.sql("SELECT count(*) FROM buildings WHERE active AND id = ANY (?)")
-                .param(wanted.toArray(Long[]::new)).query(Long.class).single() != wanted.size()) {
-            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "BUILDING_INVALID", "Có tòa không tồn tại hoặc đã ngừng dùng");
+        if (wanted.contains(null)) {
+            throw buildingInvalid();
         }
         lockTarget(userId);
         List<Long> before = jdbc.sql("SELECT building_id FROM staff_buildings WHERE user_id = ? ORDER BY building_id")
                 .param(userId).query(Long.class).list();
+        // A building closed after they got it may stay; only one added now must be in use.
+        if (jdbc.sql("SELECT count(*) FROM buildings WHERE id = ANY (?) AND (active OR id = ANY (?))")
+                .params(wanted.toArray(Long[]::new), before.toArray(Long[]::new)).query(Long.class).single() != wanted.size()) {
+            throw buildingInvalid();
+        }
         jdbc.sql("DELETE FROM staff_buildings WHERE user_id = ? AND NOT building_id = ANY (?)")
                 .params(userId, wanted.toArray(Long[]::new)).update();
         // Their unfinished tickets of a building they leave go back to the queue (5.1.2).
@@ -206,6 +210,10 @@ public class StaffingService {
 
     private LocalDate today() {
         return LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE);
+    }
+
+    private static BusinessException buildingInvalid() {
+        return new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "BUILDING_INVALID", "Có tòa không tồn tại hoặc đã ngừng dùng");
     }
 
     static boolean manager() {
