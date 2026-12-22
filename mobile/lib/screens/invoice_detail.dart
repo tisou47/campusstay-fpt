@@ -10,6 +10,7 @@ import '../labels.dart';
 import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
+import 'payment_report.dart';
 
 @visibleForTesting
 http.Client qrClient = http.Client();
@@ -139,6 +140,7 @@ class InvoiceBody extends StatelessWidget {
         _Money('Còn lại', invoice.remaining, bold: true),
         if (invoice.note != null) Text(invoice.note!),
         if (payment != null) _PaymentBox(invoice, payment, store.serverClock),
+        ...paymentReportRows(context, store, invoice),
       ],
     );
   }

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { App } from 'antd'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../api/client'
 import type { RefundQueueItem } from '../api/types'
@@ -43,7 +44,7 @@ const buttons = (text: string) =>
 
 test('chỉ dòng đã xuất file có nút Ngân hàng trả lại; lý do ngắn bị chặn', async () => {
   await act(async () => root.render(
-    <QueryClientProvider client={new QueryClient()}><App><PaymentsPage /></App></QueryClientProvider>))
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><App><PaymentsPage /></App></MemoryRouter></QueryClientProvider>))
   await act(async () => (Array.from(document.querySelectorAll('.ant-tabs-tab')).find((t) => t.textContent === 'Cần hoàn') as HTMLElement).click())
   await vi.waitFor(() => expect(buttons('Đã hoàn')).toHaveLength(2))
   expect(buttons('Ngân hàng trả lại')).toHaveLength(1)
@@ -68,7 +69,7 @@ test('hàng chờ hoàn ghi còn phải hoàn và số đã hoàn (dòng 64)', a
     return []
   })
   await act(async () => root.render(
-    <QueryClientProvider client={new QueryClient()}><App><PaymentsPage /></App></QueryClientProvider>))
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><App><PaymentsPage /></App></MemoryRouter></QueryClientProvider>))
   await act(async () => (Array.from(document.querySelectorAll('.ant-tabs-tab')).find((t) => t.textContent === 'Cần hoàn') as HTMLElement).click())
   await vi.waitFor(() => expect(buttons('Đã hoàn')).toHaveLength(2))
   // The queue's own table: the one whose rows carry the queue's students.

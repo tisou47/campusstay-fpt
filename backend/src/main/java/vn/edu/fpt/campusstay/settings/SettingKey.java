@@ -20,6 +20,8 @@ public enum SettingKey {
             "Số ngày sinh viên có để trả hóa đơn điện nước, tính từ lúc kế toán phát hành."),
     HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
             "Số giờ giữ chỗ chờ thanh toán sau khi sinh viên đăng ký; quá hạn thì đơn bị hủy và trả suất."),
+    PAYMENT_REPORT_HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
+            "Số giờ giữ chỗ tối thiểu kể từ lúc sinh viên báo đã chuyển khoản lần đầu, trong lúc chờ kế toán kiểm tra."),
     NO_SHOW_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,
             "Số ngày kể từ ngày vào ở (đợt 1 là ngày bắt đầu kỳ) mà sinh viên chưa nhận phòng thì bị coi là không đến, "
                     + "giường được trả lại."),

@@ -8,6 +8,7 @@ import { formatVnd, moneyInput } from '../lib/format'
 import { shareLabels } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
 import { fmtDateTime } from '../pages/TermsPage'
+import { PaymentReportBox } from './PaymentReportBox'
 
 // Lát 29: "2.500.000 ₫" stays on one line in a narrow phone column (the browser broke it before "₫").
 const money = (v: number) => <span style={{ whiteSpace: 'nowrap' }}>{formatVnd(v)}</span>
@@ -68,6 +69,7 @@ export function InvoiceDetail({ invoice, server, showTransactions, viewer = 'stu
         </div>
       )}
       {p && <Typography.Text type="secondary">Ghi đúng nội dung <b>{p.content}</b> để hệ thống tự ghi nhận. Trả thiếu thì chuyển thêm phần còn lại với cùng nội dung.</Typography.Text>}
+      {viewer === 'student' && <PaymentReportBox invoice={invoice} />}
       {p && invoice.simulateEnabled && <SimulateTransfer key={invoice.remaining} invoice={invoice} />}
       {showTransactions && <TransactionsTable transactions={invoice.transactions} />}
     </Space>
