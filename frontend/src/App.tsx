@@ -21,6 +21,7 @@ import { RoomTypesPage } from './pages/RoomTypesPage'
 import { RoomsPage } from './pages/RoomsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StudentDetailPage } from './pages/StudentDetailPage'
+import { ErasureRequestsPage } from './pages/ErasureRequestsPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { SurveyQuestionsPage } from './pages/SurveyQuestionsPage'
 import { MaintenancePage } from './pages/MaintenancePage'
@@ -81,6 +82,7 @@ export default function App() {
                   <Route path="/audit-log" element={<AuditLogPage />} />
                   <Route path="/accounts" element={<AccountsPage />} />
                   <Route path="/students" element={<StudentsPage />} />
+                  <Route path="/students/erasure-requests" element={<ErasureRequestsPage />} />
                   <Route path="/students/:id" element={<StudentDetailPage />} />
                   <Route path="/payments" element={<PaymentsPage />} />
                   <Route path="/survey-questions" element={<SurveyQuestionsPage />} />

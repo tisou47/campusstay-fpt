@@ -14,6 +14,7 @@ const _invoices = '/me/invoices';
 const _stays = '/me/stays';
 const _announcements = '/me/announcements';
 const _notifications = '/me/notifications';
+const _privacy = '/me/privacy';
 const _parts = {
   _registration: 'đăng ký',
   _invoices: 'hóa đơn',
@@ -27,6 +28,7 @@ const _parts = {
   '/me/credit': 'điểm uy tín',
   '/me/profile': 'hồ sơ',
   '/clock': 'giờ máy chủ',
+  _privacy: 'dữ liệu cá nhân',
 };
 const _pollEvery = Duration(seconds: 5);
 
@@ -63,6 +65,9 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Student? profile;
   ClockInfo? clock;
   ServerClock? serverClock;
+
+  /// Null until loaded, and from an older server that has no privacy API.
+  Privacy? privacy;
 
   /// Posts and own notifications together.
   int get unread =>
@@ -109,6 +114,7 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     _load('/me/survey', (j) => survey = Survey.fromJson(j)),
     _load('/me/credit', (j) => credit = Credit.fromJson(j)),
     _load('/me/profile', (j) => profile = Student.fromJson(j)),
+    _load(_privacy, (j) => privacy = Privacy.fromJson(j), absent: () => privacy = null),
     _load('/clock', (j) {
       clock = ClockInfo.fromJson(j);
       serverClock = ServerClock(clock!.now);
@@ -141,6 +147,10 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> reportPayment(int invoiceId, Map<String, Object?> body) =>
       _write('POST', '/me/invoices/$invoiceId/payment-report', body);
+
+  Future<bool> readNotice(String version) => _write('POST', '/me/privacy/notice', {'version': version});
+
+  Future<bool> requestErasure(String? reason) => _write('POST', '/me/privacy/erasure', {'reason': reason});
 
   Future<bool> checkIn(int bookingId) => _write('POST', '/me/bookings/$bookingId/check-in');
 
@@ -309,7 +319,8 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Failures go to [error]. An answer overtaken by a newer request for the same path is dropped.
-  Future<void> _load(String path, void Function(dynamic json) apply) async {
+  /// [absent]: what a 404 means for an API an older server does not have; it is then no failure.
+  Future<void> _load(String path, void Function(dynamic json) apply, {void Function()? absent}) async {
     final mine = _latest[path] = (_latest[path] ?? 0) + 1;
     ApiException? failure;
     dynamic json;
@@ -319,6 +330,11 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
       failure = e;
     }
     if (_disposed || _latest[path] != mine) return;
+    if (failure?.status == 404 && absent != null) {
+      absent();
+      _failed.remove(path);
+      return;
+    }
     try {
       if (failure == null) apply(json);
     } catch (_) {

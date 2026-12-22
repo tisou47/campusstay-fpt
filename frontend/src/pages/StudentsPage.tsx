@@ -67,7 +67,10 @@ export function StudentsPage() {
         columns={[
           // The code is a real link, so a keyboard reaches the detail page too.
           { title: 'MSSV', dataIndex: 'studentCode', width: 110, render: (c: string, s) => <Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()}>{c}</Link> },
-          { title: 'Họ tên', dataIndex: 'fullName', ellipsis: true },
+          {
+            title: 'Họ tên', dataIndex: 'fullName', ellipsis: true,
+            render: (n: string, s) => (s.erased ? <StatusTag tone="neutral">Đã xóa dữ liệu</StatusTag> : n),
+          },
           { title: 'Email', dataIndex: 'email', ellipsis: true },
           { title: 'Giới tính', dataIndex: 'gender', width: 96, render: (g: Student['gender']) => GENDER_LABEL[g] },
           { title: 'Khóa · Ngành', key: 'cohort', width: 120, render: (_: unknown, s) => `${s.cohort} · ${s.major}` },
@@ -78,7 +81,7 @@ export function StudentsPage() {
                 title: '',
                 key: 'edit',
                 width: 72,
-                render: (_: unknown, s: Student) => (
+                render: (_: unknown, s: Student) => !s.erased && (
                   <Button size="small" onClick={(e) => { e.stopPropagation(); setEditing(s) }}>Sửa</Button>
                 ),
               }]

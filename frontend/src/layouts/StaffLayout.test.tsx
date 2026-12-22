@@ -75,7 +75,7 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
   expect(groupTitles()).toEqual(['Vận hành', 'Phòng và kỳ', 'Tiền', 'Hệ thống'])
   expect(items()).toEqual([
     'Tổng quan',
-    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Kiểm tra phòng', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Sinh viên',
+    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Kiểm tra phòng', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Sinh viên', 'Yêu cầu xóa dữ liệu',
     'Tòa nhà', 'Loại phòng', 'Phòng', 'Tài sản phòng', 'Kỳ học',
     'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
     'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
@@ -121,4 +121,14 @@ test('chỉ quản lý KTX thấy Bảng tin', () => {
 test('quản lý và nhân viên KTX thấy Buộc rời', () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/terminations'))
   expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, true, false, false])
+})
+
+test('chỉ quản lý KTX thấy Yêu cầu xóa dữ liệu, và mục đó được chọn khi ở trang đó', async () => {
+  const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/students/erasure-requests'))
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false, false])
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/students/erasure-requests']}><App><StaffLayout /></App></MemoryRouter>
+    </QueryClientProvider>))
+  expect(nav().querySelector('li.ant-menu-item-selected')?.textContent).toBe('Yêu cầu xóa dữ liệu')
 })

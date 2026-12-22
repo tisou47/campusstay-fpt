@@ -31,6 +31,31 @@ void main() {
     expect(find.text('Đổi MSSV'), findsOneWidget);
   });
 
+  testWidgets('hồ sơ: thông báo dữ liệu, xin xóa bị từ chối với lý do 500 ký tự liền, rồi hộp hỏi lại', (tester) async {
+    final server = FakeServer()
+      ..data['/me/privacy'] = {
+        'noticeVersion': '2026-12',
+        'readVersion': null,
+        'readAt': null,
+        'erasure': {
+          'id': 3,
+          'status': 'REJECTED',
+          'reason': null,
+          'requestedAt': '2026-12-20T03:00:00Z',
+          'decidedAt': '2026-12-21T03:00:00Z',
+          'note': 'z' * 500,
+        },
+        'blockers': <String>[],
+      };
+    await open(tester, server);
+    await tester.tap(find.byTooltip('Tài khoản'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Hồ sơ');
+    expect(find.textContaining('zzzz'), findsOneWidget);
+    await tapText(tester, 'Yêu cầu xóa dữ liệu');
+    expect(find.text('Gửi yêu cầu'), findsOneWidget);
+  });
+
   testWidgets('khảo sát', (tester) async {
     await open(tester, FakeServer()..data['/me/survey'] = fixture('survey_empty'));
     await tapText(tester, 'Làm khảo sát');

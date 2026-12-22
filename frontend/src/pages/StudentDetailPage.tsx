@@ -34,7 +34,8 @@ export function StudentDetailPage() {
         extra={
           <Space>
             <Button onClick={() => navigate('/students')}>Danh sách</Button>
-            {canEdit && s && <Button type="primary" onClick={() => setEditing(s)}>Sửa</Button>}
+            {s?.erased && <StatusTag tone="neutral">Đã xóa dữ liệu</StatusTag>}
+            {canEdit && s && !s.erased && <Button type="primary" onClick={() => setEditing(s)}>Sửa</Button>}
           </Space>
         }
       />

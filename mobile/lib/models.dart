@@ -827,3 +827,29 @@ class PaymentReport {
   final String? reference;
   final String? rejectReason;
 }
+
+/// GET /me/privacy: the notice version to read, whether it was, the latest request to erase, and what blocks one.
+class Privacy {
+  Privacy.fromJson(Json j)
+    : noticeVersion = j['noticeVersion'],
+      readVersion = j['readVersion'],
+      readAt = _time(j['readAt']),
+      erasure = j['erasure'] == null ? null : Erasure.fromJson(j['erasure']),
+      blockers = [for (final b in j['blockers'] as List) b as String];
+
+  final String noticeVersion;
+  final String? readVersion;
+  final DateTime? readAt;
+  final Erasure? erasure;
+  final List<String> blockers;
+
+  bool get read => readVersion == noticeVersion && readAt != null;
+}
+
+class Erasure {
+  Erasure.fromJson(Json j) : status = j['status'], note = j['note'];
+
+  /// PENDING or REJECTED.
+  final String status;
+  final String? note;
+}

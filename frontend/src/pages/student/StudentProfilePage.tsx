@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Card, Descriptions, Space, Typography } from 'antd'
 import { api } from '../../api/client'
 import { ACADEMIC_STATUS, GENDER_LABEL, type Student } from '../../api/types'
+import { PrivacyCard } from '../../components/PrivacyCard'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { QueryState } from '../../components/ui/QueryState'
 import { StatusTag, toneFor } from '../../components/ui/StatusTag'
@@ -29,6 +30,7 @@ export function StudentProfilePage() {
         </QueryState>
         <Typography.Paragraph type="secondary" style={{ margin: '16px 0 0' }}>Thông tin sai? Hãy liên hệ Ban quản lý KTX để được sửa.</Typography.Paragraph>
       </Card>
+      <PrivacyCard />
     </Space>
   )
 }
