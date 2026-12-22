@@ -119,6 +119,43 @@ public class MaintenanceService {
         return detailForStudent(studentId, id);
     }
 
+    @Transactional
+    public RequestDetail confirm(long studentId, long id) {
+        requireReporterLiving(studentId, id);
+        move(id, "CLOSED", List.of("RESOLVED"), "closed_at = ?", Timestamp.from(clock.instant()));
+        event(id, CurrentUser.id(), "CONFIRMED", null);
+        audit.record("MAINTENANCE_CLOSED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
+                Map.of("status", "CLOSED"), null);
+        return detailForStudent(studentId, id);
+    }
+
+    /** Not fixed after all: back to whoever held it, the deadline gone (spec §4.2). */
+    @Transactional
+    public RequestDetail reopen(long studentId, long id, String reason) {
+        requireReporterLiving(studentId, id);
+        move(id, "IN_PROGRESS", List.of("RESOLVED"), "resolved_at = NULL, confirm_by = NULL");
+        event(id, CurrentUser.id(), "REOPENED", reason.strip());
+        audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
+                Map.of("status", "IN_PROGRESS"), reason.strip());
+        return detailForStudent(studentId, id);
+    }
+
+    /** Closes every RESOLVED ticket past its deadline at {@code now}; returns how many. Runs again harmlessly. */
+    @Transactional
+    public int autoClose(Instant now) {
+        List<Long> due = jdbc.sql("""
+                        UPDATE maintenance_requests SET status = 'CLOSED', closed_at = ?
+                        WHERE status = 'RESOLVED' AND confirm_by <= ? RETURNING id""")
+                .params(Timestamp.from(now), Timestamp.from(now)).query(Long.class).list();
+        for (long id : due) {
+            event(id, null, "AUTO_CLOSED", null);
+            audit.record("MAINTENANCE_CLOSED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
+                    Map.of("status", "CLOSED"), "Quá hạn xác nhận");
+            notifier.autoClosed(id);
+        }
+        return due.size();
+    }
+
     /** The ticket as {@code studentId} may see it: 404 when it is neither theirs nor of the room they live in. */
     RequestDetail detailForStudent(long studentId, long id) {
         Row row = row(id);

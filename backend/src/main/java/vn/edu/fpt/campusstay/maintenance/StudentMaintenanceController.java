@@ -48,4 +48,14 @@ public class StudentMaintenanceController {
     RequestDetail cancel(@PathVariable long id) {
         return maintenance.cancelByStudent(students.currentStudentId(), id);
     }
+
+    @PostMapping("/{id}/confirm")
+    RequestDetail confirm(@PathVariable long id) {
+        return maintenance.confirm(students.currentStudentId(), id);
+    }
+
+    @PostMapping("/{id}/reopen")
+    RequestDetail reopen(@PathVariable long id, @Valid @RequestBody AdminMaintenanceController.ReasonInput body) {
+        return maintenance.reopen(students.currentStudentId(), id, body.reason());
+    }
 }
