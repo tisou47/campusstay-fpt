@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatOffset, formatVnd, formatZoned, termName } from './format'
+import { formatOffset, formatVnd, formatZoned, priceFrom, termName } from './format'
 
 describe('format', () => {
   test('formatVnd uses dots and the dong sign', () => {
@@ -34,4 +34,12 @@ test('businessDay is the demo clock day in the business zone, not the browser da
   const { businessDay } = await import('./format')
   expect(businessDay({ now: '2026-11-02T18:30:00Z', zone: 'Asia/Ho_Chi_Minh' })).toBe('2026-11-03')
   expect(businessDay({ now: '2027-01-19T01:00:00Z', zone: 'Asia/Ho_Chi_Minh' })).toBe('2027-01-19')
+})
+
+test('priceFrom: giá đợt 2 theo số ngày từ ngày vào ở tới cuối kỳ, làm tròn xuống nghìn', () => {
+  // 01/01–01/05/2027 is 120 days; from 31/01 there are 90 left.
+  expect(priceFrom(6_000_000, '2027-01-01', '2027-05-01', '2027-01-31')).toBe(4_500_000)
+  expect(priceFrom(1_234_567, '2027-01-01', '2027-05-01', '2027-01-31')).toBe(925_000)
+  expect(priceFrom(1_234_567, '2027-01-01', '2027-05-01', '2027-01-01')).toBe(1_234_567)
+  expect(priceFrom(1_234_567, '2027-01-01', '2027-05-01', null)).toBe(1_234_567)
 })

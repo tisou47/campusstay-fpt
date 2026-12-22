@@ -11,6 +11,7 @@ import { StatusTag, toneFor } from '../../components/ui/StatusTag'
 import { formatCountdown, useCountdown, type ServerTime } from '../../lib/countdown'
 import { formatVnd } from '../../lib/format'
 import { useApiError } from '../../lib/useApiError'
+import { fmtDate } from '../TermsPage'
 import { fmtDateTime } from './format'
 
 const KEY = ['me', 'registration']
@@ -87,7 +88,7 @@ function RegistrationBody({ reg, fetchedAt: dataUpdatedAt, onSurvey }: { reg: Re
                     style={{ height: '100%' }}
                   >
                     <div style={{ fontSize: 20, fontWeight: 700, fontVariantNumeric: 'tabular-nums', marginBottom: 8 }}>
-                      {formatVnd(t.price)} <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>cả kỳ</Typography.Text>
+                      {formatVnd(t.price)} <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>{reg.moveInOn ? 'từ ngày vào ở' : 'cả kỳ'}</Typography.Text>
                     </div>
                     <Flex wrap gap={4}>
                       <StatusTag tone={t.remaining > 0 ? 'success' : 'error'}>{t.remaining > 0 ? `Còn ${t.remaining} suất` : 'Hết suất'}</StatusTag>
@@ -113,7 +114,7 @@ function RegistrationBody({ reg, fetchedAt: dataUpdatedAt, onSurvey }: { reg: Re
 function PhaseCard({ reg, server }: { reg: Registration; server: ServerTime }) {
   const qc = useQueryClient()
   const left = useCountdown(reg.phaseClosesAt, server, () => qc.invalidateQueries({ queryKey: KEY }))
-  const label = reg.phase === 'RENEWAL' ? 'Đợt gia hạn' : reg.phase === 'REGISTRATION' ? 'Đợt đăng ký mới' : null
+  const label = reg.phase === 'RENEWAL' ? 'Đợt gia hạn' : reg.phase === 'REGISTRATION' ? (reg.moveInOn ? 'Đợt 2' : 'Đợt đăng ký mới') : null
   return (
     <div>
       <PageHeader title={`Đăng ký phòng kỳ ${reg.term!.name}`} />
@@ -126,6 +127,11 @@ function PhaseCard({ reg, server }: { reg: Registration; server: ServerTime }) {
         <Typography.Text type="secondary">
           Hiện không trong đợt đăng ký.{reg.nextOpensAt ? ` Đợt tiếp theo mở lúc ${fmtDateTime(reg.nextOpensAt)}.` : ''}
         </Typography.Text>
+      )}
+      {reg.moveInOn && (
+        <Typography.Paragraph style={{ margin: '4px 0 0' }}>
+          Đợt 2, vào ở từ {fmtDate(reg.moveInOn)}, giá tính cho số ngày còn lại của kỳ.
+        </Typography.Paragraph>
       )}
     </div>
   )
@@ -268,7 +274,8 @@ function CurrentApplication({ app, server }: { app: Application; server: ServerT
         <Descriptions.Item label="Loại đơn">{APPLICATION_TYPE[app.type]}</Descriptions.Item>
         <Descriptions.Item label="Loại phòng">{app.roomTypeName}</Descriptions.Item>
         {app.bedLabel && <Descriptions.Item label="Giường">{app.bedLabel}</Descriptions.Item>}
-        <Descriptions.Item label="Giá cả kỳ">{app.price != null ? formatVnd(app.price) : '—'}</Descriptions.Item>
+        <Descriptions.Item label={app.moveInOn ? 'Giá từ ngày vào ở' : 'Giá cả kỳ'}>{app.price != null ? formatVnd(app.price) : '—'}</Descriptions.Item>
+        {app.moveInOn && <Descriptions.Item label="Ngày vào ở">{fmtDate(app.moveInOn)}</Descriptions.Item>}
         {pending && (
           <Descriptions.Item label="Hạn giữ chỗ">
             <span>còn <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>{formatCountdown(left)}</Typography.Text> <span style={{ whiteSpace: 'nowrap' }}>({fmtDateTime(app.holdExpiresAt)})</span></span>

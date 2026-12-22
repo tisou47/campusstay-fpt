@@ -3,15 +3,17 @@ import { Button, Input, Space, Tabs, Typography } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { BOOKING_STATUS, type Booking, type BookingStatus, type UpcomingNoShow } from '../api/types'
+import { BOOKING_STATUS, type Booking, type BookingStatus, type LateCheckIn, type UpcomingNoShow } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { DamageDrawer } from '../components/DamageDrawer'
+import { LateRequestModal } from '../components/LateRequestModal'
 import { CheckInModal, CheckOutModal, useBusinessDay } from '../components/StayModals'
 import { DataTable } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatusTag } from '../components/ui/StatusTag'
 import { bookingStatusTone } from '../lib/tasks'
+import { LateCheckInTab } from './LateCheckInTab'
 import { fmtDate } from './TermsPage'
 
 /** "Quầy KTX": find a student's booking and check them in or out; forced check-outs; coming no-shows. */
@@ -26,6 +28,7 @@ export function FrontDeskPage() {
           { key: 'search', label: 'Tra cứu', children: <SearchTab /> },
           { key: 'forced', label: 'Cần check-out bắt buộc', children: <ForcedTab /> },
           { key: 'no-show', label: 'Sắp no-show', children: <NoShowTab /> },
+          { key: 'late', label: 'Nhận phòng muộn', children: <LateCheckInTab /> },
         ]}
       />
     </Space>
@@ -131,18 +134,29 @@ function ForcedTab() {
 
 function NoShowTab() {
   const { column, modals } = useActions()
+  const canAct = useHasRole('DORM_STAFF', 'DORM_MANAGER')
+  const [requesting, setRequesting] = useState<{ bookingId: number; lateCheckIn: LateCheckIn } | null>(null)
   const noShow = useQuery({ queryKey: ['stays', 'no-show'], queryFn: () => api<UpcomingNoShow[]>('/admin/upcoming-no-shows') })
   return (
     <>
       <Typography.Paragraph type="secondary">Sinh viên đã được xếp phòng nhưng chưa nhận phòng. Qua hạn chót, booking tự thành “Không đến”.</Typography.Paragraph>
       <QueryState query={noShow} errorText="Không tải được danh sách sắp no-show.">
         {(data) => (
-          <DataTable<Booking & { deadline: string }> rowKey="id" size="small" dataSource={data.map((r) => ({ ...r.booking, deadline: r.deadline }))}
+          <DataTable<Booking & { deadline: string; lateCheckIn: LateCheckIn | null }> rowKey="id" size="small"
+            dataSource={data.map((r) => ({ ...r.booking, deadline: r.deadline, lateCheckIn: r.lateCheckIn ?? null }))}
             locale={{ emptyText: 'Không có sinh viên nào sắp quá hạn nhận phòng.' }}
-            pagination={false} columns={[...baseColumns, { title: 'Hạn chót nhận phòng', dataIndex: 'deadline', width: 140, render: fmtDate }, column]} />
+            pagination={false} columns={[...baseColumns, { title: 'Hạn chót nhận phòng', dataIndex: 'deadline', width: 140, render: fmtDate }, {
+              title: 'Đến muộn', key: 'late', width: 170,
+              render: (_: unknown, b) => b.lateCheckIn?.status === 'PENDING'
+                ? <StatusTag tone="warning">Chờ duyệt đến muộn</StatusTag>
+                : b.lateCheckIn?.canRequest && canAct
+                  ? <Button size="small" onClick={() => setRequesting({ bookingId: b.id, lateCheckIn: b.lateCheckIn! })}>Ghi đơn xin muộn</Button>
+                  : null,
+            }, column]} />
         )}
       </QueryState>
       {modals}
+      <LateRequestModal target={requesting} path="/admin/late-checkins" onClose={() => setRequesting(null)} />
     </>
   )
 }

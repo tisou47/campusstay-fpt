@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Card, Col, Descriptions, Empty, Flex, List, Row, Space, Typography } from 'antd'
+import { Alert, Button, Card, Col, Descriptions, Empty, Flex, List, Row, Space, Typography } from 'antd'
+import { useState } from 'react'
 import { api } from '../../api/client'
-import { BOOKING_STATUS, CONDITION, REFUND_KIND, type InspectionRecord, type MyRoom, type MyStay, type Refund } from '../../api/types'
+import { BOOKING_STATUS, CONDITION, REFUND_KIND, type InspectionRecord, type LateCheckIn, type MyRoom, type MyStay, type Refund } from '../../api/types'
+import { LateRequestModal } from '../../components/LateRequestModal'
 import { PhotoThumbs } from '../../components/PhotoThumbs'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { LoadError, QueryState } from '../../components/ui/QueryState'
@@ -23,6 +25,7 @@ export function MyRoomPage() {
     <Space orientation="vertical" size={20} style={{ width: '100%' }}>
       <PageHeader title="Phòng của tôi" />
       <LeaveNotice />
+      <LateCheckInCard />
       <QueryState query={query} errorText="Không tải được thông tin phòng.">
         {(data) => (
           <Space orientation="vertical" size={20} style={{ width: '100%' }}>
@@ -174,6 +177,35 @@ function Refunds() {
             )} />
         )}
       </QueryState>
+    </Card>
+  )
+}
+
+/** A bed not yet checked in: the deadline, the late check-in request and its outcome. */
+function LateCheckInCard() {
+  const stays = useQuery({ queryKey: ['me', 'stays'], queryFn: () => api<MyStay[]>('/me/stays') })
+  const [requesting, setRequesting] = useState<{ bookingId: number; lateCheckIn: LateCheckIn } | null>(null)
+  // Fields missing from an older server: nothing to show.
+  const stay = stays.data?.find((s) => s.status === 'ASSIGNED' && s.checkInDeadline)
+  if (!stay) return null
+  const late = stay.lateCheckIn
+  return (
+    <Card title="Nhận phòng">
+      <Space orientation="vertical" style={{ width: '100%' }}>
+        <Typography.Text strong>Hạn nhận phòng: {fmtDate(stay.checkInDeadline)}</Typography.Text>
+        {late?.status === 'PENDING' && <Alert type="info" showIcon title={`Đang chờ duyệt, xin đến ngày ${fmtDate(late.requestedOn)}`}
+          description="Giường được giữ tới hết ngày bạn xin trong lúc chờ quản lý KTX duyệt." />}
+        {late?.status === 'APPROVED' && <Alert type="success" showIcon title={`Được nhận phòng muộn tới hết ngày ${fmtDate(late.approvedOn)}`} />}
+        {late?.status === 'REJECTED' && <Alert type="warning" showIcon title="Đơn xin nhận phòng muộn bị từ chối"
+          description={<span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>Lý do: {late.decisionNote}</span>} />}
+        {late?.canRequest && (
+          <>
+            <Typography.Text type="secondary">Không đến kịp? Bạn có thể xin nhận phòng muộn, mỗi kỳ một lần.</Typography.Text>
+            <Button onClick={() => setRequesting({ bookingId: stay.bookingId, lateCheckIn: late })}>Xin nhận phòng muộn</Button>
+          </>
+        )}
+      </Space>
+      <LateRequestModal target={requesting} path="/me/late-checkin" onClose={() => setRequesting(null)} />
     </Card>
   )
 }

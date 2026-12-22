@@ -9,6 +9,7 @@ import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 import 'check_out.dart';
+import 'late_check_in.dart';
 import 'maintenance.dart';
 import 'record.dart';
 import 'room_change.dart';
@@ -210,6 +211,7 @@ class _StayCard extends StatelessWidget {
           ],
           _ => const <Widget>[],
         },
+        if (stay.status == 'ASSIGNED' && !stay.rollsOver) ...lateCheckInRows(context, store, stay),
         if (stay.status == 'CHECKED_IN' || stay.status == 'OVERSTAY')
           OutlinedButton(
             onPressed: () =>

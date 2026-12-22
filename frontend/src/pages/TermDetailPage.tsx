@@ -7,6 +7,7 @@ import { StatusTag, toneFor } from '../components/ui/StatusTag'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { Round2Card } from '../components/Round2Modal'
 import { TERM_STATUS, json, type Term, type TermPrice, type TermStatus } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { formatVnd, moneyInput } from '../lib/format'
@@ -87,14 +88,17 @@ export function TermDetailPage() {
             key: 'info',
             label: 'Thông tin',
             children: (
-              <Descriptions column={{ xs: 1, md: 2 }} bordered size="small">
-                <Descriptions.Item label="Mã">{term.code}</Descriptions.Item>
-                <Descriptions.Item label="Thời gian">{fmtDate(term.startDate)} – {fmtDate(term.endDate)}</Descriptions.Item>
-                <Descriptions.Item label="Mở gia hạn">{fmtDateTime(term.renewalOpenAt)}</Descriptions.Item>
-                <Descriptions.Item label="Đóng gia hạn">{fmtDateTime(term.renewalCloseAt)}</Descriptions.Item>
-                <Descriptions.Item label="Mở đăng ký mới">{fmtDateTime(term.registrationOpenAt)}</Descriptions.Item>
-                <Descriptions.Item label="Đóng đăng ký mới">{fmtDateTime(term.registrationCloseAt)}</Descriptions.Item>
-              </Descriptions>
+              <>
+                <Descriptions column={{ xs: 1, md: 2 }} bordered size="small">
+                  <Descriptions.Item label="Mã">{term.code}</Descriptions.Item>
+                  <Descriptions.Item label="Thời gian">{fmtDate(term.startDate)} – {fmtDate(term.endDate)}</Descriptions.Item>
+                  <Descriptions.Item label="Mở gia hạn">{fmtDateTime(term.renewalOpenAt)}</Descriptions.Item>
+                  <Descriptions.Item label="Đóng gia hạn">{fmtDateTime(term.renewalCloseAt)}</Descriptions.Item>
+                  <Descriptions.Item label="Mở đăng ký mới">{fmtDateTime(term.registrationOpenAt)}</Descriptions.Item>
+                  <Descriptions.Item label="Đóng đăng ký mới">{fmtDateTime(term.registrationCloseAt)}</Descriptions.Item>
+                </Descriptions>
+                <Round2Card term={term} canEdit={canEdit} />
+              </>
             ),
           },
           { key: 'prices', label: 'Giá', children: <PricesTab term={term} canEdit={canEdit && editable} /> },

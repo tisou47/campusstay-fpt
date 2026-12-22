@@ -180,3 +180,41 @@ test('phòng: không tải được quyết định thì báo lỗi, không im l
   await render(<MyRoomPage />, { '/me/room': ROOM, '/me/inspections': [], '/me/refunds': [] })
   await vi.waitFor(() => expect(text()).toContain('Không kiểm tra được quyết định rời ký túc xá'))
 })
+
+// Nhận phòng muộn.
+const assigned = (lateCheckIn: object | null, more: object = {}) => render(<MyRoomPage />, {
+  '/me/room': ROOM, '/me/inspections': [], '/me/refunds': [],
+  '/me/stays': [{
+    bookingId: 42, status: 'ASSIGNED', checkInAllowed: false, termination: null, moveInOn: '2027-01-04', checkInDeadline: '2027-01-18',
+    lateCheckIn: { canRequest: false, earliest: null, latest: null, status: null, requestedOn: null, approvedOn: null, decisionNote: null, ...lateCheckIn },
+    ...more,
+  }],
+})
+const button = (t: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.replace(/\s/g, '') === t.replace(/\s/g, ''))
+
+test('phòng: chưa nhận phòng thì ghi hạn; xin muộn được thì có nút mở form, nói rõ mỗi kỳ một lần', async () => {
+  await assigned({ canRequest: true, earliest: '2027-01-19', latest: '2027-02-01' })
+  await vi.waitFor(() => expect(text()).toContain('Hạn nhận phòng: 18/01/2027'))
+  await act(async () => button('Xin nhận phòng muộn')!.click())
+  const shown = () => document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal')?.textContent ?? ''
+  await vi.waitFor(() => expect(shown()).toContain('Mỗi kỳ chỉ xin được một lần'))
+  expect(shown()).toContain('Từ 19/01/2027 đến 01/02/2027')
+})
+
+test('phòng: không xin được thì không có nút', async () => {
+  await assigned({})
+  await vi.waitFor(() => expect(text()).toContain('Hạn nhận phòng: 18/01/2027'))
+  expect(button('Xin nhận phòng muộn')).toBeUndefined()
+})
+
+test('phòng: đơn chờ duyệt, đã duyệt, bị từ chối', async () => {
+  await assigned({ status: 'PENDING', requestedOn: '2027-01-25' })
+  await vi.waitFor(() => expect(text()).toContain('Đang chờ duyệt, xin đến ngày 25/01/2027'))
+  await act(async () => root.render(null))
+  await assigned({ status: 'APPROVED', requestedOn: '2027-01-25', approvedOn: '2027-01-22' }, { checkInDeadline: '2027-01-22' })
+  await vi.waitFor(() => expect(text()).toContain('Được nhận phòng muộn tới hết ngày 22/01/2027'))
+  await act(async () => root.render(null))
+  await assigned({ status: 'REJECTED', requestedOn: '2027-01-25', decisionNote: 'Không có giấy xác nhận thực tập' })
+  await vi.waitFor(() => expect(text()).toContain('Không có giấy xác nhận thực tập'))
+  expect(text()).toContain('Hạn nhận phòng: 18/01/2027')
+})

@@ -21,10 +21,12 @@ const REG: Registration = {
     id: 2, season: 'SPRING', year: 2027, code: 'SPRING_2027', name: 'Spring2027', startDate: '2027-01-04', endDate: '2027-04-30',
     renewalOpenAt: '2026-11-01T01:00:00Z', renewalCloseAt: '2026-11-05T10:00:00Z',
     registrationOpenAt: '2026-11-05T11:00:00Z', registrationCloseAt: '2026-12-20T10:00:00Z', status: 'OPEN',
+    round2OpenAt: null, round2CloseAt: null, round2MoveInOn: null,
   },
   phase: 'RENEWAL', phaseClosesAt: '2026-11-05T10:00:00Z', nextOpensAt: '2026-11-05T11:00:00Z', eligible: true,
   renewal: { eligible: true, bedLabel: 'DOM_B-102 / B1', roomTypeId: 1, roomTypeName: 'Phòng 4 người', price: 2500000, reason: null },
   roomTypes: [], current: null, surveyDone: true, creditScore: 45, creditMinToRegister: 50,
+  moveInOn: null,
 }
 
 let root: Root
@@ -179,4 +181,32 @@ test('ô mã nhóm có nhãn; hộp hỏi hủy đơn ghi rõ hai nút', async (
   await act(async () => button('Hủy đơn')!.click())
   const labels = () => Array.from(document.querySelectorAll('.ant-popconfirm-buttons button')).map((b) => b.textContent)
   await vi.waitFor(() => expect(labels()).toEqual(['Giữ đơn', 'Hủy đơn']))
+})
+
+// Đợt 2: giá máy chủ trả đã tính từ ngày vào ở.
+const ROUND2: Registration = {
+  ...REG, phase: 'REGISTRATION', phaseClosesAt: '2027-01-20T10:00:00Z', renewal: null, creditScore: 100, moveInOn: '2027-01-25',
+  roomTypes: [{ ...ROOM_TYPE, price: 1900000 }],
+}
+
+test('đợt 2: ghi ngày vào ở, giá là giá từ ngày vào ở', async () => {
+  await render(ROUND2)
+  expect(document.body.textContent).toContain('Đợt 2, vào ở từ 25/01/2027')
+  expect(document.body.textContent).toContain('từ ngày vào ở')
+  expect(document.body.textContent).not.toContain('cả kỳ')
+})
+
+test('đợt 2: đơn của đợt 2 ghi Giá từ ngày vào ở; đợt 1 vẫn Giá cả kỳ', async () => {
+  const app = {
+    id: 1, type: 'NEW', roomTypeName: 'Phòng 4 người', price: 1900000, bedLabel: null, status: 'PAID_WAITING_ALLOCATION',
+    holdExpiresAt: '2027-01-15T03:00:00Z', group: null, moveInOn: '2027-01-25',
+  } as unknown as Application
+  await render({ ...ROUND2, current: app })
+  expect(document.body.textContent).toContain('Giá từ ngày vào ở')
+  expect(document.body.textContent).toContain('Đợt 2, vào ở từ 25/01/2027')
+  expect(document.body.textContent).not.toContain('Giá cả kỳ')
+  await act(async () => root.render(null))
+  await render({ ...REG, current: { ...app, moveInOn: null } })
+  expect(document.body.textContent).toContain('Giá cả kỳ')
+  expect(document.body.textContent).not.toContain('Đợt 2')
 })

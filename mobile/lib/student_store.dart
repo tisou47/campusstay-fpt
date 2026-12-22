@@ -141,6 +141,9 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> checkIn(int bookingId) => _write('POST', '/me/bookings/$bookingId/check-in');
 
+  Future<bool> askLateCheckIn(int bookingId, String reason, String requestedOn) =>
+      _write('POST', '/me/late-checkin', {'bookingId': bookingId, 'reason': reason, 'requestedOn': requestedOn});
+
   Future<bool> submitCheckIn(int bookingId, RecordDraft draft) =>
       _write('POST', '/me/bookings/$bookingId/inspections', {'kind': 'CHECK_IN', ...draft.toJson()});
 

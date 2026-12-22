@@ -48,3 +48,15 @@ export function businessDay(clock: { now: string; zone: string }): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: clock.zone, year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(new Date(clock.now))
 }
+
+const DAY = 86_400_000
+
+/** Round-2 price, as the backend's MoneyPolicy.priceFrom: price × days from move-in to term end ÷ term days, down to the thousand. */
+export function priceFrom(price: number, startDate: string, endDate: string, moveInOn: string | null): number {
+  if (!moveInOn || moveInOn === startDate) return price
+  const total = (Date.parse(endDate) - Date.parse(startDate)) / DAY
+  if (total <= 0) return 0
+  const remaining = Math.min(Math.max((Date.parse(endDate) - Date.parse(moveInOn)) / DAY, 0), total)
+  // One division of exact integers, so 4.500.000 does not come out as 4.499.999,99.
+  return Math.floor((price * remaining) / (total * 1000)) * 1000
+}

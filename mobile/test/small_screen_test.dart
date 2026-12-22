@@ -99,4 +99,28 @@ void main() {
     await openApp(tester, server, size: const Size(320, 640), tab: 'Phòng');
     expect(find.textContaining('xxxx'), findsOneWidget);
   });
+
+  testWidgets('phòng: hạn nhận phòng, đơn bị từ chối với lý do 500 ký tự liền, màn xin muộn', (tester) async {
+    final late = {
+      'canRequest': true,
+      'earliest': '2027-01-19',
+      'latest': '2027-02-01',
+      'status': 'REJECTED',
+      'requestedOn': '2027-01-25',
+      'approvedOn': null,
+      'decisionNote': 'y' * 500,
+    };
+    final server = FakeServer()
+      ..data['/me/room'] = fixture('room_assigned')
+      ..data['/me/stays'] = [
+        nextStay({'checkInDeadline': '2027-01-18', 'lateCheckIn': late}),
+      ];
+    await open(tester, server, tab: 'Phòng');
+    expect(find.textContaining('yyyy'), findsOneWidget);
+    await tapText(tester, 'Xin nhận phòng muộn');
+    await tapText(tester, 'Chọn ngày đến');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ngày đến: 19/01/2027'), findsOneWidget);
+  });
 }
