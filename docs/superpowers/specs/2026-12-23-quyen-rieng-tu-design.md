@@ -1,6 +1,6 @@
 # Module quyền riêng tư (dữ liệu của tôi, yêu cầu xóa, hạn giữ) — thiết kế
 
-Ngày 23/12/2026. Nhánh `claude/quyen-rieng-tu`. **Bản nháp, chờ Leader duyệt; chưa viết mã.**
+Ngày 23/12/2026. Nhánh `claude/quyen-rieng-tu`. **Leader đã duyệt hướng B ngày 23/12/2026**, gồm: giữ MSSV, giới tính, khóa, ngành sau khi ẩn danh; giữ ảnh; hạn 90 ngày; nhật ký `REFUND_ACCOUNT_UPDATE` thôi ghi tên chủ tài khoản. Quyết định thêm nằm ở kế hoạch cùng ngày.
 
 ## 1. Mục đích
 
