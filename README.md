@@ -73,6 +73,10 @@ lời mời tự hết hạn. `sv020` và `sv030` đã đồng ý hoán đổi, 
 Duyệt chuyển phòng thì phải chọn giường, hệ thống lập hóa đơn hoặc khoản hoàn cho tiền chênh; hoán đổi chỉ giữa hai phòng cùng
 giá nên không phát sinh tiền. Số ngày chờ trả lời lời mời ở **Cấu hình**, mục `ROOM_SWAP_INVITE_DAYS`.
 
+**Bảng tin:** có 3 tin **giả lập**: một tin ghim cho mọi sinh viên, một tin cho sinh viên đang ở, một tin cho tòa A (hết hạn sau
+ngày 07/11/2026). Quản lý đăng, ghim và gỡ tin ở **Vận hành → Bảng tin**. Sinh viên đọc bằng nút chuông trên web và app: `sv027` ở
+tòa A thấy cả 3 tin. Đăng tin thì điện thoại đã cài app nhận thông báo đẩy, nếu máy chủ có khóa Firebase.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

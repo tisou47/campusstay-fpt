@@ -1139,3 +1139,44 @@ export interface RoomChangeDetail {
   request: RoomChangeRequest
   targets: TransferTarget[]
 }
+
+export type AnnouncementCategory = 'REGISTRATION' | 'FINANCE' | 'RULES' | 'OPERATIONS'
+export type AnnouncementAudience = 'ALL' | 'RESIDENTS' | 'BUILDINGS'
+
+/** A post on the bảng tin, as the manager sees it. */
+export interface AdminAnnouncement {
+  id: number
+  category: AnnouncementCategory
+  audience: AnnouncementAudience
+  buildingCodes: string[]
+  title: string
+  body: string
+  pinned: boolean
+  status: 'ACTIVE' | 'EXPIRED' | 'REMOVED'
+  createdBy: string
+  createdAt: string
+  /** Its last day (YYYY-MM-DD); null = until removed. */
+  expiresOn: string | null
+  removedAt: string | null
+  readCount: number
+}
+
+/** A post on the bảng tin, as a student sees it. */
+export interface Announcement {
+  id: number
+  category: AnnouncementCategory
+  title: string
+  body: string
+  pinned: boolean
+  read: boolean
+  createdAt: string
+}
+
+/** A notification sent to this student only. */
+export interface AppNotification {
+  id: number
+  title: string
+  body: string
+  read: boolean
+  createdAt: string
+}

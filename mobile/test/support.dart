@@ -61,6 +61,7 @@ class FakeServer {
       '/me/stays': [],
       '/me/refund-account': http.Response('', 204),
       '/me/refunds': [],
+      '/me/announcements': [],
       '/me/notifications': [],
       '/me/inspection-items': fixture('catalog'),
       '/me/survey': fixture('survey_done'),

@@ -23,12 +23,14 @@ import { StudentDetailPage } from './pages/StudentDetailPage'
 import { StudentsPage } from './pages/StudentsPage'
 import { SurveyQuestionsPage } from './pages/SurveyQuestionsPage'
 import { MaintenancePage } from './pages/MaintenancePage'
+import { AnnouncementsPage } from './pages/AnnouncementsPage'
 import { RoomChangesPage } from './pages/RoomChangesPage'
 import { TasksPage } from './pages/TasksPage'
 import { StudentHomePage } from './pages/student/StudentHomePage'
 import { RegistrationPage } from './pages/student/RegistrationPage'
 import { InvoicesPage } from './pages/student/InvoicesPage'
 import { MyRoomPage } from './pages/student/MyRoomPage'
+import { NotificationsPage } from './pages/student/NotificationsPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
 import { SurveyPage } from './pages/student/SurveyPage'
 import { TermDetailPage } from './pages/TermDetailPage'
@@ -81,6 +83,7 @@ export default function App() {
                   <Route path="/tasks" element={<TasksPage />} />
                   <Route path="/maintenance" element={<MaintenancePage />} />
                   <Route path="/room-changes" element={<RoomChangesPage />} />
+                  <Route path="/announcements" element={<AnnouncementsPage />} />
                   <Route path="/inspection-items" element={<InspectionItemsPage />} />
                   <Route path="/utility-readings" element={<UtilityReadingsPage />} />
                   <Route path="/utility-periods" element={<UtilityPeriodsPage />} />
@@ -98,6 +101,7 @@ export default function App() {
                   <Route path="/student/invoices" element={<InvoicesPage />} />
                   <Route path="/student/profile" element={<StudentProfilePage />} />
                   <Route path="/student/survey" element={<SurveyPage />} />
+                  <Route path="/student/notifications" element={<NotificationsPage />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

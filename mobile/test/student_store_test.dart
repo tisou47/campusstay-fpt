@@ -196,6 +196,27 @@ void main() {
     store.dispose();
   });
 
+  testWidgets('đọc tin: chỉ tải lại bảng tin, số chưa đọc giảm', (tester) async {
+    final post = {
+      'id': 5, 'category': 'RULES', 'title': 'Giờ đóng cổng', 'body': '23 giờ', 'pinned': false, 'read': false, //
+      'createdAt': '2026-11-02T14:15:00Z',
+    };
+    server.data['/me/announcements'] = [post];
+    server.data['/me/notifications'] = fixture('notifications');
+    final store = await open(tester);
+    expect(store.unread, 2);
+    server.onWrite = (r) {
+      server.data['/me/announcements'][0]['read'] = true;
+      return http.Response('', 204);
+    };
+    final before = server.requests.length;
+    await store.readAnnouncement(5);
+    expect(FakeServer.path(server.writes.single), '/me/announcements/5/read');
+    expect(server.requests.length, before + 2);
+    expect(store.unread, 1);
+    store.dispose();
+  });
+
   testWidgets('đọc thông báo: chỉ tải lại thông báo', (tester) async {
     server.data['/me/notifications'] = fixture('notifications');
     final store = await open(tester);

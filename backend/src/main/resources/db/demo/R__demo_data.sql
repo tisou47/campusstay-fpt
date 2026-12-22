@@ -429,6 +429,28 @@ WHERE (v.kind = 'MOVE' OR pb.id IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM room_change_requests c
                   WHERE c.student_id IN (s.id, ps.id) OR c.partner_student_id IN (s.id, ps.id));
 
+-- Bảng tin — GIẢ LẬP: ba tin của quản lý, chỉ chèn khi bảng tin còn trống. Tin thứ ba cho tòa A.
+INSERT INTO announcements (category, audience, title, body, pinned, expires_on, created_by, created_at)
+SELECT v.category, v.audience, v.title, v.body, v.pinned, v.expires_on, u.id, v.created_at
+FROM (VALUES (1, 'REGISTRATION', 'ALL', 'Giả lập: Mở đăng ký ở ký túc xá kỳ Spring 2027',
+              E'Sinh viên đang ở được gia hạn đến 17:00 ngày 05/11/2026. Sinh viên khác đăng ký từ 18:00 cùng ngày.\nVào mục Đăng ký phòng để làm đơn.',
+              TRUE, NULL::date, TIMESTAMPTZ '2026-11-01 09:00+07'),
+             (2, 'RULES', 'RESIDENTS', 'Giả lập: Nhắc giờ đóng cổng ký túc xá',
+              'Cổng ký túc xá đóng lúc 23:00 hằng ngày. Bạn về muộn vui lòng báo trước cho quầy trực.',
+              FALSE, NULL, TIMESTAMPTZ '2026-11-02 08:00+07'),
+             (3, 'OPERATIONS', 'BUILDINGS', 'Giả lập: Tạm ngừng cấp nước tòa A',
+              'Tòa A ngừng cấp nước từ 08:00 đến 11:00 ngày 07/11/2026 để vệ sinh bể chứa.',
+              FALSE, DATE '2026-11-07', TIMESTAMPTZ '2026-11-02 15:00+07'))
+     AS v (ord, category, audience, title, body, pinned, expires_on, created_at)
+JOIN users u ON u.email = 'quanly@campusstay.test'
+WHERE NOT EXISTS (SELECT 1 FROM announcements)
+ORDER BY v.ord;
+
+INSERT INTO announcement_buildings (announcement_id, building_id)
+SELECT a.id, b.id FROM announcements a JOIN buildings b ON b.code = 'DOM_A'
+WHERE a.audience = 'BUILDINGS' AND a.title = 'Giả lập: Tạm ngừng cấp nước tòa A'
+  AND NOT EXISTS (SELECT 1 FROM announcement_buildings x WHERE x.announcement_id = a.id);
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))

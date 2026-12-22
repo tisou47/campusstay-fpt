@@ -56,6 +56,10 @@ public class BuildingService {
             throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
                     "Tòa nhà còn phòng nên không xóa được; hãy chuyển sang vô hiệu hóa");
         }
+        if (buildings.namedInAnnouncement(id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "IN_USE",
+                    "Tòa nhà có trong bảng tin nên không xóa được; hãy chuyển sang vô hiệu hóa");
+        }
         buildings.delete(b);
     }
 

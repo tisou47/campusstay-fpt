@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -72,5 +73,80 @@ void main() {
     expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
     await openList(tester);
     expect(find.text('Chưa có thông báo nào'), findsOneWidget);
+  });
+
+  Map<String, dynamic> post(int id, {bool read = false, bool pinned = false, String? title}) => {
+    'id': id,
+    'category': 'OPERATIONS',
+    'title': title ?? 'Bài $id',
+    'body': 'Nội dung $id\nDòng hai',
+    'pinned': pinned,
+    'read': read,
+    'createdAt': '2026-11-02T14:15:00Z',
+  };
+
+  testWidgets('chuông cộng cả tin; Bảng tin đứng trên, tin ghim có nhãn, chưa hiện nội dung', (tester) async {
+    server.data['/me/announcements'] = [post(5, pinned: true), post(4, read: true)];
+    await openApp(tester, server);
+    expect(find.descendant(of: find.byType(Badge), matching: find.text('3')), findsOneWidget);
+    await openList(tester);
+    expect(tester.getTopLeft(find.text('Bảng tin')).dy, lessThan(tester.getTopLeft(find.text('Bài 5')).dy));
+    expect(tester.getTopLeft(find.text('Bài 4')).dy, lessThan(tester.getTopLeft(find.text('Thông báo của bạn')).dy));
+    expect(find.text('Ghim'), findsOneWidget);
+    expect(find.textContaining('Vận hành'), findsNWidgets(2));
+    expect(find.textContaining('Nội dung'), findsNothing);
+  });
+
+  testWidgets('mở tin thì hiện nội dung và tính đã đọc một lần', (tester) async {
+    server.data['/me/notifications'] = [];
+    server.data['/me/announcements'] = [post(5)];
+    server.onWrite = (r) {
+      server.data['/me/announcements'] = [post(5, read: true)];
+      return http.Response('', 204);
+    };
+    await openApp(tester, server);
+    await openList(tester);
+    await tapText(tester, 'Bài 5');
+    expect(find.text('Nội dung 5\nDòng hai'), findsOneWidget);
+    expect(find.text('Chưa đọc'), findsNothing);
+    await tapText(tester, 'Bài 5');
+    expect(find.textContaining('Nội dung'), findsNothing);
+    await tapText(tester, 'Bài 5');
+    expect(FakeServer.path(server.writes.single), '/me/announcements/5/read');
+  });
+
+  testWidgets('tin vừa bị gỡ: báo lỗi, tin biến khỏi danh sách', (tester) async {
+    server.data['/me/announcements'] = [post(5)];
+    server.onWrite = (r) {
+      server.data['/me/announcements'] = [];
+      return jsonResponse({'code': 'NOT_FOUND', 'message': 'Không tìm thấy dữ liệu'}, 404);
+    };
+    await openApp(tester, server);
+    await openList(tester);
+    await tapText(tester, 'Bài 5');
+    expect(find.text('Không tìm thấy dữ liệu'), findsOneWidget);
+    expect(find.text('Bài 5'), findsNothing);
+    expect(find.text('Chưa có tin nào'), findsOneWidget);
+  });
+
+  testWidgets('không tải được bảng tin thì thông báo cá nhân vẫn hiện', (tester) async {
+    server.data['/me/announcements'] = null;
+    await openApp(tester, server);
+    await openList(tester);
+    expect(find.text('Không tải được bảng tin.'), findsOneWidget);
+    expect(find.text('Tin 3'), findsOneWidget);
+    expect(find.text('Chưa có tin nào'), findsNothing);
+  });
+
+  testWidgets('màn 320 px, chữ to, tiêu đề dài liền không tràn', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final long = 'x' * 200;
+    server.data['/me/announcements'] = [post(5, pinned: true, title: long)];
+    await openApp(tester, server, size: const Size(320, 640));
+    await openList(tester);
+    await tapText(tester, long);
+    expect(find.textContaining('Nội dung 5'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

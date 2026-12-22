@@ -42,6 +42,15 @@ void main() {
   covers('tình trạng tài sản', () => _javaEnum('operations/InspectionService'), condition, 'MISSING');
   covers('trạng thái ở', _bookingStatuses, bookingStatus, 'OVERSTAY');
 
+  test('loại tin: đủ như backend, cùng chữ với web', () {
+    final java = File('../backend/src/main/java/vn/edu/fpt/campusstay/announcement/AnnouncementService.java')
+        .readAsStringSync();
+    final codes = RegExp(r'"([A-Z|]+)"\) String category').firstMatch(java)![1]!.split('|');
+    expect(announcementCategory.keys, unorderedEquals(codes));
+    final web = File('../frontend/src/lib/announcement.ts').readAsStringSync();
+    announcementCategory.forEach((code, label) => expect(web, contains("$code: '$label'")));
+  });
+
   test('trạng thái lạ nhắc cập nhật', () {
     expect(labelOf(applicationStatus, 'NEW_ONE'), 'Trạng thái khác, hãy cập nhật ứng dụng');
     expect(labelOf(applicationStatus, 'CANCELLED'), 'Đã hủy');

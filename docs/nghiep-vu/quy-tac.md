@@ -176,6 +176,14 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-TK-06 | Sinh viên nhập từ file CSV hoặc Excel, tối đa 5.000 dòng một lần. | CampusStay: đặc tả lát 2 | — | `student/StudentImportService` | Đang chạy |
 | BR-TK-07 | Mỗi tham số nghiệp vụ là một mục trong `SettingKey`; màn Cấu hình chỉ sửa giá trị trong khoảng cho phép. | CampusStay: thiết kế 1.0 | Mọi mục `SettingKey` | `settings/SettingsService` | Đang chạy |
 
+## Bảng tin (`TB`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-TB-01 | Quản lý KTX đăng tin cho mọi sinh viên, sinh viên đang ở, hoặc sinh viên đang ở các tòa được chọn; có thể ghim và đặt ngày hết hạn. Tin đã đăng không sửa được: muốn sửa thì gỡ và đăng tin mới. | CampusStay: đặc tả 22/12/2026 bảng tin §4 | — | `announcement/AnnouncementService` | Đang chạy |
+| BR-TB-02 | Sinh viên thấy tin nào là xét lúc xem, theo lượt ở hiện tại (đang ở hoặc quá hạn trả phòng). Tin hiện đến hết ngày hết hạn, giờ Việt Nam. Gỡ tin thì sinh viên không còn thấy ngay. | CampusStay: đặc tả 22/12/2026 bảng tin §4 | — | `AnnouncementService.AUDIENCE` | Đang chạy |
+| BR-TB-03 | Lúc đăng, tin được đẩy tới điện thoại của sinh viên trong nhóm nhận có tài khoản còn mở. Ghim và gỡ không đẩy; gỡ không thu hồi được thông báo đã đẩy. Sinh viên mở tin thì tính là đã đọc, quản lý chỉ thấy số người đã đọc. | CampusStay: đặc tả 22/12/2026 bảng tin §4 | — | `AnnouncementService.phoneOwners`, `NotificationService.pushOnly` | Đang chạy |
+
 ## Nhật ký kiểm toán (`NK`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
