@@ -1,8 +1,10 @@
 package vn.edu.fpt.campusstay.roomchange;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 import vn.edu.fpt.campusstay.common.Gender;
+import vn.edu.fpt.campusstay.registration.RegistrationService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 
 import java.math.BigDecimal;
@@ -19,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AdminRoomChangeIT extends RoomChangeTestBase {
+
+    @Autowired RegistrationService registrations;
 
     static String admin(long id) {
         return ADMIN + "/" + id;
@@ -261,6 +265,18 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
         assertThat(renew.get(20, TimeUnit.SECONDS)).isEqualTo(201);
         assertThat(jdbc.sql("SELECT renewal_from_booking_id FROM room_applications WHERE type = 'RENEWAL'").query(Long.class).list())
                 .containsExactly(bookingOf(a));
+    }
+
+    /** The lapsed renewal is for the bed the student left: money arriving after the move must not bring it back. */
+    @Test
+    void latePaymentDoesNotRestoreRenewalOfLeftBed() throws Exception {
+        long a = living("SE200001", room101);
+        renewal(a, "EXPIRED");
+        approve(sendMove(a, null), freeBed(room102)).andExpect(status().isOk());
+
+        long app = count("SELECT id FROM room_applications WHERE student_id = ?", a);
+        assertThat(registrations.settleLate(app)).isEqualTo(RegistrationService.LateOutcome.HOLD);
+        assertThat(count("SELECT count(*) FROM bookings WHERE student_id = ? AND term_id = ?", a, spring)).isZero();
     }
 
     private void stale(long id) throws Exception {

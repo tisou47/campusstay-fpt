@@ -69,8 +69,9 @@ Nhãn: `INVITED` "Chờ người được mời đồng ý", `PENDING` "Chờ du
    "Hãy thanh toán hóa đơn quá hạn trước khi xin đổi phòng"; không đang có đơn mở nào (gửi hay đã đồng ý)
    → 409 `ALREADY_OPEN` "Bạn đang có một đơn đổi phòng chưa xong"; chưa gia hạn kỳ sau từ
    lượt ở này → 409 `RENEWED` "Bạn đã gia hạn kỳ sau với giường này nên không đổi phòng được". "Đã gia hạn" = có đơn
-   `RENEWAL` với `renewal_from_booking_id` là lượt ở này, trạng thái `PENDING_PAYMENT`, `PAID_WAITING_ALLOCATION`,
-   `ALLOCATED` hoặc `LATE_PAYMENT_HOLD`. Đơn gia hạn đã hủy hoặc hết hạn thì không chặn.
+   `RENEWAL` với `renewal_from_booking_id` là lượt ở này, trạng thái `PENDING_PAYMENT`, `PAID_WAITING_ALLOCATION`
+   hoặc `ALLOCATED`. Đơn gia hạn đã hủy, hết hạn hoặc trả trễ đã hoàn tiền (`LATE_PAYMENT_HOLD`, BR-DK-02) thì không chặn.
+   Đơn gia hạn hết hạn mà tiền về sau khi sinh viên đã đổi giường thì không khôi phục, tiền đi đường hoàn trả.
 2. **Đơn chuyển phòng**: lý do bắt buộc, tối đa 500 ký tự; loại phòng mong muốn không bắt buộc (một `room_type_id`
    đang hoạt động). Sinh viên không chọn giường. Hộp gửi đơn hiện tiền chênh ước tính của từng loại phòng (cùng phép
    tính `diff` của `transfer`, tính đến hôm nay) và ghi rõ: phải trả thêm thì có hóa đơn hạn 7 ngày khi được duyệt.

@@ -421,7 +421,7 @@ public class RegistrationService {
                 .params(next.name(), Timestamp.from(now), note, app.id()).update();
     }
 
-    /** The renewal's old bed can still take it: active bed, room and building, same gender and room type, no booking. */
+    /** The renewal's old bed can still take it: active bed, room and building, same gender and room type, no booking, and the student has not moved out of it. */
     private boolean renewalBedUsable(App app) {
         return jdbc.sql("""
                         SELECT bs.status = 'ACTIVE' AND r.status = 'ACTIVE' AND b.active AND r.gender = :gender
@@ -429,10 +429,11 @@ public class RegistrationService {
                                AND NOT EXISTS (SELECT 1 FROM bookings WHERE bed_space_id = bs.id AND term_id = :term
                                                    AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
                                                    ))
+                               AND NOT EXISTS (SELECT 1 FROM bookings WHERE id = :from AND status = 'TRANSFERRED')
                         FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
                         WHERE bs.id = :bed""")
                 .param("gender", app.gender().name()).param("type", app.roomTypeId()).param("term", app.termId())
-                .param("bed", app.renewalBedSpaceId()).query(Boolean.class).single();
+                .param("bed", app.renewalBedSpaceId()).param("from", app.renewalFromBookingId()).query(Boolean.class).single();
     }
 
     private App lock(long applicationId) {

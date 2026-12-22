@@ -393,7 +393,7 @@ public class RoomChangeService {
     boolean renewed(long bookingId) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE renewal_from_booking_id = ? AND type = 'RENEWAL'
-                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED', 'LATE_PAYMENT_HOLD'))""")
+                            AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED'))""")
                 .param(bookingId).query(Boolean.class).single();
     }
 

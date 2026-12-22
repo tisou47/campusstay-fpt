@@ -57,13 +57,14 @@ class StudentRoomChangeIT extends RoomChangeTestBase {
     @Test
     void renewalBlocksOnlyWhileAlive() throws Exception {
         long a = living("SE200001", room101);
-        for (String s : List.of("PENDING_PAYMENT", "PAID_WAITING_ALLOCATION", "ALLOCATED", "LATE_PAYMENT_HOLD")) {
+        for (String s : List.of("PENDING_PAYMENT", "PAID_WAITING_ALLOCATION", "ALLOCATED")) {
             renewal(a, s);
             blocked(a, "RENEWED");
             jdbc.sql("DELETE FROM room_applications").update();
         }
         renewal(a, "CANCELLED");
         renewal(a, "EXPIRED");
+        renewal(a, "LATE_PAYMENT_HOLD"); // refunded in full, no longer active (BR-DK-02)
         sendMove(a, null);
     }
 
