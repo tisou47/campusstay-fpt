@@ -124,7 +124,8 @@ Mục có dấu (*) là quyết định của người viết, chưa hỏi riên
 
 ### 6.5 Demo, tài liệu
 
-- Demo: một kỳ có đợt 2, một đơn xin muộn chờ duyệt. Ngày cụ thể chốt trong kế hoạch, theo giờ demo, không làm lệch kịch bản đang có.
+- Demo: một kỳ có đợt 2. Đơn xin muộn làm trực tiếp lúc demo, không cài sẵn: đơn chờ duyệt sẽ giữ giường và làm sai bước “bốn người không đến nhận phòng”
+  của kịch bản đang có.
 - `quy-tac.md`: BR-KY-04, BR-DK, BR-NP-01, BR-NP-02, mục hoàn tiền; quy tắc mới cho đợt 2 và nhận phòng muộn. Nhãn kiểm toán, nhãn cài đặt.
 
 ## 7. Kiểm thử
