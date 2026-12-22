@@ -11,17 +11,21 @@ import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
+import vn.edu.fpt.campusstay.operations.MoneyPolicy;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,22 +92,26 @@ public class InvoiceService {
 
     // ---------------------------------------------------------------- called by registration, in its transaction
 
-    /** Room fee at today's term price; no deposit since lát 23 (BR-TT-03). */
+    /** Room fee at today's term price, from the move-in day in round 2 (BR-DK-11); no deposit since lát 23 (BR-TT-03). */
     public long createForApplication(long applicationId, long studentId, long termId, long roomTypeId, Instant dueAt,
                                      Instant now) {
         Map<String, Object> fee = jdbc.sql("""
-                        SELECT p.price, rt.name AS room_type_name, t.name AS term_name
+                        SELECT p.price, rt.name AS room_type_name, t.name AS term_name, t.start_date, t.end_date,
+                               (SELECT move_in_on FROM room_applications WHERE id = ?) AS move_in_on
                         FROM term_room_prices p JOIN room_types rt ON rt.id = p.room_type_id
                         JOIN academic_terms t ON t.id = p.term_id
                         WHERE p.term_id = ? AND p.room_type_id = ?""")
-                .params(termId, roomTypeId).query().singleRow();
-        BigDecimal price = (BigDecimal) fee.get("price");
+                .params(applicationId, termId, roomTypeId).query().singleRow();
+        LocalDate moveInOn = fee.get("move_in_on") instanceof Date d ? d.toLocalDate() : null;
+        BigDecimal price = MoneyPolicy.priceFrom((BigDecimal) fee.get("price"), ((Date) fee.get("start_date")).toLocalDate(),
+                ((Date) fee.get("end_date")).toLocalDate(), moveInOn);
         long id = jdbc.sql("""
                         INSERT INTO invoices (student_id, term_id, application_id, kind, amount, status, due_at, created_at)
                         VALUES (?, ?, ?, 'REGISTRATION', ?, 'UNPAID', ?, ?) RETURNING id""")
                 .params(studentId, termId, applicationId, price, Timestamp.from(dueAt), Timestamp.from(now))
                 .query(Long.class).single();
-        addLine(id, "ROOM_FEE", "Tiền phòng " + fee.get("room_type_name") + " kỳ " + fee.get("term_name"), price);
+        addLine(id, "ROOM_FEE", "Tiền phòng " + fee.get("room_type_name") + " kỳ " + fee.get("term_name")
+                + (moveInOn == null ? "" : " từ " + moveInOn.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))), price);
         return id;
     }
 

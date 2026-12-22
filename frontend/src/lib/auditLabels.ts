@@ -43,6 +43,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   REFUND_ACCOUNT_UPDATE: 'Sửa số tài khoản nhận hoàn',
   SETTING_UPDATE: 'Sửa cấu hình',
   TERM_PRICE_UPDATE: 'Sửa giá phòng của kỳ',
+  TERM_ROUND2_SET: 'Đặt đợt đăng ký 2',
+  TERM_ROUND2_CLEAR: 'Bỏ đợt đăng ký 2',
+  LATE_CHECKIN_REQUEST: 'Xin nhận phòng muộn',
+  LATE_CHECKIN_DECIDE: 'Quyết định đơn xin nhận phòng muộn',
   INVOICE_WRITE_OFF: 'Xóa nợ hóa đơn',
   CREDIT_VIOLATION_RECORD: 'Ghi vi phạm nội quy',
   CREDIT_VIOLATION_CANCEL: 'Hủy vi phạm nội quy',
@@ -92,6 +96,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   ANNOUNCEMENT: 'Bảng tin',
   CHECK_SCHEDULE: 'Lịch kiểm tra phòng',
   CHECK_RUN: 'Đợt kiểm tra phòng',
+  LATE_CHECKIN: 'Đơn xin nhận phòng muộn',
 }
 
 export const ROLE_LABELS: Record<string, string> = {

@@ -1,6 +1,8 @@
 package vn.edu.fpt.campusstay.inventory;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
@@ -10,6 +12,11 @@ import java.util.Optional;
 public interface AcademicTermRepository extends JpaRepository<AcademicTerm, Long> {
 
     Optional<AcademicTerm> findBySeasonAndYear(Season season, int year);
+
+    /** Every change of a term queues here; registrations of round 2 take the row FOR SHARE. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from AcademicTerm t where t.id = :id")
+    Optional<AcademicTerm> lockById(long id);
 
     boolean existsBySeasonAndYear(Season season, int year);
 

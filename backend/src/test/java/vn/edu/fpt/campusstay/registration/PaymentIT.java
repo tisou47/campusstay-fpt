@@ -198,6 +198,18 @@ class PaymentIT extends PaymentTestBase {
         assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("3000000");
     }
 
+    /** Đợt 2 spec §4.5: restored after the move-in day, it gets the full NO_SHOW_DAYS from today, not a bed lost tomorrow. */
+    @Test
+    void lateRestoredRenewal_keepsItsBed() throws Exception {
+        long app = anRenews();
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT' WHERE term_id = ?").param(fall).update();
+        clock.set(java.time.Instant.parse("2027-01-20T03:00:00Z"));
+        pay(code(app), ROOM_PRICE);
+        assertThat(appStatus(app)).isEqualTo("ALLOCATED");
+        assertThat(jdbc.sql("SELECT hold_until FROM bookings WHERE application_id = ?").param(app).query(java.time.LocalDate.class).single())
+                .isEqualTo("2027-02-03");
+    }
+
     @Test
     void renewalBedUnderMaintenanceBeforePayment_waitsForAllocation_withoutBooking() throws Exception {
         long app = anRenews();

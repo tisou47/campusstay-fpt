@@ -45,7 +45,7 @@ class SettingsIT extends IntegrationTest {
     void defaultsInsertedOnStartup() throws Exception {
         mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(30)))
+                .andExpect(jsonPath("$", hasSize(31)))
                 .andExpect(jsonPath("$[0].key").value("ELEC_PRICE_PER_KWH"))
                 .andExpect(jsonPath("$[0].value").value(2500))
                 .andExpect(jsonPath("$[0].type").value("MONEY"))

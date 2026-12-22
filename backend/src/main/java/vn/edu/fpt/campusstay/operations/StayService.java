@@ -52,33 +52,61 @@ import java.util.stream.Stream;
 @Service
 public class StayService {
 
-    /** {@code terminationReason}, {@code leaveBy}: of the decision to leave the dorm not cancelled on this stay, or null. */
+    /**
+     * {@code terminationReason}, {@code leaveBy}: of the decision to leave the dorm not cancelled on this stay, or null.
+     * {@code moveInOn}: the day the stay may be used from; {@code checkInDeadline}: null unless ASSIGNED.
+     */
     public record BookingView(long id, long studentId, String studentCode, String fullName, Gender gender,
                               String academicStatus, long termId, String termName, String termStatus, LocalDate startDate,
                               LocalDate endDate, String status, LocalDate checkInDate, LocalDate checkOutDate,
                               long bedSpaceId, String buildingCode, String roomNumber, String bedLabel, long roomTypeId,
                               String roomTypeName, Long previousBookingId, String note, String terminationReason,
-                              LocalDate leaveBy) {}
+                              LocalDate leaveBy, LocalDate moveInOn, LocalDate checkInDeadline) {}
 
     /** A same-bed renewal the rollover job will check in (§5): never a no-show, whatever order the jobs run in. */
     public static final String NOT_ROLLING_OVER = " " + """
              NOT EXISTS (SELECT 1 FROM bookings ob WHERE ob.id = bk.previous_booking_id AND ob.status = 'CHECKED_IN'
                          AND ob.bed_space_id = bk.bed_space_id)""";
 
+    /** The day a stay counts from: its round's move-in day, else the start of the term. Needs {@link #JOIN_APPLICATION}. */
+    public static final String MOVE_IN_SQL = "coalesce(ra.move_in_on, t.start_date)";
+
+    public static final String JOIN_APPLICATION = " LEFT JOIN room_applications ra ON ra.id = bk.application_id ";
+
+    /** The last day an ASSIGNED booking keeps its bed (đợt 2 spec §4.3), always before the term ends. */
+    public static final String DEADLINE_SQL = "least(t.end_date - 1, coalesce(bk.hold_until, " + MOVE_IN_SQL + " + coalesce((SELECT CAST(value AS integer)"
+            + " FROM system_settings WHERE key = 'NO_SHOW_DAYS'), " + SettingKey.NO_SHOW_DAYS.defaultValue() + ")))";
+
+    /** The request {@code l} is about the stay {@code bk}: not left from a stay the student lost earlier in the term. */
+    static final String LATE_REQUEST_OF_STAY = "(ra.id IS NULL OR l.created_at >= ra.created_at)";
+
+    /** On day {@code :day} the bed goes back: the last day is past, and no waiting late request asks for a day still to come. */
+    static final String LOST_SQL = DEADLINE_SQL + " < :day AND NOT EXISTS (SELECT 1 FROM late_checkin_requests l"
+            + " WHERE l.student_id = bk.student_id AND l.term_id = bk.term_id AND l.status = 'PENDING' AND l.requested_on >= :day AND "
+            + LATE_REQUEST_OF_STAY + ")";
+
     static final String BOOKING_SELECT = """
             SELECT bk.id, bk.student_id, s.student_code, s.full_name, s.gender, s.academic_status, bk.term_id,
                    t.name AS term_name, t.status AS term_status, t.start_date, t.end_date, bk.status, bk.check_in_date,
                    bk.check_out_date, bk.bed_space_id, bu.code AS building_code, r.room_number, bs.label AS bed_label,
                    r.room_type_id, rt.name AS room_type_name, bk.previous_booking_id, bk.note,
-                   d.reason AS termination_reason, d.leave_by
+                   d.reason AS termination_reason, d.leave_by, %s AS move_in_on,
+                   CASE WHEN bk.status = 'ASSIGNED' THEN %s END AS check_in_deadline
             FROM bookings bk JOIN students s ON s.id = bk.student_id JOIN academic_terms t ON t.id = bk.term_id
             JOIN bed_spaces bs ON bs.id = bk.bed_space_id JOIN rooms r ON r.id = bs.room_id
             JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
-            LEFT JOIN terminations d ON d.booking_id = bk.id AND d.cancelled_at IS NULL""";
+            LEFT JOIN terminations d ON d.booking_id = bk.id AND d.cancelled_at IS NULL""".formatted(MOVE_IN_SQL, DEADLINE_SQL)
+            + JOIN_APPLICATION;
 
     /** The locked booking with its term. */
     public record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
-                  LocalDate startDate, LocalDate endDate, String termStatus) {}
+                  LocalDate startDate, LocalDate endDate, String termStatus, LocalDate moveInOn) {
+
+        /** Days left to pay back or charge for on {@code day}: none before the move-in day were ever paid for. */
+        long remaining(LocalDate day) {
+            return MoneyPolicy.remaining(startDate, endDate, day.isBefore(moveInOn) ? moveInOn : day);
+        }
+    }
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -142,14 +170,24 @@ public class StayService {
     /** "Sắp no-show": ASSIGNED bookings of open or running terms, with the last day to check in, soonest first. */
     @Transactional(readOnly = true)
     public List<UpcomingNoShow> upcomingNoShows() {
-        int days = settings.getInt(SettingKey.NO_SHOW_DAYS);
         return jdbc.sql(BOOKING_SELECT + " WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND" + NOT_ROLLING_OVER
-                        + " ORDER BY t.start_date, s.student_code")
+                        + " ORDER BY check_in_deadline, s.student_code")
                 .query(BookingView.class).list().stream()
-                .map(b -> new UpcomingNoShow(b, b.startDate().plusDays(days))).toList();
+                .map(b -> new UpcomingNoShow(b, b.checkInDeadline())).toList();
     }
 
     // ---------------------------------------------------------------- check-in (§4)
+
+    /** A bed given after the move-in day is kept NO_SHOW_DAYS from today: the usual last day may be past already. */
+    @Transactional
+    public void startHold(long bookingId) {
+        jdbc.sql("""
+                        UPDATE bookings SET hold_until = :until WHERE id = :id AND :today >
+                            (SELECT %s FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id %s WHERE bk.id = :id)"""
+                        .formatted(MOVE_IN_SQL, JOIN_APPLICATION))
+                .param("until", today().plusDays(settings.getInt(SettingKey.NO_SHOW_DAYS))).param("id", bookingId)
+                .param("today", today()).update();
+    }
 
     @Transactional
     public BookingView checkIn(long bookingId, InspectionService.RecordInput input) {
@@ -189,7 +227,7 @@ public class StayService {
         if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN", "Kỳ của booking này đã đóng");
         }
-        LocalDate from = b.startDate().minusDays(settings.getInt(SettingKey.CHECKIN_EARLY_DAYS));
+        LocalDate from = b.moveInOn().minusDays(settings.getInt(SettingKey.CHECKIN_EARLY_DAYS));
         if (today().isBefore(from)) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TOO_EARLY",
                     "Chưa tới ngày nhận phòng: được nhận từ " + from.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
@@ -328,7 +366,7 @@ public class StayService {
      * A decision to leave the dorm has settled the reason already: whatever staff send, it is the one returned.
      */
     public LeaveReason leaveReason(Locked b, LocalDate leaveDate, LeaveReason reason) {
-        if (MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate) == 0) {
+        if (b.remaining(leaveDate) == 0) {
             return reason;
         }
         LeaveReason decided = jdbc.sql("SELECT reason FROM terminations WHERE booking_id = ? AND cancelled_at IS NULL")
@@ -368,7 +406,7 @@ public class StayService {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "DAMAGE_REASON_REQUIRED",
                     "Sửa tiền hư hỏng khác mức hệ thống tính thì phải ghi lý do");
         }
-        long remaining = MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate);
+        long remaining = b.remaining(leaveDate);
         // Lát 23: no day left, no reason; a statement sent before lát 23 has none and settles as VOLUNTARY.
         LeaveReason leaveReason = remaining == 0 ? null : basis.leaveReason() == null ? LeaveReason.VOLUNTARY : basis.leaveReason();
         BigDecimal roomRefund = leaveReason == null ? BigDecimal.ZERO : MoneyPolicy.prorata(price(b), remaining,
@@ -428,13 +466,12 @@ public class StayService {
 
     /**
      * A booking that ends before the student ever moved in: forced leave (CANCELLED) or no-show (NO_SHOW). Room fee
-     * back for the whole term at {@code percent}.
+     * back for the days it was paid for, from the move-in day, at {@code percent}.
      */
     /** {@code received}: pay back exactly this instead of the price less open differences; the open ones are still closed. */
     Settlement leaveUnused(Locked b, String newStatus, int percent, BigDecimal received, LeaveReason leaveReason, String reason,
                            boolean write) {
-        long total = MoneyPolicy.total(b.startDate(), b.endDate());
-        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
+        BigDecimal roomRefund = MoneyPolicy.prorata(price(b), b.remaining(b.moveInOn()), MoneyPolicy.total(b.startDate(), b.endDate()), percent);
         List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write);
         roomRefund = received != null ? received : roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
         boolean otherBooking = jdbc.sql("""
@@ -453,11 +490,17 @@ public class StayService {
                 leaveReason == null ? null : leaveReason.name());
     }
 
-    /** Spec §6, from the daily job (inside its day's transaction): skipped when the booking moved on meanwhile. */
+    /**
+     * Spec §6, from the daily job for {@code day} (inside its day's transaction): skipped when the booking moved on or its
+     * last day changed meanwhile.
+     */
     @Transactional
-    public void noShow(long bookingId) {
+    public void noShow(long bookingId, LocalDate day) {
         Locked b = lock(bookingId);
-        if (b.status().equals("ASSIGNED")) {
+        boolean lost = jdbc.sql("SELECT EXISTS (SELECT 1 FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id "
+                        + JOIN_APPLICATION + " WHERE bk.id = :id AND bk.status = 'ASSIGNED' AND " + LOST_SQL + ")")
+                .param("id", bookingId).param("day", day).query(Boolean.class).single();
+        if (lost) {
             leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), null, null, "Không đến nhận phòng", true);
         }
     }
@@ -610,14 +653,14 @@ public class StayService {
         try {
             newId = jdbc.sql("""
                             INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, check_in_date,
-                                previous_booking_id, note, checkin_report_due_at)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?,
+                                previous_booking_id, note, hold_until, checkin_report_due_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT o.hold_until FROM bookings o WHERE o.id = ?),
                                 -- a self check-in record still due follows the student (slice 13 spec 5.3)
                                 (SELECT o.checkin_report_due_at FROM bookings o WHERE o.id = ? AND NOT EXISTS
                                     (SELECT 1 FROM inspection_records r WHERE r.booking_id = o.id AND r.kind = 'CHECK_IN')))
                             RETURNING id""")
                     .params(b.applicationId(), b.studentId(), bed.id(), b.termId(), b.status(), checkedIn ? today : null,
-                            bookingId, input.reason().trim(), bookingId)
+                            bookingId, input.reason().trim(), bookingId, bookingId)
                     .query(Long.class).single();
         } catch (DuplicateKeyException e) {
             throw bedTaken();
@@ -762,7 +805,7 @@ public class StayService {
         if (oldPrice == null || newPrice == null || !settings.getString(SettingKey.ROOM_DIFF_MODE).equals("PRORATA")) {
             return BigDecimal.ZERO;
         }
-        return MoneyPolicy.roomDiff(oldPrice, newPrice, MoneyPolicy.remaining(b.startDate(), b.endDate(), day),
+        return MoneyPolicy.roomDiff(oldPrice, newPrice, b.remaining(day),
                 MoneyPolicy.total(b.startDate(), b.endDate()));
     }
 
@@ -809,8 +852,9 @@ public class StayService {
     private Locked locked(long bookingId, String lock) {
         return jdbc.sql("""
                         SELECT bk.id, bk.student_id, bk.term_id, bk.status, bk.bed_space_id, bk.application_id,
-                               t.start_date, t.end_date, t.status AS term_status
-                        FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id WHERE bk.id = ?""" + lock)
+                               t.start_date, t.end_date, t.status AS term_status, %s AS move_in_on
+                        FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id %s WHERE bk.id = ?"""
+                        .formatted(MOVE_IN_SQL, JOIN_APPLICATION) + lock)
                 .param(bookingId).query(Locked.class).optional().orElseThrow(BusinessException::notFound);
     }
 

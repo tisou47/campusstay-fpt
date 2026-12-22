@@ -41,6 +41,8 @@ public class TermController {
             Instant registrationOpenAt,
             Instant registrationCloseAt) {}
 
+    public record Round2Request(@NotNull Instant openAt, @NotNull Instant closeAt, @NotNull LocalDate moveInOn) {}
+
     public record StatusRequest(@NotNull TermStatus status) {}
 
     public record PriceRequest(@NotNull Long roomTypeId,
@@ -88,6 +90,18 @@ public class TermController {
     @PreAuthorize("hasRole('DORM_MANAGER')")
     TermService.TermView changeStatus(@PathVariable long id, @Valid @RequestBody StatusRequest request) {
         return service.changeStatus(id, request.status());
+    }
+
+    @PutMapping("/{id}/round2")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    TermService.TermView setRound2(@PathVariable long id, @Valid @RequestBody Round2Request request) {
+        return service.setRound2(id, request);
+    }
+
+    @DeleteMapping("/{id}/round2")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
+    TermService.TermView clearRound2(@PathVariable long id) {
+        return service.clearRound2(id);
     }
 
     @GetMapping("/{id}/prices")

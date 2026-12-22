@@ -311,6 +311,15 @@ class DemoSeedIT extends IntegrationTest {
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.JwtService jwtService;
     @org.springframework.beans.factory.annotation.Autowired vn.edu.fpt.campusstay.auth.UserAccountRepository users;
 
+    @Test
+    void demoRound2_ofSpring() {
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT to_char(round2_open_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') || ' '
+                            || to_char(round2_close_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI') || ' ' || round2_move_in_on
+                        FROM academic_terms WHERE code = 'SPRING_2027'""").query(String.class).single())
+                .isEqualTo("06/01/2027 08:00 20/01/2027 17:00 2027-01-25");
+    }
+
     /** Lát 22, spec 3.3: one account per staff role, none with a password in the repo. */
     @Test
     void demoStaffAccounts_haveRolesButNoPassword() {

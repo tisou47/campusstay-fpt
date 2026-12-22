@@ -11,6 +11,7 @@ import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.CsvCells;
 import vn.edu.fpt.campusstay.common.ClockConfig;
 import vn.edu.fpt.campusstay.common.PageResult;
+import vn.edu.fpt.campusstay.operations.LateCheckInService;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.registration.ApplicationStatus;
 import vn.edu.fpt.campusstay.registration.QuotaService;
@@ -57,12 +58,13 @@ public class DashboardService {
     private final Clock clock;
     private final QuotaService quota;
     private final StayService stays;
+    private final LateCheckInService late;
     private final SettingsService settings;
     private final StaffTaskService tasks;
     private final AuditCheckService auditChecks;
     private final vn.edu.fpt.campusstay.utility.UtilityRunService utilityRuns;
 
-    public DashboardService(JdbcClient jdbc, Clock clock, QuotaService quota, StayService stays, SettingsService settings,
+    public DashboardService(JdbcClient jdbc, Clock clock, QuotaService quota, StayService stays, LateCheckInService late, SettingsService settings,
                             StaffTaskService tasks, AuditCheckService auditChecks,
                             vn.edu.fpt.campusstay.utility.UtilityRunService utilityRuns) {
         this.utilityRuns = utilityRuns;
@@ -72,6 +74,7 @@ public class DashboardService {
         this.clock = clock;
         this.quota = quota;
         this.stays = stays;
+        this.late = late;
         this.settings = settings;
     }
 
@@ -162,7 +165,7 @@ public class DashboardService {
         int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
         // Bookings that can be checked in today (plan ruling 7): their window opened and the no-show day is not past.
         List<StayService.UpcomingNoShow> arriving = upcoming.stream()
-                .filter(u -> !today.isBefore(u.booking().startDate().minusDays(early)) && !today.isAfter(u.deadline())).toList();
+                .filter(u -> !today.isBefore(u.booking().moveInOn().minusDays(early)) && !today.isAfter(u.deadline())).toList();
         List<String> unissued = utilityRuns.unissuedTerms(today);
         record Waiting(long termId, long n) {}
         List<Waiting> waiting = jdbc.sql("""
@@ -182,6 +185,9 @@ public class DashboardService {
         if ((CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN))
                 && auditChecks.latest().filter(c -> !c.passed()).isPresent()) {
             items.add(new TodoItem("AUDIT_BROKEN", "Nhật ký kiểm toán bị sửa", 1, "/audit-log"));
+        }
+        if (CurrentUser.hasRole(Role.DORM_MANAGER)) {
+            items.add(new TodoItem("LATE_CHECKIN", "Đơn xin nhận phòng muộn chờ duyệt", late.pendingCount(), "/front-desk?tab=late"));
         }
         items.addAll(List.of(
                 new TodoItem("UPCOMING_NO_SHOW", "Sắp no-show (chưa nhận phòng)", upcoming.size(), "/front-desk?tab=no-show"),

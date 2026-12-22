@@ -21,9 +21,12 @@ public enum SettingKey {
     HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
             "Số giờ giữ chỗ chờ thanh toán sau khi sinh viên đăng ký; quá hạn thì đơn bị hủy và trả suất."),
     NO_SHOW_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,
-            "Số ngày kể từ ngày bắt đầu kỳ mà sinh viên chưa nhận phòng thì bị coi là không đến, giường được trả lại."),
+            "Số ngày kể từ ngày vào ở (đợt 1 là ngày bắt đầu kỳ) mà sinh viên chưa nhận phòng thì bị coi là không đến, "
+                    + "giường được trả lại."),
+    LATE_CHECKIN_MAX_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,
+            "Số ngày tối đa sau hạn nhận phòng mà sinh viên được xin nhận phòng muộn; quản lý duyệt từng đơn."),
     CHECKIN_EARLY_DAYS(SettingType.INTEGER, "REGISTRATION", "3", 0, 14,
-            "Số ngày trước ngày bắt đầu kỳ mà sinh viên đã được nhận phòng (check-in)."),
+            "Số ngày trước ngày vào ở (đợt 1 là ngày bắt đầu kỳ) mà sinh viên đã được nhận phòng (check-in)."),
     CREDIT_START(SettingType.INTEGER, "REGISTRATION", "100", 1, 1000,
             "Điểm uy tín ban đầu của mọi sinh viên. Điểm hiện tại = điểm này trừ tổng điểm trừ của các vi phạm chưa hủy; "
                     + "đổi giá trị thì điểm của mọi sinh viên đổi theo ngay."),

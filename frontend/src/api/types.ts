@@ -79,6 +79,9 @@ export interface Term {
   renewalCloseAt: string | null
   registrationOpenAt: string | null
   registrationCloseAt: string | null
+  round2OpenAt: string | null
+  round2CloseAt: string | null
+  round2MoveInOn: string | null
   status: TermStatus
 }
 
@@ -223,6 +226,8 @@ export interface Application {
   cancelledAt: string | null
   note: string | null
   group: RoommateGroup | null
+  /** Round-2 move-in day; null in round 1. */
+  moveInOn: string | null
 }
 
 export interface RenewalInfo {
@@ -258,6 +263,8 @@ export interface Registration {
   surveyDone: boolean
   creditScore: number
   creditMinToRegister: number
+  /** Set while round 2 is the open window: prices count from this day. */
+  moveInOn: string | null
 }
 
 export interface Violation {
@@ -532,8 +539,14 @@ export interface MyRoom {
 
 /** One booking of GET /me/stays: only what the student home and room pages read. */
 export interface MyStay {
+  bookingId: number
+  termName: string
   status: BookingStatus
   checkInAllowed: boolean
+  moveInOn: string
+  checkInDeadline: string | null
+  /** Null unless the booking is ASSIGNED. */
+  lateCheckIn: LateCheckIn | null
   /** Null unless a decision to leave the dorm is in force. */
   termination: { reason: TerminationReason; note: string; leaveBy: string; overdue: boolean } | null
 }
@@ -723,6 +736,7 @@ export interface TransferResult {
 export interface UpcomingNoShow {
   booking: Booking
   deadline: string
+  lateCheckIn: LateCheckIn | null
 }
 
 export const REFUND_KIND: Record<string, string> = {
@@ -1343,4 +1357,40 @@ export interface AppNotification {
   body: string
   read: boolean
   createdAt: string
+}
+
+// ---- Đợt 2, nhận phòng muộn ----
+
+/** A booking's late check-in: whether one may be asked for, the allowed days, and the request if any. */
+export interface LateCheckIn {
+  canRequest: boolean
+  earliest: string | null
+  latest: string | null
+  status: LateCheckInStatus | null
+  requestedOn: string | null
+  approvedOn: string | null
+  decisionNote: string | null
+}
+
+export type LateCheckInStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+/** GET /admin/late-checkins; booking, room and limits may be null once decided. */
+export interface LateCheckInRequest {
+  id: number
+  bookingId: number | null
+  studentCode: string
+  fullName: string
+  room: string | null
+  bedLabel: string | null
+  termName: string
+  reason: string
+  requestedOn: string
+  deadline: string | null
+  latest: string | null
+  status: LateCheckInStatus
+  approvedOn: string | null
+  decisionNote: string | null
+  createdByStudent: boolean
+  createdAt: string
+  decidedAt: string | null
 }

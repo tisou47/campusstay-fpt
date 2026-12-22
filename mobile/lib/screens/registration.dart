@@ -152,7 +152,7 @@ class _PhaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = switch (reg.phase) {
       'RENEWAL' => 'Đợt gia hạn',
-      'REGISTRATION' => 'Đợt đăng ký mới',
+      'REGISTRATION' => reg.moveInOn == null ? 'Đợt đăng ký mới' : 'Đợt 2',
       _ => null,
     };
     final closesAt = reg.phaseClosesAt;
@@ -173,6 +173,8 @@ class _PhaseCard extends StatelessWidget {
             'Hiện không trong đợt đăng ký.'
             '${nextOpensAt == null ? '' : ' Đợt tiếp theo mở lúc ${formatVn(nextOpensAt)}.'}',
           ),
+        if (reg.moveInOn case final day?)
+          Text('Đợt 2, vào ở từ ${formatDate(day)}, giá tính cho số ngày còn lại của kỳ.'),
       ],
     );
   }
@@ -281,7 +283,11 @@ class _CurrentApplication extends StatelessWidget {
         InfoRow('Loại đơn', labelOf(applicationType, app.type)),
         InfoRow('Loại phòng', app.roomTypeName),
         if (app.bedLabel != null) InfoRow('Giường', app.bedLabel!),
-        InfoRow('Giá cả kỳ', app.price == null ? '—' : formatVnd(app.price!)),
+        InfoRow(
+          app.moveInOn == null ? 'Giá cả kỳ' : 'Giá từ ngày vào ở',
+          app.price == null ? '—' : formatVnd(app.price!),
+        ),
+        if (app.moveInOn case final day?) InfoRow('Ngày vào ở', formatDate(day)),
         if (app.pending)
           InfoRow.widget(
             'Hạn giữ chỗ',

@@ -24,9 +24,11 @@ public class StayController {
     private final InspectionService inspections;
     private final CheckoutReviewService reviews;
     private final RoomAssetService assets;
+    private final LateCheckInService late;
 
     public StayController(StayService stays, InspectionService inspections, CheckoutReviewService reviews,
-                          RoomAssetService assets) {
+                          RoomAssetService assets, LateCheckInService late) {
+        this.late = late;
         this.assets = assets;
         this.reviews = reviews;
         this.stays = stays;
@@ -87,8 +89,8 @@ public class StayController {
     }
 
     @GetMapping("/upcoming-no-shows")
-    List<StayService.UpcomingNoShow> upcomingNoShows() {
-        return stays.upcomingNoShows();
+    List<LateCheckInService.UpcomingNoShow> upcomingNoShows() {
+        return late.upcomingNoShows();
     }
 
     @GetMapping("/forced-checkouts")

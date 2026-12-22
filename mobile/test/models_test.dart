@@ -122,4 +122,37 @@ void main() {
     }).termination!;
     expect((t.reason, t.note, t.leaveBy, t.overdue), ('SCHOOL', 'Sửa tòa nhà', '2026-11-10', true));
   });
+
+  test('đợt 2 và nhận phòng muộn: đọc trường mới; máy chủ cũ không gửi vẫn đọc được', () {
+    final old = fixture('registration_pending_group');
+    expect(Registration.fromJson(old).moveInOn, isNull);
+    expect(Registration.fromJson(old).current!.moveInOn, isNull);
+    old['moveInOn'] = '2027-01-25';
+    (old['current'] as Map)['moveInOn'] = '2027-01-25';
+    expect(Registration.fromJson(old).moveInOn, '2027-01-25');
+    expect(Registration.fromJson(old).current!.moveInOn, '2027-01-25');
+
+    final stay = MyStay.fromJson(fixture('stays_assigned')[0]);
+    expect((stay.checkInDeadline, stay.lateCheckIn), (null, null));
+    final late = MyStay.fromJson({
+      ...fixture('stays_assigned')[0],
+      'moveInOn': '2027-01-04',
+      'checkInDeadline': '2027-01-18',
+      'lateCheckIn': {
+        'canRequest': false,
+        'earliest': null,
+        'latest': null,
+        'status': 'REJECTED',
+        'requestedOn': '2027-01-25',
+        'approvedOn': null,
+        'decisionNote': 'Không có giấy xác nhận',
+      },
+    });
+    expect(late.checkInDeadline, '2027-01-18');
+    final l = late.lateCheckIn!;
+    expect(
+      (l.canRequest, l.status, l.requestedOn, l.decisionNote),
+      (false, 'REJECTED', '2027-01-25', 'Không có giấy xác nhận'),
+    );
+  });
 }

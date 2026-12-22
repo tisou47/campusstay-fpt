@@ -62,6 +62,15 @@ test('quản lý mở được bồi thường từ quầy khi chờ sinh viên 
   await vi.waitFor(() => expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/bookings/42/dispute'))
 })
 
+test('thẻ nhận phòng muộn chỉ có ở nhân viên KTX và quản lý', async () => {
+  const tab = () => Array.from(document.querySelectorAll('[role=tab]')).some((t) => t.textContent === 'Nhận phòng muộn')
+  await search('ACCOUNTANT')
+  expect(tab()).toBe(false)
+  await act(async () => root.render(null))
+  await search('DORM_STAFF')
+  expect(tab()).toBe(true)
+})
+
 test('nhân viên quầy không có nút bồi thường', async () => {
   await search('DORM_STAFF')
   expect(button('Bồithường')).toBeUndefined()
