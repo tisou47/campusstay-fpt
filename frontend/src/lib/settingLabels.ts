@@ -27,6 +27,7 @@ export const SETTING_LABELS: Record<string, string> = {
   REFUND_PERCENT_DISCIPLINE: 'Hoàn tiền phòng khi kỷ luật, chấm dứt dịch vụ (%)',
   REFUND_PERCENT_SCHOOL: 'Hoàn tiền phòng vì lý do khách quan từ nhà trường (%)',
   REFUND_PERCENT_NO_SHOW: 'Hoàn tiền phòng khi không đến nhận phòng (%)',
+  REFUND_ACCOUNT_KEEP_DAYS: 'Số ngày giữ số tài khoản nhận hoàn',
   ROOM_DIFF_MODE: 'Cách tính chênh lệch khi đổi phòng',
   BANK_BIN: 'Mã BIN ngân hàng nhận tiền',
   BANK_ACCOUNT_NO: 'Số tài khoản nhận tiền',
