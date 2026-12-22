@@ -100,6 +100,30 @@ void main() {
     expect(find.textContaining('xxxx'), findsOneWidget);
   });
 
+  testWidgets('hóa đơn: báo đã chuyển bị từ chối với lý do 500 ký tự liền, rồi màn báo lại', (tester) async {
+    final server = FakeServer()
+      ..data['/me/invoices'] = [
+        {
+          ...fixture('invoices_unpaid')[0],
+          'canReport': true,
+          'report': {
+            'status': 'REJECTED',
+            'amount': 2500000,
+            'transferredOn': '2026-11-02',
+            'reference': 'FT123',
+            'rejectReason': 'z' * 500,
+            'createdAt': '2026-11-02T03:00:00Z',
+            'decidedAt': '2026-11-03T03:00:00Z',
+          },
+        },
+      ];
+    await open(tester, server, tab: 'Hóa đơn');
+    await tapText(tester, 'CS00000045');
+    expect(find.textContaining('zzzz'), findsOneWidget);
+    await tapText(tester, 'Tôi đã chuyển khoản');
+    expect(find.text('Gửi báo cáo'), findsOneWidget);
+  });
+
   testWidgets('phòng: hạn nhận phòng, đơn bị từ chối với lý do 500 ký tự liền, màn xin muộn', (tester) async {
     final late = {
       'canRequest': true,

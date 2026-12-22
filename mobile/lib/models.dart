@@ -237,7 +237,9 @@ class Invoice {
       payment = j['payment'] == null ? null : Payment.fromJson(j['payment']),
       transactions = _list(j['transactions'], Transaction.fromJson),
       note = j['note'],
-      utility = _list(j['utility'], Utility.fromJson);
+      utility = _list(j['utility'], Utility.fromJson),
+      canReport = j['canReport'] ?? false,
+      report = j['report'] == null ? null : PaymentReport.fromJson(j['report']);
 
   final int id;
   final String code;
@@ -255,6 +257,12 @@ class Invoice {
   final List<Transaction> transactions;
   final String? note;
   final List<Utility> utility;
+
+  /// The student may say they transferred the money; false from an older server.
+  final bool canReport;
+
+  /// The latest such report; null when none, or from an older server.
+  final PaymentReport? report;
 }
 
 class Payment {
@@ -801,4 +809,21 @@ class LateCheckIn {
   final String? requestedOn;
   final String? approvedOn;
   final String? decisionNote;
+}
+
+/// "Tôi đã chuyển khoản": what the student reported and what the accountant found.
+class PaymentReport {
+  PaymentReport.fromJson(Json j)
+    : status = j['status'],
+      amount = j['amount'],
+      transferredOn = j['transferredOn'],
+      reference = j['reference'],
+      rejectReason = j['rejectReason'];
+
+  /// WAITING, RECEIVED or REJECTED.
+  final String status;
+  final num amount;
+  final String transferredOn;
+  final String? reference;
+  final String? rejectReason;
 }
