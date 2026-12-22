@@ -12,12 +12,14 @@ import 'record_draft.dart';
 const _registration = '/me/registration';
 const _invoices = '/me/invoices';
 const _stays = '/me/stays';
+const _announcements = '/me/announcements';
 const _notifications = '/me/notifications';
 const _parts = {
   _registration: 'đăng ký',
   _invoices: 'hóa đơn',
   '/me/room': 'phòng',
   _stays: 'phòng',
+  _announcements: 'bảng tin',
   _notifications: 'thông báo',
   '/me/refund-account': 'số tài khoản nhận hoàn',
   '/me/refunds': 'tiền hoàn',
@@ -49,6 +51,7 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Every booking, newest term first.
   List<MyStay>? stays;
+  List<Announcement>? announcements;
   List<AppNotification>? notifications;
   RefundAccount? refundAccount;
 
@@ -60,6 +63,10 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Student? profile;
   ClockInfo? clock;
   ServerClock? serverClock;
+
+  /// Posts and own notifications together.
+  int get unread =>
+      (announcements?.where((a) => !a.read).length ?? 0) + (notifications?.where((n) => !n.read).length ?? 0);
 
   MyStay? stay(int bookingId) => stays?.where((s) => s.bookingId == bookingId).firstOrNull;
 
@@ -92,6 +99,7 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
     _load(_invoices, _setInvoices),
     _load('/me/room', (j) => room = MyRoom.fromJson(j)),
     _load(_stays, (j) => stays = [for (final s in j as List) MyStay.fromJson(s)]),
+    _load(_announcements, _setAnnouncements),
     _load(_notifications, _setNotifications),
     _load('/me/refund-account', (j) {
       refundAccount = j == null ? null : RefundAccount.fromJson(j);
@@ -149,11 +157,15 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> saveRefundAccount({required String bankBin, required String accountNo, required String holderName}) =>
       _write('PUT', '/me/refund-account', {'bankBin': bankBin, 'accountNo': accountNo, 'holderName': holderName});
 
-  Future<void> markRead(int id) async {
+  Future<void> markRead(int id) => _read(_notifications, _setNotifications, id);
+
+  Future<void> readAnnouncement(int id) => _read(_announcements, _setAnnouncements, id);
+
+  Future<void> _read(String list, void Function(dynamic) set, int id) async {
     try {
-      await _api.send('POST', '$_notifications/$id/read');
+      await _api.send('POST', '$list/$id/read');
     } finally {
-      if (!_disposed) await _refresh([_load(_notifications, _setNotifications)]);
+      if (!_disposed) await _refresh([_load(list, set)]);
     }
   }
 
@@ -264,6 +276,8 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _setInvoices(dynamic json) => invoices = [for (final i in json as List) Invoice.fromJson(i)];
+
+  void _setAnnouncements(dynamic json) => announcements = [for (final a in json as List) Announcement.fromJson(a)];
 
   void _setNotifications(dynamic json) => notifications = [for (final n in json as List) AppNotification.fromJson(n)];
 

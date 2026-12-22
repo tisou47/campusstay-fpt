@@ -112,7 +112,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _store,
     builder: (context, _) {
-      final unread = _store.notifications?.where((n) => !n.read).length ?? 0;
+      final unread = _store.unread;
       return Scaffold(
         appBar: AppBar(
           title: const Text('CampusStay'),

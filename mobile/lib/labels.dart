@@ -99,3 +99,11 @@ const maintenanceEvent = {
   'CANCELLED': 'Hủy phiếu',
   'AUTO_CLOSED': 'Tự đóng vì quá hạn xác nhận',
 };
+
+/// Bảng tin (spec 2026-12-22-bang-tin), same words as the web.
+const announcementCategory = {
+  'REGISTRATION': 'Đăng ký phòng',
+  'FINANCE': 'Tài chính',
+  'RULES': 'Nội quy',
+  'OPERATIONS': 'Vận hành',
+};

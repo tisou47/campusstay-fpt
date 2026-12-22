@@ -570,6 +570,26 @@ class RefundAccount {
   final String holderName;
 }
 
+/// A post on the bảng tin.
+class Announcement {
+  Announcement.fromJson(Json j)
+    : id = j['id'],
+      category = j['category'],
+      title = j['title'],
+      body = j['body'],
+      pinned = j['pinned'],
+      read = j['read'],
+      createdAt = DateTime.parse(j['createdAt']);
+
+  final int id;
+  final String category;
+  final String title;
+  final String body;
+  final bool pinned;
+  final bool read;
+  final DateTime createdAt;
+}
+
 class AppNotification {
   AppNotification.fromJson(Json j)
     : id = j['id'],
