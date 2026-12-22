@@ -364,4 +364,21 @@ class DemoSeedIT extends IntegrationTest {
                         SELECT count(*) FROM room_change_requests c JOIN room_applications ra
                           ON ra.renewal_from_booking_id IN (c.booking_id, c.partner_booking_id)""").query(Long.class).single()).isZero();
     }
+
+    @Test
+    void demoAnnouncements_threeShownNow() throws Exception {
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT a.audience || CASE WHEN a.pinned THEN '/pinned' ELSE '' END
+                               || coalesce((SELECT '/' || string_agg(b.code, ',') FROM announcement_buildings x
+                                            JOIN buildings b ON b.id = x.building_id WHERE x.announcement_id = a.id), '')
+                        FROM announcements a JOIN users u ON u.id = a.created_by AND 'DORM_MANAGER' = ANY (u.roles)
+                        WHERE a.removed_at IS NULL AND (a.expires_on IS NULL OR a.expires_on > DATE '2026-11-03')
+                          AND a.created_at < ? ORDER BY a.id""")
+                .param(java.sql.Timestamp.from(ANCHOR)).query(String.class).list())
+                .containsExactly("ALL/pinned", "RESIDENTS", "BUILDINGS/DOM_A");
+        String sv027 = "Bearer " + jwtService.issue(users.findByEmail("sv027@demo.campusstay.local").orElseThrow()).token();
+        String seen = mvc.perform(get("/api/v1/me/announcements").header("Authorization", sv027))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(seen, "$.length()")).isEqualTo(3);
+    }
 }
