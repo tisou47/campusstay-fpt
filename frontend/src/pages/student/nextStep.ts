@@ -1,4 +1,5 @@
 import type { Invoice, MyStay, Registration } from '../../api/types'
+import { mustLeave, mustLeaveText } from '../../lib/termination'
 import { fmtDateTime } from './format'
 
 export interface NextStep {
@@ -8,10 +9,12 @@ export interface NextStep {
 }
 
 /**
- * The one thing a student should do now (lát 29). A shorter mobile/lib/next_step.dart, most urgent first: a hold that
- * expires, an overstay (fined by the day), money owed, the check-in, the wait for a room, an open window, the survey.
+ * The one thing a student should do now (lát 29). A shorter mobile/lib/next_step.dart, most urgent first: a decision
+ * to leave the dorm, a hold that expires, an overstay (fined by the day), money owed, the check-in, the wait for a room, an open window, the survey.
  */
 export function nextStep(reg: Registration, invoices: Invoice[], stays: MyStay[], surveyDone: boolean): NextStep | null {
+  const leave = mustLeave(stays)
+  if (leave) return { title: mustLeaveText(leave), to: '/student/room', action: 'Xem phòng' }
   const current = reg.current
   if (current?.status === 'PENDING_PAYMENT') {
     return { title: `Thanh toán trước ${fmtDateTime(current.holdExpiresAt)}`, to: '/student/registration', action: 'Thanh toán' }

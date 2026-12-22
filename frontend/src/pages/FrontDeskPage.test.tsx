@@ -18,7 +18,7 @@ const booking: Booking = {
   id: 42, studentId: 7, studentCode: 'SE200035', fullName: 'Phạm Bình', gender: 'MALE', academicStatus: 'ACTIVE',
   termId: 2, termName: 'Spring2027', termStatus: 'ACTIVE', startDate: '2027-01-05', endDate: '2027-05-30',
   status: 'CHECKOUT_REVIEW', checkInDate: '2027-01-05', checkOutDate: null, bedSpaceId: 11, buildingCode: 'DOM_A',
-  roomNumber: '202', bedLabel: 'B1', roomTypeId: 1, roomTypeName: 'Phòng 4 người', previousBookingId: null, note: null,
+  roomNumber: '202', bedLabel: 'B1', roomTypeId: 1, roomTypeName: 'Phòng 4 người', previousBookingId: null, note: null, terminationReason: null, leaveBy: null,
 }
 
 let root: Root
@@ -65,4 +65,24 @@ test('quản lý mở được bồi thường từ quầy khi chờ sinh viên 
 test('nhân viên quầy không có nút bồi thường', async () => {
   await search('DORM_STAFF')
   expect(button('Bồithường')).toBeUndefined()
+})
+
+test('thẻ buộc rời ghi vì sao: bảo lưu, thôi học, quá hạn rời', async () => {
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_STAFF'] } } as unknown as ReturnType<typeof useAuth>)
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/clock') return { now: '2027-02-10T03:00:00Z', zone: 'Asia/Ho_Chi_Minh', demo: false, offsetSeconds: 0 }
+    if (path !== '/admin/forced-checkouts') return []
+    return [
+      { ...booking, id: 1, academicStatus: 'RESERVED' },
+      { ...booking, id: 2, academicStatus: 'DROPPED', terminationReason: 'SCHOOL', leaveBy: '2027-02-20' },
+      { ...booking, id: 3, terminationReason: 'DISCIPLINE', leaveBy: '2027-02-09' },
+    ]
+  })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/front-desk?tab=forced']}><App><FrontDeskPage /></App></MemoryRouter></QueryClientProvider>))
+  const row = (id: number) => document.querySelector(`tr[data-row-key='${id}']`)?.textContent
+  await vi.waitFor(() => expect(row(3)).toContain('Quá hạn rời 09/02/2027'))
+  expect(row(1)).toContain('Bảo lưu')
+  expect(row(2)).toContain('Thôi học')
+  expect(row(2)).not.toContain('Quá hạn rời')
 })

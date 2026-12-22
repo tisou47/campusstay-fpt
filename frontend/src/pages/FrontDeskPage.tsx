@@ -6,7 +6,7 @@ import { api } from '../api/client'
 import { BOOKING_STATUS, type Booking, type BookingStatus, type UpcomingNoShow } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { DamageDrawer } from '../components/DamageDrawer'
-import { CheckInModal, CheckOutModal } from '../components/StayModals'
+import { CheckInModal, CheckOutModal, useBusinessDay } from '../components/StayModals'
 import { DataTable } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
@@ -102,17 +102,25 @@ function SearchTab() {
 
 function ForcedTab() {
   const { column, modals } = useActions()
+  const today = useBusinessDay()
   const forced = useQuery({ queryKey: ['stays', 'forced'], queryFn: () => api<Booking[]>('/admin/forced-checkouts') })
   return (
     <>
-      <Typography.Paragraph type="secondary">Sinh viên bảo lưu hoặc thôi học nhưng vẫn còn giữ giường.</Typography.Paragraph>
+      <Typography.Paragraph type="secondary">Sinh viên bảo lưu, thôi học hoặc quá hạn rời theo quyết định nhưng vẫn còn giữ giường.</Typography.Paragraph>
       <QueryState query={forced} errorText="Không tải được danh sách cần check-out bắt buộc.">
         {(data) => (
           <DataTable<Booking> rowKey="id" size="small" dataSource={data} pagination={false}
-            locale={{ emptyText: 'Không có sinh viên bảo lưu hay thôi học nào còn giữ giường.' }}
+            locale={{ emptyText: 'Không có sinh viên nào phải rời mà còn giữ giường.' }}
             columns={[...baseColumns, {
-              title: 'Tình trạng học', dataIndex: 'academicStatus',
-              render: (s: string) => <StatusTag tone={s === 'RESERVED' ? 'warning' : 'error'}>{s === 'RESERVED' ? 'Bảo lưu' : 'Thôi học'}</StatusTag>,
+              title: 'Vì sao', key: 'why', width: 165,
+              render: (_: unknown, b) => (
+                <Space wrap>
+                  {b.academicStatus !== 'ACTIVE' && (
+                    <StatusTag tone={b.academicStatus === 'RESERVED' ? 'warning' : 'error'}>{b.academicStatus === 'RESERVED' ? 'Bảo lưu' : 'Thôi học'}</StatusTag>
+                  )}
+                  {b.leaveBy && today && b.leaveBy < today && <StatusTag tone="error">Quá hạn rời {fmtDate(b.leaveBy)}</StatusTag>}
+                </Space>
+              ),
             }, column]} />
         )}
       </QueryState>

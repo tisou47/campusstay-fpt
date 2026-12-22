@@ -21,6 +21,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ROOM_CHANGE_EXPIRED: 'Lời mời hoán đổi hết hạn',
   ROOM_CHANGE_APPROVED: 'Duyệt đơn đổi phòng',
   ROOM_CHANGE_REJECTED: 'Từ chối đơn đổi phòng',
+  TERMINATION_CREATE: 'Ra quyết định buộc rời',
+  TERMINATION_CANCEL: 'Hủy quyết định buộc rời',
   ANNOUNCEMENT_CREATE: 'Đăng tin',
   ANNOUNCEMENT_PIN: 'Ghim tin',
   ANNOUNCEMENT_UNPIN: 'Bỏ ghim tin',

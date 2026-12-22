@@ -16,6 +16,7 @@ import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.inventory.TermService;
 import vn.edu.fpt.campusstay.inventory.TermService.TermView;
 import vn.edu.fpt.campusstay.inventory.TermStatus;
+import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
@@ -29,6 +30,8 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,10 +140,11 @@ public class RegistrationService {
     private final AcademicSystemPort academicSystem;
     private final InvoiceService invoices;
     private final CreditService credit;
+    private final StayService stays;
 
     public RegistrationService(JdbcClient jdbc, Clock clock, TermService terms, QuotaService quota, GroupService groups,
                                SettingsService settings, AcademicSystemPort academicSystem, InvoiceService invoices,
-                               CreditService credit) {
+                               CreditService credit, StayService stays) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.terms = terms;
@@ -150,6 +154,7 @@ public class RegistrationService {
         this.academicSystem = academicSystem;
         this.invoices = invoices;
         this.credit = credit;
+        this.stays = stays;
     }
 
     // ---------------------------------------------------------------- student
@@ -231,6 +236,7 @@ public class RegistrationService {
                 .params(studentId, term.id()).query(Boolean.class).single()) {
             throw new BusinessException(HttpStatus.CONFLICT, "ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này");
         }
+        stays.requireNoTermination(studentId);
         if (!eligible(s)) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ELIGIBLE",
                     "Chỉ sinh viên đang học mới được đăng ký ở ký túc xá");
@@ -341,7 +347,7 @@ public class RegistrationService {
     /**
      * Paid in full after the hold ran out. Under the bucket lock: if a slot is left (and, for a renewal, the old bed is
      * still free and usable) the application is restored as if paid in time; otherwise it waits on LATE_PAYMENT_HOLD
-     * for a refund. NONE: the student meanwhile holds another application in the term, so this one stays EXPIRED.
+     * for a refund, and so it does when the student must leave the dorm. NONE: the student meanwhile holds another application in the term, so this one stays EXPIRED.
      */
     @Transactional
     public LateOutcome settleLate(long applicationId) {
@@ -362,7 +368,8 @@ public class RegistrationService {
             groups.leave(app, now);
             return LateOutcome.NONE;
         }
-        boolean slot = quota.remaining(app.termId(), app.roomTypeId(), app.gender()) > 0
+        boolean slot = !stays.terminationOpen(app.studentId())
+                && quota.remaining(app.termId(), app.roomTypeId(), app.gender()) > 0
                 && (app.type() != ApplicationType.RENEWAL || renewalBedUsable(app));
         if (slot) {
             paid(app, now);
@@ -501,6 +508,62 @@ public class RegistrationService {
                 refund || app.status() == ApplicationStatus.PAID_WAITING_ALLOCATION);
     }
 
+    /** An application for a later term that a decision to leave cancels; {@code refund} is what goes back to the student. */
+    public record NextTerm(long applicationId, String termName, ApplicationStatus status, BigDecimal refund) {}
+
+    /** What {@link #cancelLaterTerms} would do now. */
+    @Transactional(readOnly = true)
+    public List<NextTerm> laterTerms(long studentId, LocalDate afterStart) {
+        return laterTerms(studentId, afterStart, null, false);
+    }
+
+    /**
+     * The student must leave the dorm: every live application for a term starting after {@code afterStart} is cancelled and
+     * paid back in full, its booking released. The caller locked the student; all their later applications are locked here,
+     * EXPIRED ones too, so that a late payment cannot restore one meanwhile. Lapsed ones are left to the expiry job.
+     */
+    @Transactional
+    public List<NextTerm> cancelLaterTerms(long studentId, LocalDate afterStart, String reason) {
+        return laterTerms(studentId, afterStart, reason, true);
+    }
+
+    private List<NextTerm> laterTerms(long studentId, LocalDate afterStart, String reason, boolean write) {
+        Instant now = clock.instant();
+        List<NextTerm> out = new ArrayList<>();
+        for (App app : jdbc.sql("SELECT " + APP_COLUMNS + "\n" + """
+                        FROM room_applications WHERE student_id = ?
+                            AND term_id IN (SELECT id FROM academic_terms WHERE start_date > ?) ORDER BY id""" + (write ? " FOR UPDATE" : ""))
+                .params(studentId, afterStart).query(RegistrationService::app).list()) {
+            BigDecimal refund;
+            if (app.status() == ApplicationStatus.ALLOCATED) {
+                // The stay's refund covers the whole term, so cancelForApplication must not send the invoice back as well.
+                Long booking = jdbc.sql("SELECT id FROM bookings WHERE application_id = ? AND status IN ("
+                                + BookingStatuses.HOLDING_BED_SQL + ")").param(app.id()).query(Long.class).optional().orElse(null);
+                if (booking == null) {
+                    continue; // a no-show or an earlier check-out: already settled
+                }
+                refund = stays.releaseUnused(booking, "Phải rời ký túc xá trước kỳ sau", write).roomRefundAmount();
+                if (write) {
+                    markCancelled(app, reason, now);
+                    groups.leave(app, now);
+                }
+            } else if (app.holding(now)) {
+                refund = jdbc.sql("""
+                                SELECT greatest(0, i.paid_amount - coalesce((SELECT sum(l.amount) FROM invoice_lines l
+                                    WHERE l.invoice_id = i.id AND l.line_type = 'DEPOSIT'), 0))
+                                FROM invoices i WHERE i.application_id = ? AND i.kind = 'REGISTRATION'""")
+                        .param(app.id()).query(BigDecimal.class).optional().orElse(BigDecimal.ZERO);
+                if (write) {
+                    cancel(app, reason, now);
+                }
+            } else {
+                continue;
+            }
+            out.add(new NextTerm(app.id(), terms.get(app.termId()).name(), app.status(), refund));
+        }
+        return out;
+    }
+
     // ---------------------------------------------------------------- rules
 
     private App createNew(StudentRow s, TermView term, Long roomTypeId, Instant now) {
@@ -620,12 +683,16 @@ public class RegistrationService {
             // Lapsed but not yet flipped: the expiry job turns it EXPIRED (spec slice 5 §6.3).
             throw new BusinessException(HttpStatus.CONFLICT, "HOLD_EXPIRED", "Đơn đã quá hạn giữ chỗ, hệ thống sẽ tự chuyển sang hết hạn");
         }
+        markCancelled(app, reason, now);
+        groups.leave(app, now);
+        return invoices.cancelForApplication(app.id());
+    }
+
+    private void markCancelled(App app, String reason, Instant now) {
         jdbc.sql("""
                         UPDATE room_applications SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?,
                             cancel_reason = ?, updated_at = now() WHERE id = ?""")
                 .params(Timestamp.from(now), CurrentUser.id(), reason, app.id()).update();
-        groups.leave(app, now);
-        return invoices.cancelForApplication(app.id());
     }
 
     private static void requireHolding(App app, Instant now) {

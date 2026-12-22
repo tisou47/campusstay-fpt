@@ -10,7 +10,7 @@ const REG = {
 const app = (status: Application['status']) =>
   ({ id: 1, status, holdExpiresAt: '2026-11-06T03:00:00Z' }) as unknown as Application
 const inv = (status: Invoice['status']) => ({ id: 1, status }) as unknown as Invoice
-const stay = (status: MyStay['status'], checkInAllowed = false): MyStay => ({ status, checkInAllowed })
+const stay = (status: MyStay['status'], checkInAllowed = false): MyStay => ({ status, checkInAllowed, termination: null })
 
 test('1. đơn chờ thanh toán: thanh toán trước hạn giữ chỗ', () => {
   expect(nextStep({ ...REG, current: app('PENDING_PAYMENT') }, [], [], true))
@@ -79,4 +79,17 @@ test('giường cũ không gia hạn được: mời đăng ký cùng loại ph�
   const reg = { ...REG, phase: 'RENEWAL', phaseClosesAt: '2026-11-05T10:00:00Z', renewal: { eligible: false, roomTypeId: 1 } } as Registration
   expect(nextStep(reg, [], [], true)).toBeNull()
   expect(nextStep({ ...reg, roomTypes: [{ id: 1 }] } as Registration, [], [], true)?.action).toBe('Đăng ký phòng')
+})
+
+test('quyết định rời ký túc xá đứng trước mọi việc, tới khi đã trả phòng', () => {
+  const decided = (status: MyStay['status'], overdue: boolean): MyStay =>
+    ({ ...stay(status), termination: { reason: 'DISCIPLINE', note: 'Vi phạm nội quy', leaveBy: '2026-11-10', overdue } })
+  expect(nextStep({ ...REG, current: app('PENDING_PAYMENT') }, [inv('UNPAID')], [decided('CHECKED_IN', false)], true))
+    .toEqual({ title: 'Bạn phải rời ký túc xá trước hết ngày 10/11/2026', to: '/student/room', action: 'Xem phòng' })
+  for (const s of ['CHECKED_IN', 'OVERSTAY'] as const) {
+    expect(nextStep(REG, [], [decided(s, true)], true)?.title).toBe('Bạn đã quá hạn rời ký túc xá, hãy trả phòng ngay')
+  }
+  for (const s of ['CHECKOUT_PENDING', 'CHECKOUT_REVIEW'] as const) {
+    expect(nextStep(REG, [inv('UNPAID')], [decided(s, false)], true)?.action).toBe('Xem hóa đơn')
+  }
 })

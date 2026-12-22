@@ -156,6 +156,12 @@ class _StayCard extends StatelessWidget {
     return Section(
       title: 'Phòng của tôi — kỳ ${stay.termName}',
       children: [
+        if (stay.mustLeave case final t?)
+          Notice(
+            t.overdue ? NoticeKind.error : NoticeKind.warning,
+            t.title,
+            description: 'Lý do: ${labelOf(terminationReason, t.reason)}\n${t.note}',
+          ),
         if (room != null) InfoRow('Tòa', '${room.buildingName}'),
         InfoRow('Phòng', room == null ? stay.room : '${room.roomNumber} (tầng ${room.floor}, ${room.roomTypeName})'),
         InfoRow('Giường', stay.bedLabel),
@@ -210,7 +216,7 @@ class _StayCard extends StatelessWidget {
                 Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CheckOutScreen(store, stay))),
             child: const Text('Trả phòng'),
           ),
-        if (stay.status == 'CHECKED_IN')
+        if (stay.status == 'CHECKED_IN' && stay.mustLeave == null)
           OutlinedButton(onPressed: () => openRoomChange(context, store, living: true), child: const Text('Đổi phòng')),
         if (stay.status == 'CHECKED_IN' || stay.status == 'OVERSTAY')
           OutlinedButton(onPressed: () => openMaintenance(context, store, stay), child: const Text('Sửa chữa')),

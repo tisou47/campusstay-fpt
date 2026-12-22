@@ -75,7 +75,7 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
   expect(groupTitles()).toEqual(['Vận hành', 'Phòng và kỳ', 'Tiền', 'Hệ thống'])
   expect(items()).toEqual([
     'Tổng quan',
-    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Đổi phòng', 'Bảng tin', 'Sinh viên',
+    'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Sinh viên',
     'Tòa nhà', 'Loại phòng', 'Phòng', 'Kỳ học',
     'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
     'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
@@ -115,4 +115,9 @@ test('màn hẹp: Esc đóng menu thì focus về nút menu', async () => {
 test('chỉ quản lý KTX thấy Bảng tin', () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/announcements'))
   expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false, false])
+})
+
+test('quản lý và nhân viên KTX thấy Buộc rời', () => {
+  const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/terminations'))
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, true, false, false])
 })

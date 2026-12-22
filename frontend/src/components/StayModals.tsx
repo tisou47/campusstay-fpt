@@ -22,16 +22,20 @@ export function useBusinessDay(): string | null {
   return clock?.now ? businessDay(clock) : null
 }
 
-/** Only a dorm manager or an admin may pick the school's reason (BA 13/12/2026); the backend enforces it. */
-export function LeaveReasonSelect({ value, onChange }: { value: LeaveReason | null; onChange: (v: LeaveReason) => void }) {
-  const canSchool = useHasRole('DORM_MANAGER', 'SUPER_ADMIN')
+/**
+ * Only a dorm manager or an admin may pick the school's reason (BA 13/12/2026); the backend enforces it. `locked`: a
+ * decision to leave the dorm has settled the reason, nobody picks another.
+ */
+export function LeaveReasonSelect({ value, locked, onChange }: { value: LeaveReason | null; locked: boolean; onChange: (v: LeaveReason) => void }) {
+  const canSchool = useHasRole('DORM_MANAGER', 'SUPER_ADMIN') || locked
   const options = (Object.keys(LEAVE_REASON) as LeaveReason[]).filter((r) => canSchool || r !== 'SCHOOL')
     .map((r) => ({ value: r, label: LEAVE_REASON[r] }))
   return (
     <Space wrap align="center" style={{ marginTop: 12 }}>
       <span>Lý do rời trước hạn:</span>
       <Select<LeaveReason> className="leave-reason" style={{ width: 320 }} placeholder="Chọn lý do (bắt buộc)"
-        value={value ?? undefined} onChange={onChange} options={options} />
+        value={value ?? undefined} onChange={onChange} options={options} disabled={locked} />
+      {locked && <Typography.Text type="secondary">Theo quyết định buộc rời</Typography.Text>}
     </Space>
   )
 }
@@ -85,7 +89,8 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
   const [note, setNote] = useState('')
   const [damage, setDamage] = useState<number | null>(null)
   const [reason, setReason] = useState('')
-  const [leaveReason, setLeaveReason] = useState<LeaveReason | null>(null)
+  const [picked, setLeaveReason] = useState<LeaveReason | null>(null)
+  const leaveReason = booking?.terminationReason ?? picked
   const [preview, setPreview] = useState<Settlement | null>(null)
   const unused = booking?.status === 'ASSIGNED'
   const today = useBusinessDay()
@@ -155,7 +160,7 @@ export function CheckOutModal({ booking, onClose }: { booking: Booking | null; o
             <InputNumber<number> min={0} style={{ width: 180 }} {...moneyInput} value={damage} onChange={(v) => { setDamage(v); setPreview(null) }} />
             <Input style={{ width: 360 }} maxLength={500} placeholder="Lý do (bắt buộc khi sửa số tiền)" value={reason} onChange={(e) => { setReason(e.target.value); setPreview(null) }} />
           </Space>
-          {early && <LeaveReasonSelect value={leaveReason} onChange={(v) => { setLeaveReason(v); setPreview(null) }} />}
+          {early && <LeaveReasonSelect value={leaveReason} locked={!!booking?.terminationReason} onChange={(v) => { setLeaveReason(v); setPreview(null) }} />}
         </>
       )}
       {preview && <SettlementTable s={preview} statement={!unused} />}

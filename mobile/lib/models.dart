@@ -2,6 +2,8 @@
 /// Statuses stay strings, so a value added later by the backend cannot break reading.
 library;
 
+import 'format.dart';
+
 typedef Json = Map<String, dynamic>;
 
 DateTime? _time(dynamic v) => v == null ? null : DateTime.parse(v as String);
@@ -385,7 +387,8 @@ class MyStay {
       reviewDueAt = _time(j['reviewDueAt']),
       disputedAt = _time(j['disputedAt']),
       disputed = j['disputed'],
-      sharedDamages = _list(j['sharedDamages'], SharedDamage.fromJson);
+      sharedDamages = _list(j['sharedDamages'], SharedDamage.fromJson),
+      termination = j['termination'] == null ? null : Termination.fromJson(j['termination']);
 
   final int bookingId;
   final String termName;
@@ -415,11 +418,31 @@ class MyStay {
   final bool disputed;
   final List<SharedDamage> sharedDamages;
 
+  /// Null unless a decision to leave the dorm is in force.
+  final Termination? termination;
+
+  /// The decision still to act on: null once the student has checked out.
+  Termination? get mustLeave => status == 'CHECKED_IN' || status == 'OVERSTAY' ? termination : null;
+
   bool canDisputeStatement(DateTime? now) => !disputed && reviewDueAt != null && _before(now, reviewDueAt!);
 }
 
 /// An unknown [now] leaves it to the server to say no.
 bool _before(DateTime? now, DateTime due) => now == null || now.isBefore(due);
+
+/// The student must leave the dorm by the end of [leaveBy].
+class Termination {
+  Termination.fromJson(Json j) : reason = j['reason'], note = j['note'], leaveBy = j['leaveBy'], overdue = j['overdue'];
+
+  final String reason;
+  final String note;
+  final String leaveBy;
+  final bool overdue;
+
+  String get title => overdue
+      ? 'Bạn đã quá hạn rời ký túc xá, hãy trả phòng ngay'
+      : 'Bạn phải rời ký túc xá trước hết ngày ${formatDate(leaveBy)}';
+}
 
 /// This student's share of something a leaving roommate's room check found broken.
 class SharedDamage {

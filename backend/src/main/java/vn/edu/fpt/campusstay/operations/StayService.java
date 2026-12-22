@@ -52,11 +52,13 @@ import java.util.stream.Stream;
 @Service
 public class StayService {
 
+    /** {@code terminationReason}, {@code leaveBy}: of the decision to leave the dorm not cancelled on this stay, or null. */
     public record BookingView(long id, long studentId, String studentCode, String fullName, Gender gender,
                               String academicStatus, long termId, String termName, String termStatus, LocalDate startDate,
                               LocalDate endDate, String status, LocalDate checkInDate, LocalDate checkOutDate,
                               long bedSpaceId, String buildingCode, String roomNumber, String bedLabel, long roomTypeId,
-                              String roomTypeName, Long previousBookingId, String note) {}
+                              String roomTypeName, Long previousBookingId, String note, String terminationReason,
+                              LocalDate leaveBy) {}
 
     /** A same-bed renewal the rollover job will check in (§5): never a no-show, whatever order the jobs run in. */
     public static final String NOT_ROLLING_OVER = " " + """
@@ -67,10 +69,12 @@ public class StayService {
             SELECT bk.id, bk.student_id, s.student_code, s.full_name, s.gender, s.academic_status, bk.term_id,
                    t.name AS term_name, t.status AS term_status, t.start_date, t.end_date, bk.status, bk.check_in_date,
                    bk.check_out_date, bk.bed_space_id, bu.code AS building_code, r.room_number, bs.label AS bed_label,
-                   r.room_type_id, rt.name AS room_type_name, bk.previous_booking_id, bk.note
+                   r.room_type_id, rt.name AS room_type_name, bk.previous_booking_id, bk.note,
+                   d.reason AS termination_reason, d.leave_by
             FROM bookings bk JOIN students s ON s.id = bk.student_id JOIN academic_terms t ON t.id = bk.term_id
             JOIN bed_spaces bs ON bs.id = bk.bed_space_id JOIN rooms r ON r.id = bs.room_id
-            JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id""";
+            JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
+            LEFT JOIN terminations d ON d.booking_id = bk.id AND d.cancelled_at IS NULL""";
 
     /** The locked booking with its term. */
     public record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
@@ -254,12 +258,55 @@ public class StayService {
             return forced;
         }
         requireStatus(b, "CHECKED_IN");
-        requireLeaveReason(b, today(), input.leaveReason());
+        LeaveReason leaveReason = leaveReason(b, today(), input.leaveReason());
         List<InspectionService.Item> items = inspections.items(input.record());
-        SettlementPlan p = plan(b, basis(items, input), today(), true);
+        SettlementPlan p = plan(b, basis(items, input, leaveReason), today(), true);
         inspections.insert(bookingId, "CHECK_OUT", items, input.record());
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(p.leaveDate(), bookingId).update();
         return apply(p, "CHECKED_OUT");
+    }
+
+    /**
+     * A next-term booking given up because the student must leave the dorm now (spec 2026-12-22 cham-dut-giua-ky §4.2): the
+     * term was never used, so everything paid for it goes back whatever the reason. {@code write} false only computes.
+     */
+    @Transactional
+    public Settlement releaseUnused(long bookingId, String reason, boolean write) {
+        Locked b = write ? lock(bookingId) : find(bookingId);
+        if (!b.status().equals("ASSIGNED")) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
+                    "Sinh viên đã nhận phòng kỳ sau, hãy ra quyết định cho lượt ở đó");
+        }
+        // What came in for the term, not today's price: a difference written off or never invoiced (ROOM_DIFF_MODE NONE)
+        // was not paid, and a cheaper room's refund already went back.
+        BigDecimal received = jdbc.sql("""
+                        SELECT greatest(0,
+                            coalesce((SELECT sum(i.paid_amount) FROM invoices i WHERE i.kind = 'REGISTRATION' AND i.application_id = o.application_id), 0)
+                          - coalesce((SELECT sum(l.amount) FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id
+                                      WHERE l.line_type = 'DEPOSIT' AND i.kind = 'REGISTRATION' AND i.application_id = o.application_id), 0)
+                          + coalesce((SELECT sum(i.paid_amount) FROM invoices i JOIN bookings x ON x.id = i.booking_id
+                                      WHERE i.kind = 'ROOM_DIFF' AND x.application_id = o.application_id), 0)
+                          - coalesce((SELECT sum(f.amount) FROM refunds f JOIN bookings x ON x.id = f.booking_id
+                                      WHERE f.kind = 'ROOM_DIFF' AND x.application_id = o.application_id), 0))
+                        FROM bookings o WHERE o.id = ?""").param(bookingId).query(BigDecimal.class).single();
+        return leaveUnused(b, "CANCELLED", 100, received, null, reason, write);
+    }
+
+    /** A decision to leave the dorm is in force: not cancelled, and the student has not left yet. */
+    @Transactional(readOnly = true)
+    public boolean terminationOpen(long studentId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM terminations d JOIN bookings b ON b.id = d.booking_id
+                            WHERE b.student_id = ? AND d.cancelled_at IS NULL AND b.status IN (""" + BookingStatuses.STAYING_SQL + """
+                            ))""")
+                .param(studentId).query(Boolean.class).single();
+    }
+
+    /** Not @Transactional: a caller may catch this, and a throw through the proxy would doom its transaction. */
+    public void requireNoTermination(long studentId) {
+        if (terminationOpen(studentId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "TERMINATION_OPEN", "Sinh viên đang có quyết định phải rời ký túc xá");
+        }
     }
 
     /** An ASSIGNED booking of a RESERVED/DROPPED student leaves before moving in; null for any other booking. */
@@ -268,7 +315,8 @@ public class StayService {
             String academic = jdbc.sql("SELECT academic_status FROM students WHERE id = ?").param(b.studentId())
                     .query(String.class).single();
             if (academic.equals("RESERVED") || academic.equals("DROPPED")) {
-                return leaveUnused(b, "CANCELLED", LeaveReason.VOLUNTARY, "Buộc rời trước khi nhận phòng", write);
+                return leaveUnused(b, "CANCELLED", settings.getInt(LeaveReason.VOLUNTARY.percentKey()), null, LeaveReason.VOLUNTARY,
+                        "Buộc rời trước khi nhận phòng", write);
             }
         }
         return null;
@@ -277,10 +325,16 @@ public class StayService {
     /**
      * Lát 23: leaving before the term ends needs a reason (422), and only a dorm manager or an admin may give the school's
      * own reason, the one that refunds in full (403, BA 13/12/2026). Checked when staff send the input, preview included.
+     * A decision to leave the dorm has settled the reason already: whatever staff send, it is the one returned.
      */
-    public static void requireLeaveReason(Locked b, LocalDate leaveDate, LeaveReason reason) {
+    public LeaveReason leaveReason(Locked b, LocalDate leaveDate, LeaveReason reason) {
         if (MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate) == 0) {
-            return;
+            return reason;
+        }
+        LeaveReason decided = jdbc.sql("SELECT reason FROM terminations WHERE booking_id = ? AND cancelled_at IS NULL")
+                .param(b.id()).query(LeaveReason.class).optional().orElse(null);
+        if (decided != null) {
+            return decided;
         }
         if (reason == null) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "LEAVE_REASON_REQUIRED", "Chọn lý do rời trước hạn");
@@ -289,11 +343,12 @@ public class StayService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "LEAVE_REASON_FORBIDDEN",
                     "Chỉ quản lý KTX chọn được lý do từ phía nhà trường");
         }
+        return reason;
     }
 
-    private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input) {
+    private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input, LeaveReason leaveReason) {
         return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note(), null,
-                input.leaveReason());
+                leaveReason);
     }
 
     /**
@@ -375,12 +430,13 @@ public class StayService {
      * A booking that ends before the student ever moved in: forced leave (CANCELLED) or no-show (NO_SHOW). Room fee
      * back for the whole term at {@code percent}.
      */
-    Settlement leaveUnused(Locked b, String newStatus, LeaveReason leaveReason, String reason, boolean write) {
-        int percent = settings.getInt(leaveReason == null ? SettingKey.REFUND_PERCENT_NO_SHOW : leaveReason.percentKey());
+    /** {@code received}: pay back exactly this instead of the price less open differences; the open ones are still closed. */
+    Settlement leaveUnused(Locked b, String newStatus, int percent, BigDecimal received, LeaveReason leaveReason, String reason,
+                           boolean write) {
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
         List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write);
-        roomRefund = roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
+        roomRefund = received != null ? received : roomRefund.subtract(sum(offsets.stream().map(RoomDiffOffset::take)));
         boolean otherBooking = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND id <> ? AND status IN (""" + BookingStatuses.HOLDING_BED_SQL + """
                         ))""")
@@ -402,15 +458,17 @@ public class StayService {
     public void noShow(long bookingId) {
         Locked b = lock(bookingId);
         if (b.status().equals("ASSIGNED")) {
-            leaveUnused(b, "NO_SHOW", null, "Không đến nhận phòng", true);
+            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), null, null, "Không đến nhận phòng", true);
         }
     }
 
-    /** Spec §8.3: RESERVED/DROPPED students who still hold a bed. */
+    /** Spec §8.3: RESERVED/DROPPED students who still hold a bed, and students past the day they had to leave by. */
     @Transactional(readOnly = true)
     public List<BookingView> forcedCheckouts() {
-        return jdbc.sql(BOOKING_SELECT + " WHERE s.academic_status IN ('RESERVED', 'DROPPED')"
-                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY') ORDER BY s.student_code, t.start_date")
+        return jdbc.sql(BOOKING_SELECT + " WHERE (s.academic_status IN ('RESERVED', 'DROPPED')"
+                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY')"
+                        + " OR d.leave_by < ? AND bk.status IN ('CHECKED_IN', 'OVERSTAY')) ORDER BY s.student_code, t.start_date")
+                .param(today())
                 .query(BookingView.class).list();
     }
 
@@ -526,6 +584,7 @@ public class StayService {
                 .forEach(t -> quota.lock(current.termId(), t, gender));
         Locked b = lock(bookingId);
         requireStatus(b, "ASSIGNED", "CHECKED_IN");
+        requireNoTermination(b.studentId());
         if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN",
                     "Chỉ đổi phòng được trong kỳ đang mở hoặc đang diễn ra");
@@ -626,6 +685,8 @@ public class StayService {
         Locked b = find(bookingB);
         requireStatus(a, "CHECKED_IN");
         requireStatus(b, "CHECKED_IN");
+        requireNoTermination(a.studentId());
+        requireNoTermination(b.studentId());
         if (a.termId() != b.termId() || roomOf(a.bedSpaceId()) == roomOf(b.bedSpaceId())
                 || !bed(a.bedSpaceId(), a.termId()).gender().equals(bed(b.bedSpaceId(), b.termId()).gender())
                 || !samePrice(a.termId(), roomTypeOfBed(a.bedSpaceId()), roomTypeOfBed(b.bedSpaceId()))) {

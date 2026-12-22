@@ -69,3 +69,27 @@ test('chọn Hỏng cho một món thì hiện ô ảnh của món đó và gử
   const sent = vi.mocked(api).mock.calls.find(([p]) => p === '/admin/bookings/9/checkout-review/preview')
   expect(JSON.parse(sent![1]!.body as string)).toHaveProperty('itemPhotoIds', {})
 }, 15000)
+
+test('có quyết định buộc rời thì ngăn kiểm phòng khóa lý do và tính được ngay', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/admin/inspection-items') return ITEMS
+    if (path === '/admin/bookings/9/checkout-review') {
+      return {
+        booking: { id: 9, status: 'CHECKOUT_PENDING', checkOutDate: '2026-12-10', endDate: '2026-12-31', studentCode: 'SE180001',
+          fullName: 'An', buildingCode: 'DOM_A', roomNumber: '101', bedLabel: 'B1', termName: 'Fall2026',
+          terminationReason: 'DISCIPLINE', leaveBy: '2026-12-15' },
+        checkIn: record('CHECK_IN'), checkOut: record('CHECK_OUT'), review: null,
+      }
+    }
+    if (path.endsWith('/preview')) throw new Error('stop')
+    return []
+  })
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><App><RoomCheckDrawer bookingId={9} room={null} onClose={() => {}} /></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.querySelector('.leave-reason.ant-select-disabled')?.textContent).toContain('Kỷ luật'), { timeout: 5000 })
+  const calc = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent === 'Tính bảng kê')!
+  expect(calc.disabled).toBe(false)
+  await act(async () => calc.click())
+  const sent = vi.mocked(api).mock.calls.filter(([p]) => p === '/admin/bookings/9/checkout-review/preview').at(-1)
+  expect(JSON.parse(sent![1]!.body as string).leaveReason).toBe('DISCIPLINE')
+}, 15000)
