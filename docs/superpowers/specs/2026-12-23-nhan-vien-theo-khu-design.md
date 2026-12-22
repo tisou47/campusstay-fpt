@@ -93,8 +93,10 @@ Gán tòa, sửa ca, giao tự động, trả phiếu và chuyển việc đều
 
 Migration `V38`, chỉ thêm bảng và nới một ràng buộc:
 - `staff_buildings` (người, tòa).
-- `staff_weeks` (người, ngày thứ Hai của tuần): có dòng nghĩa là tuần đã sửa riêng.
-- `staff_shifts` (người, ngày thứ Hai hoặc trống nếu là mẫu, thứ, giờ bắt đầu, giờ kết thúc).
+- `staff_schedules` (người, ngày thứ Hai, là mẫu hay không). Bản mẫu có ngày bắt đầu: lưu mẫu ghi một bản từ thứ Hai tuần
+  này, tuần W dùng bản mẫu mới nhất bắt đầu từ W trở về trước, nên tuần đã qua không đổi (kế hoạch, quyết định 1). Bản
+  không phải mẫu là tuần đã sửa riêng; có bản mà không ca nào là nghỉ cả tuần.
+- `staff_shifts` (bản lịch, thứ, giờ bắt đầu, giờ kết thúc).
 - `maintenance_request_events.kind` thêm `AUTO_ASSIGNED`, `RELEASED`.
 
 Dữ liệu demo: hai cán bộ, mỗi người một tòa, ca sáng và ca chiều.

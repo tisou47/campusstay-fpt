@@ -16,8 +16,8 @@ nhất trên màn hình thật: `docs/demo/chay-thu-lat-31.md` (lát 31, 15/12/2
    việc 5).
 4. Đăng nhập quản lý: `manager.tanuyen@fpt.edu.vn` / mật khẩu đã đặt khi chạy backend. Tài khoản này có đủ vai trò
    quản trị, quản lý, nhân viên quầy và kế toán, nên một người demo được cả kịch bản. Dữ liệu mẫu còn ba tài khoản
-   **theo vai trò**: `quanly@campusstay.test` (Quản lý KTX), `quay@campusstay.test` (Nhân viên KTX), `ketoan@campusstay.test`
-   (Kế toán), chưa có mật khẩu. Muốn cho hội đồng thấy phân quyền: menu **Hệ thống → Tài khoản** → dòng tài khoản →
+   **theo vai trò**: `quanly@campusstay.test` (Quản lý KTX), `quay@campusstay.test` và `quay2@campusstay.test` (Nhân viên KTX, trực ca sáng tòa A và ca chiều tòa B, xem
+   **Vận hành → Nhân viên và lịch trực**), `ketoan@campusstay.test` (Kế toán), chưa có mật khẩu. Muốn cho hội đồng thấy phân quyền: menu **Hệ thống → Tài khoản** → dòng tài khoản →
    **Đặt lại mật khẩu** → **Đồng ý** → lấy mật khẩu tạm trong email "Tài khoản CampusStay của bạn" ở Mailpit → đăng nhập
    ở một trình duyệt khác (lần đầu phải đổi mật khẩu). Nhân viên KTX vẫn mở được trang Thanh toán nhưng không thấy doanh thu, công nợ và không thao tác được với tiền. Trên VPS email `.test` không tới
    được: tạo tài khoản bằng email thật ở **Tạo tài khoản**.

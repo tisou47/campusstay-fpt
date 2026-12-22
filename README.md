@@ -67,6 +67,11 @@ qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục b
 ngày 05/11/2026: tua giờ demo qua mốc đó thì hệ thống tự đóng phiếu (số ngày chờ ở **Cấu hình**, mục
 `MAINTENANCE_CONFIRM_DAYS`).
 
+**Nhân viên theo khu:** `quay@campusstay.test` phụ trách tòa A, trực ca sáng 06:00–14:00; `quay2@campusstay.test` phụ trách
+tòa B, trực ca chiều 14:00–22:00; cả bảy ngày, theo mẫu từ 05/01/2026 (**giả lập**). Xem và sửa ở **Vận hành → Nhân viên và
+lịch trực**. Mỗi phút, phiếu Mới chưa ai giữ được tự giao cho người của tòa đó đang trực; phiếu vẫn ở Mới cho tới khi người
+đó bấm **Nhận việc**, sinh viên chưa thấy tên người giữ. Nạp lại dữ liệu mẫu không ghi đè tòa và ca đã sửa trên màn hình.
+
 **Đổi phòng:** có 3 đơn **giả lập**. `sv018` xin chuyển sang phòng 4 người có điều hòa, đang chờ duyệt. `sv015` mời `sv027`
 hoán đổi giường: đăng nhập `sv027` để đồng ý hoặc từ chối trong **Phòng của tôi**; tua giờ demo qua 20:00 ngày 05/11/2026 thì
 lời mời tự hết hạn. `sv020` và `sv030` đã đồng ý hoán đổi, chờ duyệt. Quản lý duyệt hoặc từ chối ở **Vận hành → Đổi phòng**.
