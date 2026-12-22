@@ -139,6 +139,9 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> saveSurvey(Map<String, int> answers) => _write('PUT', '/me/survey', {'answers': answers});
 
+  Future<bool> reportPayment(int invoiceId, Map<String, Object?> body) =>
+      _write('POST', '/me/invoices/$invoiceId/payment-report', body);
+
   Future<bool> checkIn(int bookingId) => _write('POST', '/me/bookings/$bookingId/check-in');
 
   Future<bool> askLateCheckIn(int bookingId, String reason, String requestedOn) =>

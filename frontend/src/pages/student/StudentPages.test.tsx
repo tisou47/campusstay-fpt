@@ -45,7 +45,7 @@ const retry = () => Array.from(document.querySelectorAll('button')).some((b) => 
 const INVOICE = {
   id: 1, code: 'HD0001', termName: 'Spring2027', kind: 'ROOM', amount: 2500000, paidAmount: 0, remaining: 2500000,
   status: 'UNPAID', dueAt: '2026-11-06T03:00:00Z', paidAt: null, createdAt: '2026-11-06T01:00:00Z',
-  lines: [], payment: null, transactions: [], simulateEnabled: false, note: null, utility: [],
+  lines: [], payment: null, transactions: [], simulateEnabled: false, note: null, utility: [], report: null, canReport: false,
 }
 
 test('hóa đơn: số tiền còn phải trả và hạn trả ở dòng đầu', async () => {

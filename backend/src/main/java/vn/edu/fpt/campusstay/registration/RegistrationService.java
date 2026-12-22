@@ -343,6 +343,15 @@ public class RegistrationService {
         return new PaymentApp(a.id(), a.studentId(), a.type(), a.status(), a.holdExpiresAt());
     }
 
+    /** The place is kept until then; the invoice shows the same deadline. The caller holds both rows' locks. */
+    @Transactional
+    public void moveHold(long applicationId, Instant until) {
+        jdbc.sql("UPDATE room_applications SET hold_expires_at = ?, updated_at = now() WHERE id = ?")
+                .params(Timestamp.from(until), applicationId).update();
+        jdbc.sql("UPDATE invoices SET due_at = ? WHERE application_id = ? AND kind = 'REGISTRATION'")
+                .params(Timestamp.from(until), applicationId).update();
+    }
+
     /**
      * Paid in time. A renewal whose old bed is still usable gets its booking at once (ALLOCATED); otherwise the
      * application waits for allocation (PAID_WAITING_ALLOCATION) and keeps its slot.

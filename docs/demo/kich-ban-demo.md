@@ -160,6 +160,8 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | Nhiều người cùng bấm giữ chỗ thì có bán vượt suất không? | Không: 20 người giành 5 suất, đúng 5 người được; cùng người bấm 5 lần chỉ có 1 đơn | `registration/ConcurrencyIT` |
 | Hai nhân viên cùng bấm xếp phòng hay check-in một lúc? | Chỉ một lần có hiệu lực, không lỗi 500 | `allocation/AllocationRaceIT`, `operations/CheckInIT.twoClerksAtOnce_oneRecord_no500` |
 | Chuyển khoản thiếu, thừa, trễ, trùng thì sao? | Ghi nhận đúng trạng thái, không trừ suất hai lần; webhook gửi lại không cộng tiền hai lần | `registration/PaymentIT`, `registration/WebhookIT` |
+| Sinh viên bấm "Tôi đã chuyển khoản" mà không chuyển thì sao? | Hóa đơn không đổi; chỉ giao dịch thật mới làm hóa đơn thành đã trả. Suất được giữ thêm một lần, kế toán từ chối thì về hạn cũ, ít nhất 2 giờ | `registration/PaymentReportIT` |
+| Kế toán ghi tay rồi SePay mới báo, có cộng hai lần không? | Không: cùng mã giao dịch và số tiền thì chỉ là một giao dịch, kể cả khi hai bên tới cùng lúc | `registration/PaymentReportConcurrencyIT` |
 | Xếp phòng dựa vào đâu, có tách nhóm bạn không? | Điểm hợp nhau từ khảo sát; nhóm được giữ nguyên, quá lớn thì báo ngoại lệ hoặc tách khi được cho phép | `allocation/AllocatorTest`, `allocation/AllocationIT` |
 | AI có quyết định ai ở phòng nào không? | Không. Thuật toán xếp phòng chạy xong rồi AI mới viết lời giải thích cho quản lý đọc; AI hỏng thì vẫn xác nhận xếp phòng được | `allocation/ExplanationIT.failures_saveNothing_andCommitStillWorks` |
 | Dữ liệu gì của sinh viên được gửi cho AI? | Câu trả lời khảo sát và điểm từng cặp của "Bạn 1", "Bạn 2"…, kèm cùng khóa / cùng ngành có hay không. Không gửi tên, MSSV, email, tên khóa, tên ngành, số phòng | `allocation/ExplanationIT.nothingIdentifiable_isSent` |

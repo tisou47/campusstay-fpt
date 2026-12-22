@@ -23,6 +23,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -53,7 +54,11 @@ public class InvoiceService {
                               BigDecimal remaining, InvoiceStatus status, Instant dueAt, Instant paidAt,
                               Instant createdAt, List<Line> lines, PaymentInfo payment,
                               List<TransactionView> transactions, boolean simulateEnabled, String note,
-                              List<UtilityDetail> utility) {}
+                              List<UtilityDetail> utility, Report report, boolean canReport) {}
+
+    /** The newest "I have transferred" of an invoice; {@code status}: WAITING, RECEIVED, REJECTED. */
+    public record Report(String status, BigDecimal amount, LocalDate transferredOn, String reference, String rejectReason,
+                         Instant createdAt, Instant decidedAt) {}
 
     /** One room of a UTILITY invoice (spec slice 8 §4): the numbers a student needs to check the amount. */
     public record UtilityDetail(String room, BigDecimal elecUsed, BigDecimal elecQuota, BigDecimal elecExcess,
@@ -75,6 +80,14 @@ public class InvoiceService {
                    i.application_id, i.kind, i.amount, i.paid_amount, i.status, i.due_at, i.paid_at, i.created_at, i.note
             FROM invoices i JOIN students s ON s.id = i.student_id JOIN academic_terms t ON t.id = i.term_id
             """;
+
+    /** Money still expected, or a place lost to the deadline in the last week; after three rejections, the office. */
+    private static final String CAN_REPORT = """
+            SELECT (i.status IN ('UNPAID', 'PARTIALLY_PAID')
+                    OR i.status = 'CANCELLED' AND i.paid_amount = 0 AND coalesce(a.status = 'EXPIRED' AND a.expired_at > ?, FALSE))
+               AND NOT EXISTS (SELECT 1 FROM payment_reports p WHERE p.invoice_id = i.id AND p.status = 'WAITING')
+               AND (SELECT count(*) FROM payment_reports p WHERE p.invoice_id = i.id AND p.status = 'REJECTED') < 3
+            FROM invoices i LEFT JOIN room_applications a ON a.id = i.application_id WHERE i.id = ?""";
 
     private final JdbcClient jdbc;
     private final SettingsService settings;
@@ -297,9 +310,16 @@ public class InvoiceService {
                 .param(r.id()).query(Line.class).list() : List.of();
         List<TransactionView> txs = detail ? jdbc.sql(TX_SELECT + " WHERE t.invoice_id = ? ORDER BY t.id")
                 .param(r.id()).query(InvoiceService::transaction).list() : List.of();
+        Report report = detail ? jdbc.sql("""
+                        SELECT status, amount, transferred_on, reference, reject_reason, created_at, decided_at
+                        FROM payment_reports WHERE invoice_id = ? ORDER BY id DESC LIMIT 1""")
+                .param(r.id()).query(Report.class).optional().orElse(null) : null;
+        boolean canReport = detail && Boolean.TRUE.equals(jdbc.sql(CAN_REPORT)
+                .params(Timestamp.from(clock.instant().minus(Duration.ofDays(7))), r.id()).query(Boolean.class).single());
         return new InvoiceView(r.id(), r.code(), r.studentId(), r.studentCode(), r.fullName(), r.termId(), r.termName(),
                 r.applicationId(), r.kind(), r.amount(), r.paidAmount(), remaining, r.status(), r.dueAt(), r.paidAt(),
-                r.createdAt(), lines, payment, txs, demo, r.note(), detail && "UTILITY".equals(r.kind()) ? utility(r.id()) : List.of());
+                r.createdAt(), lines, payment, txs, demo, r.note(), detail && "UTILITY".equals(r.kind()) ? utility(r.id()) : List.of(),
+                report, canReport);
     }
 
     private void addLine(long invoiceId, String type, String description, BigDecimal amount) {

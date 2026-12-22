@@ -40,6 +40,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   DEPOSIT_RETIRE: 'Chuyển cọc đã thu thành khoản cần hoàn',
   INVOICE_DEPOSIT_REMOVE: 'Bỏ dòng cọc khỏi hóa đơn',
   TRANSACTION_MATCH: 'Ghép tay giao dịch',
+  TRANSACTION_RECORD: 'Ghi tay giao dịch từ sao kê',
+  PAYMENT_REPORT_REJECT: 'Từ chối báo cáo đã chuyển khoản',
   REFUND_ACCOUNT_UPDATE: 'Sửa số tài khoản nhận hoàn',
   SETTING_UPDATE: 'Sửa cấu hình',
   TERM_PRICE_UPDATE: 'Sửa giá phòng của kỳ',
@@ -96,6 +98,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   ANNOUNCEMENT: 'Bảng tin',
   CHECK_SCHEDULE: 'Lịch kiểm tra phòng',
   CHECK_RUN: 'Đợt kiểm tra phòng',
+  PAYMENT_REPORT: 'Báo cáo đã chuyển khoản',
   LATE_CHECKIN: 'Đơn xin nhận phòng muộn',
 }
 

@@ -372,6 +372,31 @@ export interface Invoice {
   simulateEnabled: boolean
   note: string | null
   utility: UtilityDetail[]
+  /** The newest "I have transferred"; money or the accountant closes it. */
+  report: PaymentReport | null
+  canReport: boolean
+}
+
+export interface PaymentReport {
+  status: 'WAITING' | 'RECEIVED' | 'REJECTED'
+  amount: number
+  transferredOn: string
+  reference: string | null
+  rejectReason: string | null
+  createdAt: string
+  decidedAt: string | null
+}
+
+/** A row of the accountant's list; `suggestions`: unmatched transfers that may be it. */
+export interface PaymentReportRow extends PaymentReport {
+  id: number
+  invoiceId: number
+  invoiceCode: string
+  studentCode: string
+  fullName: string
+  remaining: number
+  holdExpiresAt: string | null
+  suggestions: PaymentTransaction[]
 }
 
 export const INVOICE_STATUS: Record<InvoiceStatus, { label: string; color: string }> = {

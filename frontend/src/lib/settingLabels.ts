@@ -3,6 +3,7 @@ export const SETTING_LABELS: Record<string, string> = {
   WATER_PRICE_PER_M3: 'Đơn giá nước (mỗi m³)',
   UTILITY_SPLIT_MODE: 'Cách chia tiền điện nước (NIGHTS: theo số đêm ở, EQUAL: chia đều)',
   HOLD_HOURS: 'Thời gian giữ chỗ (giờ)',
+  PAYMENT_REPORT_HOLD_HOURS: 'Số giờ giữ chỗ khi sinh viên báo đã chuyển khoản',
   CREDIT_START: 'Điểm uy tín ban đầu',
   CREDIT_MIN_TO_REGISTER: 'Điểm uy tín tối thiểu để đăng ký',
   NO_SHOW_DAYS: 'Hạn nhận phòng (ngày)',
