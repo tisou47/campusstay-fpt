@@ -87,6 +87,11 @@ class PersonalDataExport {
         SECTIONS.put("Xin nhận phòng muộn", """
                 SELECT t.name AS term, l.reason, l.requested_on, l.status, l.approved_on, l.decision_note, l.created_at, l.decided_at
                 FROM late_checkin_requests l JOIN academic_terms t ON t.id = l.term_id WHERE l.student_id = :id ORDER BY l.id""");
+        SECTIONS.put("Đăng ký người thân", """
+                SELECT d.title, d.held_on, r.created_at, r.cancelled_at, g.full_name, g.relationship, g.birth_year,
+                       g.checked_in_at, g.checked_out_at
+                FROM family_day_guests g JOIN family_day_registrations r ON r.id = g.registration_id
+                JOIN family_days d ON d.id = r.family_day_id WHERE r.student_id = :id ORDER BY g.id""");
         SECTIONS.put("Ảnh", """
                 SELECT f.id, p.source, f.captured_at, f.created_at
                 FROM (SELECT unnest(i.photo_paths) AS file_id, i.kind AS source

@@ -140,7 +140,7 @@ class ErasureIT extends OperationsTestBase {
     @Test
     void approve_anonymises_andKeepsTheBooks() throws Exception {
         call(token(a), "PUT", "/me/refund-account", ACCOUNT).andExpect(status().isOk());
-        call(token(a), "POST", "/me/privacy/notice", "{\"version\":\"2026-12\"}").andExpect(status().isNoContent());
+        call(token(a), "POST", "/me/privacy/notice", "{\"version\":\"2026-12-2\"}").andExpect(status().isNoContent());
         jdbc.sql("UPDATE students SET lifestyle = '{\"SLEEP\": 4}', lifestyle_updated_at = now() WHERE id = ?").param(a).update();
         jdbc.sql("INSERT INTO device_tokens (token, student_id) VALUES ('phone', ?)").param(a).update();
         jdbc.sql("INSERT INTO otp_codes (user_id, code_hash, expires_at, created_at) SELECT id, 'x', now(), now() FROM users WHERE student_id = ?").param(a).update();

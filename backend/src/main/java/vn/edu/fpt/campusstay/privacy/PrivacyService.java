@@ -22,7 +22,7 @@ import java.util.Optional;
 public class PrivacyService {
 
     /** Change it together with the notice text of the web and the app: everyone is asked to read again. */
-    static final String NOTICE_VERSION = "2026-12";
+    static final String NOTICE_VERSION = "2026-12-2";
     static final String ERASED_NAME = "Sinh viên đã xóa dữ liệu";
 
     public record Erasure(long id, String status, String reason, Instant requestedAt, Instant decidedAt, String note) {}
@@ -152,6 +152,10 @@ public class PrivacyService {
                         FROM students s WHERE s.id = :id AND n.title LIKE 'Lời mời hoán đổi giường %'
                           AND strpos(n.body, ' (' || s.student_code || ')') > 0""")
                 .param("id", studentId).param("name", ERASED_NAME).update();
+        jdbc.sql("""
+                        UPDATE family_day_guests SET full_name = NULL, relationship = NULL, birth_year = NULL
+                        WHERE registration_id IN (SELECT id FROM family_day_registrations WHERE student_id = ?)""")
+                .param(studentId).update();
         audit.record("PERSONAL_DATA_ERASE", AuditTarget.student(studentId), null, Map.of("requestId", id), note);
     }
 

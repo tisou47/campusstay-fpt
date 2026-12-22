@@ -13,13 +13,15 @@ public class StudentUsage {
         this.jdbc = jdbc;
     }
 
-    /** Has an application, a booking, a credit violation (cancelled ones too: discipline history) or an erasure request. */
+    /** Has an application, a booking, a credit violation (cancelled ones too: discipline history),
+     * an erasure request or a family day registration. */
     public boolean isReferenced(long studentId) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = :id)
                             OR EXISTS (SELECT 1 FROM bookings WHERE student_id = :id)
                             OR EXISTS (SELECT 1 FROM credit_violations WHERE student_id = :id)
-                            OR EXISTS (SELECT 1 FROM erasure_requests WHERE student_id = :id)""")
+                            OR EXISTS (SELECT 1 FROM erasure_requests WHERE student_id = :id)
+                            OR EXISTS (SELECT 1 FROM family_day_registrations WHERE student_id = :id)""")
                 .param("id", studentId).query(Boolean.class).single();
     }
 }
