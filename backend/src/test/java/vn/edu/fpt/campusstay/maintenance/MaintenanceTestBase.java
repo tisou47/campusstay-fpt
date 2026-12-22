@@ -1,10 +1,14 @@
 package vn.edu.fpt.campusstay.maintenance;
 
 import org.junit.jupiter.api.BeforeEach;
+import vn.edu.fpt.campusstay.auth.Role;
+import vn.edu.fpt.campusstay.auth.UserAccount;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.selfservice.SelfServiceTestBase;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -62,6 +66,18 @@ abstract class MaintenanceTestBase extends SelfServiceTestBase {
 
     protected long newRequest(long studentId) throws Exception {
         return newRequest(studentId, body("PLUMBING", "NORMAL", List.of()));
+    }
+
+    protected record Staff(long id, String token) {}
+
+    /** A fresh staff account with {@code role}: its user id and Authorization header. */
+    protected Staff staffUser(Role role) {
+        UserAccount u = users.save(new UserAccount(UUID.randomUUID() + "@fpt.edu.vn", null, Set.of(role)));
+        return new Staff(u.getId(), "Bearer " + jwtService.issue(u).token());
+    }
+
+    protected long notifications(long studentId) {
+        return count("SELECT count(*) FROM notifications WHERE student_id = ?", studentId);
     }
 
     protected String statusOf(long requestId) {

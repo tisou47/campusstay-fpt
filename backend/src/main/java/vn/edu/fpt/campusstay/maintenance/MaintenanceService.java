@@ -7,18 +7,27 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.auth.CurrentUser;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.CreateRequest;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.EventView;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.RequestDetail;
 import vn.edu.fpt.campusstay.maintenance.MaintenanceViews.RequestView;
 import vn.edu.fpt.campusstay.operations.FileStorage;
+import vn.edu.fpt.campusstay.settings.SettingKey;
+import vn.edu.fpt.campusstay.settings.SettingsService;
 
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,13 +55,18 @@ public class MaintenanceService {
     final JdbcClient jdbc;
     final Clock clock;
     final AuditService audit;
+    final MaintenanceNotifier notifier;
+    final SettingsService settings;
     private final FileStorage files;
 
-    public MaintenanceService(JdbcClient jdbc, Clock clock, AuditService audit, FileStorage files) {
+    public MaintenanceService(JdbcClient jdbc, Clock clock, AuditService audit, FileStorage files,
+                              MaintenanceNotifier notifier, SettingsService settings) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.audit = audit;
         this.files = files;
+        this.notifier = notifier;
+        this.settings = settings;
     }
 
     // ---- student ----
@@ -142,7 +156,179 @@ public class MaintenanceService {
         return row;
     }
 
+    // ---- staff ----
+
+    public record Assignee(long id, String email) {}
+
+    private static final List<String> NOT_CLOSED = List.of("OPEN", "IN_PROGRESS", "RESOLVED");
+
+    @Transactional(readOnly = true)
+    public PageResult<RequestView> list(Long buildingId, String status, String category, String urgency, int page, int size) {
+        requireStaff();
+        String where = " WHERE (CAST(? AS bigint) IS NULL OR bu.id = ?)"
+                + " AND (CASE WHEN CAST(? AS text) IS NULL THEN m.status = ANY (CAST(? AS text[])) ELSE m.status = ? END)"
+                + " AND (CAST(? AS text) IS NULL OR m.category = ?) AND (CAST(? AS text) IS NULL OR m.urgency = ?)";
+        Object[] params = {buildingId, buildingId, status, NOT_CLOSED.toArray(String[]::new), status, category, category,
+                urgency, urgency};
+        long total = jdbc.sql("SELECT count(*) FROM (" + SELECT + where + ") x").params(params).query(Long.class).single();
+        List<Object> pageParams = new ArrayList<>(Arrays.asList(params)); // filters may be null
+        pageParams.add(size);
+        pageParams.add((long) page * size);
+        List<RequestView> items = jdbc.sql(SELECT + where
+                        + " ORDER BY m.urgency = 'URGENT' DESC, m.created_at, m.id LIMIT ? OFFSET ?")
+                .params(pageParams).query(RequestView.class).list();
+        return new PageResult<>(items, total, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public RequestDetail getForStaff(long id) {
+        requireStaff();
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail take(long id) {
+        requireStaff();
+        row(id);
+        move(id, "IN_PROGRESS", List.of("OPEN"), "assignee_id = ?", CurrentUser.id());
+        event(id, CurrentUser.id(), "TAKEN", null);
+        audit.record("MAINTENANCE_TAKEN", AuditTarget.maintenance(id), Map.of("status", "OPEN"),
+                Map.of("status", "IN_PROGRESS", "assigneeId", CurrentUser.id()), null);
+        notifier.taken(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail assign(long id, long assigneeId) {
+        requireManager();
+        Row before = row(id);
+        String email = assignees().stream().filter(a -> a.id() == assigneeId).map(Assignee::email).findFirst()
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ASSIGNEE",
+                        "Chỉ giao được cho cán bộ hoặc quản lý KTX đang hoạt động"));
+        move(id, "IN_PROGRESS", List.of("OPEN", "IN_PROGRESS"), "assignee_id = ?", assigneeId);
+        event(id, CurrentUser.id(), "ASSIGNED", email);
+        Map<String, Object> was = new HashMap<>();
+        was.put("status", before.status());
+        was.put("assigneeId", before.assigneeId());
+        audit.record("MAINTENANCE_ASSIGNED", AuditTarget.maintenance(id), was,
+                Map.of("status", "IN_PROGRESS", "assigneeId", assigneeId), null);
+        notifier.taken(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail note(long id, String note) {
+        requireStaff();
+        if (!NOT_CLOSED.contains(lockRow(id).status())) {
+            throw invalidState();
+        }
+        event(id, CurrentUser.id(), "NOTE", note.strip());
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail resolve(long id, String note) {
+        requireStaff();
+        Row row = row(id);
+        if (!manager() && !Objects.equals(row.assigneeId(), CurrentUser.id())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_ASSIGNEE", "Chỉ người đang giữ phiếu hoặc quản lý mới đánh dấu đã sửa");
+        }
+        Instant now = clock.instant();
+        Instant confirmBy = now.plus(Duration.ofDays(settings.getInt(SettingKey.MAINTENANCE_CONFIRM_DAYS)));
+        move(id, "RESOLVED", List.of("IN_PROGRESS"), "resolved_at = ?, confirm_by = ?", Timestamp.from(now), Timestamp.from(confirmBy));
+        event(id, CurrentUser.id(), "RESOLVED", note.strip());
+        audit.record("MAINTENANCE_RESOLVED", AuditTarget.maintenance(id), Map.of("status", "IN_PROGRESS"),
+                Map.of("status", "RESOLVED", "confirmBy", confirmBy.toString()), null);
+        notifier.resolved(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional
+    public RequestDetail cancelByManager(long id, String reason) {
+        requireManager();
+        Row before = row(id);
+        move(id, "CANCELLED", NOT_CLOSED, "cancel_reason = ?, closed_at = ?", reason.strip(), Timestamp.from(clock.instant()));
+        event(id, CurrentUser.id(), "CANCELLED", reason.strip());
+        audit.record("MAINTENANCE_CANCELLED", AuditTarget.maintenance(id), Map.of("status", before.status()),
+                Map.of("status", "CANCELLED"), reason.strip());
+        notifier.cancelled(id);
+        return detailForStaff(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Assignee> assignees() {
+        requireManager();
+        return jdbc.sql("""
+                        SELECT id, email FROM users
+                        WHERE enabled AND student_id IS NULL AND roles && ARRAY['DORM_STAFF', 'DORM_MANAGER']::text[]
+                        ORDER BY email""")
+                .query(Assignee.class).list();
+    }
+
+    RequestDetail detailForStaff(long id) {
+        Row row = row(id);
+        boolean manager = manager();
+        boolean holder = Objects.equals(row.assigneeId(), CurrentUser.id());
+        List<String> actions = new ArrayList<>();
+        switch (row.status()) {
+            case "OPEN" -> {
+                actions.addAll(List.of("TAKE", "NOTE"));
+                if (manager) {
+                    actions.addAll(List.of("ASSIGN", "CANCEL"));
+                }
+            }
+            case "IN_PROGRESS" -> {
+                actions.add("NOTE");
+                if (holder || manager) {
+                    actions.add("RESOLVE");
+                }
+                if (manager) {
+                    actions.addAll(List.of("ASSIGN", "CANCEL"));
+                }
+            }
+            case "RESOLVED" -> {
+                actions.add("NOTE");
+                if (manager) {
+                    actions.add("CANCEL");
+                }
+            }
+            default -> { }
+        }
+        return detail(row, actions);
+    }
+
+    private static boolean manager() {
+        return CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN);
+    }
+
+    private static void requireStaff() {
+        if (!manager() && !CurrentUser.hasRole(Role.DORM_STAFF)) {
+            throw forbidden();
+        }
+    }
+
+    private static void requireManager() {
+        if (!manager()) {
+            throw forbidden();
+        }
+    }
+
+    private static BusinessException forbidden() {
+        return new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này");
+    }
+
     // ---- shared ----
+
+    Row lockRow(long id) {
+        return jdbc.sql("""
+                        SELECT id, room_id, reporter_student_id, status, staff_may_enter, assignee_id
+                        FROM maintenance_requests WHERE id = ? FOR UPDATE""")
+                .param(id).query(Row.class).optional().orElseThrow(BusinessException::notFound);
+    }
+
+    static BusinessException invalidState() {
+        return new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Phiếu không còn ở trạng thái cho phép thao tác này");
+    }
 
     Optional<Living> living(long studentId) {
         return jdbc.sql("""
@@ -185,7 +371,7 @@ public class MaintenanceService {
                         + " WHERE id = ? AND status = ANY (CAST(? AS text[]))")
                 .params(params).update();
         if (changed == 0) {
-            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE", "Phiếu không còn ở trạng thái cho phép thao tác này");
+            throw invalidState();
         }
     }
 
