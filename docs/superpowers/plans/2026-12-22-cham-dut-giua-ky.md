@@ -66,7 +66,7 @@ hỏi "sinh viên này có quyết định còn hiệu lực không" và "lý do
 - [ ] **Step 1: Viết test hỏng** `TerminationIT`:
   - `managerDecides`: 201, `status == "OPEN"`, ghi chú đã cắt khoảng trắng; một dòng `notifications` tiêu đề "Quyết định rời ký túc xá", nội
     dung có hạn `dd/MM/yyyy`, lý do, ghi chú; audit `TERMINATION_CREATE` trên lượt ở.
-  - `rejectsBadInput`: `VOLUNTARY` → 400; ghi chú 9 và 501 ký tự → 422; hạn hôm qua và sau ngày kết thúc kỳ một ngày → 422
+  - `rejectsBadInput`: `VOLUNTARY` → 400; ghi chú 9 và 501 ký tự → 400; hạn hôm qua và sau ngày kết thúc kỳ một ngày → 422
     `LEAVE_BY_INVALID`; hạn hôm nay và đúng ngày kết thúc kỳ → 201.
   - `onlyACheckedInStay`: `ASSIGNED`, `OVERSTAY`, `CHECKOUT_PENDING`, `CHECKED_OUT` → 409 `INVALID_STATE`; lượt không có → 404.
   - `oneOpenDecisionPerStay`: lần hai → 409 `ALREADY_TERMINATED`; hủy rồi ra lại → 201.
