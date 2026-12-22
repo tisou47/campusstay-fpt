@@ -262,13 +262,45 @@ public class StayService {
         return apply(p, "CHECKED_OUT");
     }
 
+    /**
+     * A next-term booking given up because the student must leave the dorm now (spec 2026-12-22 cham-dut-giua-ky §4.2): the
+     * term was never used, so everything paid for it goes back whatever the reason. {@code write} false only computes.
+     */
+    @Transactional
+    public Settlement releaseUnused(long bookingId, String reason, boolean write) {
+        Locked b = write ? lock(bookingId) : find(bookingId);
+        if (!b.status().equals("ASSIGNED")) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVALID_STATE",
+                    "Sinh viên đã nhận phòng kỳ sau, hãy ra quyết định cho lượt ở đó");
+        }
+        return leaveUnused(b, "CANCELLED", 100, null, reason, write);
+    }
+
+    /** A decision to leave the dorm is in force: not cancelled, and the student has not left yet. */
+    @Transactional(readOnly = true)
+    public boolean terminationOpen(long studentId) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM terminations d JOIN bookings b ON b.id = d.booking_id
+                            WHERE b.student_id = ? AND d.cancelled_at IS NULL AND b.status IN (""" + BookingStatuses.STAYING_SQL + """
+                            ))""")
+                .param(studentId).query(Boolean.class).single();
+    }
+
+    @Transactional(readOnly = true)
+    public void requireNoTermination(long studentId) {
+        if (terminationOpen(studentId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "TERMINATION_OPEN", "Sinh viên đang có quyết định phải rời ký túc xá");
+        }
+    }
+
     /** An ASSIGNED booking of a RESERVED/DROPPED student leaves before moving in; null for any other booking. */
     public Settlement forcedLeave(Locked b, boolean write) {
         if (b.status().equals("ASSIGNED")) {
             String academic = jdbc.sql("SELECT academic_status FROM students WHERE id = ?").param(b.studentId())
                     .query(String.class).single();
             if (academic.equals("RESERVED") || academic.equals("DROPPED")) {
-                return leaveUnused(b, "CANCELLED", LeaveReason.VOLUNTARY, "Buộc rời trước khi nhận phòng", write);
+                return leaveUnused(b, "CANCELLED", settings.getInt(LeaveReason.VOLUNTARY.percentKey()), LeaveReason.VOLUNTARY,
+                        "Buộc rời trước khi nhận phòng", write);
             }
         }
         return null;
@@ -375,8 +407,7 @@ public class StayService {
      * A booking that ends before the student ever moved in: forced leave (CANCELLED) or no-show (NO_SHOW). Room fee
      * back for the whole term at {@code percent}.
      */
-    Settlement leaveUnused(Locked b, String newStatus, LeaveReason leaveReason, String reason, boolean write) {
-        int percent = settings.getInt(leaveReason == null ? SettingKey.REFUND_PERCENT_NO_SHOW : leaveReason.percentKey());
+    Settlement leaveUnused(Locked b, String newStatus, int percent, LeaveReason leaveReason, String reason, boolean write) {
         long total = MoneyPolicy.total(b.startDate(), b.endDate());
         BigDecimal roomRefund = MoneyPolicy.prorata(price(b), total, total, percent);
         List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), roomRefund, reason.toLowerCase(Locale.ROOT), write);
@@ -402,7 +433,7 @@ public class StayService {
     public void noShow(long bookingId) {
         Locked b = lock(bookingId);
         if (b.status().equals("ASSIGNED")) {
-            leaveUnused(b, "NO_SHOW", null, "Không đến nhận phòng", true);
+            leaveUnused(b, "NO_SHOW", settings.getInt(SettingKey.REFUND_PERCENT_NO_SHOW), null, "Không đến nhận phòng", true);
         }
     }
 
@@ -526,6 +557,7 @@ public class StayService {
                 .forEach(t -> quota.lock(current.termId(), t, gender));
         Locked b = lock(bookingId);
         requireStatus(b, "ASSIGNED", "CHECKED_IN");
+        requireNoTermination(b.studentId());
         if (!b.termStatus().equals("OPEN") && !b.termStatus().equals("ACTIVE")) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN",
                     "Chỉ đổi phòng được trong kỳ đang mở hoặc đang diễn ra");
@@ -626,6 +658,8 @@ public class StayService {
         Locked b = find(bookingB);
         requireStatus(a, "CHECKED_IN");
         requireStatus(b, "CHECKED_IN");
+        requireNoTermination(a.studentId());
+        requireNoTermination(b.studentId());
         if (a.termId() != b.termId() || roomOf(a.bedSpaceId()) == roomOf(b.bedSpaceId())
                 || !bed(a.bedSpaceId(), a.termId()).gender().equals(bed(b.bedSpaceId(), b.termId()).gender())
                 || !samePrice(a.termId(), roomTypeOfBed(a.bedSpaceId()), roomTypeOfBed(b.bedSpaceId()))) {

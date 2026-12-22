@@ -13,6 +13,8 @@ import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.operations.StayService.Locked;
+import vn.edu.fpt.campusstay.registration.RegistrationService;
+import vn.edu.fpt.campusstay.registration.RegistrationService.NextTerm;
 import vn.edu.fpt.campusstay.selfservice.NotificationService;
 
 import java.sql.Timestamp;
@@ -21,7 +23,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Buộc rời (spec 2026-12-22-cham-dut-giua-ky-design §4): the dorm manager decides that a student living here must leave by a
@@ -62,14 +66,16 @@ public class TerminationService {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final StayService stays;
+    private final RegistrationService registration;
     private final AuditService audit;
     private final NotificationService notifications;
 
-    public TerminationService(JdbcClient jdbc, Clock clock, StayService stays, AuditService audit,
-                              NotificationService notifications) {
+    public TerminationService(JdbcClient jdbc, Clock clock, StayService stays, RegistrationService registration,
+                              AuditService audit, NotificationService notifications) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.stays = stays;
+        this.registration = registration;
         this.audit = audit;
         this.notifications = notifications;
     }
@@ -77,7 +83,12 @@ public class TerminationService {
     @Transactional
     public TerminationView create(CreateRequest r) {
         String note = text(r.note(), "Ghi chú cho sinh viên phải dài 10–500 ký tự");
-        Locked b = lockStay(r.bookingId());
+        Locked found = stays.find(r.bookingId());
+        lockStudent(found.studentId());
+        // Before the stay's lock: a payment locks its application, then the stay. A refusal below undoes it.
+        List<NextTerm> nextTerms = registration.cancelLaterTerms(found.studentId(), found.startDate(),
+                "Có quyết định phải rời ký túc xá");
+        Locked b = stays.lock(r.bookingId());
         StayService.requireStatus(b, "CHECKED_IN");
         if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM terminations WHERE booking_id = ? AND cancelled_at IS NULL)")
                 .param(b.id()).query(Boolean.class).single()) {
@@ -93,18 +104,31 @@ public class TerminationService {
                 .params(b.id(), r.reason(), note, r.leaveBy(), CurrentUser.id(), Timestamp.from(clock.instant()))
                 .query(Long.class).single();
         audit.record("TERMINATION_CREATE", AuditTarget.booking(b.id()), null,
-                Map.of("id", id, "reason", r.reason(), "leaveBy", r.leaveBy().toString()), note);
+                Map.of("id", id, "reason", r.reason(), "leaveBy", r.leaveBy().toString(), "nextTerms", nextTerms), note);
         notifications.notify(b.studentId(), "Quyết định rời ký túc xá", "Bạn phải trả phòng trước hết ngày "
                 + r.leaveBy().format(DAY) + ". Lý do: "
-                + (r.reason().equals("DISCIPLINE") ? "kỷ luật" : "từ phía nhà trường") + ". " + note);
+                + (r.reason().equals("DISCIPLINE") ? "kỷ luật" : "từ phía nhà trường") + ". "
+                + nextTerms.stream().map(t -> "Đơn đăng ký kỳ " + t.termName() + " đã được hủy"
+                        + (t.refund().signum() > 0 ? ", tiền đã trả được hoàn 100%. " : ". ")).collect(Collectors.joining()) + note);
         return view(id);
+    }
+
+    public record Preview(List<NextTerm> nextTerms) {}
+
+    /** What {@link #create} would do to the student's later terms. */
+    @Transactional(readOnly = true)
+    public Preview preview(long bookingId) {
+        Locked b = stays.find(bookingId);
+        return new Preview(registration.laterTerms(b.studentId(), b.startDate()));
     }
 
     @Transactional
     public TerminationView cancel(long id, String reason) {
         String why = text(reason, "Lý do hủy phải dài 10–500 ký tự");
-        Locked b = lockStay(jdbc.sql("SELECT booking_id FROM terminations WHERE id = ?").param(id).query(Long.class).optional()
-                .orElseThrow(BusinessException::notFound));
+        long bookingId = jdbc.sql("SELECT booking_id FROM terminations WHERE id = ?").param(id).query(Long.class).optional()
+                .orElseThrow(BusinessException::notFound);
+        lockStudent(stays.find(bookingId).studentId());
+        Locked b = stays.lock(bookingId);
         TerminationView before = view(id);
         if (!before.status().equals("OPEN") && !before.status().equals("OVERDUE")) {
             throw new BusinessException(HttpStatus.CONFLICT, "TERMINATION_CLOSED",
@@ -141,11 +165,9 @@ public class TerminationService {
                 .query(TerminationView.class).single();
     }
 
-    /** The student first, as RegistrationService.create and room changes do, then the stay. */
-    private Locked lockStay(long bookingId) {
-        jdbc.sql("SELECT id FROM students WHERE id = ? FOR NO KEY UPDATE").param(stays.find(bookingId).studentId())
-                .query(Long.class).single();
-        return stays.lock(bookingId);
+    /** Always first, as RegistrationService.create and room changes do. */
+    private void lockStudent(long studentId) {
+        jdbc.sql("SELECT id FROM students WHERE id = ? FOR NO KEY UPDATE").param(studentId).query(Long.class).single();
     }
 
     private static String text(String value, String problem) {

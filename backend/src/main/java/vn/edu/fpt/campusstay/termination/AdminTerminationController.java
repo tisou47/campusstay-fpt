@@ -34,6 +34,11 @@ public class AdminTerminationController {
         return terminations.list(status, Math.max(page, 0), Math.clamp(size, 1, 100));
     }
 
+    @GetMapping("/preview")
+    TerminationService.Preview preview(@RequestParam long bookingId) {
+        return terminations.preview(bookingId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TerminationView create(@Valid @RequestBody CreateRequest body) {

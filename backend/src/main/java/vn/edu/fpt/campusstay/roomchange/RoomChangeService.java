@@ -260,6 +260,8 @@ public class RoomChangeService {
         Long partnerNewBooking = null;
         if (r.kind().equals("SWAP")) {
             lockStudents(r.studentId(), r.partnerStudentId());
+            stays.requireNoTermination(r.studentId());
+            stays.requireNoTermination(r.partnerStudentId());
             Living sender = living(r.studentId()).orElse(null);
             Living partner = living(r.partnerStudentId()).orElse(null);
             if (sender == null || partner == null || !holdsRequestBeds(r, sender, partner) || renewed(sender.bookingId())
@@ -368,7 +370,8 @@ public class RoomChangeService {
         List<Long> stale = jdbc.sql("""
                         UPDATE room_change_requests c SET status = 'CANCELLED', decision_note = 'Lượt ở đã thay đổi', updated_at = ?
                         WHERE c.status IN ('INVITED', 'PENDING') AND EXISTS
-                            (SELECT 1 FROM bookings b WHERE b.id IN (c.booking_id, c.partner_booking_id) AND b.status <> 'CHECKED_IN')
+                            (SELECT 1 FROM bookings b WHERE b.id IN (c.booking_id, c.partner_booking_id) AND (b.status <> 'CHECKED_IN'
+                                OR EXISTS (SELECT 1 FROM terminations d WHERE d.booking_id = b.id AND d.cancelled_at IS NULL)))
                         RETURNING c.id""")
                 .param(at).query(Long.class).list();
         for (long id : stale) {
@@ -385,6 +388,7 @@ public class RoomChangeService {
     private Living requireEligible(long studentId) {
         Living me = living(studentId).orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "NOT_LIVING",
                 "Bạn không đang ở phòng nào trong kỳ này"));
+        stays.requireNoTermination(studentId);
         if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM invoices i WHERE i.student_id = ? AND i.due_at < ? AND "
                         + DashboardService.DEBT_INVOICE + ")")
                 .params(studentId, Timestamp.from(clock.instant())).query(Boolean.class).single()) {
@@ -404,11 +408,14 @@ public class RoomChangeService {
         return me;
     }
 
-    /** Two present stays that may trade, their renewals aside for {@code a}. */
+    /**
+     * Two present stays that may trade, their renewals aside for {@code a}. A side who must leave the dorm may not; the
+     * other one is not told why.
+     */
     private boolean mayTrade(Living a, Living b) {
         return a.studentId() != b.studentId() && a.termId() == b.termId() && a.roomId() != b.roomId()
                 && a.gender().equals(b.gender()) && stays.samePrice(a.termId(), a.roomTypeId(), b.roomTypeId())
-                && !renewed(b.bookingId());
+                && !renewed(b.bookingId()) && !stays.terminationOpen(a.studentId()) && !stays.terminationOpen(b.studentId());
     }
 
     private static boolean holdsRequestBeds(Row r, Living sender, Living partner) {
