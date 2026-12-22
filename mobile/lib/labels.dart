@@ -56,3 +56,33 @@ String labelOf(Map<String, String> labels, String value) => labels[value] ?? 'Tr
 /// A cancelled invoice that still took money is being refunded.
 String invoiceStatusLabel(String status, num paidAmount) =>
     status == 'CANCELLED' && paidAmount > 0 ? 'Đã hủy — hoàn tiền' : labelOf(invoiceStatus, status);
+
+/// Phiếu sửa chữa (spec 2026-12-22-bao-tri).
+const maintenanceCategory = {
+  'ELECTRICAL': 'Điện',
+  'PLUMBING': 'Nước / vệ sinh',
+  'FURNITURE': 'Nội thất',
+  'OTHER': 'Khác',
+};
+
+const maintenanceUrgency = {'NORMAL': 'Thường', 'URGENT': 'Khẩn'};
+
+const maintenanceStatus = {
+  'OPEN': 'Mới',
+  'IN_PROGRESS': 'Đang xử lý',
+  'RESOLVED': 'Chờ xác nhận',
+  'CLOSED': 'Hoàn tất',
+  'CANCELLED': 'Đã hủy',
+};
+
+const maintenanceEvent = {
+  'CREATED': 'Tạo phiếu',
+  'TAKEN': 'Cán bộ nhận việc',
+  'ASSIGNED': 'Giao việc',
+  'NOTE': 'Ghi chú',
+  'RESOLVED': 'Cán bộ báo đã sửa xong',
+  'CONFIRMED': 'Sinh viên xác nhận đã sửa',
+  'REOPENED': 'Sinh viên báo chưa sửa xong',
+  'CANCELLED': 'Hủy phiếu',
+  'AUTO_CLOSED': 'Tự đóng vì quá hạn xác nhận',
+};

@@ -9,6 +9,7 @@ import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 import 'check_out.dart';
+import 'maintenance.dart';
 import 'record.dart';
 import 'settlement.dart';
 
@@ -203,6 +204,8 @@ class _StayCard extends StatelessWidget {
                 Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CheckOutScreen(store, stay))),
             child: const Text('Trả phòng'),
           ),
+        if (stay.status == 'CHECKED_IN' || stay.status == 'OVERSTAY')
+          OutlinedButton(onPressed: () => openMaintenance(context, store, stay), child: const Text('Sửa chữa')),
         if (stay.status != 'ASSIGNED' && stay.reportDueAt == null)
           TextButton(onPressed: () => openRecord(context, store, stay), child: const Text('Xem biên bản')),
       ],

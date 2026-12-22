@@ -184,6 +184,22 @@ class StudentStore extends ChangeNotifier with WidgetsBindingObserver {
   Future<List<RefundStep>> refundProgress(int bookingId) async =>
       refundSteps(await _api.get('/me/bookings/$bookingId/refund-progress'));
 
+  Future<List<MaintenanceRequest>> maintenance() async => [
+    for (final r in await _api.get('/me/maintenance-requests') as List) MaintenanceRequest.fromJson(r),
+  ];
+
+  Future<MaintenanceDetail> maintenanceDetail(int id) async =>
+      MaintenanceDetail.fromJson(await _api.get('/me/maintenance-requests/$id'));
+
+  Future<bool> reportProblem(Map<String, Object> body) => _write('POST', '/me/maintenance-requests', body);
+
+  Future<bool> cancelRequest(int id) => _write('POST', '/me/maintenance-requests/$id/cancel');
+
+  Future<bool> confirmFixed(int id) => _write('POST', '/me/maintenance-requests/$id/confirm');
+
+  Future<bool> reopenRequest(int id, String reason) =>
+      _write('POST', '/me/maintenance-requests/$id/reopen', {'reason': reason});
+
   Future<CaptureToken> captureToken(int bookingId, String kind) async {
     final json = await _api.send('POST', '/me/capture-tokens', {'bookingId': bookingId, 'recordKind': kind});
     return (token: json['token'] as String, expiresAt: DateTime.parse(json['expiresAt']));
