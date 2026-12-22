@@ -52,11 +52,13 @@ import java.util.stream.Stream;
 @Service
 public class StayService {
 
+    /** {@code terminationReason}, {@code leaveBy}: of the decision to leave the dorm not cancelled on this stay, or null. */
     public record BookingView(long id, long studentId, String studentCode, String fullName, Gender gender,
                               String academicStatus, long termId, String termName, String termStatus, LocalDate startDate,
                               LocalDate endDate, String status, LocalDate checkInDate, LocalDate checkOutDate,
                               long bedSpaceId, String buildingCode, String roomNumber, String bedLabel, long roomTypeId,
-                              String roomTypeName, Long previousBookingId, String note) {}
+                              String roomTypeName, Long previousBookingId, String note, String terminationReason,
+                              LocalDate leaveBy) {}
 
     /** A same-bed renewal the rollover job will check in (§5): never a no-show, whatever order the jobs run in. */
     public static final String NOT_ROLLING_OVER = " " + """
@@ -67,10 +69,12 @@ public class StayService {
             SELECT bk.id, bk.student_id, s.student_code, s.full_name, s.gender, s.academic_status, bk.term_id,
                    t.name AS term_name, t.status AS term_status, t.start_date, t.end_date, bk.status, bk.check_in_date,
                    bk.check_out_date, bk.bed_space_id, bu.code AS building_code, r.room_number, bs.label AS bed_label,
-                   r.room_type_id, rt.name AS room_type_name, bk.previous_booking_id, bk.note
+                   r.room_type_id, rt.name AS room_type_name, bk.previous_booking_id, bk.note,
+                   d.reason AS termination_reason, d.leave_by
             FROM bookings bk JOIN students s ON s.id = bk.student_id JOIN academic_terms t ON t.id = bk.term_id
             JOIN bed_spaces bs ON bs.id = bk.bed_space_id JOIN rooms r ON r.id = bs.room_id
-            JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id""";
+            JOIN buildings bu ON bu.id = r.building_id JOIN room_types rt ON rt.id = r.room_type_id
+            LEFT JOIN terminations d ON d.booking_id = bk.id AND d.cancelled_at IS NULL""";
 
     /** The locked booking with its term. */
     public record Locked(long id, long studentId, long termId, String status, long bedSpaceId, Long applicationId,
@@ -254,9 +258,9 @@ public class StayService {
             return forced;
         }
         requireStatus(b, "CHECKED_IN");
-        requireLeaveReason(b, today(), input.leaveReason());
+        LeaveReason leaveReason = leaveReason(b, today(), input.leaveReason());
         List<InspectionService.Item> items = inspections.items(input.record());
-        SettlementPlan p = plan(b, basis(items, input), today(), true);
+        SettlementPlan p = plan(b, basis(items, input, leaveReason), today(), true);
         inspections.insert(bookingId, "CHECK_OUT", items, input.record());
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(p.leaveDate(), bookingId).update();
         return apply(p, "CHECKED_OUT");
@@ -309,10 +313,16 @@ public class StayService {
     /**
      * Lát 23: leaving before the term ends needs a reason (422), and only a dorm manager or an admin may give the school's
      * own reason, the one that refunds in full (403, BA 13/12/2026). Checked when staff send the input, preview included.
+     * A decision to leave the dorm has settled the reason already: whatever staff send, it is the one returned.
      */
-    public static void requireLeaveReason(Locked b, LocalDate leaveDate, LeaveReason reason) {
+    public LeaveReason leaveReason(Locked b, LocalDate leaveDate, LeaveReason reason) {
         if (MoneyPolicy.remaining(b.startDate(), b.endDate(), leaveDate) == 0) {
-            return;
+            return reason;
+        }
+        LeaveReason decided = jdbc.sql("SELECT reason FROM terminations WHERE booking_id = ? AND cancelled_at IS NULL")
+                .param(b.id()).query(LeaveReason.class).optional().orElse(null);
+        if (decided != null) {
+            return decided;
         }
         if (reason == null) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "LEAVE_REASON_REQUIRED", "Chọn lý do rời trước hạn");
@@ -321,11 +331,12 @@ public class StayService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "LEAVE_REASON_FORBIDDEN",
                     "Chỉ quản lý KTX chọn được lý do từ phía nhà trường");
         }
+        return reason;
     }
 
-    private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input) {
+    private static CheckoutBasis basis(List<InspectionService.Item> items, CheckOutInput input, LeaveReason leaveReason) {
         return new CheckoutBasis(items, null, input.damageAmount(), input.damageReason(), input.note(), null,
-                input.leaveReason());
+                leaveReason);
     }
 
     /**

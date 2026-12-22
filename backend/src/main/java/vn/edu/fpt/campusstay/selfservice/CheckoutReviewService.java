@@ -136,11 +136,11 @@ public class CheckoutReviewService {
     public StayService.Settlement preview(long bookingId, ReviewInput in) {
         StayService.Locked b = stays.find(bookingId);
         StayService.requireStatus(b, "CHECKOUT_PENDING");
-        StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
+        LeaveReason leaveReason = stays.leaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
         files.requireReviewPhotos(in.photoIds(), in.itemPhotoIds());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
-        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()),
+        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), leaveReason),
                         leaveDate(bookingId), false)
                 .settlement();
     }
@@ -150,12 +150,12 @@ public class CheckoutReviewService {
     public ReviewDetail confirm(long bookingId, ReviewInput in) {
         StayService.Locked b = stays.lock(bookingId);
         StayService.requireStatus(b, "CHECKOUT_PENDING");
-        StayService.requireLeaveReason(b, leaveDate(bookingId), in.leaveReason());
+        LeaveReason leaveReason = stays.leaveReason(b, leaveDate(bookingId), in.leaveReason());
         List<InspectionService.Item> items = reviewItems(bookingId, in);
         String[] photos = files.requireReviewPhotos(in.photoIds(), in.itemPhotoIds()); // every staff photo, so the student and app 1.2.1 see them
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
-                in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), leaveDate(bookingId), false).settlement(),
+                in.damageAmount(), in.damageReason(), in.note(), leaveReason), leaveDate(bookingId), false).settlement(),
                 "CHECKOUT_REVIEW");
         Instant due = sendStatement(b, items, photos, in.itemPhotoIds() == null ? Map.of() : in.itemPhotoIds(), in.damageAmount(),
                 in.damageReason(), in.note(), statement);
@@ -176,10 +176,10 @@ public class CheckoutReviewService {
             return forced;
         }
         StayService.requireStatus(b, "CHECKED_IN", "OVERSTAY");
-        StayService.requireLeaveReason(b, stays.today(), in.leaveReason());
+        LeaveReason leaveReason = stays.leaveReason(b, stays.today(), in.leaveReason());
         List<InspectionService.Item> items = inspections.items(in.record());
         BigDecimal own = DamageChargeService.own(b, charges.draft(b, items));
-        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()),
+        return stays.plan(b, basis(items, own, in.damageAmount(), in.damageReason(), in.note(), leaveReason),
                         stays.today(), false)
                 .settlement();
     }
@@ -195,7 +195,7 @@ public class CheckoutReviewService {
         if (!b.status().equals("CHECKED_IN") && !overstay) {
             return stays.checkOut(bookingId, in);
         }
-        StayService.requireLeaveReason(b, stays.today(), in.leaveReason());
+        LeaveReason leaveReason = stays.leaveReason(b, stays.today(), in.leaveReason());
         String why = in.note() == null ? "" : in.note().trim();
         if (overstay) {
             // Slice 14 spec 5.2: the student is not there to agree, so staff leave a photo and a reason.
@@ -216,7 +216,7 @@ public class CheckoutReviewService {
         LocalDate today = stays.today();
         List<DamageChargeService.ChargeDraft> written = charges.create(b, charges.draft(b, items));
         StayService.Settlement statement = withStatus(stays.plan(b, basis(items, charges.ownDamage(bookingId),
-                in.damageAmount(), in.damageReason(), in.note(), in.leaveReason()), today, false).settlement(), "CHECKOUT_REVIEW");
+                in.damageAmount(), in.damageReason(), in.note(), leaveReason), today, false).settlement(), "CHECKOUT_REVIEW");
         inspections.insert(bookingId, "CHECK_OUT", items, record);
         jdbc.sql("UPDATE bookings SET check_out_date = ? WHERE id = ?").params(today, bookingId).update();
         Instant due = sendStatement(b, items, new String[0], Map.of(), in.damageAmount(), in.damageReason(), in.note(), statement);
