@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter;
 public class MaintenanceNotifier {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
-    private record Ticket(long reporterStudentId, String code, String roomLabel, Instant confirmBy, String cancelReason) {}
+    private record Ticket(Long reporterStudentId, String code, String roomLabel, Instant confirmBy, String cancelReason) {}
 
     private final JdbcClient jdbc;
     private final NotificationService notifications;
@@ -47,7 +47,9 @@ public class MaintenanceNotifier {
     }
 
     private void send(Ticket t, String title, String body) {
-        notifications.notify(t.reporterStudentId(), title, body);
+        if (t.reporterStudentId() != null) { // a room check's ticket has no reporter
+            notifications.notify(t.reporterStudentId(), title, body);
+        }
     }
 
     private Ticket ticket(long id) {
