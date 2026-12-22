@@ -144,4 +144,20 @@ void main() {
       'Hiện không có việc cần làm',
     );
   });
+
+  test('quyết định rời ký túc xá đứng trước mọi việc, tới khi đã trả phòng', () {
+    Map<String, dynamic> decided(String status, {bool overdue = false}) => stay({
+      'status': status,
+      'termination': {'reason': 'DISCIPLINE', 'note': 'Vi phạm nội quy', 'leaveBy': '2026-11-10', 'overdue': overdue},
+    });
+    var s = step('registration_renewal_pending', invoices: 'invoices_utility', stays: [decided('CHECKED_IN')]);
+    expect((s.title, s.tab), ('Bạn phải rời ký túc xá trước hết ngày 10/11/2026', AppTab.room));
+    for (final status in ['CHECKED_IN', 'OVERSTAY']) {
+      s = step('registration_closed', stays: [decided(status, overdue: true)]);
+      expect(s.title, 'Bạn đã quá hạn rời ký túc xá, hãy trả phòng ngay');
+    }
+    for (final status in ['CHECKOUT_PENDING', 'CHECKOUT_REVIEW']) {
+      expect(step('registration_closed', invoices: 'invoices_utility', stays: [decided(status)]).tab, AppTab.invoices);
+    }
+  });
 }

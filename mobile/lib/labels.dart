@@ -27,6 +27,8 @@ const transactionResult = {
   'UNMATCHED': 'Không khớp',
 };
 
+const terminationReason = {'DISCIPLINE': 'Kỷ luật', 'SCHOOL': 'Từ phía nhà trường'};
+
 const bookingStatus = {
   'ASSIGNED': 'Đã xếp, chưa nhận phòng',
   'CHECKED_IN': 'Đang ở',

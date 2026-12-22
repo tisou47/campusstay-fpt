@@ -282,4 +282,22 @@ void main() {
     expect(find.text('Vào 07/09/2026 · Ra 01/10/2026'), findsOneWidget);
     expect(find.text('Xin đổi tầng'), findsOneWidget);
   });
+
+  testWidgets('quyết định rời ký túc xá: hạn, lý do, ghi chú, còn nút Trả phòng, không còn Đổi phòng', (tester) async {
+    Map<String, dynamic> decided(String status, {bool overdue = false}) => stay({
+      'status': status,
+      'termination': {'reason': 'DISCIPLINE', 'note': 'Vi phạm nội quy', 'leaveBy': '2026-11-10', 'overdue': overdue},
+    });
+    await openStays(tester, [decided('CHECKED_IN')]);
+    expect(find.text('Bạn phải rời ký túc xá trước hết ngày 10/11/2026'), findsOneWidget);
+    expect(find.text('Lý do: Kỷ luật\nVi phạm nội quy'), findsOneWidget);
+    expect(find.text('Trả phòng'), findsOneWidget);
+    expect(find.text('Đổi phòng'), findsNothing);
+    await openStays(tester, [decided('CHECKED_IN', overdue: true)]);
+    expect(find.text('Bạn đã quá hạn rời ký túc xá, hãy trả phòng ngay'), findsOneWidget);
+    await openStays(tester, [decided('CHECKOUT_PENDING')]);
+    expect(find.textContaining('rời ký túc xá'), findsNothing);
+    await openStays(tester, [stay()]);
+    expect(find.text('Đổi phòng'), findsOneWidget);
+  });
 }

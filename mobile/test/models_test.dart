@@ -112,4 +112,14 @@ void main() {
     expect(Registration.fromJson(none).term, isNull);
     expect(Invoice.fromJson(fixture('invoices_paid')[0]).payment, isNull);
   });
+
+  test('quyết định rời ký túc xá: máy chủ cũ không gửi vẫn đọc được', () {
+    final old = <String, dynamic>{...fixture('stays_checked_in')[0]}..remove('termination');
+    expect(MyStay.fromJson(old).termination, isNull);
+    final t = MyStay.fromJson({
+      ...old,
+      'termination': {'reason': 'SCHOOL', 'note': 'Sửa tòa nhà', 'leaveBy': '2026-11-10', 'overdue': true},
+    }).termination!;
+    expect((t.reason, t.note, t.leaveBy, t.overdue), ('SCHOOL', 'Sửa tòa nhà', '2026-11-10', true));
+  });
 }

@@ -151,3 +151,32 @@ test('khảo sát: lưu xong thì việc tiếp theo ở trang chủ được t�
   await act(async () => document.querySelector<HTMLButtonElement>('button[type="submit"]')!.click())
   await vi.waitFor(() => expect(client.getQueryState(['me', 'registration'])?.isInvalidated).toBe(true))
 })
+
+const ORDER = { reason: 'DISCIPLINE', note: 'x'.repeat(500), leaveBy: '2026-11-10', overdue: false }
+const roomWith = (status: string, termination: object | null) => render(<MyRoomPage />, {
+  '/me/room': ROOM, '/me/inspections': [], '/me/refunds': [], '/me/stays': [{ status, checkInAllowed: false, termination }],
+})
+
+test('phòng: có quyết định thì hiện hạn, lý do, ghi chú và cách trả phòng', async () => {
+  await roomWith('CHECKED_IN', ORDER)
+  await vi.waitFor(() => expect(text()).toContain('Bạn phải rời ký túc xá trước hết ngày 10/11/2026'))
+  expect(text()).toContain('Lý do: Kỷ luật')
+  expect(text()).toContain('Trả phòng trên app hoặc tại quầy KTX')
+  const note = [...document.querySelectorAll<HTMLElement>('.ant-alert *')].find((e) => e.childElementCount === 0 && e.textContent === ORDER.note)
+  expect(note?.style.overflowWrap).toBe('anywhere')
+  expect(document.querySelector('.ant-alert-warning')).not.toBeNull()
+})
+
+test('phòng: quá hạn rời thì cảnh báo màu lỗi; đã trả phòng thì thôi', async () => {
+  await roomWith('CHECKED_IN', { ...ORDER, overdue: true })
+  await vi.waitFor(() => expect(document.querySelector('.ant-alert-error')?.textContent).toContain('Bạn đã quá hạn rời ký túc xá'))
+  await act(async () => root.render(null))
+  await roomWith('CHECKOUT_PENDING', ORDER)
+  await vi.waitFor(() => expect(text()).toContain('Bạn chưa có phòng trong kỳ nào'))
+  expect(text()).not.toContain('Bạn phải rời ký túc xá')
+})
+
+test('phòng: không tải được quyết định thì báo lỗi, không im lặng', async () => {
+  await render(<MyRoomPage />, { '/me/room': ROOM, '/me/inspections': [], '/me/refunds': [] })
+  await vi.waitFor(() => expect(text()).toContain('Không kiểm tra được quyết định rời ký túc xá'))
+})

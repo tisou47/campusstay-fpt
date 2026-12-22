@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Card, Col, Descriptions, Empty, Flex, List, Row, Space, Typography } from 'antd'
 import { api } from '../../api/client'
-import { BOOKING_STATUS, CONDITION, REFUND_KIND, type InspectionRecord, type MyRoom, type Refund } from '../../api/types'
+import { BOOKING_STATUS, CONDITION, REFUND_KIND, type InspectionRecord, type MyRoom, type MyStay, type Refund } from '../../api/types'
 import { PhotoThumbs } from '../../components/PhotoThumbs'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { QueryState } from '../../components/ui/QueryState'
+import { LoadError, QueryState } from '../../components/ui/QueryState'
 import { StatusTag, toneFor } from '../../components/ui/StatusTag'
 import { formatVnd } from '../../lib/format'
 import { bookingStatusLabel } from '../../lib/tasks'
+import { mustLeave, mustLeaveText, TERMINATION_REASON } from '../../lib/termination'
 import { fmtDate, fmtDateTime } from '../TermsPage'
 import { MaintenanceCard } from './MaintenanceCard'
 import { RoomChangeCard } from './RoomChangeCard'
@@ -21,6 +22,7 @@ export function MyRoomPage() {
   return (
     <Space orientation="vertical" size={20} style={{ width: '100%' }}>
       <PageHeader title="Phòng của tôi" />
+      <LeaveNotice />
       <QueryState query={query} errorText="Không tải được thông tin phòng.">
         {(data) => (
           <Space orientation="vertical" size={20} style={{ width: '100%' }}>
@@ -51,6 +53,27 @@ export function MyRoomPage() {
       <Records />
       <Refunds />
     </Space>
+  )
+}
+
+/** A decision to leave the dorm. Failing to load it is said out loud: missing it costs the student. */
+function LeaveNotice() {
+  const stays = useQuery({ queryKey: ['me', 'stays'], queryFn: () => api<MyStay[]>('/me/stays') })
+  if (!stays.data) {
+    return stays.isError
+      ? <LoadError text="Không kiểm tra được quyết định rời ký túc xá." onRetry={() => stays.refetch()} retrying={stays.isFetching} /> : null
+  }
+  const leave = mustLeave(stays.data)
+  if (!leave) return null
+  return (
+    <Alert type={leave.overdue ? 'error' : 'warning'} showIcon title={mustLeaveText(leave)}
+      description={(
+        <>
+          <div>Lý do: {TERMINATION_REASON[leave.reason]}</div>
+          <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{leave.note}</div>
+          <div>Trả phòng trên app hoặc tại quầy KTX.</div>
+        </>
+      )} />
   )
 }
 

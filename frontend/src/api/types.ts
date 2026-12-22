@@ -530,10 +530,12 @@ export interface MyRoom {
   history: StayHistory[]
 }
 
-/** One booking of GET /me/stays: only what the student home page reads. */
+/** One booking of GET /me/stays: only what the student home and room pages read. */
 export interface MyStay {
   status: BookingStatus
   checkInAllowed: boolean
+  /** Null unless a decision to leave the dorm is in force. */
+  termination: { reason: TerminationReason; note: string; leaveBy: string; overdue: boolean } | null
 }
 
 // ---- Slice 7: check-in/out, transfers, refunds ----

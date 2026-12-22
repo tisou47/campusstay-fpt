@@ -85,4 +85,18 @@ void main() {
     expect(find.text('12345678'), findsOneWidget);
     expect(find.text('Bạn cùng phòng kỳ Spring2027 (5)'), findsOneWidget);
   });
+
+  testWidgets('phòng: quyết định rời với ghi chú 500 ký tự liền, màn 320', (tester) async {
+    final server = FakeServer()
+      ..data['/me/room'] = fixture('room_checked_in')
+      ..data['/me/stays'] = [
+        stay({
+          'termination': {'reason': 'SCHOOL', 'note': 'x' * 500, 'leaveBy': '2026-11-10', 'overdue': false},
+        }),
+      ];
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openApp(tester, server, size: const Size(320, 640), tab: 'Phòng');
+    expect(find.textContaining('xxxx'), findsOneWidget);
+  });
 }

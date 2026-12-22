@@ -18,6 +18,8 @@ NextStep nextStep(
   List<MyStay> stays, {
   bool accountNeeded = false,
 }) {
+  final leave = stays.map((s) => s.mustLeave).nonNulls.firstOrNull;
+  if (leave != null) return (title: leave.title, tab: AppTab.room);
   final current = registration.current;
   if (current != null && current.pending) {
     return (title: 'Thanh toán trước ${formatVn(current.holdExpiresAt)}', tab: AppTab.registration);
