@@ -1,6 +1,6 @@
 # Module ngày gia đình — thiết kế
 
-Ngày 23/12/2026. Nhánh `claude/ngay-gia-dinh`. Leader đã chọn hướng A (bản gọn) kèm ba điểm ở mục 4. **Bản thiết kế này chờ Leader duyệt.**
+Ngày 23/12/2026. Nhánh `claude/ngay-gia-dinh`. Leader đã chọn hướng A (bản gọn) kèm ba điểm ở mục 4. **Leader đã duyệt bản thiết kế này ngày 23/12/2026.** Quyết định thêm nằm ở kế hoạch cùng ngày.
 
 ## 1. Mục đích
 
