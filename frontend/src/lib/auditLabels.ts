@@ -13,6 +13,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   STAFF_CHECKOUT: 'Nhân viên trả phòng hộ',
   STAFF_CHECKOUT_OVERSTAY: 'Trả phòng hộ đơn quá hạn',
   ROOM_TRANSFER: 'Đổi phòng',
+  ROOM_SWAP: 'Hoán đổi giường',
   CHECKOUT_REVIEW_CONFIRM: 'Xác nhận kiểm tra phòng',
   DAMAGE_CHARGE_CREATE: 'Lập khoản bồi thường',
   DAMAGE_SPLIT_EDIT: 'Sửa cách chia bồi thường',
