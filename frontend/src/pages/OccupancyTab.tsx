@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Checkbox, Input, Modal, Select, Space, Typography } from 'antd'
+import { App, Button, Checkbox, Input, Modal, Select, Space, Typography } from 'antd'
 import { DataTable } from '../components/ui/DataTable'
 import { StatusTag } from '../components/ui/StatusTag'
 import { bookingStatusTone } from '../lib/tasks'
@@ -7,9 +7,9 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { BOOKING_STATUS, json, type Booking, type BookingStatus, type TransferResult, type TransferTarget } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
+import { BedPicker } from '../components/BedPicker'
 import { InspectionForm, emptyInspection, recordBody, type InspectionValue } from '../components/InspectionForm'
 import { bookingLabel } from '../components/StayModals'
-import { formatVnd } from '../lib/format'
 import { fmtDate } from './TermsPage'
 import { useApiError } from '../lib/useApiError'
 
@@ -51,13 +51,6 @@ export function OccupancyTab({ termId }: { termId: number }) {
   )
 }
 
-function diffText(diff: number) {
-  const d = Number(diff)
-  if (d > 0) return <Typography.Text type="danger">Thu thêm {formatVnd(d)} (hóa đơn hạn 7 ngày)</Typography.Text>
-  if (d < 0) return <Typography.Text type="success">Hoàn {formatVnd(-d)}</Typography.Text>
-  return 'Không chênh lệch'
-}
-
 function TransferModal({ booking, onClose }: { booking: Booking | null; onClose: () => void }) {
   const qc = useQueryClient()
   const onError = useApiError()
@@ -73,7 +66,6 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
     queryFn: () => api<TransferTarget[]>(`/admin/bookings/${booking!.id}/transfer-targets`),
     enabled: booking !== null,
   })
-  const chosen = targets?.find((t) => t.bedSpaceId === bed)
   const close = () => {
     setBed(null)
     setReason('')
@@ -101,12 +93,7 @@ function TransferModal({ booking, onClose }: { booking: Booking | null; onClose:
       width={withRecord ? 900 : 640} destroyOnHidden>
       {booking && <Typography.Paragraph strong>{bookingLabel(booking)} ({booking.roomTypeName})</Typography.Paragraph>}
       <Space orientation="vertical" style={{ width: '100%' }}>
-        <Select showSearch={{ optionFilterProp: 'label' }} style={{ width: '100%' }} loading={isLoading} placeholder="Chọn giường trống" value={bed} onChange={setBed}
-          options={(targets ?? []).map((t) => ({
-            value: t.bedSpaceId,
-            label: `${t.label} — ${t.roomTypeName} (${formatVnd(t.price)}/kỳ, đang có ${t.occupants} người)`,
-          }))} />
-        {chosen && <Alert type={Number(chosen.diff) > 0 ? 'warning' : 'info'} showIcon title={<>Chênh lệch giá: {diffText(chosen.diff)}</>} />}
+        <BedPicker targets={targets} loading={isLoading} value={bed} onChange={setBed} />
         <Input.TextArea rows={2} maxLength={500} placeholder="Lý do đổi phòng (bắt buộc)" value={reason} onChange={(e) => setReason(e.target.value)} />
         {checkedIn && (
           <Checkbox checked={withRecord} onChange={(e) => setWithRecord(e.target.checked)}>

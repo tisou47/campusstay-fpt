@@ -26,6 +26,7 @@ const NAV: NavGroup[] = [
       { key: '/front-desk', label: 'Quầy KTX', roles: [] },
       { key: '/tasks', label: 'Việc cần làm', roles: ['DORM_STAFF', 'DORM_MANAGER'] },
       { key: '/maintenance', label: 'Sửa chữa', roles: ['DORM_STAFF', 'DORM_MANAGER', 'SUPER_ADMIN'] },
+      { key: '/room-changes', label: 'Đổi phòng', roles: ['DORM_MANAGER'] },
       { key: '/students', label: 'Sinh viên', roles: [] },
     ],
   },
