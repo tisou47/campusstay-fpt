@@ -21,6 +21,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ROOM_CHANGE_EXPIRED: 'Lời mời hoán đổi hết hạn',
   ROOM_CHANGE_APPROVED: 'Duyệt đơn đổi phòng',
   ROOM_CHANGE_REJECTED: 'Từ chối đơn đổi phòng',
+  ANNOUNCEMENT_CREATE: 'Đăng tin',
+  ANNOUNCEMENT_PIN: 'Ghim tin',
+  ANNOUNCEMENT_UNPIN: 'Bỏ ghim tin',
+  ANNOUNCEMENT_REMOVE: 'Gỡ tin',
   CHECKOUT_REVIEW_CONFIRM: 'Xác nhận kiểm tra phòng',
   DAMAGE_CHARGE_CREATE: 'Lập khoản bồi thường',
   DAMAGE_SPLIT_EDIT: 'Sửa cách chia bồi thường',
@@ -74,6 +78,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   ACCOUNT: 'Tài khoản',
   MAINTENANCE: 'Phiếu sửa chữa',
   ROOM_CHANGE: 'Đơn đổi phòng',
+  ANNOUNCEMENT: 'Bảng tin',
 }
 
 export const ROLE_LABELS: Record<string, string> = {
