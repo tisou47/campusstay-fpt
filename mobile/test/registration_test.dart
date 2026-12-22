@@ -370,4 +370,27 @@ void main() {
     await tapText(tester, 'Gia hạn');
     expect(find.text(low), findsOneWidget);
   });
+
+  testWidgets('đợt 2: ghi ngày vào ở; giá của đơn là giá từ ngày vào ở', (tester) async {
+    server.data['/me/registration'] = fixture('registration_open')..['moveInOn'] = '2027-01-25';
+    await open(tester);
+    expect(find.text('Đợt 2'), findsOneWidget);
+    expect(find.text('Đợt 2, vào ở từ 25/01/2027, giá tính cho số ngày còn lại của kỳ.'), findsOneWidget);
+  });
+
+  testWidgets('đợt 2: đơn ghi Giá từ ngày vào ở và ngày vào ở; đơn đợt 1 như cũ', (tester) async {
+    final reg = fixture('registration_waiting');
+    (reg['current'] as Map)['moveInOn'] = '2027-01-25';
+    server.data['/me/registration'] = reg;
+    await open(tester);
+    expect(find.text('Giá từ ngày vào ở'), findsOneWidget);
+    expect(find.text('25/01/2027'), findsOneWidget);
+    expect(find.text('Giá cả kỳ'), findsNothing);
+  });
+
+  testWidgets('đợt 1: không có chữ đợt 2', (tester) async {
+    await open(tester, 'registration_waiting');
+    expect(find.text('Giá cả kỳ'), findsOneWidget);
+    expect(find.textContaining('Đợt 2'), findsNothing);
+  });
 }

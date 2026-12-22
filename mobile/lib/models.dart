@@ -102,7 +102,8 @@ class Registration {
       renewal = j['renewal'] == null ? null : Renewal.fromJson(j['renewal']),
       roomTypes = _list(j['roomTypes'], RoomType.fromJson),
       current = j['current'] == null ? null : Application.fromJson(j['current']),
-      surveyDone = j['surveyDone'];
+      surveyDone = j['surveyDone'],
+      moveInOn = j['moveInOn'];
 
   final DateTime now;
   final Term? term;
@@ -118,6 +119,9 @@ class Registration {
   final List<RoomType> roomTypes;
   final Application? current;
   final bool surveyDone;
+
+  /// Round 2 is the open window: prices count from this day. Null in round 1 and from an older server.
+  final String? moveInOn;
 
   bool get lowCredit => creditScore != null && creditScore! < (creditMinToRegister ?? 0);
 
@@ -179,7 +183,8 @@ class Application {
       status = j['status'],
       holdExpiresAt = DateTime.parse(j['holdExpiresAt']),
       note = j['note'],
-      group = j['group'] == null ? null : Group.fromJson(j['group']);
+      group = j['group'] == null ? null : Group.fromJson(j['group']),
+      moveInOn = j['moveInOn'];
 
   final int id;
   final String type;
@@ -190,6 +195,9 @@ class Application {
   final DateTime holdExpiresAt;
   final String? note;
   final Group? group;
+
+  /// Round-2 move-in day; null in round 1.
+  final String? moveInOn;
 
   bool get pending => status == 'PENDING_PAYMENT';
 }
@@ -388,7 +396,9 @@ class MyStay {
       disputedAt = _time(j['disputedAt']),
       disputed = j['disputed'],
       sharedDamages = _list(j['sharedDamages'], SharedDamage.fromJson),
-      termination = j['termination'] == null ? null : Termination.fromJson(j['termination']);
+      termination = j['termination'] == null ? null : Termination.fromJson(j['termination']),
+      checkInDeadline = j['checkInDeadline'],
+      lateCheckIn = j['lateCheckIn'] == null ? null : LateCheckIn.fromJson(j['lateCheckIn']);
 
   final int bookingId;
   final String termName;
@@ -420,6 +430,12 @@ class MyStay {
 
   /// Null unless a decision to leave the dorm is in force.
   final Termination? termination;
+
+  /// The last day to check in; null when not ASSIGNED, when the bed rolls over, or from an older server.
+  final String? checkInDeadline;
+
+  /// Null unless ASSIGNED, or from an older server.
+  final LateCheckIn? lateCheckIn;
 
   /// The decision still to act on: null once the student has checked out.
   Termination? get mustLeave => status == 'CHECKED_IN' || status == 'OVERSTAY' ? termination : null;
@@ -763,4 +779,26 @@ class RoomChangeOptions {
   final bool canSend;
   final String? blockedReason;
   final List<RoomTypeDiff> roomTypes;
+}
+
+/// Checking in after the deadline: whether it may be asked for, the days allowed, and the request if any.
+class LateCheckIn {
+  LateCheckIn.fromJson(Json j)
+    : canRequest = j['canRequest'],
+      earliest = j['earliest'],
+      latest = j['latest'],
+      status = j['status'],
+      requestedOn = j['requestedOn'],
+      approvedOn = j['approvedOn'],
+      decisionNote = j['decisionNote'];
+
+  final bool canRequest;
+  final String? earliest;
+  final String? latest;
+
+  /// PENDING, APPROVED, REJECTED, or null when none was asked for.
+  final String? status;
+  final String? requestedOn;
+  final String? approvedOn;
+  final String? decisionNote;
 }
