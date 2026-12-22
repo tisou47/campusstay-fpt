@@ -8,9 +8,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
+import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.dashboard.DashboardService;
 import vn.edu.fpt.campusstay.operations.StayService;
+import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.AdminDetail;
+import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.ApproveInput;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.Options;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.RequestView;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.SendRequest;
@@ -18,10 +22,13 @@ import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.StudentItem;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -203,6 +210,117 @@ public class RoomChangeService {
         };
         boolean agreed = List.of("PENDING", "APPROVED", "REJECTED").contains(r.status());
         return new StudentItem(incoming || agreed ? view : view.withoutPartner(), incoming, actions);
+    }
+
+    // ---- manager ----
+
+    @Transactional(readOnly = true)
+    public PageResult<RequestView> list(Long buildingId, String status, String kind, int page, int size) {
+        String from = SELECT + "\n" + """
+                WHERE (CAST(:building AS bigint) IS NULL OR bu.id = :building)
+                   AND (CAST(:status AS text) IS NULL OR c.status = :status)
+                   AND (CAST(:kind AS text) IS NULL OR c.kind = :kind)""";
+        Map<String, Object> params = new HashMap<>(); // filters may be null
+        params.put("building", buildingId);
+        params.put("status", status);
+        params.put("kind", kind);
+        params.put("size", size);
+        params.put("offset", (long) page * size);
+        long total = jdbc.sql("SELECT count(*) FROM (" + from + ") x").params(params).query(Long.class).single();
+        return new PageResult<>(jdbc.sql(from + " ORDER BY c.status = 'PENDING' DESC, c.id DESC LIMIT :size OFFSET :offset")
+                .params(params).query(RequestView.class).list(), total, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminDetail get(long id) {
+        Row r = row(id, "");
+        return new AdminDetail(view(id), r.kind().equals("MOVE") && r.status().equals("PENDING") ? targets(r) : List.of());
+    }
+
+    /** The move and the decision commit together: if the stay cannot move, the request keeps waiting. */
+    @Transactional
+    public AdminDetail approve(long id, ApproveInput body) {
+        Row r = lockPending(id);
+        String reason = "Đơn " + view(id).code() + ": " + r.reason();
+        BigDecimal diff = BigDecimal.ZERO;
+        long newBooking;
+        Long partnerNewBooking = null;
+        if (r.kind().equals("SWAP")) {
+            lockStudents(r.studentId(), r.partnerStudentId());
+            Living sender = living(r.studentId()).orElse(null);
+            Living partner = living(r.partnerStudentId()).orElse(null);
+            if (sender == null || partner == null || !holdsRequestBeds(r, sender, partner) || renewed(sender.bookingId())
+                    || !mayTrade(sender, partner)) {
+                throw new BusinessException(HttpStatus.CONFLICT, "REQUEST_STALE",
+                        "Lượt ở của một bên đã thay đổi, hãy từ chối đơn này");
+            }
+            StayService.SwapResult swapped = stays.swap(r.bookingId(), r.partnerBookingId(), reason);
+            newBooking = swapped.first().id();
+            partnerNewBooking = swapped.second().id();
+        } else {
+            if (body.bedSpaceId() == null) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "BED_REQUIRED", "Hãy chọn giường mới");
+            }
+            lockStudents(r.studentId());
+            if (renewed(r.bookingId())) {
+                throw renewedError("Sinh viên đã gia hạn kỳ sau với giường này, hãy từ chối đơn");
+            }
+            BigDecimal max = maxDiff(r);
+            // A bed that is no longer free is not "too expensive": transfer says what is wrong with it.
+            if (stays.transferTargets(r.bookingId()).stream()
+                    .anyMatch(t -> t.bedSpaceId() == body.bedSpaceId() && t.diff().compareTo(max) > 0)) {
+                throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "BED_TOO_EXPENSIVE",
+                        "Giường này đắt hơn mức sinh viên đã xin");
+            }
+            StayService.TransferResult moved = stays.transfer(r.bookingId(),
+                    new StayService.TransferInput(body.bedSpaceId(), reason, body.inspection()));
+            newBooking = moved.booking().id();
+            diff = moved.diff();
+            stays.requireCheckInReport(newBooking);
+        }
+        decide(r, "APPROVED", "new_booking_id = ?, partner_new_booking_id = ?", newBooking, partnerNewBooking);
+        audit.record("ROOM_CHANGE_APPROVED", AuditTarget.roomChange(id), Map.of("status", "PENDING"),
+                Map.of("status", "APPROVED", "bookingId", newBooking), null);
+        notifier.approved(id, diff);
+        return get(id);
+    }
+
+    @Transactional
+    public AdminDetail reject(long id, String note) {
+        Row r = lockPending(id);
+        decide(r, "REJECTED", "decision_note = ?", note.strip());
+        audit.record("ROOM_CHANGE_REJECTED", AuditTarget.roomChange(id), Map.of("status", "PENDING"),
+                Map.of("status", "REJECTED"), note.strip());
+        notifier.rejected(id);
+        return get(id);
+    }
+
+    private Row lockPending(long id) {
+        Row r = lockRow(id);
+        if (!r.status().equals("PENDING")) {
+            throw closed();
+        }
+        return r;
+    }
+
+    private void decide(Row r, String status, String set, Object... values) {
+        List<Object> params = new ArrayList<>(Arrays.asList(values)); // a MOVE has no partner booking
+        Timestamp now = Timestamp.from(clock.instant());
+        params.addAll(Arrays.asList(status, CurrentUser.id(), now, now, r.id()));
+        jdbc.sql("UPDATE room_change_requests SET " + set
+                        + ", status = ?, decided_by = ?, decided_at = ?, updated_at = ? WHERE id = ?")
+                .params(params).update();
+    }
+
+    private List<StayService.TransferTarget> targets(Row r) {
+        BigDecimal max = maxDiff(r);
+        return stays.transferTargets(r.bookingId()).stream().filter(t -> t.diff().compareTo(max) <= 0).toList();
+    }
+
+    /** What the student agreed to pay by naming a room type; without one, nothing. */
+    private BigDecimal maxDiff(Row r) {
+        return stays.typeDiffs(r.bookingId()).stream().filter(t -> Objects.equals(t.roomTypeId(), r.wantedRoomTypeId()))
+                .map(StayService.TypeDiff::diff).findFirst().orElse(BigDecimal.ZERO);
     }
 
     // ---- rules ----

@@ -1,9 +1,11 @@
 package vn.edu.fpt.campusstay.roomchange;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import vn.edu.fpt.campusstay.operations.InspectionService;
 import vn.edu.fpt.campusstay.operations.StayService;
 
 import java.time.Instant;
@@ -33,4 +35,12 @@ public final class RoomChangeViews {
 
     public record SendRequest(@NotNull @Pattern(regexp = "MOVE|SWAP") String kind, @NotBlank @Size(max = 500) String reason,
                               Long wantedRoomTypeId, @Size(max = 20) String partnerStudentCode) {}
+
+    /** {@code targets}: the beds a waiting MOVE may be given; empty otherwise. */
+    public record AdminDetail(RequestView request, List<StayService.TransferTarget> targets) {}
+
+    /** Both fields are for a MOVE, which needs the bed; a SWAP ignores them. */
+    public record ApproveInput(Long bedSpaceId, @Valid InspectionService.RecordInput inspection) {}
+
+    public record RejectInput(@NotBlank @Size(max = 500) String note) {}
 }
