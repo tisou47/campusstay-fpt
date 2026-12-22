@@ -13,6 +13,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatusTag } from '../components/ui/StatusTag'
 import { bookingStatusTone } from '../lib/tasks'
+import { FamilyDayDeskTab } from './FamilyDayDeskTab'
 import { LateCheckInTab } from './LateCheckInTab'
 import { fmtDate } from './TermsPage'
 
@@ -29,7 +30,10 @@ export function FrontDeskPage() {
           { key: 'search', label: 'Tra cứu', children: <SearchTab /> },
           { key: 'forced', label: 'Cần check-out bắt buộc', children: <ForcedTab /> },
           { key: 'no-show', label: 'Sắp no-show', children: <NoShowTab /> },
-          ...(canSeeLate ? [{ key: 'late', label: 'Nhận phòng muộn', children: <LateCheckInTab /> }] : []),
+          ...(canSeeLate ? [
+            { key: 'late', label: 'Nhận phòng muộn', children: <LateCheckInTab /> },
+            { key: 'family-day', label: 'Ngày gia đình', children: <FamilyDayDeskTab /> },
+          ] : []),
         ]}
       />
     </Space>

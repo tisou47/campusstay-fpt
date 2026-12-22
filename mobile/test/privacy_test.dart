@@ -48,6 +48,13 @@ void main() {
     ]) {
       expect(find.textContaining(head, findRichText: true), findsOneWidget);
     }
+    expect(
+      find.textContaining(
+        'kiểm tra và sửa chữa; họ tên, quan hệ và năm sinh của người thân bạn đăng ký ngày gia đình (tự xóa sau 90 ngày).',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Tải dữ liệu của bạn trên web.'), findsOneWidget);
     server.data['/me/privacy'] = privacy({'readVersion': '2026-12', 'readAt': '2026-12-20T03:00:00Z'});
     await tapText(tester, 'Tôi đã đọc');

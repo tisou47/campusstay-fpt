@@ -9,6 +9,7 @@ import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 import 'check_out.dart';
+import 'family_day.dart';
 import 'late_check_in.dart';
 import 'maintenance.dart';
 import 'record.dart';
@@ -65,6 +66,7 @@ class RoomScreen extends StatelessWidget {
       else if (open.isEmpty)
         const Notice(NoticeKind.info, 'Bạn chưa có phòng trong kỳ nào'),
       if (room.status == 'ALLOCATED') ..._roommates(room),
+      ...familyDaySections(context, store),
       if (withCode == null && stays.any((s) => _leaving.contains(s.status) || _past.contains(s.status)))
         TextButton(
           onPressed: () => openRoomChange(context, store, living: false),

@@ -95,3 +95,15 @@ test('thẻ buộc rời ghi vì sao: bảo lưu, thôi học, quá hạn rời'
   expect(row(2)).toContain('Thôi học')
   expect(row(2)).not.toContain('Quá hạn rời')
 })
+
+test('thẻ ngày gia đình chỉ có ở nhân viên KTX và quản lý', async () => {
+  const tab = () => Array.from(document.querySelectorAll('[role=tab]')).some((t) => t.textContent === 'Ngày gia đình')
+  await search('ACCOUNTANT')
+  expect(tab()).toBe(false)
+  await act(async () => root.render(null))
+  await search('DORM_STAFF')
+  expect(tab()).toBe(true)
+  await act(async () => root.render(null))
+  await search('DORM_MANAGER')
+  expect(tab()).toBe(true)
+})
