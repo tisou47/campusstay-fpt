@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -277,6 +278,63 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
         long app = count("SELECT id FROM room_applications WHERE student_id = ?", a);
         assertThat(registrations.settleLate(app)).isEqualTo(RegistrationService.LateOutcome.HOLD);
         assertThat(count("SELECT count(*) FROM bookings WHERE student_id = ? AND term_id = ?", a, spring)).isZero();
+    }
+
+    /** The bank transfer for a lapsed renewal and the approval overlap: whichever commits first, the other sees it. */
+    @Test
+    void latePaymentWaitsForARunningApproval() throws Exception {
+        long a = living("SE200001", room101);
+        renewal(a, "EXPIRED");
+        long app = count("SELECT id FROM room_applications WHERE student_id = ?", a);
+        long id = sendMove(a, null);
+        CompletableFuture<RegistrationService.LateOutcome> late = overlap(() -> approve(id, freeBed(room102)).andExpect(status().isOk()),
+                () -> registrations.settleLate(app));
+        assertThat(late.get(20, TimeUnit.SECONDS)).isEqualTo(RegistrationService.LateOutcome.HOLD);
+    }
+
+    @Test
+    void approvalWaitsForARunningLatePayment() throws Exception {
+        long a = living("SE200001", room101);
+        long b = living("SE200002", room102);
+        renewal(a, "EXPIRED");
+        renewal(b, "EXPIRED");
+        long appA = count("SELECT id FROM room_applications WHERE student_id = ?", a);
+        long appB = count("SELECT id FROM room_applications WHERE student_id = ?", b);
+        long swap = acceptedSwap(a, b);
+        assertThat(overlap(() -> registrations.settleLate(appB), () -> codeOf(call(manager, "POST", admin(swap) + "/approve", "{}")))
+                .get(20, TimeUnit.SECONDS)).isEqualTo("REQUEST_STALE");
+        reject(swap, "Đã gia hạn").andExpect(status().isOk());
+
+        long move = sendMove(a, null);
+        long target = freeBed(room102);
+        assertThat(overlap(() -> registrations.settleLate(appA), () -> codeOf(approve(move, target))).get(20, TimeUnit.SECONDS))
+                .isEqualTo("RENEWED");
+        assertThat(bedOf(a)).isEqualTo(jdbc.sql("SELECT renewal_bed_space_id FROM room_applications WHERE id = ?").param(appA)
+                .query(Long.class).single());
+    }
+
+    private String codeOf(ResultActions r) throws Exception {
+        return r.andReturn().getResponse().getStatus() < 300 ? "OK" : read(r, "$.code");
+    }
+
+    /** Runs {@code second} while the transaction of {@code first} is still open. */
+    private <T> CompletableFuture<T> overlap(Callable<?> first, Callable<T> second) {
+        return tx.execute(s -> {
+            try {
+                first.call();
+                CompletableFuture<T> f = CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return second.call();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+                Thread.sleep(700);
+                return f;
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
     }
 
     private void stale(long id) throws Exception {

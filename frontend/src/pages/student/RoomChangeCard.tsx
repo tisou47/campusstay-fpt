@@ -36,7 +36,7 @@ export function RoomChangeCard({ living }: { living: boolean }) {
       qc.invalidateQueries({ queryKey: ['me', 'room'] })
     },
   })
-  if (!living && !query.data?.length) return null
+  if (!living && !query.isError && !query.data?.length) return null
 
   return (
     <Card title="Đổi phòng"

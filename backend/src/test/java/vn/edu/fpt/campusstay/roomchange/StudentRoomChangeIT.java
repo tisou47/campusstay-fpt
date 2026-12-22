@@ -1,7 +1,6 @@
 package vn.edu.fpt.campusstay.roomchange;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.ResultActions;
 import vn.edu.fpt.campusstay.common.Gender;
 
@@ -9,6 +8,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -193,26 +193,55 @@ class StudentRoomChangeIT extends RoomChangeTestBase {
     }
 
     @Test
+    void invitationsAreLimitedPerDay() throws Exception {
+        long a = living("SE200001", room101);
+        living("SE200002", room102);
+        for (int i = 0; i < 5; i++) {
+            call(token(a), "POST", path(invite(a, "SE200002"), "cancel"), null).andExpect(status().isOk());
+        }
+        for (String code : List.of("SE200002", "SE999999")) {
+            call(token(a), "POST", ME, swap(code)).andExpect(status().isTooManyRequests())
+                    .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
+        }
+        call(token(a), "POST", path(sendMove(a, null), "cancel"), null).andExpect(status().isOk());
+        clock.set(clock.instant().plus(Duration.ofDays(1)));
+        invite(a, "SE200002");
+    }
+
+    @Test
     void concurrentAcceptsOnlyOneWins() throws Exception {
         long p = living("SE200009", room102);
         long one = invite(living("SE200001", room101), "SE200009");
         long two = invite(living("SE200002", room101), "SE200009");
-        List<CompletableFuture<Integer>> both = tx.execute(s -> {
-            jdbc.sql("SELECT id FROM students WHERE id = ? FOR UPDATE").param(p).query(Long.class).single();
-            List<CompletableFuture<Integer>> f = List.of(accept(p, one), accept(p, two));
-            sleep(700); // both wait on the student row
+        onlyOneWins(p, () -> List.of(post(p, path(one, "accept"), null), post(p, path(two, "accept"), null)));
+    }
+
+    @Test
+    void sendWhileAcceptingOnlyOneWins() throws Exception {
+        long p = living("SE200009", room102);
+        long one = invite(living("SE200001", room101), "SE200009");
+        onlyOneWins(p, () -> List.of(post(p, path(one, "accept"), null), post(p, ME, move(null))));
+    }
+
+    /** Both requests wait on the student row, then one succeeds and the other is told a request is already open. */
+    private void onlyOneWins(long student, Supplier<List<CompletableFuture<String>>> requests) throws Exception {
+        List<CompletableFuture<String>> both = tx.execute(s -> {
+            jdbc.sql("SELECT id FROM students WHERE id = ? FOR UPDATE").param(student).query(Long.class).single();
+            List<CompletableFuture<String>> f = requests.get();
+            sleep(700);
             return f;
         });
         assertThat(List.of(both.get(0).get(20, TimeUnit.SECONDS), both.get(1).get(20, TimeUnit.SECONDS)))
-                .containsExactlyInAnyOrder(200, HttpStatus.CONFLICT.value());
+                .containsExactlyInAnyOrder("OK", "ALREADY_OPEN");
         assertThat(count("SELECT count(*) FROM room_change_requests WHERE status = 'PENDING'")).isEqualTo(1);
     }
 
-    private CompletableFuture<Integer> accept(long student, long id) {
+    private CompletableFuture<String> post(long student, String path, String body) {
         String t = token(student);
         return CompletableFuture.supplyAsync(() -> {
             try {
-                return call(t, "POST", path(id, "accept"), null).andReturn().getResponse().getStatus();
+                ResultActions r = call(t, "POST", path, body);
+                return r.andReturn().getResponse().getStatus() < 300 ? "OK" : read(r, "$.code");
             } catch (Exception e) {
                 throw new IllegalStateException(e);
             }

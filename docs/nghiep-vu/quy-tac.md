@@ -94,7 +94,7 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-XP-07 | Trạng thái đơn còn giữ giường lấy từ một danh sách chung. | CampusStay: đặc tả lát 13 | — | `registration/BookingStatuses` | Đang chạy |
 | BR-XP-08 | Lời giải thích ghép phòng do AI viết chỉ để tham khảo, không quyết định việc xếp phòng; dữ liệu gửi đi không có thông tin định danh sinh viên. | CampusStay: đặc tả lát 32 | — | `allocation/ExplanationService`, `ExplanationPrompt` | Đang chạy |
 | BR-XP-09 | Sinh viên đang ở gửi đơn chuyển phòng kèm lý do, có thể ghi loại phòng mong muốn. Không gửi được khi còn hóa đơn quá hạn, đang có đơn chưa xong, hoặc đã gia hạn kỳ sau. Quản lý chỉ xếp được giường không đắt hơn loại đã xin (không ghi loại thì không đắt hơn phòng hiện tại). Sinh viên khai biên bản nhận phòng cho giường mới nếu quản lý chưa lập. | CampusStay: đặc tả 22/12/2026 đổi phòng §4 | `CHECKIN_REPORT_HOURS` | `roomchange/RoomChangeService` | Đang chạy |
-| BR-XP-10 | Hai sinh viên hoán đổi giường khi hai phòng khác nhau, cùng giới tính và cùng giá trong kỳ; bạn được mời phải đồng ý trong hạn, rồi quản lý duyệt. Hai lượt ở đổi cùng lúc, không phát sinh tiền. | CampusStay: đặc tả 22/12/2026 đổi phòng §4 | `ROOM_SWAP_INVITE_DAYS` | `RoomChangeService`, `StayService.swap` | Đang chạy |
+| BR-XP-10 | Hai sinh viên hoán đổi giường khi hai phòng khác nhau, cùng giới tính và cùng giá trong kỳ; bạn được mời phải đồng ý trong hạn, rồi quản lý duyệt. Mỗi người gửi tối đa 5 lời mời trong 24 giờ. Hai lượt ở đổi cùng lúc, không phát sinh tiền. | CampusStay: đặc tả 22/12/2026 đổi phòng §4 | `ROOM_SWAP_INVITE_DAYS` | `RoomChangeService`, `StayService.swap` | Đang chạy |
 
 ## Nhận phòng, trả phòng, biên bản, mã cửa, ở quá hạn (`NP`)
 

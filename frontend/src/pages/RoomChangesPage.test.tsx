@@ -147,6 +147,23 @@ test('a refused approval reloads the request', async () => {
   await vi.waitFor(() => expect(detailReads(2)).toBeGreaterThan(before))
 })
 
+test('a request cancelled meanwhile closes the approval dialog', async () => {
+  const base = vi.mocked(api).getMockImplementation()!
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.endsWith('/approve')) {
+      requests = [move, { ...swap, status: 'CANCELLED' }]
+      throw new ApiErrorResponse(409, 'REQUEST_CLOSED', 'Đơn này đã thay đổi, hãy tải lại', null)
+    }
+    return base(path, init)
+  })
+  await render()
+  await open(2)
+  await act(async () => button('Duyệt')!.click())
+  await vi.waitFor(() => expect(button('Duyệt và hoán đổi')).toBeTruthy())
+  await act(async () => button('Duyệt và hoán đổi')!.click())
+  await vi.waitFor(() => expect(document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal:not(.ant-zoom-leave)')).toBeNull())
+})
+
 test('a decided request has no buttons and shows the note', async () => {
   requests = [{ ...move, status: 'REJECTED', decisionNote: 'Hết giường' }]
   await render()

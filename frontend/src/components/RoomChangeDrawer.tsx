@@ -50,6 +50,7 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
     setDialog(d)
   }
   const request = detail.data?.request
+  const pending = request?.status === 'PENDING' // the student may cancel while a dialog is open
   const isMove = request?.kind === 'MOVE'
   const targets = detail.data?.targets
   const free = targets?.some((t) => t.bedSpaceId === bed) ?? false // a reload may have dropped the chosen bed
@@ -72,7 +73,7 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
           </Space>
         )}
       </QueryState>
-      <Modal open={dialog === 'approve'} title={isMove ? 'Duyệt chuyển phòng' : 'Duyệt hoán đổi giường'} cancelText="Đóng"
+      <Modal open={pending && dialog === 'approve'} title={isMove ? 'Duyệt chuyển phòng' : 'Duyệt hoán đổi giường'} cancelText="Đóng"
         okText={isMove ? 'Duyệt và chuyển' : 'Duyệt và hoán đổi'} confirmLoading={act.isPending} width={withRecord ? 900 : 640}
         okButtonProps={{ disabled: isMove && (!free || uploading) }} onCancel={() => setDialog(null)} destroyOnHidden
         onOk={() => act.mutate({
@@ -99,7 +100,7 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
           </Typography.Text>
         )}
       </Modal>
-      <Modal open={dialog === 'reject'} title="Từ chối đơn" okText="Gửi từ chối" cancelText="Đóng" okButtonProps={{ danger: true }}
+      <Modal open={pending && dialog === 'reject'} title="Từ chối đơn" okText="Gửi từ chối" cancelText="Đóng" okButtonProps={{ danger: true }}
         confirmLoading={act.isPending} onCancel={() => setDialog(null)}
         onOk={() => {
           setTried(true)

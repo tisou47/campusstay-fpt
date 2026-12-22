@@ -6,8 +6,9 @@ import '../models.dart';
 import '../student_store.dart';
 import '../widgets.dart';
 
-void openRoomChange(BuildContext context, StudentStore store) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RoomChangeScreen(store)));
+/// [living]: checked in now, so a request may be sent; otherwise only the old requests show.
+void openRoomChange(BuildContext context, StudentStore store, {required bool living}) =>
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RoomChangeScreen(store, living: living)));
 
 String _diffText(num diff) => diff > 0
     ? 'Thu thêm ${formatVnd(diff)}'
@@ -17,9 +18,10 @@ String _diffText(num diff) => diff > 0
 
 /// The student's room-change requests and the invitations to swap beds (spec 2026-12-22 doi-phong §5.4).
 class RoomChangeScreen extends StatefulWidget {
-  const RoomChangeScreen(this.store, {super.key});
+  const RoomChangeScreen(this.store, {super.key, required this.living});
 
   final StudentStore store;
+  final bool living;
 
   @override
   State<RoomChangeScreen> createState() => _RoomChangeScreenState();
@@ -62,11 +64,13 @@ class _RoomChangeScreenState extends Loading<RoomChangeScreen, (List<RoomChange>
               spacing: 8,
               children: [
                 ...errorNotice,
-                FilledButton(
-                  onPressed: options != null && options.canSend ? () => _send(options) : null,
-                  child: const Text('Xin đổi phòng'),
-                ),
-                if (options?.blockedReason != null) Text(options!.blockedReason!),
+                if (widget.living) ...[
+                  FilledButton(
+                    onPressed: options != null && options.canSend ? () => _send(options) : null,
+                    child: const Text('Xin đổi phòng'),
+                  ),
+                  if (options?.blockedReason != null) Text(options!.blockedReason!),
+                ],
                 if (data != null && data!.$1.isEmpty) const Text('Bạn chưa có đơn đổi phòng nào.'),
                 for (final r in data?.$1 ?? <RoomChange>[]) _card(r),
               ],
@@ -240,6 +244,7 @@ class _SendScreenState extends State<_SendScreen> {
               TextField(
                 key: const ValueKey('partner'),
                 controller: _partner,
+                onChanged: (_) => setState(() {}), // the error goes as soon as there is text
                 maxLength: 20,
                 decoration: InputDecoration(
                   labelText: 'MSSV của bạn muốn hoán đổi',
@@ -253,6 +258,7 @@ class _SendScreenState extends State<_SendScreen> {
             TextField(
               key: const ValueKey('reason'),
               controller: _reason,
+              onChanged: (_) => setState(() {}), // the error goes as soon as there is text
               maxLength: 500,
               maxLines: 3,
               decoration: InputDecoration(

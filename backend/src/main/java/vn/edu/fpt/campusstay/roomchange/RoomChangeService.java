@@ -61,6 +61,8 @@ public class RoomChangeService {
             LEFT JOIN rooms pr ON pr.id = pbs.room_id LEFT JOIN buildings pbu ON pbu.id = pr.building_id
             LEFT JOIN room_types w ON w.id = c.wanted_room_type_id""".formatted(CODE);
 
+    static final int MAX_INVITATIONS_PER_DAY = 5;
+
     /** Where a student sleeps now: CHECKED_IN in an open or running term. */
     record Living(long bookingId, long studentId, long termId, long bedSpaceId, long roomId, long roomTypeId, String gender) {}
 
@@ -113,6 +115,7 @@ public class RoomChangeService {
         Living me = requireEligible(studentId);
         Living partner = null;
         if (swap) {
+            requireInvitationsLeft(studentId);
             partner = partner(body.partnerStudentCode().strip()).filter(p -> mayTrade(me, p))
                     .orElseThrow(() -> notAllowed("Không gửi được lời mời hoán đổi cho MSSV này"));
         } else if (body.wantedRoomTypeId() != null
@@ -188,6 +191,16 @@ public class RoomChangeService {
         return item(studentId, id);
     }
 
+    /** Each invitation sends a notice and an email, and says that the MSSV lives here at the same price. */
+    private void requireInvitationsLeft(long studentId) {
+        int sent = jdbc.sql("SELECT count(*) FROM room_change_requests WHERE student_id = ? AND kind = 'SWAP' AND created_at > ?")
+                .params(studentId, Timestamp.from(clock.instant().minus(Duration.ofDays(1)))).query(Integer.class).single();
+        if (sent >= MAX_INVITATIONS_PER_DAY) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
+                    "Bạn đã gửi " + MAX_INVITATIONS_PER_DAY + " lời mời hoán đổi trong 24 giờ qua. Hãy thử lại sau.");
+        }
+    }
+
     private Row requireInvitation(long studentId, long id) {
         Row r = lockRow(id);
         if (!Objects.equals(r.partnerStudentId(), studentId)) {
@@ -251,10 +264,12 @@ public class RoomChangeService {
             Living partner = living(r.partnerStudentId()).orElse(null);
             if (sender == null || partner == null || !holdsRequestBeds(r, sender, partner) || renewed(sender.bookingId())
                     || !mayTrade(sender, partner)) {
-                throw new BusinessException(HttpStatus.CONFLICT, "REQUEST_STALE",
-                        "Lượt ở của một bên đã thay đổi, hãy từ chối đơn này");
+                throw stale();
             }
             StayService.SwapResult swapped = stays.swap(r.bookingId(), r.partnerBookingId(), reason);
+            if (renewed(r.bookingId()) || renewed(r.partnerBookingId())) {
+                throw stale(); // see below: a late payment restored a renewal while swap waited for the stays
+            }
             newBooking = swapped.first().id();
             partnerNewBooking = swapped.second().id();
         } else {
@@ -263,7 +278,7 @@ public class RoomChangeService {
             }
             lockStudents(r.studentId());
             if (renewed(r.bookingId())) {
-                throw renewedError("Sinh viên đã gia hạn kỳ sau với giường này, hãy từ chối đơn");
+                throw renewedByStudent();
             }
             BigDecimal max = maxDiff(r);
             // A bed that is no longer free is not "too expensive": transfer says what is wrong with it.
@@ -274,6 +289,10 @@ public class RoomChangeService {
             }
             StayService.TransferResult moved = stays.transfer(r.bookingId(),
                     new StayService.TransferInput(body.bedSpaceId(), reason, body.inspection()));
+            // Again now that transfer holds the stay's lock: settleLate restores a renewal under the same lock.
+            if (renewed(r.bookingId())) {
+                throw renewedByStudent();
+            }
             newBooking = moved.booking().id();
             diff = moved.diff();
             stays.requireCheckInReport(newBooking);
@@ -283,6 +302,14 @@ public class RoomChangeService {
                 Map.of("status", "APPROVED", "bookingId", newBooking), null);
         notifier.approved(id, diff);
         return get(id);
+    }
+
+    private static BusinessException stale() {
+        return new BusinessException(HttpStatus.CONFLICT, "REQUEST_STALE", "Lượt ở của một bên đã thay đổi, hãy từ chối đơn này");
+    }
+
+    private static BusinessException renewedByStudent() {
+        return renewedError("Sinh viên đã gia hạn kỳ sau với giường này, hãy từ chối đơn");
     }
 
     @Transactional

@@ -99,7 +99,10 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('reason')), 'Gần lớp');
     await tapText(tester, 'Gửi đơn');
     expect(sent(), isEmpty);
+    expect(find.text('Nhập MSSV.'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('partner')), ' SE180002 ');
+    await tester.pump();
+    expect(find.text('Nhập MSSV.'), findsNothing);
     await tapText(tester, 'Gửi đơn');
     expect(jsonDecode(sent().single.body), {'kind': 'SWAP', 'reason': 'Gần lớp', 'partnerStudentCode': 'SE180002'});
   });
@@ -144,6 +147,19 @@ void main() {
     expect(find.text('Sửa chữa'), findsOneWidget);
     expect(find.text('Đổi phòng'), findsNothing);
   });
+
+  for (final status in ['OVERSTAY', 'CHECKED_OUT']) {
+    testWidgets('$status: vẫn xem lại được đơn cũ, không gửi được đơn mới', (tester) async {
+      server.data['/me/stays'] = [
+        stay({'status': status}),
+      ];
+      server.data['/me/room-changes'] = [_item(status: 'REJECTED', actions: const [], note: 'Hết giường')];
+      await openApp(tester, server, tab: 'Phòng');
+      await tapText(tester, 'Xem đơn đổi phòng cũ');
+      expect(find.text('Ghi chú: Hết giường'), findsOneWidget);
+      expect(find.text('Xin đổi phòng'), findsNothing);
+    });
+  }
 
   testWidgets('màn nhỏ, chữ to: không tràn', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;

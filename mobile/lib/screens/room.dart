@@ -64,6 +64,11 @@ class RoomScreen extends StatelessWidget {
       else if (open.isEmpty)
         const Notice(NoticeKind.info, 'Bạn chưa có phòng trong kỳ nào'),
       if (room.status == 'ALLOCATED') ..._roommates(room),
+      if (withCode == null && stays.any((s) => _leaving.contains(s.status) || _past.contains(s.status)))
+        TextButton(
+          onPressed: () => openRoomChange(context, store, living: false),
+          child: const Text('Xem đơn đổi phòng cũ'),
+        ),
       if (past.isNotEmpty)
         Section(
           title: 'Các lần ở trước',
@@ -206,7 +211,7 @@ class _StayCard extends StatelessWidget {
             child: const Text('Trả phòng'),
           ),
         if (stay.status == 'CHECKED_IN')
-          OutlinedButton(onPressed: () => openRoomChange(context, store), child: const Text('Đổi phòng')),
+          OutlinedButton(onPressed: () => openRoomChange(context, store, living: true), child: const Text('Đổi phòng')),
         if (stay.status == 'CHECKED_IN' || stay.status == 'OVERSTAY')
           OutlinedButton(onPressed: () => openMaintenance(context, store, stay), child: const Text('Sửa chữa')),
         if (stay.status != 'ASSIGNED' && stay.reportDueAt == null)

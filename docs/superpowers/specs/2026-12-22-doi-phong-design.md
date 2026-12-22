@@ -79,7 +79,7 @@ Nhãn: `INVITED` "Chờ người được mời đồng ý", `PENDING` "Chờ du
    `CHECKED_IN` cùng kỳ; khác phòng; cùng giá phòng kỳ đó (cùng loại phòng, hoặc cả hai loại có giá trong
    `term_room_prices` và bằng nhau); chưa gia hạn kỳ sau. Phòng theo giới tính nên cùng phòng-khác-giới không xảy ra, nhưng vẫn kiểm.
    Sai bất kỳ điều nào → 422 `SWAP_NOT_ALLOWED` với **một** câu chung "Không gửi được lời mời hoán đổi cho MSSV này"
-   (không lộ bạn kia có ở KTX hay không). Hạn trả lời = lúc gửi + `ROOM_SWAP_INVITE_DAYS` ngày (mặc định 3, 1–14).
+   (không lộ bạn kia có ở KTX hay không). Tối đa 5 lời mời trong 24 giờ → 429 `TOO_MANY_ATTEMPTS`. Hạn trả lời = lúc gửi + `ROOM_SWAP_INVITE_DAYS` ngày (mặc định 3, 1–14).
 4. **Trả lời lời mời**: chỉ người được mời, khi `INVITED` và chưa hết hạn. Đồng ý → kiểm lại toàn bộ điều kiện ở mục 1
    cho **người được mời** và mục 3 cho cả cặp; qua thì `PENDING`. Một người được nhận nhiều lời mời; đồng ý một cái
    thì những cái khác đến lượt họ không đồng ý được nữa (vì quy tắc "một đơn mở"), vẫn từ chối được.

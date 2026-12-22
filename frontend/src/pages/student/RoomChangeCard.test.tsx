@@ -164,3 +164,10 @@ test('without a stay: old requests stay visible, no send button; nothing at all 
   await vi.waitFor(() => expect(document.body.textContent).toContain('Hết giường'))
   expect(button('Xin đổi phòng')).toBeUndefined()
 })
+
+test('without a stay a failed load says so instead of hiding the card', async () => {
+  vi.mocked(api).mockRejectedValue(new ApiErrorResponse(400, 'X', 'Lỗi', null))
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App><RoomChangeCard living={false} /></App></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được đơn đổi phòng.'))
+})
