@@ -189,6 +189,11 @@ public class DashboardService {
         if (CurrentUser.hasRole(Role.DORM_MANAGER)) {
             items.add(new TodoItem("LATE_CHECKIN", "Đơn xin nhận phòng muộn chờ duyệt", late.pendingCount(), "/front-desk?tab=late"));
         }
+        if (CurrentUser.hasRole(Role.ACCOUNTANT) || CurrentUser.hasRole(Role.DORM_MANAGER)) {
+            items.add(new TodoItem("PAYMENT_REPORT", "Sinh viên báo đã chuyển khoản, chờ kiểm tra",
+                    jdbc.sql("SELECT count(*) FROM payment_reports WHERE status = 'WAITING'").query(Long.class).single(),
+                    "/payments?tab=reports"));
+        }
         items.addAll(List.of(
                 new TodoItem("UPCOMING_NO_SHOW", "Sắp no-show (chưa nhận phòng)", upcoming.size(), "/front-desk?tab=no-show"),
                 new TodoItem("FORCED_CHECKOUT", "Cần check-out bắt buộc", stays.forcedCheckouts().size(), "/front-desk?tab=forced"),
