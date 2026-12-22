@@ -227,6 +227,7 @@ class _RecordScreenState extends State<RecordScreen> {
             Text(labelOf(itemScope, item.scope), style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
+        if (item.condition != 'OK') Text('Sổ tài sản đang ghi: ${labelOf(condition, item.condition)}'),
         if (atCheckIn != null)
           Text(
             'Lúc nhận: ${labelOf(condition, atCheckIn.condition)}${atCheckIn.note == null ? '' : ' (${atCheckIn.note})'}',

@@ -126,8 +126,35 @@ class RecordFromRegisterIT extends SelfServiceTestBase {
         submitCheckIn(Map.of("DESK", "MISSING")).andExpect(status().isCreated());
         assertThat(condition(asset(room, "B1", "DESK"))).isEqualTo("MISSING");
         assertThat(condition(asset(room, null, "DOOR"))).isEqualTo("DAMAGED");
-        assertThat(jdbc.sql("SELECT items @> '[{\"code\":\"DOOR\",\"condition\":\"OK\"}]' FROM inspection_records WHERE booking_id = ?")
-                .param(ba).query(Boolean.class).single()).isTrue();
+    }
+
+    /** Spec §2: never charged for what was broken before they came, even when they tapped "Tất cả Tốt" on it. */
+    @Test
+    void okOnAThingAlreadyBrokenIsNotChargedLater() throws Exception {
+        broken("B1", "DESK");
+        broken(null, "AIR_CON");
+        selfCheckIn();
+        submitCheckIn(Map.of()).andExpect(status().isCreated());
+        assertThat(jdbc.sql("""
+                        SELECT e->>'code' || ':' || (e->>'condition') || ':' || (e->>'note') FROM inspection_records r,
+                            jsonb_array_elements(r.items) e WHERE r.booking_id = ? AND e->>'condition' <> 'OK' ORDER BY 1""")
+                .param(ba).query(String.class).list()).containsExactly(
+                "AIR_CON:DAMAGED:Sinh viên chọn Tốt; sổ tài sản đã ghi hỏng từ trước",
+                "DESK:DAMAGED:Sinh viên chọn Tốt; sổ tài sản đã ghi hỏng từ trước");
+        previewCheckOut(items(Map.of("DESK", "DAMAGED", "AIR_CON", "DAMAGED"))).andExpect(jsonPath("$.damageAmount").value(0));
+    }
+
+    /** App 1.3.0 after a change of term: the old room only waits for its settlement, the new one needs the record. */
+    @Test
+    void withoutBookingIdAStayAlreadyLeftIsNotAsked() throws Exception {
+        long next = room(r4, "102", Gender.MALE);
+        gone(next, null, "AIR_CON");
+        long now = booking(a, bed(next, "B1"), spring, "ASSIGNED");
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN' WHERE id = ?").param(now).update();
+        for (String left : List.of("CHECKOUT_PENDING", "CHECKOUT_REVIEW")) {
+            jdbc.sql("UPDATE bookings SET status = ? WHERE id = ?").params(left, ba).update();
+            mine(a, "").andExpect(status().isOk()).andExpect(jsonPath("$.items[*].code", not(hasItem("AIR_CON"))));
+        }
     }
 
     @Test

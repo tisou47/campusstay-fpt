@@ -122,6 +122,14 @@ void main() {
     expect(enabled(tester, 'Nộp biên bản'), isTrue);
   });
 
+  testWidgets('món sổ đang ghi hỏng thì báo cho sinh viên biết', (tester) async {
+    final items = server.data['/me/inspection-items']['items'] as List;
+    (items.firstWhere((i) => i['code'] == 'BED') as Map)['condition'] = 'DAMAGED';
+    await open(tester);
+    expect(find.textContaining('Sổ tài sản đang ghi'), findsOneWidget);
+    expect(inItem('BED', 'Sổ tài sản đang ghi: Hỏng'), findsOneWidget);
+  });
+
   testWidgets('"Tất cả Tốt" chỉ điền mục chưa chọn trong nhóm đó', (tester) async {
     await open(tester);
     await tapIn(tester, 'DESK', 'Hỏng');

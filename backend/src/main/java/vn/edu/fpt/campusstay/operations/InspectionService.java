@@ -167,6 +167,9 @@ public class InspectionService {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_ENOUGH_OVERVIEW_PHOTOS",
                     "Cần ít nhất " + min + " ảnh toàn cảnh phòng", Map.of("min", min));
         }
+        if (kind.equals("CHECK_IN")) {
+            items = brokenBefore(bed, items);
+        }
         String[] photos = files.requireCapturedPhotos(all, bookingId, kind);
         long id = insert(bookingId, kind, items, photos, in.note(), "STUDENT", false, itemPhotos);
         if (kind.equals("CHECK_IN")) { // a check-out waits for staff to confirm it (CheckoutReviewService.confirm)
@@ -175,6 +178,16 @@ public class InspectionService {
         audit.record("INSPECTION_SUBMIT", AuditTarget.inspection(id), null,
                 Map.of("bookingId", bookingId, "kind", kind, "role", "STUDENT", "photos", photos.length), null);
         return id;
+    }
+
+    /** "Tốt" on a thing the register says was broken before they came would bill them for it later: the register wins. */
+    private List<Item> brokenBefore(long bedSpaceId, List<Item> items) {
+        Map<String, Condition> register = assets.recordItems(bedSpaceId).stream()
+                .collect(Collectors.toMap(RecordItem::code, RecordItem::condition));
+        return items.stream().map(i -> i.condition() == Condition.OK && register.getOrDefault(i.code(), Condition.OK) != Condition.OK
+                ? new Item(i.code(), i.name(), register.get(i.code()), "Sinh viên chọn Tốt; sổ tài sản đã ghi "
+                        + (register.get(i.code()) == Condition.MISSING ? "mất" : "hỏng") + " từ trước", i.damagePrice())
+                : i).toList();
     }
 
     /**

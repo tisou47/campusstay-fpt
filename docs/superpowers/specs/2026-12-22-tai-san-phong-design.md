@@ -56,7 +56,8 @@ phòng không có hoặc đã hỏng từ trước khi họ vào.
    biên bản nhận phòng không có món đó. Món đã bỏ thì biên bản trả phòng không hỏi nữa.
 6. **Biên bản cập nhật sổ**:
    - Cán bộ lập, hoặc cán bộ xác nhận bảng kê trả phòng: tình trạng trong sổ theo biên bản.
-   - Sinh viên tự lập lúc nhận phòng: báo Hỏng hoặc Mất thì sổ đổi theo; báo Tốt cho món sổ đang ghi hỏng thì sổ giữ nguyên.
+   - Sinh viên tự lập lúc nhận phòng: báo Hỏng hoặc Mất thì sổ đổi theo; báo Tốt cho món sổ đang ghi hỏng thì sổ giữ nguyên,
+     và biên bản ghi theo sổ kèm ghi chú "Sinh viên chọn Tốt; sổ tài sản đã ghi hỏng từ trước", để lúc trả phòng không tính tiền họ.
    - Sinh viên tự lập lúc trả phòng: chưa đổi sổ, chờ cán bộ xác nhận.
 7. **Biên bản tự chốt** khi sinh viên quá hạn nộp (BR-NP-04): món sổ đang ghi Hỏng hoặc Mất thì chốt đúng như vậy, còn lại Tốt.
    Hiện nay mọi món đều chốt Tốt, nên sinh viên có thể phải đền món hỏng từ trước.

@@ -534,12 +534,20 @@ class Catalog {
 }
 
 class CatalogItem {
-  CatalogItem.fromJson(Json j) : code = j['code'], name = j['name'], category = j['category'], scope = j['scope'];
+  CatalogItem.fromJson(Json j)
+    : code = j['code'],
+      name = j['name'],
+      category = j['category'],
+      scope = j['scope'],
+      condition = j['condition'] ?? 'OK';
 
   final String code;
   final String name;
   final String category;
   final String scope;
+
+  /// What the register says now.
+  final String condition;
 }
 
 /// What the student may report as broken: a thing of their bed, or one the room shares.

@@ -129,8 +129,8 @@ public class MyStaysService {
                         .query(Long.class).list()
                 : jdbc.sql("""
                         SELECT b.bed_space_id FROM bookings b JOIN academic_terms t ON t.id = b.term_id
-                        WHERE b.student_id = ? AND b.status IN ('ASSIGNED', """ + BookingStatuses.STAYING_SQL + """
-                        ) ORDER BY b.status = 'ASSIGNED', t.start_date, b.id LIMIT 1""").param(studentId).query(Long.class).list();
+                        WHERE b.student_id = ? AND b.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY')
+                        ORDER BY b.status = 'ASSIGNED', t.start_date, b.id LIMIT 1""").param(studentId).query(Long.class).list();
         if (bookingId != null && beds.isEmpty()) {
             throw BusinessException.notFound();
         }
