@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.fpt.campusstay.operations.FileStorage;
 import vn.edu.fpt.campusstay.operations.InspectionItemService;
 import vn.edu.fpt.campusstay.operations.StayService;
+import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -26,13 +27,16 @@ public class MyStaysService {
      * itself; {@code renewedSameBed} is the same renewal seen from the current booking. Deadlines are null when there
      * is nothing to answer. {@code disputedAt}: anyone's dispute, which holds the statement until the manager decides;
      * {@code disputed}: this student's own. {@code sharedDamages}: this student's shares of a roommate's check-out still
-     * open to dispute.
+     * open to dispute. {@code termination}: null unless a decision to leave is in force.
      */
     public record StayView(long bookingId, long termId, String termName, LocalDate startDate, LocalDate endDate, String room,
                            String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
                            LocalDate checkInFrom, boolean checkInAllowed, boolean rollsOver, boolean renewedSameBed,
                            Instant reportDueAt, Instant reviewDueAt, Instant disputedAt, boolean disputed,
-                           List<SharedDamage> sharedDamages) {}
+                           List<SharedDamage> sharedDamages, Termination termination) {}
+
+    /** The student must leave the dorm by the end of {@code leaveBy}; {@code overdue}: that day has passed and they have not. */
+    public record Termination(String reason, String note, LocalDate leaveBy, boolean overdue) {}
 
     public record SharedDamage(String itemName, BigDecimal total, BigDecimal amount, Instant dueAt, boolean disputed) {}
 
@@ -57,7 +61,7 @@ public class MyStaysService {
         record Row(long bookingId, long termId, String termName, String termStatus, LocalDate startDate, LocalDate endDate,
                    String room, String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
                    boolean rollsOver, boolean renewedSameBed, Instant reportDueAt, Instant reviewDueAt, Instant disputedAt,
-                   boolean disputed) {}
+                   boolean disputed, String leaveReason, String leaveNote, LocalDate leaveBy) {}
         int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
         LocalDate today = stays.today();
         Map<Long, List<SharedDamage>> shared = sharedDamages(studentId);
@@ -75,10 +79,14 @@ public class MyStaysService {
                                CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN bk.review_due_at END AS review_due_at,
                                CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN cr.disputed_at END AS disputed_at,
                                bk.status = 'CHECKOUT_REVIEW' AND EXISTS (SELECT 1 FROM settlement_disputes d
-                                   WHERE d.review_booking_id = bk.id AND d.student_id = bk.student_id) AS disputed
+                                   WHERE d.review_booking_id = bk.id AND d.student_id = bk.student_id) AS disputed,
+                               tm.reason AS leave_reason, tm.note AS leave_note, tm.leave_by
                         FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id JOIN bed_spaces bs ON bs.id = bk.bed_space_id
                         JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                         LEFT JOIN checkout_reviews cr ON cr.booking_id = bk.id
+                        LEFT JOIN terminations tm ON tm.booking_id = bk.id AND tm.cancelled_at IS NULL
+                            AND bk.status IN (""" + BookingStatuses.STAYING_SQL + """
+                            )
                         WHERE bk.student_id = ? ORDER BY t.start_date DESC, bk.id DESC""")
                 .param(studentId).query(Row.class).list().stream().map(r -> {
                     LocalDate from = r.startDate().minusDays(early);
@@ -88,7 +96,9 @@ public class MyStaysService {
                     return new StayView(r.bookingId(), r.termId(), r.termName(), r.startDate(), r.endDate(), r.room(),
                             r.bedLabel(), r.status(), r.checkInDate(), r.checkOutDate(), from, allowed, r.rollsOver(),
                             r.renewedSameBed(), r.reportDueAt(), r.reviewDueAt(), r.disputedAt(), r.disputed(),
-                            shared.getOrDefault(r.bookingId(), List.of()));
+                            shared.getOrDefault(r.bookingId(), List.of()),
+                            r.leaveBy() == null ? null : new Termination(r.leaveReason(), r.leaveNote(), r.leaveBy(),
+                                    r.leaveBy().isBefore(today) && (r.status().equals("CHECKED_IN") || r.status().equals("OVERSTAY"))));
                 }).toList();
     }
 

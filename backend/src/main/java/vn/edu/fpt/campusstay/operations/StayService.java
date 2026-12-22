@@ -448,11 +448,13 @@ public class StayService {
         }
     }
 
-    /** Spec §8.3: RESERVED/DROPPED students who still hold a bed. */
+    /** Spec §8.3: RESERVED/DROPPED students who still hold a bed, and students past the day they had to leave by. */
     @Transactional(readOnly = true)
     public List<BookingView> forcedCheckouts() {
-        return jdbc.sql(BOOKING_SELECT + " WHERE s.academic_status IN ('RESERVED', 'DROPPED')"
-                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY') ORDER BY s.student_code, t.start_date")
+        return jdbc.sql(BOOKING_SELECT + " WHERE (s.academic_status IN ('RESERVED', 'DROPPED')"
+                        + " AND bk.status IN ('ASSIGNED', 'CHECKED_IN', 'OVERSTAY')"
+                        + " OR d.leave_by < ? AND bk.status IN ('CHECKED_IN', 'OVERSTAY')) ORDER BY s.student_code, t.start_date")
+                .param(today())
                 .query(BookingView.class).list();
     }
 
