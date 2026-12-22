@@ -6,6 +6,7 @@ export const SETTING_LABELS: Record<string, string> = {
   CREDIT_START: 'Điểm uy tín ban đầu',
   CREDIT_MIN_TO_REGISTER: 'Điểm uy tín tối thiểu để đăng ký',
   NO_SHOW_DAYS: 'Hạn nhận phòng (ngày)',
+  LATE_CHECKIN_MAX_DAYS: 'Số ngày xin nhận phòng muộn tối đa',
   MATCH_WEIGHT_LIFESTYLE: 'Trọng số thói quen sinh hoạt (%)',
   MATCH_WEIGHT_COHORT: 'Trọng số cùng khóa (%)',
   MATCH_WEIGHT_MAJOR: 'Trọng số cùng ngành (%)',

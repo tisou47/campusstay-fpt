@@ -21,10 +21,12 @@ const REG: Registration = {
     id: 2, season: 'SPRING', year: 2027, code: 'SPRING_2027', name: 'Spring2027', startDate: '2027-01-04', endDate: '2027-04-30',
     renewalOpenAt: '2026-11-01T01:00:00Z', renewalCloseAt: '2026-11-05T10:00:00Z',
     registrationOpenAt: '2026-11-05T11:00:00Z', registrationCloseAt: '2026-12-20T10:00:00Z', status: 'OPEN',
+    round2OpenAt: null, round2CloseAt: null, round2MoveInOn: null,
   },
   phase: 'RENEWAL', phaseClosesAt: '2026-11-05T10:00:00Z', nextOpensAt: '2026-11-05T11:00:00Z', eligible: true,
   renewal: { eligible: true, bedLabel: 'DOM_B-102 / B1', roomTypeId: 1, roomTypeName: 'Phòng 4 người', price: 2500000, reason: null },
   roomTypes: [], current: null, surveyDone: true, creditScore: 45, creditMinToRegister: 50,
+  moveInOn: null,
 }
 
 let root: Root
