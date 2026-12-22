@@ -8,7 +8,7 @@ import { DataTable } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatusTag } from '../components/ui/StatusTag'
-import { CATEGORIES, categoryLabel, STATUSES, statusLabel, statusTone, URGENCIES, urgencyLabel } from '../lib/maintenance'
+import { CATEGORIES, categoryLabel, reporterText, STATUSES, statusLabel, statusTone, URGENCIES, urgencyLabel } from '../lib/maintenance'
 import { vnTime } from '../lib/tasks'
 import { useCatalogs } from './RoomFormModal'
 
@@ -73,7 +73,7 @@ export function MaintenancePage() {
                 render: (c: string, r) => <>{categoryLabel(c)} {r.urgency === 'URGENT' && <Tag color="red">Khẩn</Tag>}</>,
               },
               { title: 'Trạng thái', dataIndex: 'status', render: (s: string) => <StatusTag tone={statusTone(s)}>{statusLabel(s)}</StatusTag> },
-              { title: 'Người báo', key: 'reporter', ellipsis: true, render: (_: unknown, r) => `${r.reporterCode} — ${r.reporterName}` },
+              { title: 'Người báo', key: 'reporter', ellipsis: true, render: (_: unknown, r) => reporterText(r) },
               { title: 'Người giữ', dataIndex: 'assigneeEmail', ellipsis: true, render: (e: string | null) => e ?? '—' },
               { title: 'Báo lúc', dataIndex: 'createdAt', render: (d: string) => vnTime(d) },
             ]}

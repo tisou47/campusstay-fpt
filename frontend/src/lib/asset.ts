@@ -11,7 +11,7 @@ export const assetConditionOptions = (Object.keys(ASSET_CONDITION) as Condition[
   .map((value) => ({ value, label: ASSET_CONDITION[value].label }))
 
 export const ASSET_SOURCE: Record<AssetEvent['source'], string> = {
-  MANUAL: 'Nhập tay', INSPECTION: 'Biên bản', MAINTENANCE: 'Phiếu sửa chữa',
+  MANUAL: 'Nhập tay', INSPECTION: 'Biên bản', MAINTENANCE: 'Phiếu sửa chữa', CHECK: 'Kiểm tra định kỳ',
 }
 
 export function assetEventText(e: AssetEvent) {

@@ -21,7 +21,7 @@ const EVENT: Record<string, string> = {
   NOTE: 'Ghi chú',
   RESOLVED: 'Đã sửa xong',
   CONFIRMED: 'Sinh viên xác nhận đã sửa',
-  REOPENED: 'Sinh viên báo chưa sửa xong',
+  REOPENED: 'Báo chưa sửa xong',
   CANCELLED: 'Hủy phiếu',
   AUTO_CLOSED: 'Tự đóng vì quá hạn xác nhận',
 }
@@ -31,3 +31,7 @@ export const statusTone = (s: string): Tone => STATUS[s]?.[1] ?? 'neutral'
 export const categoryLabel = (c: string) => CATEGORY[c] ?? c
 export const urgencyLabel = (u: string) => URGENCY[u] ?? u
 export const eventLabel = (k: string) => EVENT[k] ?? k
+
+/** "SE180001 — Nguyễn Văn A", or only the name when a room check opened the ticket. */
+export const reporterText = (r: { reporterCode: string | null; reporterName: string }) =>
+  r.reporterCode ? `${r.reporterCode} — ${r.reporterName}` : r.reporterName

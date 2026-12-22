@@ -515,6 +515,77 @@ JOIN bookings b ON b.student_id = s.id AND b.term_id = t.id AND b.status = 'CHEC
 JOIN users u ON u.email = 'quanly@campusstay.test'
 WHERE s.email = 'sv024@demo.campusstay.local' AND NOT EXISTS (SELECT 1 FROM terminations);
 
+-- Kiểm tra phòng — GIẢ LẬP: tòa A đang có một đợt mở từ 02/11, đã kiểm 3 phòng, một phòng không vào được, một rèm hỏng kèm
+-- phiếu sửa chữa; tòa B có lịch mở ngày 04/11. Chỉ chèn khi chưa có lịch nào, nên nạp lại không đè lên việc đã làm.
+WITH fresh AS (
+    INSERT INTO check_schedules (name, building_id, scope, repeat, first_on, next_on, days, created_by, created_at)
+    SELECT v.name, b.id, v.scope, v.repeat, v.first_on, v.next_on, v.days, u.id, TIMESTAMPTZ '2026-10-30 09:00+07'
+    FROM (VALUES ('Giả lập: Kiểm tra hằng tháng tòa A', 'DOM_A', 'ALL', 'MONTHLY', DATE '2026-11-02', DATE '2026-12-02', 5),
+                 ('Giả lập: Kiểm tra hằng tuần tòa B', 'DOM_B', 'OCCUPIED', 'WEEKLY', DATE '2026-11-04', DATE '2026-11-04', 3))
+         AS v (name, building, scope, repeat, first_on, next_on, days)
+    JOIN buildings b ON b.code = v.building
+    JOIN users u ON u.email = 'quanly@campusstay.test'
+    WHERE NOT EXISTS (SELECT 1 FROM check_schedules)
+    RETURNING id, building_id, first_on
+),
+run AS (
+    INSERT INTO check_runs (schedule_id, starts_on, due_on, created_at)
+    SELECT f.id, f.first_on, f.first_on + 4, TIMESTAMPTZ '2026-11-02 00:05+07'
+    FROM fresh f JOIN buildings b ON b.id = f.building_id WHERE b.code = 'DOM_A'
+    RETURNING id, schedule_id
+)
+INSERT INTO check_run_rooms (run_id, room_id)
+SELECT run.id, r.id FROM run JOIN fresh f ON f.id = run.schedule_id JOIN rooms r ON r.building_id = f.building_id;
+
+-- Bốn phòng đầu không có món nào hỏng sẵn: ba phòng đã kiểm, phòng thứ tư không vào được.
+WITH picked AS (
+    SELECT x.id, x.run_id, x.room_id, row_number() OVER (ORDER BY r.room_number) AS n
+    FROM check_run_rooms x
+    JOIN rooms r ON r.id = x.room_id
+    JOIN check_runs cr ON cr.id = x.run_id
+    JOIN check_schedules s ON s.id = cr.schedule_id
+    WHERE s.name = 'Giả lập: Kiểm tra hằng tháng tòa A' AND cr.starts_on = DATE '2026-11-02' AND cr.follow_up_of IS NULL
+      AND NOT EXISTS (SELECT 1 FROM check_run_rooms y WHERE y.run_id = x.run_id AND y.status <> 'PENDING')
+      AND NOT EXISTS (SELECT 1 FROM room_assets a WHERE a.room_id = x.room_id AND a.removed_at IS NULL AND a.condition <> 'OK')
+),
+curtain AS (
+    SELECT p.run_id, p.room_id, a.id AS asset_id, i.name
+    FROM picked p JOIN room_assets a ON a.room_id = p.room_id AND a.removed_at IS NULL
+    JOIN inspection_items i ON i.id = a.item_id AND i.code = 'CURTAIN'
+    WHERE p.n = 2
+),
+ticket AS (
+    INSERT INTO maintenance_requests (room_id, category, urgency, description, staff_may_enter, created_at, asset_id, check_run_id)
+    SELECT room_id, 'ELECTRICAL', 'NORMAL', 'KP-' || lpad(run_id::text, greatest(6, length(run_id::text)), '0') || ' · ' || name || ': Giả lập: rèm tuột móc, rách mép',
+           FALSE, TIMESTAMPTZ '2026-11-02 14:20+07', asset_id, run_id
+    FROM curtain RETURNING id, asset_id, created_at
+),
+opened AS (
+    INSERT INTO maintenance_request_events (request_id, at, actor_id, kind)
+    SELECT t.id, t.created_at, u.id, 'CREATED' FROM ticket t JOIN users u ON u.email = 'quay@campusstay.test'
+),
+broken AS (UPDATE room_assets a SET condition = 'DAMAGED' FROM ticket t WHERE a.id = t.asset_id),
+told AS (
+    INSERT INTO room_asset_events (asset_id, at, actor_id, kind, from_condition, to_condition, source, source_id, note)
+    SELECT c.asset_id, TIMESTAMPTZ '2026-11-02 14:20+07', u.id, 'CONDITION', 'OK', 'DAMAGED', 'CHECK', c.run_id, 'Giả lập: rèm tuột móc, rách mép'
+    FROM curtain c JOIN users u ON u.email = 'quay@campusstay.test'
+)
+UPDATE check_run_rooms x
+SET status = CASE WHEN p.n = 4 THEN 'UNREACHABLE' ELSE 'DONE' END,
+    checked_at = TIMESTAMPTZ '2026-11-02 14:00+07' + p.n * INTERVAL '10 minutes',
+    checked_by = (SELECT id FROM users WHERE email = 'quay@campusstay.test'),
+    items = CASE WHEN p.n = 4 THEN '[]'::jsonb ELSE (
+        SELECT jsonb_agg(jsonb_build_object(
+                   'assetId', a.id, 'assetCode', 'TS-' || lpad(a.id::text, greatest(6, length(a.id::text)), '0'), 'itemName', i.name, 'bedLabel', bs.label,
+                   'before', 'OK', 'condition', CASE WHEN t.id IS NULL THEN 'OK' ELSE 'DAMAGED' END,
+                   'note', CASE WHEN t.id IS NOT NULL THEN 'Giả lập: rèm tuột móc, rách mép' END,
+                   'requestId', t.id, 'requestCode', 'SC-' || lpad(t.id::text, greatest(6, length(t.id::text)), '0'))
+                   ORDER BY bs.label NULLS LAST, a.id)
+        FROM room_assets a JOIN inspection_items i ON i.id = a.item_id
+        LEFT JOIN bed_spaces bs ON bs.id = a.bed_space_id LEFT JOIN ticket t ON t.asset_id = a.id
+        WHERE a.room_id = p.room_id AND a.removed_at IS NULL) END
+FROM picked p WHERE p.id = x.id AND p.n <= 4;
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))

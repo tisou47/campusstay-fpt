@@ -86,6 +86,11 @@ các món đang có của giường và phòng. Vài bàn học đã hỏng sẵ
 bấm **Đã sửa xong** ở phiếu đó thì món về Tốt trong sổ. Xem mọi món ở **Phòng và kỳ → Tài sản phòng**, thêm món ở **Phòng → Tài sản**,
 chọn món chuẩn ở **Loại phòng → Tài sản**.
 
+**Kiểm tra phòng:** mục **Vận hành → Kiểm tra phòng** có sẵn một đợt **giả lập** của tòa A (02/11 đến 06/11): 3 phòng đã kiểm, 1 phòng
+không vào được, một rèm hỏng kèm phiếu sửa chữa do cán bộ mở. Bấm **Kiểm** ở một phòng, chuyển một món sang Hỏng và ghi chú: sổ tài sản
+đổi ngay và một phiếu sửa chữa mới được mở. **Gửi kết quả** khi chưa kiểm hết thì mở đợt kiểm bù. Tòa B có lịch mở ngày 04/11: tua
+**+1 ngày** thì đợt của tòa B tự mở.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

@@ -149,6 +149,13 @@ public class RoomAssetService {
         return jdbc.sql(SELECT + LIVE + " AND a.room_id = ?" + IN_ROOM_ORDER).param(roomId).query(AssetView.class).list();
     }
 
+    /** {@link #ofRoom}, every row locked in the order all writers use, so nothing changes until the caller commits. */
+    public List<AssetView> lockRoom(long roomId) {
+        jdbc.sql("SELECT id FROM room_assets WHERE room_id = ? AND removed_at IS NULL ORDER BY id FOR UPDATE").param(roomId)
+                .query(Long.class).list();
+        return ofRoom(roomId);
+    }
+
     /** What the person in this bed answers for: the bed's own things, then the room's. */
     public List<AssetView> ofBed(long bedSpaceId) {
         return jdbc.sql(SELECT + LIVE + "\n" + """

@@ -45,17 +45,18 @@ public class MaintenanceService {
             SELECT m.id, 'SC-' || lpad(m.id::text, greatest(6, length(m.id::text)), '0') AS code, m.room_id,
                    bu.code || '-' || r.room_number AS room_label, bu.id AS building_id, m.category, m.urgency, m.status,
                    m.description, m.assignee_id, u.email AS assignee_email, s.student_code AS reporter_code,
-                   s.full_name AS reporter_name, m.created_at, m.resolved_at, m.confirm_by, m.asset_id,
-                   'TS-' || lpad(m.asset_id::text, greatest(6, length(m.asset_id::text)), '0') AS asset_code, i.name AS asset_name
+                   COALESCE(s.full_name, 'Cán bộ KTX') AS reporter_name, m.created_at, m.resolved_at, m.confirm_by, m.asset_id,
+                   'TS-' || lpad(m.asset_id::text, greatest(6, length(m.asset_id::text)), '0') AS asset_code, i.name AS asset_name,
+                   'KP-' || lpad(m.check_run_id::text, greatest(6, length(m.check_run_id::text)), '0') AS check_run_code
             FROM maintenance_requests m JOIN rooms r ON r.id = m.room_id JOIN buildings bu ON bu.id = r.building_id
-            JOIN students s ON s.id = m.reporter_student_id LEFT JOIN users u ON u.id = m.assignee_id
+            LEFT JOIN students s ON s.id = m.reporter_student_id LEFT JOIN users u ON u.id = m.assignee_id
             LEFT JOIN room_assets a ON a.id = m.asset_id LEFT JOIN inspection_items i ON i.id = a.item_id""";
 
     /** The student's current stay: the room they live in now. */
     record Living(long bookingId, long roomId, long bedSpaceId) {}
 
-    /** The fields the rules read. */
-    record Row(long id, long roomId, long reporterStudentId, String status, boolean staffMayEnter, Long assigneeId, Long assetId) {}
+    /** The fields the rules read; {@code reporterStudentId} is null when a room check opened the ticket. */
+    record Row(long id, long roomId, Long reporterStudentId, String status, boolean staffMayEnter, Long assigneeId, Long assetId) {}
 
     final JdbcClient jdbc;
     final Clock clock;
@@ -179,7 +180,7 @@ public class MaintenanceService {
         Row row = row(id);
         Optional<Living> living = living(studentId);
         boolean inRoom = living.isPresent() && living.get().roomId() == row.roomId();
-        boolean reporter = row.reporterStudentId() == studentId;
+        boolean reporter = Objects.equals(row.reporterStudentId(), studentId);
         if (!inRoom && !reporter) {
             throw BusinessException.notFound();
         }
@@ -199,7 +200,7 @@ public class MaintenanceService {
         Row row = row(id);
         Optional<Living> living = living(studentId);
         boolean inRoom = living.isPresent() && living.get().roomId() == row.roomId();
-        if (row.reporterStudentId() != studentId) {
+        if (!Objects.equals(row.reporterStudentId(), studentId)) {
             if (!inRoom) {
                 throw BusinessException.notFound();
             }
@@ -209,6 +210,57 @@ public class MaintenanceService {
             throw notLiving();
         }
         return row;
+    }
+
+    // ---- room checks ----
+
+    /** Still broken though a repair was called done: that ticket goes back to work. Otherwise a new one, if it has none. */
+    @Transactional
+    public void reopenOrOpenByStaff(long roomId, long assetId, long checkRunId, String note) {
+        List<Long> resolved = jdbc.sql("""
+                        UPDATE maintenance_requests SET status = 'IN_PROGRESS', resolved_at = NULL, confirm_by = NULL
+                        WHERE asset_id = ? AND status = 'RESOLVED' RETURNING id""").param(assetId).query(Long.class).list();
+        for (long id : resolved) {
+            String why = "KP-%06d".formatted(checkRunId) + (note == null ? "" : ": " + note);
+            event(id, CurrentUser.id(), "REOPENED", why);
+            audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"), Map.of("status", "IN_PROGRESS"), why);
+        }
+        if (resolved.isEmpty()) {
+            openByStaff(roomId, assetId, checkRunId, note);
+        }
+    }
+
+    /** Tickets before things, the order a repair locks them in. */
+    public void lockResolved(long roomId) {
+        jdbc.sql("SELECT id FROM maintenance_requests WHERE room_id = ? AND status = 'RESOLVED' ORDER BY id FOR UPDATE").param(roomId)
+                .query(Long.class).list();
+    }
+
+    /**
+     * A ticket for a broken or missing thing a room check found (spec 2026-12-23-kiem-tra-phong §4.4); null when the thing
+     * already has one that is not closed. The caller holds the thing's register row, so two saves cannot both open one.
+     */
+    @Transactional
+    public Long openByStaff(long roomId, long assetId, long checkRunId, String note) {
+        if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM maintenance_requests WHERE asset_id = ? AND status = ANY (CAST(? AS text[])))")
+                .params(assetId, NOT_CLOSED.toArray(String[]::new)).query(Boolean.class).single()) {
+            return null;
+        }
+        long id = jdbc.sql("""
+                        INSERT INTO maintenance_requests (room_id, category, urgency, description, staff_may_enter, created_at,
+                                                          asset_id, check_run_id)
+                        SELECT :room, CASE i.category WHEN 'Nội thất' THEN 'FURNITURE' WHEN 'Thiết bị' THEN 'ELECTRICAL'
+                                   WHEN 'Chiếu sáng' THEN 'ELECTRICAL' WHEN 'Phòng tắm' THEN 'PLUMBING' ELSE 'OTHER' END,
+                               'NORMAL', 'KP-' || lpad(:run::text, greatest(6, length(:run::text)), '0') || ' · ' || i.name
+                                   || COALESCE(' (' || bs.label || ')', '') || COALESCE(': ' || CAST(:note AS text), ''),
+                               FALSE, :now, a.id, :run
+                        FROM room_assets a JOIN inspection_items i ON i.id = a.item_id LEFT JOIN bed_spaces bs ON bs.id = a.bed_space_id
+                        WHERE a.id = :asset RETURNING id""")
+                .param("room", roomId).param("run", checkRunId).param("note", note).param("asset", assetId)
+                .param("now", Timestamp.from(clock.instant())).query(Long.class).single();
+        event(id, CurrentUser.id(), "CREATED", null);
+        audit.record("MAINTENANCE_CREATED", AuditTarget.maintenance(id), null, Map.of("roomId", roomId, "checkRunId", checkRunId), null);
+        return id;
     }
 
     // ---- staff ----
@@ -293,6 +345,14 @@ public class MaintenanceService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_ASSIGNEE", "Chỉ người đang giữ phiếu hoặc quản lý mới đánh dấu đã sửa");
         }
         Instant now = clock.instant();
+        if (row.reporterStudentId() == null) { // nobody to confirm it
+            move(id, "CLOSED", List.of("IN_PROGRESS"), "resolved_at = ?, closed_at = ?", Timestamp.from(now), Timestamp.from(now));
+            event(id, CurrentUser.id(), "RESOLVED", note.strip());
+            tellRegister(row, Condition.OK);
+            audit.record("MAINTENANCE_RESOLVED", AuditTarget.maintenance(id), Map.of("status", "IN_PROGRESS"),
+                    Map.of("status", "CLOSED"), null);
+            return detailForStaff(id);
+        }
         Instant confirmBy = now.plus(Duration.ofDays(settings.getInt(SettingKey.MAINTENANCE_CONFIRM_DAYS)));
         move(id, "RESOLVED", List.of("IN_PROGRESS"), "resolved_at = ?, confirm_by = ?", Timestamp.from(now), Timestamp.from(confirmBy));
         event(id, CurrentUser.id(), "RESOLVED", note.strip());

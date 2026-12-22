@@ -3,7 +3,7 @@ import { App, Button, Descriptions, Drawer, Input, Modal, Select, Space, Tag, Ti
 import { useState } from 'react'
 import { api } from '../api/client'
 import { json, type MaintenanceDetail } from '../api/types'
-import { categoryLabel, eventLabel, statusLabel, statusTone } from '../lib/maintenance'
+import { categoryLabel, eventLabel, reporterText, statusLabel, statusTone } from '../lib/maintenance'
 import { vnTime } from '../lib/tasks'
 import { useApiError } from '../lib/useApiError'
 import { PhotoThumbs } from './PhotoThumbs'
@@ -83,7 +83,8 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
                 {categoryLabel(d.request.category)} {d.request.urgency === 'URGENT' && <Tag color="red">Khẩn</Tag>}
               </Descriptions.Item>
               {d.request.assetId && <Descriptions.Item label="Món bị hỏng">{d.request.assetName} · {d.request.assetCode}</Descriptions.Item>}
-              <Descriptions.Item label="Người báo">{d.request.reporterCode} — {d.request.reporterName}</Descriptions.Item>
+              <Descriptions.Item label="Người báo">{reporterText(d.request)}</Descriptions.Item>
+              {d.request.checkRunCode && <Descriptions.Item label="Đợt kiểm tra phòng">{d.request.checkRunCode}</Descriptions.Item>}
               <Descriptions.Item label="Báo lúc">{vnTime(d.request.createdAt)}</Descriptions.Item>
               <Descriptions.Item label="Người giữ">{d.request.assigneeEmail ?? 'Chưa có'}</Descriptions.Item>
               <Descriptions.Item label="Cho phép vào phòng khi vắng mặt">{d.staffMayEnter ? 'Có' : 'Không'}</Descriptions.Item>

@@ -649,7 +649,7 @@ export interface AssetEvent {
   kind: 'ADDED' | 'CONDITION' | 'REMOVED'
   fromCondition: Condition | null
   toCondition: Condition | null
-  source: 'MANUAL' | 'INSPECTION' | 'MAINTENANCE'
+  source: 'MANUAL' | 'INSPECTION' | 'MAINTENANCE' | 'CHECK'
   sourceId: number | null
   note: string | null
 }
@@ -1121,7 +1121,8 @@ export interface MaintenanceRequest {
   description: string
   assigneeId: number | null
   assigneeEmail: string | null
-  reporterCode: string
+  /** Null when a room check opened the ticket; the name then says "Cán bộ KTX". */
+  reporterCode: string | null
   reporterName: string
   createdAt: string
   resolvedAt: string | null
@@ -1129,6 +1130,7 @@ export interface MaintenanceRequest {
   assetId: number | null
   assetCode: string | null
   assetName: string | null
+  checkRunCode: string | null
 }
 
 export interface MaintenanceEvent {
@@ -1144,6 +1146,81 @@ export interface MaintenanceDetail {
   photoIds: string[]
   events: MaintenanceEvent[]
   actions: MaintenanceAction[]
+}
+
+// ---- Kiểm tra phòng định kỳ (spec 2026-12-23-kiem-tra-phong) ----
+
+export type CheckScope = 'ALL' | 'OCCUPIED' | 'EMPTY'
+export type CheckRepeat = 'ONCE' | 'WEEKLY' | 'MONTHLY' | 'TERMLY'
+export type CheckRunStatus = 'OPEN' | 'SUBMITTED'
+export type CheckRoomStatus = 'PENDING' | 'DONE' | 'UNREACHABLE'
+
+/** `nextOn` null: done, or waiting for the next term. */
+export interface CheckSchedule {
+  id: number
+  name: string
+  buildingId: number
+  buildingCode: string
+  scope: CheckScope
+  repeat: CheckRepeat
+  firstOn: string
+  nextOn: string | null
+  days: number
+  status: 'ACTIVE' | 'PAUSED' | 'DONE'
+  openRunId: number | null
+  openRunCode: string | null
+}
+
+export interface CheckRun {
+  id: number
+  code: string
+  scheduleId: number
+  scheduleName: string
+  buildingCode: string
+  startsOn: string
+  dueOn: string
+  status: CheckRunStatus
+  overdue: boolean
+  followUpOfCode: string | null
+  rooms: number
+  done: number
+  unreachable: number
+  broken: number
+}
+
+export interface CheckRoom {
+  roomId: number
+  roomLabel: string
+  floor: number
+  status: CheckRoomStatus
+  broken: number
+  checkedAt: string | null
+  checkedBy: string | null
+}
+
+export interface CheckRunDetail {
+  run: CheckRun
+  rooms: CheckRoom[]
+}
+
+/** `before`: what the register says now, or said before the check once the run is submitted. */
+export interface CheckLine {
+  assetId: number
+  assetCode: string
+  itemName: string
+  bedLabel: string | null
+  before: Condition
+  condition: Condition
+  note: string | null
+  requestId: number | null
+  requestCode: string | null
+}
+
+export interface CheckRoomForm {
+  room: CheckRoom
+  lines: CheckLine[]
+  note: string | null
+  photoIds: string[]
 }
 
 // ---- Đổi phòng (spec 2026-12-22-doi-phong) ----

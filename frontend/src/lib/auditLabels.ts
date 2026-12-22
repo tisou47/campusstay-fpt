@@ -60,11 +60,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ACCOUNT_LOCK: 'Khóa tài khoản',
   ACCOUNT_UNLOCK: 'Mở khóa tài khoản',
   ACCOUNT_RESET_PASSWORD: 'Đặt lại mật khẩu',
+  CHECK_SCHEDULE_CREATE: 'Tạo lịch kiểm tra phòng',
+  CHECK_SCHEDULE_UPDATE: 'Sửa lịch kiểm tra phòng',
+  CHECK_ROOM_SAVE: 'Kiểm tra phòng',
+  CHECK_RUN_SUBMIT: 'Gửi kết quả đợt kiểm',
   MAINTENANCE_CREATED: 'Tạo phiếu sửa chữa',
   MAINTENANCE_TAKEN: 'Nhận phiếu sửa chữa',
   MAINTENANCE_ASSIGNED: 'Giao phiếu sửa chữa',
   MAINTENANCE_RESOLVED: 'Đánh dấu đã sửa xong',
-  MAINTENANCE_REOPENED: 'Sinh viên báo chưa sửa xong',
+  MAINTENANCE_REOPENED: 'Báo chưa sửa xong',
   MAINTENANCE_CLOSED: 'Đóng phiếu sửa chữa',
   MAINTENANCE_CANCELLED: 'Hủy phiếu sửa chữa',
 }
@@ -86,6 +90,8 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   MAINTENANCE: 'Phiếu sửa chữa',
   ROOM_CHANGE: 'Đơn đổi phòng',
   ANNOUNCEMENT: 'Bảng tin',
+  CHECK_SCHEDULE: 'Lịch kiểm tra phòng',
+  CHECK_RUN: 'Đợt kiểm tra phòng',
 }
 
 export const ROLE_LABELS: Record<string, string> = {

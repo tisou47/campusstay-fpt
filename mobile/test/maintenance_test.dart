@@ -77,6 +77,32 @@ void main() {
     expect(find.text('Chờ xác nhận'), findsOneWidget);
   });
 
+  testWidgets('phiếu do cán bộ mở khi kiểm phòng: hiện được, sinh viên chỉ xem', (tester) async {
+    final found = {
+      ..._ticket(1, 'OPEN'),
+      'reporterCode': null,
+      'reporterName': 'Cán bộ KTX',
+      'checkRunCode': 'KP-000012',
+      'description': 'KP-000012 · Bàn học (B1): Gãy chân',
+    };
+    server
+      ..data['/me/maintenance-requests'] = [found]
+      ..data['/me/maintenance-requests/1'] = {
+        'request': found,
+        'staffMayEnter': false,
+        'photoIds': <String>[],
+        'events': <Map<String, dynamic>>[],
+        'actions': <String>[],
+      };
+    await openList(tester);
+    await tapText(tester, 'SC-000001 · Nước / vệ sinh');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Gãy chân'), findsWidgets);
+    expect(find.text('Hủy phiếu'), findsNothing);
+    expect(find.text('Đã sửa xong'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('báo hỏng: bắt buộc loại và mô tả, gửi kèm ảnh đã chụp', (tester) async {
     await openList(tester);
     await tapText(tester, 'Báo hư hỏng');
