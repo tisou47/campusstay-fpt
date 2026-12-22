@@ -19,6 +19,7 @@ import { fmtDate } from './TermsPage'
 /** "Quầy KTX": find a student's booking and check them in or out; forced check-outs; coming no-shows. */
 export function FrontDeskPage() {
   const [params] = useSearchParams()
+  const canSeeLate = useHasRole('DORM_STAFF', 'DORM_MANAGER')
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <PageHeader title="Quầy KTX" />
@@ -28,7 +29,7 @@ export function FrontDeskPage() {
           { key: 'search', label: 'Tra cứu', children: <SearchTab /> },
           { key: 'forced', label: 'Cần check-out bắt buộc', children: <ForcedTab /> },
           { key: 'no-show', label: 'Sắp no-show', children: <NoShowTab /> },
-          { key: 'late', label: 'Nhận phòng muộn', children: <LateCheckInTab /> },
+          ...(canSeeLate ? [{ key: 'late', label: 'Nhận phòng muộn', children: <LateCheckInTab /> }] : []),
         ]}
       />
     </Space>

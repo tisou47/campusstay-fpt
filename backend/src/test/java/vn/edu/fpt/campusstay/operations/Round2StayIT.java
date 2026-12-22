@@ -113,6 +113,21 @@ class Round2StayIT extends OperationsTestBase {
         call(staff, "GET", "/dashboard/todo", null).andExpect(jsonPath("$[?(@.key == 'CHECK_IN_TODAY')].count").value(1));
     }
 
+    /** The term closes on 01/05 and no job looks at it after that: a bed given late is lost on the last day. */
+    @Test
+    void deadlineNeverPassesTheTermEnd() throws Exception {
+        long app = application(student, null, "PAID_WAITING_ALLOCATION");
+        day("2027-04-22");
+        call(manager, "POST", "/admin/applications/" + app + "/assign", "{\"bedSpaceId\":" + bed(room, "B1") + "}")
+                .andExpect(status().is2xxSuccessful());
+        call(token(student), "GET", "/me/stays", null).andExpect(jsonPath("$[0].checkInDeadline").value("2027-04-29"))
+                .andExpect(jsonPath("$[0].lateCheckIn.canRequest").value(false));
+        tickAt("2027-04-29");
+        assertThat(bookingStatus(bookingOf(app))).isEqualTo("ASSIGNED");
+        tickAt("2027-05-02");
+        assertThat(bookingStatus(bookingOf(app))).isEqualTo("NO_SHOW");
+    }
+
     @Test
     void allocatedLate_getsFullDays() throws Exception {
         long byHand = application(student, null, "PAID_WAITING_ALLOCATION");

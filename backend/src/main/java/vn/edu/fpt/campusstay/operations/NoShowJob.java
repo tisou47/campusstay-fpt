@@ -44,9 +44,10 @@ class NoShowJob implements DailyJob {
     public List<String> run(LocalDate day) {
         List<String> out = new ArrayList<>();
         record Due(long id, String termName) {}
+        // CLOSED too: catching up several days, the status job may have closed the term before this one runs.
         List<Due> due = jdbc.sql("""
                         SELECT bk.id, t.name AS term_name FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id %s
-                        WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE') AND %s
+                        WHERE bk.status = 'ASSIGNED' AND t.status IN ('OPEN', 'ACTIVE', 'CLOSED') AND %s
                           AND""".formatted(StayService.JOIN_APPLICATION, StayService.LOST_SQL) + StayService.NOT_ROLLING_OVER + """
 
                         ORDER BY bk.id""")

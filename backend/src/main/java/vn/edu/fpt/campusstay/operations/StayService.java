@@ -73,9 +73,9 @@ public class StayService {
 
     public static final String JOIN_APPLICATION = " LEFT JOIN room_applications ra ON ra.id = bk.application_id ";
 
-    /** The last day an ASSIGNED booking keeps its bed (đợt 2 spec §4.3). */
-    public static final String DEADLINE_SQL = "coalesce(bk.hold_until, " + MOVE_IN_SQL + " + coalesce((SELECT CAST(value AS integer)"
-            + " FROM system_settings WHERE key = 'NO_SHOW_DAYS'), " + SettingKey.NO_SHOW_DAYS.defaultValue() + "))";
+    /** The last day an ASSIGNED booking keeps its bed (đợt 2 spec §4.3), always before the term ends. */
+    public static final String DEADLINE_SQL = "least(t.end_date - 1, coalesce(bk.hold_until, " + MOVE_IN_SQL + " + coalesce((SELECT CAST(value AS integer)"
+            + " FROM system_settings WHERE key = 'NO_SHOW_DAYS'), " + SettingKey.NO_SHOW_DAYS.defaultValue() + ")))";
 
     /** The request {@code l} is about the stay {@code bk}: not left from a stay the student lost earlier in the term. */
     static final String LATE_REQUEST_OF_STAY = "(ra.id IS NULL OR l.created_at >= ra.created_at)";

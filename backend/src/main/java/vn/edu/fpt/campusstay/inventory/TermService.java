@@ -83,6 +83,10 @@ public class TermService {
     public TermView update(long id, TermController.TermRequest r) {
         AcademicTerm t = lock(id);
         requireEditable(t);
+        if ((!r.startDate().equals(t.getStartDate()) || !r.endDate().equals(t.getEndDate())) && usage.termHasRound2Applications(id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ROUND2_HAS_APPLICATIONS",
+                    "Đã có sinh viên đăng ký đợt 2 nên không đổi được ngày bắt đầu, ngày kết thúc kỳ");
+        }
         t.apply(r);
         validate(t, id);
         return TermView.of(terms.saveAndFlush(t));

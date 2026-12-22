@@ -540,6 +540,7 @@ export interface MyRoom {
 /** One booking of GET /me/stays: only what the student home and room pages read. */
 export interface MyStay {
   bookingId: number
+  termName: string
   status: BookingStatus
   checkInAllowed: boolean
   moveInOn: string

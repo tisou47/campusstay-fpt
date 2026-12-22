@@ -25,7 +25,7 @@ export function MyRoomPage() {
     <Space orientation="vertical" size={20} style={{ width: '100%' }}>
       <PageHeader title="Phòng của tôi" />
       <LeaveNotice />
-      <LateCheckInCard />
+      <LateCheckInCards />
       <QueryState query={query} errorText="Không tải được thông tin phòng.">
         {(data) => (
           <Space orientation="vertical" size={20} style={{ width: '100%' }}>
@@ -181,16 +181,19 @@ function Refunds() {
   )
 }
 
-/** A bed not yet checked in: the deadline, the late check-in request and its outcome. */
-function LateCheckInCard() {
+/** One card per bed not yet checked in (two when a student renews before moving in). */
+function LateCheckInCards() {
   const stays = useQuery({ queryKey: ['me', 'stays'], queryFn: () => api<MyStay[]>('/me/stays') })
-  const [requesting, setRequesting] = useState<{ bookingId: number; lateCheckIn: LateCheckIn } | null>(null)
   // Fields missing from an older server: nothing to show.
-  const stay = stays.data?.find((s) => s.status === 'ASSIGNED' && s.checkInDeadline)
-  if (!stay) return null
+  return stays.data?.filter((s) => s.status === 'ASSIGNED' && s.checkInDeadline).map((s) => <LateCheckInCard key={s.bookingId} stay={s} />)
+}
+
+/** The check-in deadline, the late check-in request and its outcome. */
+function LateCheckInCard({ stay }: { stay: MyStay }) {
+  const [requesting, setRequesting] = useState<{ bookingId: number; lateCheckIn: LateCheckIn } | null>(null)
   const late = stay.lateCheckIn
   return (
-    <Card title="Nhận phòng">
+    <Card title={`Nhận phòng kỳ ${stay.termName}`}>
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Typography.Text strong>Hạn nhận phòng: {fmtDate(stay.checkInDeadline)}</Typography.Text>
         {late?.status === 'PENDING' && <Alert type="info" showIcon title={`Đang chờ duyệt, xin đến ngày ${fmtDate(late.requestedOn)}`}

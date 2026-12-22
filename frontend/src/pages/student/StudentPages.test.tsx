@@ -201,6 +201,19 @@ test('phòng: chưa nhận phòng thì ghi hạn; xin muộn được thì có n
   expect(shown()).toContain('Từ 19/01/2027 đến 01/02/2027')
 })
 
+test('phòng: hai kỳ cùng chưa nhận thì mỗi kỳ một hạn', async () => {
+  const stay = { status: 'ASSIGNED', checkInAllowed: false, termination: null, lateCheckIn: null }
+  await render(<MyRoomPage />, {
+    '/me/room': ROOM, '/me/inspections': [], '/me/refunds': [],
+    '/me/stays': [
+      { ...stay, bookingId: 2, termName: 'Spring2027', checkInDeadline: '2027-01-18' },
+      { ...stay, bookingId: 1, termName: 'Fall2026', checkInDeadline: '2026-11-20' },
+    ],
+  })
+  await vi.waitFor(() => expect(text()).toContain('Nhận phòng kỳ Fall2026Hạn nhận phòng: 20/11/2026'))
+  expect(text()).toContain('Nhận phòng kỳ Spring2027Hạn nhận phòng: 18/01/2027')
+})
+
 test('phòng: không xin được thì không có nút', async () => {
   await assigned({})
   await vi.waitFor(() => expect(text()).toContain('Hạn nhận phòng: 18/01/2027'))

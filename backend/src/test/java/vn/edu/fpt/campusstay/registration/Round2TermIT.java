@@ -121,6 +121,16 @@ class Round2TermIT extends RegistrationTestBase {
                 .andExpect(jsonPath("$.round2MoveInOn").value(MOVE_IN));
     }
 
+    /** The price paid counts the days from the move-in day: other term dates would refund more than was paid. */
+    @Test
+    void withApplications_termDatesAreFixed() throws Exception {
+        set(spring, OPEN, CLOSE, MOVE_IN).andExpect(status().isOk());
+        round2Application("PAID_WAITING_ALLOCATION");
+        editTerm("2027-05-07", "2026-12-20T10:00:00Z").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROUND2_HAS_APPLICATIONS"));
+        editTerm("2027-04-30", "2026-12-20T10:00:00Z").andExpect(status().isOk());
+    }
+
     @Test
     void activeTerm_oldMarksStayLocked() throws Exception {
         termStatus(spring, "ACTIVE");
