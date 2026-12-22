@@ -162,7 +162,7 @@ public class DashboardService {
         int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
         // Bookings that can be checked in today (plan ruling 7): their window opened and the no-show day is not past.
         List<StayService.UpcomingNoShow> arriving = upcoming.stream()
-                .filter(u -> !today.isBefore(u.booking().startDate().minusDays(early)) && !today.isAfter(u.deadline())).toList();
+                .filter(u -> !today.isBefore(u.booking().moveInOn().minusDays(early)) && !today.isAfter(u.deadline())).toList();
         List<String> unissued = utilityRuns.unissuedTerms(today);
         record Waiting(long termId, long n) {}
         List<Waiting> waiting = jdbc.sql("""

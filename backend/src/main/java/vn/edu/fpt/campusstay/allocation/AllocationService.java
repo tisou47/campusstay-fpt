@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
 import vn.edu.fpt.campusstay.allocation.AllocationLoader.Cluster;
 import vn.edu.fpt.campusstay.allocation.AllocationLoader.Scope;
@@ -71,16 +72,18 @@ public class AllocationService {
     private final AllocationLoader loader;
     private final AllocationMailer mailer;
     private final QuotaService quota;
+    private final StayService stays;
     private final TransactionTemplate tx;
     private final JsonMapper json;
     private final Clock clock;
 
     public AllocationService(JdbcClient jdbc, AllocationLoader loader, AllocationMailer mailer, QuotaService quota,
-                             TransactionTemplate tx, JsonMapper json, Clock clock) {
+                             StayService stays, TransactionTemplate tx, JsonMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.loader = loader;
         this.mailer = mailer;
         this.quota = quota;
+        this.stays = stays;
         this.tx = tx;
         this.json = json;
         this.clock = clock;
@@ -160,10 +163,10 @@ public class AllocationService {
                 List<Long> apps = new ArrayList<>();
                 for (ClusterView c : json.readValue(b.result(), Result.class).clusters()) {
                     for (Placement p : c.placements()) {
-                        jdbc.sql("""
+                        stays.startHold(jdbc.sql("""
                                         INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status)
-                                        VALUES (?, ?, ?, ?, 'ASSIGNED')""")
-                                .params(p.applicationId(), p.studentId(), p.bedSpaceId(), b.termId()).update();
+                                        VALUES (?, ?, ?, ?, 'ASSIGNED') RETURNING id""")
+                                .params(p.applicationId(), p.studentId(), p.bedSpaceId(), b.termId()).query(Long.class).single());
                         jdbc.sql("""
                                         UPDATE room_applications SET status = 'ALLOCATED', updated_at = now()
                                         WHERE id = ? AND status = 'PAID_WAITING_ALLOCATION'""")
@@ -226,10 +229,10 @@ public class AllocationService {
                 if (!Boolean.TRUE.equals(bed.get("free"))) {
                     throw bedTaken();
                 }
-                jdbc.sql("""
+                stays.startHold(jdbc.sql("""
                                 INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status)
-                                SELECT id, student_id, ?, term_id, 'ASSIGNED' FROM room_applications WHERE id = ?""")
-                        .params(bedSpaceId, applicationId).update();
+                                SELECT id, student_id, ?, term_id, 'ASSIGNED' FROM room_applications WHERE id = ? RETURNING id""")
+                        .params(bedSpaceId, applicationId).query(Long.class).single());
                 jdbc.sql("UPDATE room_applications SET status = 'ALLOCATED', updated_at = now() WHERE id = ?").param(applicationId).update();
                 jdbc.sql("UPDATE allocation_batches SET status = 'STALE' WHERE term_id = ? AND status = 'PREVIEW'")
                         .param(app.termId()).update();

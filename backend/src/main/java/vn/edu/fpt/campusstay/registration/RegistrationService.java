@@ -430,11 +430,11 @@ public class RegistrationService {
         String note = null;
         if (app.type() == ApplicationType.RENEWAL) {
             if (renewalBedUsable(app)) {
-                jdbc.sql("""
+                stays.startHold(jdbc.sql("""
                                 INSERT INTO bookings (application_id, student_id, bed_space_id, term_id, status, previous_booking_id)
-                                VALUES (?, ?, ?, ?, 'ASSIGNED', ?)""")
+                                VALUES (?, ?, ?, ?, 'ASSIGNED', ?) RETURNING id""")
                         .params(app.id(), app.studentId(), app.renewalBedSpaceId(), app.termId(), app.renewalFromBookingId())
-                        .update();
+                        .query(Long.class).single());
                 next = ApplicationStatus.ALLOCATED;
             } else {
                 note = UNUSABLE_BED_NOTE; // slice 6 allocates another bed of the same room type

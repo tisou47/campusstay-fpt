@@ -29,13 +29,15 @@ public class MyStaysService {
      * itself; {@code renewedSameBed} is the same renewal seen from the current booking. Deadlines are null when there
      * is nothing to answer. {@code disputedAt}: anyone's dispute, which holds the statement until the manager decides;
      * {@code disputed}: this student's own. {@code sharedDamages}: this student's shares of a roommate's check-out still
-     * open to dispute. {@code termination}: null unless a decision to leave is in force.
+     * open to dispute. {@code termination}: null unless a decision to leave is in force. {@code checkInDeadline}: null
+     * unless the student still has to check in.
      */
     public record StayView(long bookingId, long termId, String termName, LocalDate startDate, LocalDate endDate, String room,
                            String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
                            LocalDate checkInFrom, boolean checkInAllowed, boolean rollsOver, boolean renewedSameBed,
                            Instant reportDueAt, Instant reviewDueAt, Instant disputedAt, boolean disputed,
-                           List<SharedDamage> sharedDamages, Termination termination) {}
+                           List<SharedDamage> sharedDamages, Termination termination, LocalDate moveInOn,
+                           LocalDate checkInDeadline) {}
 
     /** The student must leave the dorm by the end of {@code leaveBy}; {@code overdue}: that day has passed and they have not. */
     public record Termination(String reason, String note, LocalDate leaveBy, boolean overdue) {}
@@ -61,7 +63,7 @@ public class MyStaysService {
         record Row(long bookingId, long termId, String termName, String termStatus, LocalDate startDate, LocalDate endDate,
                    String room, String bedLabel, String status, LocalDate checkInDate, LocalDate checkOutDate,
                    boolean rollsOver, boolean renewedSameBed, Instant reportDueAt, Instant reviewDueAt, Instant disputedAt,
-                   boolean disputed, String leaveReason, String leaveNote, LocalDate leaveBy) {}
+                   boolean disputed, String leaveReason, String leaveNote, LocalDate leaveBy, LocalDate moveInOn, LocalDate deadline) {}
         int early = settings.getInt(SettingKey.CHECKIN_EARLY_DAYS);
         LocalDate today = stays.today();
         Map<Long, List<SharedDamage>> shared = sharedDamages(studentId);
@@ -80,16 +82,19 @@ public class MyStaysService {
                                CASE WHEN bk.status = 'CHECKOUT_REVIEW' THEN cr.disputed_at END AS disputed_at,
                                bk.status = 'CHECKOUT_REVIEW' AND EXISTS (SELECT 1 FROM settlement_disputes d
                                    WHERE d.review_booking_id = bk.id AND d.student_id = bk.student_id) AS disputed,
-                               tm.reason AS leave_reason, tm.note AS leave_note, tm.leave_by
+                               tm.reason AS leave_reason, tm.note AS leave_note, tm.leave_by,
+                               """ + StayService.MOVE_IN_SQL + " AS move_in_on, " + StayService.DEADLINE_SQL + """
+                                AS deadline
                         FROM bookings bk JOIN academic_terms t ON t.id = bk.term_id JOIN bed_spaces bs ON bs.id = bk.bed_space_id
                         JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
+                        """ + StayService.JOIN_APPLICATION + """
                         LEFT JOIN checkout_reviews cr ON cr.booking_id = bk.id
                         LEFT JOIN terminations tm ON tm.booking_id = bk.id AND tm.cancelled_at IS NULL
                             AND bk.status IN (""" + BookingStatuses.STAYING_SQL + """
                             )
                         WHERE bk.student_id = ? ORDER BY t.start_date DESC, bk.id DESC""")
                 .param(studentId).query(Row.class).list().stream().map(r -> {
-                    LocalDate from = r.startDate().minusDays(early);
+                    LocalDate from = r.moveInOn().minusDays(early);
                     // The same rule as StayService.requireCheckInAllowed.
                     boolean allowed = r.status().equals("ASSIGNED") && !r.rollsOver()
                             && (r.termStatus().equals("OPEN") || r.termStatus().equals("ACTIVE")) && !today.isBefore(from);
@@ -98,7 +103,8 @@ public class MyStaysService {
                             r.renewedSameBed(), r.reportDueAt(), r.reviewDueAt(), r.disputedAt(), r.disputed(),
                             shared.getOrDefault(r.bookingId(), List.of()),
                             r.leaveBy() == null ? null : new Termination(r.leaveReason(), r.leaveNote(), r.leaveBy(),
-                                    r.leaveBy().isBefore(today) && (r.status().equals("CHECKED_IN") || r.status().equals("OVERSTAY"))));
+                                    r.leaveBy().isBefore(today) && (r.status().equals("CHECKED_IN") || r.status().equals("OVERSTAY"))),
+                            r.moveInOn(), r.status().equals("ASSIGNED") && !r.rollsOver() ? r.deadline() : null);
                 }).toList();
     }
 
