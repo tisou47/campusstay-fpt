@@ -7,7 +7,7 @@ import { formatOffset, formatZoned } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
 import { colors } from '../theme'
 
-const JOB_LABEL: Record<string, string> = { HOLD_EXPIRY: 'Hết hạn giữ chỗ', TERM_STATUS: 'Trạng thái kỳ', AUDIT_CHECK: 'Kiểm tra nhật ký' }
+const JOB_LABEL: Record<string, string> = { HOLD_EXPIRY: 'Hết hạn giữ chỗ', TERM_STATUS: 'Trạng thái kỳ', AUDIT_CHECK: 'Kiểm tra nhật ký', ROOM_CHECK: 'Kiểm tra phòng' }
 
 const reportText = (r: JobReport) =>
   r.items.length === 0

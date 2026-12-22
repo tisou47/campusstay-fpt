@@ -31,3 +31,7 @@ export const statusTone = (s: string): Tone => STATUS[s]?.[1] ?? 'neutral'
 export const categoryLabel = (c: string) => CATEGORY[c] ?? c
 export const urgencyLabel = (u: string) => URGENCY[u] ?? u
 export const eventLabel = (k: string) => EVENT[k] ?? k
+
+/** "SE180001 — Nguyễn Văn A", or only the name when a room check opened the ticket. */
+export const reporterText = (r: { reporterCode: string | null; reporterName: string }) =>
+  r.reporterCode ? `${r.reporterCode} — ${r.reporterName}` : r.reporterName

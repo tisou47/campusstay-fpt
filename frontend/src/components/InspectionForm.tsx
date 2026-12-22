@@ -36,7 +36,8 @@ export function itemPhotoIds(v: InspectionValue): Record<string, string[]> {
     .map(([code, files]) => [code, doneIds(files)]))
 }
 
-const uploadPhoto: UploadProps['customRequest'] = ({ file, onSuccess, onError }) => {
+/** Shared with the room check. */
+export const uploadPhoto: UploadProps['customRequest'] = ({ file, onSuccess, onError }) => {
   const body = new FormData()
   body.append('file', file)
   api<{ id: string }>('/admin/files', { method: 'POST', body }).then((r) => onSuccess?.(r)).catch((e) => onError?.(e))

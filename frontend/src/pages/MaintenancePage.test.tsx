@@ -18,7 +18,7 @@ const request: MaintenanceRequest = {
   id: 1, code: 'SC-000001', roomId: 3, roomLabel: 'DOM_A-101', buildingId: 1, category: 'PLUMBING', urgency: 'URGENT',
   status: 'IN_PROGRESS', description: 'Vòi rò nước', assigneeId: 7, assigneeEmail: 'quay@campusstay.test',
   reporterCode: 'SE180001', reporterName: 'Nguyễn Văn A', createdAt: '2026-11-02T14:15:00Z', resolvedAt: null, confirmBy: null,
-  assetId: 12, assetCode: 'TS-000012', assetName: 'Vòi sen',
+  assetId: 12, assetCode: 'TS-000012', assetName: 'Vòi sen', checkRunCode: null,
 }
 const detail = (actions: MaintenanceAction[]): MaintenanceDetail => ({
   request, staffMayEnter: true, photoIds: ['p1'], actions,
@@ -138,4 +138,18 @@ test('the confirm deadline shows only while the ticket waits for the student', a
   await act(async () => (document.querySelector('[data-testid="open-1"]') as HTMLElement).click())
   await vi.waitFor(() => expect(document.body.textContent).toContain('Hoàn tất'))
   expect(document.body.textContent).not.toContain('Hạn sinh viên xác nhận')
+})
+
+test('a ticket a room check opened: the reporter is the staff, with the run it came from', async () => {
+  const found = { ...request, reporterCode: null, reporterName: 'Cán bộ KTX', checkRunCode: 'KP-000012' }
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path.startsWith('/admin/maintenance-requests?')) return { items: [found], total: 1, page: 0, size: 20 }
+    if (path.startsWith('/admin/maintenance-requests/1')) return { ...detail(['TAKE']), request: found }
+    return []
+  })
+  await render()
+  expect(document.body.textContent).toContain('Cán bộ KTX')
+  await openDetail()
+  expect(document.body.textContent).toContain('KP-000012')
+  expect(document.body.textContent).not.toContain('null')
 })

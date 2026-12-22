@@ -15,7 +15,7 @@ const ticket = (id: number, status: MaintenanceRequest['status']): MaintenanceRe
   id, code: `SC-00000${id}`, roomId: 3, roomLabel: 'DOM_A-101', buildingId: 1, category: 'PLUMBING', urgency: 'NORMAL',
   status, description: 'Vòi rò nước', assigneeId: null, assigneeEmail: null, reporterCode: 'SE180001',
   reporterName: 'Nguyễn Văn A', createdAt: '2026-11-02T14:15:00Z', resolvedAt: null, confirmBy: null,
-  assetId: null, assetCode: null, assetName: null,
+  assetId: null, assetCode: null, assetName: null, checkRunCode: null,
 })
 
 let root: Root
