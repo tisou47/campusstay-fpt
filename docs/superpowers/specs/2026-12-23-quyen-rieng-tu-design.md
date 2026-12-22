@@ -42,6 +42,7 @@ nhân viên, kế toán xin xóa dữ liệu của chính họ; trang thông bá
 | Mã thiết bị nhận thông báo đẩy | `device_tokens` | |
 | Thông báo cá nhân | `notifications` | |
 | Lý do sinh viên tự viết | sửa chữa, đổi phòng, khiếu nại, xin nhận phòng muộn | Là một phần của hồ sơ quyết định |
+| Báo đã chuyển khoản (module 8) | `payment_reports`: số tiền, ngày chuyển, **mã giao dịch ngân hàng** sinh viên nhập, lý do từ chối | Gắn với hóa đơn nên giữ như chứng từ tiền; có trong tệp tải về |
 | Ảnh biên bản, sửa chữa, kiểm tra phòng | đĩa (`FileStorage`), `uploaded_files` | Băm trong `audit_log` (`PHOTO_STORE`), kiểm tra hằng đêm |
 | Hóa đơn, giao dịch, hoàn tiền, quyết toán | `invoices`, `payment_transactions`, `refunds`, `checkout_settlements` | Phải giữ |
 | Nhật ký kiểm toán | `audit_log` | Chỉ thêm. Một số dòng có tên: `REFUND_ACCOUNT_UPDATE` (tên chủ tài khoản), `ACCOUNT_*` (email nhân viên) |
@@ -80,7 +81,7 @@ Khác draft (người viết đề nghị, cần Leader xem):
 ### 5.2 Tải dữ liệu của tôi
 
 Tệp `du-lieu-cua-toi.json` gồm: hồ sơ, câu trả lời khảo sát, số tài khoản nhận hoàn (đầy đủ, vì là của chính họ), đơn đăng ký,
-lượt ở, hóa đơn và giao dịch, khoản hoàn, quyết toán, vi phạm, yêu cầu sửa chữa, đổi phòng, xin nhận phòng muộn, khiếu nại,
+lượt ở, hóa đơn và giao dịch, báo đã chuyển khoản, khoản hoàn, quyết toán, vi phạm, yêu cầu sửa chữa, đổi phòng, xin nhận phòng muộn, khiếu nại,
 thông báo, lần đọc thông báo về dữ liệu, yêu cầu xóa. Ảnh chỉ ghi mã ảnh và ngày chụp, không kèm ảnh. Không có dòng nhật ký
 kiểm toán (có tên cán bộ). Mỗi lần tải ghi nhật ký `PERSONAL_DATA_EXPORT`.
 
