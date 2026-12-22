@@ -155,4 +155,27 @@ void main() {
       (false, 'REJECTED', '2027-01-25', 'Không có giấy xác nhận'),
     );
   });
+
+  test('báo đã chuyển khoản: đọc phiếu mới nhất; máy chủ cũ thì không báo được, không có phiếu', () {
+    final old = Invoice.fromJson(fixture('invoices_unpaid')[0]);
+    expect((old.canReport, old.report), (false, null));
+    final r = Invoice.fromJson({
+      ...fixture('invoices_unpaid')[0],
+      'canReport': true,
+      'report': {
+        'status': 'REJECTED',
+        'amount': 2500000,
+        'transferredOn': '2026-11-02',
+        'reference': null,
+        'rejectReason': 'Không thấy',
+        'createdAt': '2026-11-02T03:00:00Z',
+        'decidedAt': '2026-11-03T03:00:00Z',
+      },
+    });
+    expect(
+      (r.canReport, r.report!.status, r.report!.amount, r.report!.transferredOn, r.report!.reference),
+      (true, 'REJECTED', 2500000, '2026-11-02', null),
+    );
+    expect(r.report!.rejectReason, 'Không thấy');
+  });
 }
