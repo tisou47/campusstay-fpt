@@ -119,6 +119,8 @@ export interface Student {
   lifestyle: Record<string, number> | null
   lifestyleUpdatedAt: string | null
   importedAt: string | null
+  /** Anonymised at the student's request: shown, never edited again. */
+  erased: boolean
 }
 
 export interface SurveyQuestion {
@@ -1418,4 +1420,38 @@ export interface LateCheckInRequest {
   createdByStudent: boolean
   createdAt: string
   decidedAt: string | null
+}
+
+// ---- Quyền riêng tư ----
+
+export interface ErasureInfo {
+  id: number
+  status: 'PENDING' | 'REJECTED'
+  reason: string | null
+  requestedAt: string
+  decidedAt: string | null
+  note: string | null
+}
+
+/** GET /me/privacy. `blockers`: why a request to erase would be refused now. */
+export interface PrivacyStatus {
+  noticeVersion: string
+  readVersion: string | null
+  readAt: string | null
+  erasure: ErasureInfo | null
+  blockers: string[]
+}
+
+export interface ErasureRequest {
+  id: number
+  studentId: number
+  studentCode: string
+  fullName: string
+  reason: string | null
+  status: 'PENDING' | 'REJECTED' | 'COMPLETED'
+  requestedAt: string
+  decidedAt: string | null
+  decidedBy: string | null
+  note: string | null
+  blockers: string[]
 }

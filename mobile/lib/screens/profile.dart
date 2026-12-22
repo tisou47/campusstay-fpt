@@ -4,6 +4,7 @@ import '../banks.dart';
 import '../labels.dart';
 import '../student_store.dart';
 import '../widgets.dart';
+import 'privacy.dart';
 import 'refund_account.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -52,6 +53,7 @@ class ProfileScreen extends StatelessWidget {
                 child: const Text('Nhập số tài khoản nhận tiền hoàn'),
               ),
             const Text('Thông tin sai? Hãy liên hệ Ban quản lý KTX để được sửa.'),
+            ...privacySections(context, store),
           ],
         );
       },

@@ -183,6 +183,18 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-TK-06 | Sinh viên nhập từ file CSV hoặc Excel, tối đa 5.000 dòng một lần. | CampusStay: đặc tả lát 2 | — | `student/StudentImportService` | Đang chạy |
 | BR-TK-07 | Mỗi tham số nghiệp vụ là một mục trong `SettingKey`; màn Cấu hình chỉ sửa giá trị trong khoảng cho phép. | CampusStay: thiết kế 1.0 | Mọi mục `SettingKey` | `settings/SettingsService` | Đang chạy |
 
+## Quyền riêng tư (`RT`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-RT-01 | Sinh viên thấy thông báo về dữ liệu cá nhân trong Hồ sơ và bấm "Tôi đã đọc"; hệ thống nhớ phiên bản và lúc đọc. Thông báo có bản mới thì hỏi đọc lại. Chưa đọc không chặn việc gì. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.1 | — | `privacy/PrivacyService` | Đang chạy |
+| BR-RT-02 | Sinh viên tải được dữ liệu của chính mình thành một tệp. Tệp không có tên cán bộ và không có dữ liệu của sinh viên khác; ảnh chỉ ghi mã và ngày. Mỗi lần tải ghi nhật ký. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.2 | — | `privacy/PersonalDataExport` | Đang chạy |
+| BR-RT-03 | Sinh viên xin xóa dữ liệu; mỗi lúc một yêu cầu. Chỉ quản lý KTX duyệt hoặc từ chối (từ chối phải có lý do), đã quyết định thì không đổi. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `PrivacyService.request`, `approve`, `reject` | Đang chạy |
+| BR-RT-04 | Chưa gửi và chưa duyệt được khi còn: lượt ở, đơn đang xử lý, hóa đơn nợ, khoản KTX chưa hoàn, báo đã chuyển khoản đang chờ, khiếu nại hoặc bồi thường chưa xong, kỳ đã ở chưa chốt điện nước. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 và kế hoạch | — | `privacy/ErasureBlockers` | Đang chạy |
+| BR-RT-05 | Duyệt là ẩn danh, không hoàn tác: xóa họ tên, email, khảo sát, số tài khoản, thông báo, thiết bị; khóa tài khoản. Giữ MSSV, giới tính, khóa, ngành, chứng từ tiền, lượt ở, các đơn, ảnh và nhật ký. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `PrivacyService.approve` | Đang chạy |
+| BR-RT-06 | Hồ sơ đã ẩn danh không sửa được, và lệnh nhập danh sách bỏ qua dòng của người đó. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.3 | — | `StudentService.update`, `StudentImportService` | Đang chạy |
+| BR-RT-07 | Số tài khoản nhận hoàn tự xóa sau `REFUND_ACCOUNT_KEEP_DAYS` ngày kể từ lần hoàn cuối hoặc lần sửa cuối, khi sinh viên không còn ở và không còn khoản nào chờ hoàn. | Leader 23/12/2026: đặc tả quyen-rieng-tu §5.4 | `REFUND_ACCOUNT_KEEP_DAYS` | `privacy/RefundAccountPurgeJob` | Đang chạy |
+
 ## Bảng tin (`TB`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
@@ -228,4 +240,4 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-NK-01 | Mỗi việc nhạy cảm ghi một dòng nhật ký: ai, lúc nào (giờ thật), trước và sau. Dòng ghi cùng giao dịch với việc đó. | CampusStay: đặc tả lát 13 §3.4, lát 15 §3 | — | `audit/AuditService` | Đang chạy |
 | BR-NK-02 | Các dòng nối thành chuỗi băm. Không ai tự thêm hay xóa dòng. | CampusStay: đặc tả lát 15 §3 | — | `AuditService` | Đang chạy |
 | BR-NK-03 | Kiểm tra toàn vẹn hằng ngày và khi bấm nút: phát hiện dòng bị sửa, chuỗi bị đứt, ảnh biên bản bị sửa hoặc mất. | CampusStay: đặc tả lát 15 §5 | — | `audit/AuditCheckService`, `AuditCheckJob` | Đang chạy |
-| BR-NK-04 | Không đưa mã cửa và số tài khoản đầy đủ vào nhật ký. | CampusStay: đặc tả lát 13, lát 14 | — | `DoorCodeService`, `RefundAccountService.masked` | Đang chạy |
+| BR-NK-04 | Không đưa mã cửa, số tài khoản đầy đủ và tên chủ tài khoản vào nhật ký. Dòng cũ trước 23/12/2026 có thể còn tên chủ tài khoản. | CampusStay: đặc tả lát 13, lát 14 · Leader 23/12/2026 | — | `DoorCodeService`, `RefundAccountService.masked` | Đang chạy |

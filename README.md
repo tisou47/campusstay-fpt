@@ -100,6 +100,10 @@ sửa ở **Kỳ học → Spring2027 → Thông tin**. Tua giờ demo tới 10/
 nhưng suất được giữ ít nhất 24 giờ kể từ lúc báo. Kế toán (`ketoan@campusstay.test`) mở **Thanh toán → Sinh viên báo đã chuyển** để ghép,
 ghi giao dịch thấy trên sao kê, hoặc từ chối kèm lý do.
 
+**Quyền riêng tư:** `sv036` mở **Hồ sơ → Dữ liệu của tôi** để đọc thông báo, tải dữ liệu của mình và gửi yêu cầu xóa. Quản lý duyệt ở
+**Vận hành → Yêu cầu xóa dữ liệu**: tên, email, khảo sát, số tài khoản bị xóa, tài khoản đóng và **không khôi phục được**, nên dùng một sinh viên
+không cần cho phần demo khác. `sv007` đang ở nên chưa gửi được yêu cầu, màn hình ghi rõ lý do.
+
 ### Tua thời gian khi demo (chỉ profile `demo`)
 
 Ở profile `demo`, đầu trang có thanh giờ demo (dải xanh nhạt) "Giờ demo: … (lệch …)". Quản lý KTX (và quản trị hệ thống) có các nút

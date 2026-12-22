@@ -123,6 +123,16 @@ public class UtilityRunService {
                 .toList();
     }
 
+    /** The student left a bed in a term whose electricity and water is not billed yet; a term without months never is. */
+    @Transactional(readOnly = true)
+    public boolean owesRun(long studentId) {
+        return jdbc.sql("""
+                        SELECT DISTINCT b.term_id FROM bookings b
+                        WHERE b.student_id = ? AND b.check_in_date IS NOT NULL AND b.status IN ('CHECKED_OUT', 'TRANSFERRED')
+                          AND NOT EXISTS (SELECT 1 FROM utility_runs r WHERE r.term_id = b.term_id AND r.status = 'ISSUED')""")
+                .param(studentId).query(Long.class).list().stream().anyMatch(id -> !months(id).isEmpty());
+    }
+
     RunView view(long id) {
         record Head(long id, long termId, String termName, String status, String splitMode, BigDecimal elecPrice,
                     BigDecimal waterPrice, Timestamp previewedAt, Timestamp issuedAt) {}

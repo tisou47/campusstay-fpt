@@ -84,6 +84,9 @@ public class StudentImportService {
 
         Map<String, List<Integer>> rowsByCode = groupRows(lines, l -> StudentCodes.normalize(l.get(CODE)));
         Map<String, List<Integer>> rowsByEmail = groupRows(lines, l -> UserAccount.normalizeEmail(l.get(EMAIL)));
+        if (!dryRun) {
+            studentService.lock("student_code = ANY (?)", rowsByCode.keySet().toArray(String[]::new));
+        }
         Map<String, Student> existing = students.findByStudentCodeIn(rowsByCode.keySet()).stream()
                 .collect(Collectors.toMap(Student::getStudentCode, s -> s));
         Map<String, UserAccount> accounts = users.findByEmailIn(rowsByEmail.keySet()).stream()
@@ -100,6 +103,8 @@ public class StudentImportService {
                 p.add(CODE, "MSSV không đúng định dạng (xem màn Cấu hình)");
             } else if (rowsByCode.get(code).size() > 1) {
                 p.add(CODE, "MSSV bị trùng trong file (dòng " + join(rowsByCode.get(code)) + ")");
+            } else if (existing.containsKey(code) && existing.get(code).getErasedAt() != null) {
+                p.add(CODE, "Sinh viên đã xóa dữ liệu theo yêu cầu");
             }
 
             String name = line.get(NAME);

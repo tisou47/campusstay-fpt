@@ -16,7 +16,7 @@ vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
 
 const student: Student = {
   id: 5, studentCode: 'SE180123', email: 'an@fpt.edu.vn', fullName: 'Nguyễn An', gender: 'MALE', cohort: 'K18',
-  major: 'SE', academicStatus: 'ACTIVE', surveyDone: false, lifestyle: null, lifestyleUpdatedAt: null, importedAt: null,
+  major: 'SE', academicStatus: 'ACTIVE', surveyDone: false, lifestyle: null, lifestyleUpdatedAt: null, importedAt: null, erased: false,
 }
 
 let root: Root
@@ -72,4 +72,18 @@ test('xóa sinh viên từ trang chi tiết thì về danh sách (dòng 13)', as
   expect(document.body.textContent).not.toContain('Không tải được')
   // No refetch of the deleted student before leaving, so the 404 never reaches the screen, even for a moment.
   expect(vi.mocked(api).mock.calls.filter(([path, init]) => path === '/admin/students/5' && !init)).toHaveLength(1)
+})
+
+test('sinh viên đã xóa dữ liệu: nhãn ở đầu trang, không có nút Sửa', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) =>
+    path === '/admin/students/5' ? { ...student, fullName: 'Sinh viên đã xóa dữ liệu', erased: true } : [])
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/students/5']}>
+        <App><Routes><Route path="/students/:id" element={<StudentDetailPage />} /></Routes></App>
+      </MemoryRouter>
+    </QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Sinh viên đã xóa dữ liệu'))
+  expect([...document.querySelectorAll('.ant-tag')].map((t) => t.textContent)).toContain('Đã xóa dữ liệu')
+  expect(Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.replace(/\s/g, '') === 'Sửa')).toBe(false)
 })

@@ -31,6 +31,7 @@ const NAV: NavGroup[] = [
       { key: '/terminations', label: 'Buộc rời', roles: ['DORM_STAFF', 'DORM_MANAGER'] },
       { key: '/announcements', label: 'Bảng tin', roles: ['DORM_MANAGER'] },
       { key: '/students', label: 'Sinh viên', roles: [] },
+      { key: '/students/erasure-requests', label: 'Yêu cầu xóa dữ liệu', roles: ['DORM_MANAGER'] },
     ],
   },
   {
