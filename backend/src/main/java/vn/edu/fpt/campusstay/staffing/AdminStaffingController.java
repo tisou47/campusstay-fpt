@@ -6,12 +6,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.edu.fpt.campusstay.maintenance.TicketQueue;
 import vn.edu.fpt.campusstay.staffing.Shifts.Shift;
 
 import java.time.LocalDate;
@@ -26,9 +28,15 @@ public class AdminStaffingController {
 
     public record ShiftsInput(@NotNull List<Shift> shifts) {}
 
-    private final StaffingService staffing;
+    public record TransferInput(Long toUserId) {}
 
-    AdminStaffingController(StaffingService staffing) {
+    public record Moved(int moved) {}
+
+    private final StaffingService staffing;
+    private final TicketQueue queue;
+
+    AdminStaffingController(StaffingService staffing, TicketQueue queue) {
+        this.queue = queue;
         this.staffing = staffing;
     }
 
@@ -64,5 +72,11 @@ public class AdminStaffingController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reset(@PathVariable long userId, @PathVariable LocalDate monday) {
         staffing.resetWeek(userId, monday);
+    }
+
+    /** All of their unfinished tickets to {@code toUserId}, or back to the queue when null (5.4.2). */
+    @PostMapping("/{userId}/tickets/transfer")
+    Moved transfer(@PathVariable long userId, @RequestBody TransferInput in) {
+        return new Moved(queue.transfer(userId, in.toUserId()));
     }
 }

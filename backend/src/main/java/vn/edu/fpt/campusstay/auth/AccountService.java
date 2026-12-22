@@ -11,6 +11,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
+import vn.edu.fpt.campusstay.maintenance.TicketQueue;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -43,9 +44,11 @@ public class AccountService {
     private final AuditService audit;
     private final AccountMailer mailer;
     private final Duration tempPasswordTtl;
+    private final TicketQueue queue;
 
     public AccountService(JdbcClient jdbc, UserAccountRepository users, PasswordEncoder encoder, AuditService audit,
-                          AccountMailer mailer, @Value("${app.accounts.temp-password-ttl}") Duration tempPasswordTtl) {
+                          AccountMailer mailer, @Value("${app.accounts.temp-password-ttl}") Duration tempPasswordTtl, TicketQueue queue) {
+        this.queue = queue;
         this.jdbc = jdbc;
         this.users = users;
         this.encoder = encoder;
@@ -93,6 +96,9 @@ public class AccountService {
             account.bumpTokenVersion();
         }
         users.saveAndFlush(account);
+        if (roles != null && !roles.contains(Role.DORM_STAFF) && !roles.contains(Role.DORM_MANAGER)) {
+            queue.release(id, null); // no longer works tickets (nhan-vien-theo-khu 5.4.1)
+        }
         audit.record("ACCOUNT_UPDATE", AuditTarget.account(id), before, snapshot(account), null);
         return AccountView.of(account);
     }
@@ -109,6 +115,7 @@ public class AccountService {
         account.setEnabled(false);
         account.bumpTokenVersion();
         users.saveAndFlush(account);
+        queue.release(id, null); // the row is locked: no assignment can slip in after this (5.4.1)
         audit.record("ACCOUNT_LOCK", AuditTarget.account(id), before, snapshot(account), null);
         return AccountView.of(account);
     }

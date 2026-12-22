@@ -52,6 +52,11 @@ public class MaintenanceService {
             LEFT JOIN students s ON s.id = m.reporter_student_id LEFT JOIN users u ON u.id = m.assignee_id
             LEFT JOIN room_assets a ON a.id = m.asset_id LEFT JOIN inspection_items i ON i.id = a.item_id""";
 
+    /** What a student reads: who holds an OPEN ticket is staff business until someone takes it (5.3.4). */
+    static final String STUDENT_SELECT = SELECT.replace("m.assignee_id, u.email AS assignee_email",
+            "CASE WHEN m.status = 'OPEN' THEN NULL ELSE m.assignee_id END AS assignee_id,"
+                    + " CASE WHEN m.status = 'OPEN' THEN NULL ELSE u.email END AS assignee_email");
+
     /** The student's current stay: the room they live in now. */
     record Living(long bookingId, long roomId, long bedSpaceId) {}
 
@@ -65,9 +70,11 @@ public class MaintenanceService {
     final SettingsService settings;
     private final FileStorage files;
     private final RoomAssetService assets;
+    private final TicketQueue queue;
 
     public MaintenanceService(JdbcClient jdbc, Clock clock, AuditService audit, FileStorage files,
-                              MaintenanceNotifier notifier, SettingsService settings, RoomAssetService assets) {
+                              MaintenanceNotifier notifier, SettingsService settings, RoomAssetService assets, TicketQueue queue) {
+        this.queue = queue;
         this.assets = assets;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -118,7 +125,7 @@ public class MaintenanceService {
     @Transactional(readOnly = true)
     public List<RequestView> listForStudent(long studentId) {
         long roomId = living(studentId).map(Living::roomId).orElse(-1L);
-        return jdbc.sql(SELECT + " WHERE m.reporter_student_id = ? OR m.room_id = ? ORDER BY m.id DESC")
+        return jdbc.sql(STUDENT_SELECT + " WHERE m.reporter_student_id = ? OR m.room_id = ? ORDER BY m.id DESC")
                 .params(studentId, roomId).query(RequestView.class).list();
     }
 
@@ -147,15 +154,23 @@ public class MaintenanceService {
         return detailForStudent(studentId, id);
     }
 
-    /** Not fixed after all: back to whoever held it, the deadline gone (spec §4.2). */
+    /**
+     * Not fixed after all: back to whoever held it, the deadline gone (spec §4.2); to the queue instead when they no longer
+     * work here (nhan-vien-theo-khu decision 5).
+     */
     @Transactional
     public RequestDetail reopen(long studentId, long id, String reason) {
-        requireReporterLiving(studentId, id);
+        Row row = requireReporterLiving(studentId, id);
+        // A RESOLVED ticket's holder never changes, so the unlocked read is safe; their account is locked before the ticket.
+        boolean holderWorks = row.assigneeId() == null || queue.lockWorking(row.assigneeId());
         move(id, "IN_PROGRESS", List.of("RESOLVED"), "resolved_at = NULL, confirm_by = NULL");
         event(id, CurrentUser.id(), "REOPENED", reason.strip());
         tellRegister(row(id), Condition.DAMAGED);
         audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"),
                 Map.of("status", "IN_PROGRESS"), reason.strip());
+        if (!holderWorks) {
+            queue.backToQueue(id, "IN_PROGRESS", row.assigneeId());
+        }
         return detailForStudent(studentId, id);
     }
 
@@ -192,7 +207,7 @@ public class MaintenanceService {
                 default -> { }
             }
         }
-        return detail(row, actions);
+        return detail(row, actions, true);
     }
 
     /** The reporter, still living in the ticket's room; otherwise 404 / 403 NOT_REPORTER / 409 NOT_LIVING. */
@@ -217,21 +232,31 @@ public class MaintenanceService {
     /** Still broken though a repair was called done: that ticket goes back to work. Otherwise a new one, if it has none. */
     @Transactional
     public void reopenOrOpenByStaff(long roomId, long assetId, long checkRunId, String note) {
-        List<Long> resolved = jdbc.sql("""
-                        UPDATE maintenance_requests SET status = 'IN_PROGRESS', resolved_at = NULL, confirm_by = NULL
-                        WHERE asset_id = ? AND status = 'RESOLVED' RETURNING id""").param(assetId).query(Long.class).list();
-        for (long id : resolved) {
+        record Resolved(long id, Long assigneeId) {}
+        List<Resolved> resolved = jdbc.sql("SELECT id, assignee_id FROM maintenance_requests WHERE asset_id = ? AND status = 'RESOLVED' ORDER BY id")
+                .param(assetId).query(Resolved.class).list();
+        for (Resolved r : resolved) {
+            long id = r.id();
+            // Already held when the caller went through lockResolved, which takes the holders before the tickets.
+            boolean holderWorks = r.assigneeId() == null || queue.lockWorking(r.assigneeId());
+            move(id, "IN_PROGRESS", List.of("RESOLVED"), "resolved_at = NULL, confirm_by = NULL");
             String why = "KP-%06d".formatted(checkRunId) + (note == null ? "" : ": " + note);
             event(id, CurrentUser.id(), "REOPENED", why);
             audit.record("MAINTENANCE_REOPENED", AuditTarget.maintenance(id), Map.of("status", "RESOLVED"), Map.of("status", "IN_PROGRESS"), why);
+            if (!holderWorks) {
+                queue.backToQueue(id, "IN_PROGRESS", r.assigneeId());
+            }
         }
         if (resolved.isEmpty()) {
             openByStaff(roomId, assetId, checkRunId, note);
         }
     }
 
-    /** Tickets before things, the order a repair locks them in. */
+    /** Holders before tickets, tickets before things: the order an account lock and a repair take them in. */
     public void lockResolved(long roomId) {
+        jdbc.sql("""
+                        SELECT id FROM users WHERE id IN (SELECT assignee_id FROM maintenance_requests WHERE room_id = ? AND status = 'RESOLVED')
+                        ORDER BY id FOR SHARE""").param(roomId).query(Long.class).list();
         jdbc.sql("SELECT id FROM maintenance_requests WHERE room_id = ? AND status = 'RESOLVED' ORDER BY id FOR UPDATE").param(roomId)
                 .query(Long.class).list();
     }
@@ -270,12 +295,19 @@ public class MaintenanceService {
     private static final List<String> NOT_CLOSED = List.of("OPEN", "IN_PROGRESS", "RESOLVED");
 
     @Transactional(readOnly = true)
-    public PageResult<RequestView> list(Long buildingId, String status, String category, String urgency, int page, int size) {
+    public PageResult<RequestView> list(Long buildingId, String status, String category, String urgency, boolean mine,
+                                        boolean myBuildings, int page, int size) {
         requireStaff();
+        Long me = mine ? CurrentUser.id() : null;
+        // Nobody's buildings: no filter (decision 8).
+        Long[] buildings = myBuildings ? jdbc.sql("SELECT building_id FROM staff_buildings WHERE user_id = ?").param(CurrentUser.id())
+                .query(Long.class).list().toArray(Long[]::new) : new Long[0];
         String where = " WHERE (CAST(? AS bigint) IS NULL OR bu.id = ?)"
+                + " AND (cardinality(CAST(? AS bigint[])) = 0 OR bu.id = ANY (CAST(? AS bigint[])))"
+                + " AND (CAST(? AS bigint) IS NULL OR m.assignee_id = ?)"
                 + " AND (CASE WHEN CAST(? AS text) IS NULL THEN m.status = ANY (CAST(? AS text[])) ELSE m.status = ? END)"
                 + " AND (CAST(? AS text) IS NULL OR m.category = ?) AND (CAST(? AS text) IS NULL OR m.urgency = ?)";
-        Object[] params = {buildingId, buildingId, status, NOT_CLOSED.toArray(String[]::new), status, category, category,
+        Object[] params = {buildingId, buildingId, buildings, buildings, me, me, status, NOT_CLOSED.toArray(String[]::new), status, category, category,
                 urgency, urgency};
         long total = jdbc.sql("SELECT count(*) FROM (" + SELECT + where + ") x").params(params).query(Long.class).single();
         List<Object> pageParams = new ArrayList<>(Arrays.asList(params)); // filters may be null
@@ -296,6 +328,7 @@ public class MaintenanceService {
     @Transactional
     public RequestDetail take(long id) {
         requireStaff();
+        queue.lockWorking(CurrentUser.id()); // the account before the ticket, the order an account lock takes them in
         row(id);
         move(id, "IN_PROGRESS", List.of("OPEN"), "assignee_id = ?", CurrentUser.id());
         event(id, CurrentUser.id(), "TAKEN", null);
@@ -308,10 +341,11 @@ public class MaintenanceService {
     @Transactional
     public RequestDetail assign(long id, long assigneeId) {
         requireManager();
-        Row before = lockRow(id);
-        String email = assignees().stream().filter(a -> a.id() == assigneeId).map(Assignee::email).findFirst()
+        // The account before the ticket: a lock that commits first is seen, one that waits finds the ticket to release.
+        String email = queue.lockHolder(assigneeId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_ASSIGNEE",
                         "Chỉ giao được cho cán bộ hoặc quản lý KTX đang hoạt động"));
+        Row before = lockRow(id);
         if ("IN_PROGRESS".equals(before.status()) && Objects.equals(before.assigneeId(), assigneeId)) {
             return detailForStaff(id);
         }
@@ -414,7 +448,7 @@ public class MaintenanceService {
             }
             default -> { }
         }
-        return detail(row, actions);
+        return detail(row, actions, false);
     }
 
     private static boolean manager() {
@@ -471,16 +505,16 @@ public class MaintenanceService {
                 .param(id).query(Row.class).optional().orElseThrow(BusinessException::notFound);
     }
 
-    RequestDetail detail(Row row, List<String> actions) {
-        RequestView view = jdbc.sql(SELECT + " WHERE m.id = ?").param(row.id()).query(RequestView.class).single();
+    RequestDetail detail(Row row, List<String> actions, boolean student) {
+        RequestView view = jdbc.sql((student ? STUDENT_SELECT : SELECT) + " WHERE m.id = ?").param(row.id()).query(RequestView.class).single();
         List<String> photos = jdbc.sql("SELECT file_id::text FROM maintenance_request_photos WHERE request_id = ? ORDER BY file_id")
                 .param(row.id()).query(String.class).list();
         List<EventView> events = jdbc.sql("""
                         SELECT e.at, COALESCE(s.full_name, u.email, 'Hệ thống') AS actor_label, e.kind, e.note
                         FROM maintenance_request_events e LEFT JOIN users u ON u.id = e.actor_id
                         LEFT JOIN students s ON s.id = u.student_id
-                        WHERE e.request_id = ? ORDER BY e.id""")
-                .param(row.id()).query(EventView.class).list();
+                        WHERE e.request_id = ? AND NOT (? AND e.kind IN ('AUTO_ASSIGNED', 'RELEASED')) ORDER BY e.id""")
+                .params(row.id(), student).query(EventView.class).list();
         return new RequestDetail(view, row.staffMayEnter(), photos, events, actions);
     }
 

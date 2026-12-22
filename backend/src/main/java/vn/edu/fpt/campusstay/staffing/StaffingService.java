@@ -10,14 +10,13 @@ import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.maintenance.TicketQueue;
 import vn.edu.fpt.campusstay.staffing.Shifts.Shift;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,11 +47,15 @@ public class StaffingService {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final AuditService audit;
+    private final StaffRoster roster;
+    private final TicketQueue queue;
 
-    public StaffingService(JdbcClient jdbc, Clock clock, AuditService audit) {
+    public StaffingService(JdbcClient jdbc, Clock clock, AuditService audit, StaffRoster roster, TicketQueue queue) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.audit = audit;
+        this.roster = roster;
+        this.queue = queue;
     }
 
     // ---- reading ----
@@ -61,16 +64,17 @@ public class StaffingService {
     @Transactional(readOnly = true)
     public Board board(LocalDate day) {
         requireStaff();
-        LocalDate week = monday(day == null ? today() : day);
+        LocalDate week = StaffRoster.monday(day == null ? today() : day);
         Instant now = clock.instant();
         List<Person> people = jdbc.sql("""
                         SELECT id, full_name, email FROM users
                         WHERE enabled AND student_id IS NULL AND roles && ARRAY['DORM_STAFF', 'DORM_MANAGER']::text[]
                         ORDER BY full_name, email""")
                 .query(Account.class).list().stream().map(a -> {
-                    Optional<Long> custom = custom(a.id(), week);
-                    return new Person(a.id(), a.fullName(), a.email(), onDuty(a.id(), now), heldTickets(a.id()), buildingsOf(a.id()),
-                            custom.isPresent(), shifts(custom.or(() -> template(a.id(), week))), shifts(template(a.id(), week)));
+                    Optional<Long> custom = roster.custom(a.id(), week);
+                    return new Person(a.id(), a.fullName(), a.email(), roster.onDuty(a.id(), now), heldTickets(a.id()), buildingsOf(a.id()),
+                            custom.isPresent(), roster.shifts(custom.or(() -> roster.template(a.id(), week))),
+                            roster.shifts(roster.template(a.id(), week)));
                 }).toList();
         List<Gap> gaps = new ArrayList<>();
         for (BuildingRef b : jdbc.sql("SELECT id, code FROM buildings WHERE active ORDER BY code").query(BuildingRef.class).list()) {
@@ -90,13 +94,6 @@ public class StaffingService {
         return new Mine(buildingsOf(CurrentUser.id()));
     }
 
-    /** Within one of {@code userId}'s shifts at {@code now}, counting last week's shifts running into this one (5.2.6). */
-    public boolean onDuty(long userId, Instant now) {
-        LocalDateTime local = LocalDateTime.ofInstant(now, ClockConfig.ZONE);
-        LocalDate week = monday(local.toLocalDate());
-        return Shifts.onDuty(effective(userId, week), effective(userId, week.minusWeeks(1)), week, local);
-    }
-
     // ---- changing ----
 
     @Transactional
@@ -112,6 +109,12 @@ public class StaffingService {
                 .param(userId).query(Long.class).list();
         jdbc.sql("DELETE FROM staff_buildings WHERE user_id = ? AND NOT building_id = ANY (?)")
                 .params(userId, wanted.toArray(Long[]::new)).update();
+        // Their unfinished tickets of a building they leave go back to the queue (5.1.2).
+        for (long gone : before) {
+            if (!wanted.contains(gone)) {
+                queue.release(userId, gone);
+            }
+        }
         for (long id : wanted) {
             jdbc.sql("INSERT INTO staff_buildings (user_id, building_id) VALUES (?, ?) ON CONFLICT DO NOTHING").params(userId, id).update();
         }
@@ -126,7 +129,7 @@ public class StaffingService {
         Shifts.validate(shifts);
         lockTarget(userId);
         Shifts.requireNoOverlap(shifts, List.of(), List.of(), true);
-        LocalDate week = monday(today());
+        LocalDate week = StaffRoster.monday(today());
         save(userId, week, true, shifts);
         audit.record("STAFF_SHIFTS_SET", AuditTarget.account(userId), null, Map.of("template", true, "from", week.toString(), "shifts", shifts), null);
     }
@@ -138,7 +141,7 @@ public class StaffingService {
         requireOpenWeek(week);
         Shifts.validate(shifts);
         lockTarget(userId);
-        Shifts.requireNoOverlap(shifts, effective(userId, week.minusWeeks(1)), effective(userId, week.plusWeeks(1)), false);
+        Shifts.requireNoOverlap(shifts, roster.effective(userId, week.minusWeeks(1)), roster.effective(userId, week.plusWeeks(1)), false);
         save(userId, week, false, shifts);
         audit.record("STAFF_SHIFTS_SET", AuditTarget.account(userId), null, Map.of("week", week.toString(), "shifts", shifts), null);
     }
@@ -154,11 +157,6 @@ public class StaffingService {
     }
 
     // ---- shared ----
-
-    /** The shifts in force in {@code week}: its own, else the newest template started by then. */
-    public List<Shift> effective(long userId, LocalDate week) {
-        return shifts(custom(userId, week).or(() -> template(userId, week)));
-    }
 
     /** A staff or dorm manager account, row-locked so building and shift changes queue up; 404 for anyone else. */
     void lockTarget(long userId) {
@@ -179,25 +177,6 @@ public class StaffingService {
             jdbc.sql("INSERT INTO staff_shifts (schedule_id, weekday, starts_at, ends_at) VALUES (?, ?, CAST(? AS time), CAST(? AS time))")
                     .params(id, s.weekday(), s.startsAt(), s.endsAt()).update();
         }
-    }
-
-    private Optional<Long> custom(long userId, LocalDate week) {
-        return jdbc.sql("SELECT id FROM staff_schedules WHERE user_id = ? AND week_start = ? AND NOT is_template")
-                .params(userId, week).query(Long.class).optional();
-    }
-
-    private Optional<Long> template(long userId, LocalDate week) {
-        return jdbc.sql("""
-                        SELECT id FROM staff_schedules WHERE user_id = ? AND is_template AND week_start <= ?
-                        ORDER BY week_start DESC LIMIT 1""")
-                .params(userId, week).query(Long.class).optional();
-    }
-
-    private List<Shift> shifts(Optional<Long> scheduleId) {
-        return scheduleId.map(id -> jdbc.sql("""
-                        SELECT weekday, to_char(starts_at, 'HH24:MI') AS starts_at, to_char(ends_at, 'HH24:MI') AS ends_at
-                        FROM staff_shifts WHERE schedule_id = ? ORDER BY weekday, starts_at""")
-                .param(id).query(Shift.class).list()).orElse(List.of());
     }
 
     private List<BuildingRef> buildingsOf(long userId) {
@@ -227,10 +206,6 @@ public class StaffingService {
 
     private LocalDate today() {
         return LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE);
-    }
-
-    static LocalDate monday(LocalDate day) {
-        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     static boolean manager() {

@@ -23,8 +23,9 @@ public class StaffTaskController {
     List<StaffTaskService.TaskView> list(@RequestParam(required = false) Long buildingId,
                                          @RequestParam(required = false) String type,
                                          @RequestParam(defaultValue = "OPEN") String status,
-                                         @RequestParam(required = false) Boolean overdue) {
-        return tasks.list(buildingId, type, status, overdue);
+                                         @RequestParam(required = false) Boolean overdue,
+                                         @RequestParam(defaultValue = "false") boolean myBuildings) {
+        return tasks.list(buildingId, type, status, overdue, myBuildings);
     }
 
     @GetMapping("/{id}")

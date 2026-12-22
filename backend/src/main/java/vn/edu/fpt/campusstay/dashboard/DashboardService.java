@@ -197,6 +197,12 @@ public class DashboardService {
                     jdbc.sql("SELECT count(*) FROM payment_reports WHERE status = 'WAITING'").query(Long.class).single(),
                     "/payments?tab=reports"));
         }
+        // nhan-vien-theo-khu 5.5: whoever may hold a ticket.
+        if (CurrentUser.hasRole(Role.DORM_STAFF) || CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN)) {
+            items.add(new TodoItem("MY_TICKETS", "Phiếu sửa chữa giao cho bạn", jdbc.sql("""
+                            SELECT count(*) FROM maintenance_requests WHERE assignee_id = ? AND status IN ('OPEN', 'IN_PROGRESS')""")
+                    .param(CurrentUser.id()).query(Long.class).single(), "/maintenance?mine=true"));
+        }
         items.addAll(List.of(
                 new TodoItem("UPCOMING_NO_SHOW", "Sắp no-show (chưa nhận phòng)", upcoming.size(), "/front-desk?tab=no-show"),
                 new TodoItem("FORCED_CHECKOUT", "Cần check-out bắt buộc", stays.forcedCheckouts().size(), "/front-desk?tab=forced"),

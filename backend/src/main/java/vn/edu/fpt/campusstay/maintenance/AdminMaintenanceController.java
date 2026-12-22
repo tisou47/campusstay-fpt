@@ -36,9 +36,11 @@ public class AdminMaintenanceController {
                                  @RequestParam(required = false) String status,
                                  @RequestParam(required = false) String category,
                                  @RequestParam(required = false) String urgency,
+                                 @RequestParam(defaultValue = "false") boolean mine,
+                                 @RequestParam(defaultValue = "false") boolean myBuildings,
                                  @RequestParam(defaultValue = "0") int page,
                                  @RequestParam(defaultValue = "20") int size) {
-        return maintenance.list(buildingId, status, category, urgency, Math.max(page, 0), Math.clamp(size, 1, 100));
+        return maintenance.list(buildingId, status, category, urgency, mine, myBuildings, Math.max(page, 0), Math.clamp(size, 1, 100));
     }
 
     @GetMapping("/assignees")
