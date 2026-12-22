@@ -11,7 +11,7 @@ const app = (status: Application['status']) =>
   ({ id: 1, status, holdExpiresAt: '2026-11-06T03:00:00Z' }) as unknown as Application
 const inv = (status: Invoice['status']) => ({ id: 1, status }) as unknown as Invoice
 const stay = (status: MyStay['status'], checkInAllowed = false): MyStay =>
-  ({ bookingId: 1, status, checkInAllowed, moveInOn: '2027-01-04', checkInDeadline: null, lateCheckIn: null, termination: null })
+  ({ bookingId: 1, termName: 'Spring2027', status, checkInAllowed, moveInOn: '2027-01-04', checkInDeadline: null, lateCheckIn: null, termination: null })
 
 test('1. đơn chờ thanh toán: thanh toán trước hạn giữ chỗ', () => {
   expect(nextStep({ ...REG, current: app('PENDING_PAYMENT') }, [], [], true))
