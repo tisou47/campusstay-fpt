@@ -63,7 +63,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
                          room_types, buildings RESTART IDENTITY CASCADE""").update();
         jdbc.sql("DELETE FROM users WHERE student_id IS NOT NULL").update();
         jdbc.sql("DELETE FROM students").update();
-        jdbc.sql("TRUNCATE inspection_items RESTART IDENTITY").update();
+        jdbc.sql("TRUNCATE inspection_items RESTART IDENTITY CASCADE").update();
         jdbc.sql("""
                 INSERT INTO inspection_items (code, name, category, scope, sort_order, damage_price) VALUES
                     ('BED', 'Giường', 'Nội thất', 'PERSONAL', 1, 1500000), ('DESK', 'Bàn học', 'Nội thất', 'PERSONAL', 2, 600000),
@@ -132,7 +132,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
                 .params(termId, roomTypeId, amount).update();
     }
 
-    /** A room on floor 1 of DOM_A with beds B1..B{capacity}. */
+    /** A room on floor 1 of DOM_A with beds B1..B{capacity}, holding every active catalog item. */
     protected long room(long roomTypeId, String number, Gender gender) {
         long id = jdbc.sql("""
                         INSERT INTO rooms (building_id, room_type_id, floor, room_number, gender)
@@ -142,7 +142,21 @@ public abstract class OperationsTestBase extends IntegrationTest {
                         INSERT INTO bed_spaces (room_id, label)
                         SELECT ?, 'B' || n FROM generate_series(1, (SELECT capacity FROM room_types WHERE id = ?)) n""")
                 .params(id, roomTypeId).update();
+        jdbc.sql("""
+                        INSERT INTO room_assets (room_id, bed_space_id, item_id)
+                        SELECT ?, bs.id, i.id FROM inspection_items i
+                        LEFT JOIN bed_spaces bs ON bs.room_id = ? AND i.scope = 'PERSONAL' WHERE i.active""")
+                .params(id, id).update();
         return id;
+    }
+
+    /** The register's row for an item: of the bed, or of the room when {@code bedLabel} is null. */
+    protected long asset(long roomId, String bedLabel, String code) {
+        return jdbc.sql("""
+                        SELECT a.id FROM room_assets a JOIN inspection_items i ON i.id = a.item_id
+                        LEFT JOIN bed_spaces bs ON bs.id = a.bed_space_id
+                        WHERE a.room_id = ? AND a.removed_at IS NULL AND i.code = ? AND bs.label IS NOT DISTINCT FROM CAST(? AS text)""")
+                .params(roomId, code, bedLabel).query(Long.class).single();
     }
 
     protected long bed(long roomId, String label) {
