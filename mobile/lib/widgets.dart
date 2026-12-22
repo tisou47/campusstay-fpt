@@ -252,6 +252,11 @@ class InfoRow extends StatelessWidget {
 const _tones = {
   'INFO': NoticeKind.info,
   'PENDING_PAYMENT': NoticeKind.warning,
+  // đơn đổi phòng
+  'INVITED': NoticeKind.info,
+  'PENDING': NoticeKind.warning,
+  'APPROVED': NoticeKind.success,
+  'REJECTED': NoticeKind.error,
   'PAID_WAITING_ALLOCATION': NoticeKind.info,
   'ALLOCATED': NoticeKind.success,
   'LATE_PAYMENT_HOLD': NoticeKind.info,
@@ -274,6 +279,48 @@ const _tones = {
   'RESERVED': NoticeKind.warning,
   'DROPPED': NoticeKind.error,
 };
+
+/// Loads [load] once and again on [reload]; shows its error with a retry.
+abstract class Loading<W extends StatefulWidget, T> extends State<W> {
+  T? data;
+  ApiException? error;
+  int _request = 0;
+
+  Future<T> load();
+
+  /// The notice title when [load] fails.
+  String get loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
+
+  Future<void> reload() async {
+    final mine = ++_request;
+    try {
+      final value = await load();
+      if (!mounted || mine != _request) return;
+      setState(() {
+        data = value;
+        error = null;
+      });
+    } on ApiException catch (e) {
+      if (mounted && mine == _request) setState(() => error = e);
+    }
+  }
+
+  List<Widget> get errorNotice => [
+    if (error != null)
+      Notice(
+        NoticeKind.error,
+        loadError,
+        description: error!.message,
+        action: TextButton(onPressed: reload, child: const Text('Thử lại')),
+      ),
+  ];
+}
 
 /// [text] coloured by what the status [code] means.
 class StatusTag extends StatelessWidget {

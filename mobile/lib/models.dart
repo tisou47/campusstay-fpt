@@ -637,3 +637,66 @@ class MaintenanceDetail {
   final List<MaintenanceEvent> events;
   final List<String> actions;
 }
+
+/// One room-change request (MOVE or SWAP); [incoming]: this student was invited. [actions]: CANCEL, ACCEPT, DECLINE.
+class RoomChange {
+  RoomChange.fromJson(Json j)
+    : this._(j['request'], j['incoming'], [for (final a in j['actions'] as List) a as String]);
+
+  RoomChange._(Json r, this.incoming, this.actions)
+    : id = r['id'],
+      code = r['code'],
+      kind = r['kind'],
+      status = r['status'],
+      studentCode = r['studentCode'],
+      studentName = r['studentName'],
+      bedLabel = r['bedLabel'],
+      partnerCode = r['partnerCode'],
+      partnerName = r['partnerName'],
+      partnerBedLabel = r['partnerBedLabel'],
+      wantedRoomTypeName = r['wantedRoomTypeName'],
+      reason = r['reason'],
+      respondBy = _time(r['respondBy']),
+      decisionNote = r['decisionNote'],
+      createdAt = DateTime.parse(r['createdAt']);
+
+  final int id;
+  final String code;
+  final String kind;
+  final String status;
+  final String studentCode;
+  final String studentName;
+  final String bedLabel;
+  final String? partnerCode;
+
+  /// Hidden from the sender until the invited student agrees; so is the bed.
+  final String? partnerName;
+  final String? partnerBedLabel;
+  final String? wantedRoomTypeName;
+  final String reason;
+  final DateTime? respondBy;
+  final String? decisionNote;
+  final DateTime createdAt;
+  final bool incoming;
+  final List<String> actions;
+}
+
+class RoomTypeDiff {
+  RoomTypeDiff.fromJson(Json j) : roomTypeId = j['roomTypeId'], name = j['name'], price = j['price'], diff = j['diff'];
+
+  final int roomTypeId;
+  final String name;
+  final num? price;
+  final num diff;
+}
+
+class RoomChangeOptions {
+  RoomChangeOptions.fromJson(Json j)
+    : canSend = j['canSend'],
+      blockedReason = j['blockedReason'],
+      roomTypes = [for (final t in j['roomTypes'] as List) RoomTypeDiff.fromJson(t)];
+
+  final bool canSend;
+  final String? blockedReason;
+  final List<RoomTypeDiff> roomTypes;
+}

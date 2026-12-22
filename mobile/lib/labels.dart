@@ -58,6 +58,18 @@ String invoiceStatusLabel(String status, num paidAmount) =>
     status == 'CANCELLED' && paidAmount > 0 ? 'Đã hủy — hoàn tiền' : labelOf(invoiceStatus, status);
 
 /// Phiếu sửa chữa (spec 2026-12-22-bao-tri).
+const roomChangeKind = {'MOVE': 'Chuyển phòng', 'SWAP': 'Hoán đổi'};
+
+const roomChangeStatus = {
+  'INVITED': 'Chờ người được mời đồng ý',
+  'PENDING': 'Chờ duyệt',
+  'APPROVED': 'Đã đổi',
+  'REJECTED': 'Bị từ chối',
+  'DECLINED': 'Lời mời bị từ chối',
+  'EXPIRED': 'Hết hạn',
+  'CANCELLED': 'Đã hủy',
+};
+
 const maintenanceCategory = {
   'ELECTRICAL': 'Điện',
   'PLUMBING': 'Nước / vệ sinh',
