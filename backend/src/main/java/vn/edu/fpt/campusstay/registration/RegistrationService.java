@@ -372,7 +372,8 @@ public class RegistrationService {
     /**
      * Paid in full after the hold ran out. Under the bucket lock: if a slot is left (and, for a renewal, the old bed is
      * still free and usable) the application is restored as if paid in time; otherwise it waits on LATE_PAYMENT_HOLD
-     * for a refund, and so it does when the student must leave the dorm. NONE: the student meanwhile holds another application in the term, so this one stays EXPIRED.
+     * for a refund, and so it does when the student must leave the dorm or had
+     * their data erased. NONE: the student meanwhile holds another application in the term, so this one stays EXPIRED.
      */
     @Transactional
     public LateOutcome settleLate(long applicationId) {
@@ -393,7 +394,9 @@ public class RegistrationService {
             groups.leave(app, now);
             return LateOutcome.NONE;
         }
-        boolean slot = !stays.terminationOpen(app.studentId())
+        boolean erased = jdbc.sql("SELECT erased_at IS NOT NULL FROM students WHERE id = ?").param(app.studentId())
+                .query(Boolean.class).single();
+        boolean slot = !erased && !stays.terminationOpen(app.studentId())
                 && quota.remaining(app.termId(), app.roomTypeId(), app.gender()) > 0
                 && (app.type() != ApplicationType.RENEWAL || renewalBedUsable(app));
         if (slot) {

@@ -35,7 +35,7 @@ public class DeviceService {
     public void register(long studentId, String token) {
         jdbc.sql("""
                         INSERT INTO device_tokens (token, student_id)
-                        SELECT CAST(? AS text), id FROM students WHERE id = ? AND erased_at IS NULL FOR KEY SHARE
+                        SELECT CAST(? AS text), id FROM students WHERE id = ? AND erased_at IS NULL FOR SHARE
                         ON CONFLICT (token) DO UPDATE SET student_id = excluded.student_id, updated_at = now()""")
                 .params(token, studentId).update();
     }

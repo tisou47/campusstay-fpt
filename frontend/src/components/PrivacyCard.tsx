@@ -87,7 +87,7 @@ export function PrivacyCard() {
       <Modal title="Yêu cầu xóa dữ liệu?" open={asking} onCancel={() => setAsking(false)} okText="Gửi yêu cầu"
         okButtonProps={{ danger: true }} confirmLoading={erase.isPending} onOk={() => erase.mutate()}>
         <Typography.Paragraph>{CONFIRM}</Typography.Paragraph>
-        <Input.TextArea rows={3} maxLength={500} showCount placeholder="Lý do (không bắt buộc)" aria-label="Lý do (không bắt buộc)"
+        <Input.TextArea rows={3} maxLength={500} showCount style={{ marginBottom: 24 }} placeholder="Lý do (không bắt buộc)" aria-label="Lý do (không bắt buộc)"
           value={reason} onChange={(e) => setReason(e.target.value)} />
       </Modal>
     </Card>

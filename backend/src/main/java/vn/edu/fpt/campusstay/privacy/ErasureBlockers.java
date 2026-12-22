@@ -4,7 +4,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import vn.edu.fpt.campusstay.dashboard.DashboardService;
 import vn.edu.fpt.campusstay.registration.BookingStatuses;
+import vn.edu.fpt.campusstay.utility.UtilityRunService;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** What must be finished before a student's data can be erased: whatever still needs them, or their money (spec 5.3). */
@@ -18,7 +20,7 @@ class ErasureBlockers {
                     ))
                 UNION ALL SELECT 2, 'Còn đơn đăng ký đang xử lý' WHERE EXISTS (
                     SELECT 1 FROM room_applications WHERE student_id = :id
-                      AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'LATE_PAYMENT_HOLD'))
+                      AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION'))
                 UNION ALL SELECT 3, 'Còn hóa đơn chưa trả đủ' WHERE EXISTS (
                     SELECT 1 FROM invoices i WHERE i.student_id = :id AND """ + " " + DashboardService.DEBT_INVOICE + """
                     )
@@ -33,19 +35,21 @@ class ErasureBlockers {
                     OR EXISTS (SELECT 1 FROM damage_charges c LEFT JOIN damage_charge_shares sh ON sh.charge_id = c.id
                                LEFT JOIN bookings b ON b.id = c.booking_id
                                WHERE c.status NOT IN ('ISSUED', 'WAIVED') AND :id IN (sh.student_id, b.student_id))
-                UNION ALL SELECT 7, 'Kỳ đã ở chưa chốt tiền điện nước' WHERE EXISTS (
-                    SELECT 1 FROM bookings b WHERE b.student_id = :id AND b.check_in_date IS NOT NULL
-                      AND b.status NOT IN (""" + BookingStatuses.HOLDING_BED_SQL + """
-                      ) AND NOT EXISTS (SELECT 1 FROM utility_runs r WHERE r.term_id = b.term_id AND r.status = 'ISSUED'))
             ) blockers ORDER BY n""";
 
     private final JdbcClient jdbc;
+    private final UtilityRunService utilityRuns;
 
-    ErasureBlockers(JdbcClient jdbc) {
+    ErasureBlockers(JdbcClient jdbc, UtilityRunService utilityRuns) {
         this.jdbc = jdbc;
+        this.utilityRuns = utilityRuns;
     }
 
     List<String> of(long studentId) {
-        return jdbc.sql(SQL).param("id", studentId).query(String.class).list();
+        List<String> reasons = new ArrayList<>(jdbc.sql(SQL).param("id", studentId).query(String.class).list());
+        if (utilityRuns.owesRun(studentId)) {
+            reasons.add("Kỳ đã ở chưa chốt tiền điện nước");
+        }
+        return reasons;
     }
 }

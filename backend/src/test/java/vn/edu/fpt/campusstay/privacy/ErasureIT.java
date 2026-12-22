@@ -74,7 +74,7 @@ class ErasureIT extends OperationsTestBase {
         for (String s : List.of("ASSIGNED", "CHECKED_IN", "OVERSTAY", "CHECKOUT_PENDING", "CHECKOUT_REVIEW")) {
             blockers.put("UPDATE bookings SET status = '" + s + "' WHERE id = " + left, "UPDATE bookings SET status = 'CHECKED_OUT'");
         }
-        for (String s : List.of("PENDING_PAYMENT", "PAID_WAITING_ALLOCATION", "LATE_PAYMENT_HOLD")) {
+        for (String s : List.of("PENDING_PAYMENT", "PAID_WAITING_ALLOCATION")) {
             blockers.put("INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at) VALUES ("
                     + a + ", " + spring + ", " + r4 + ", 'MALE', 'NEW', '" + s + "', now(), now())", "DELETE FROM room_applications");
         }
@@ -101,7 +101,14 @@ class ErasureIT extends OperationsTestBase {
             call(token(a), "GET", "/me/privacy", null).andExpect(jsonPath("$.blockers", hasSize(1)));
             jdbc.sql(b.getValue()).update();
         }
-        ask(a).andExpect(status().isCreated());
+        // Never moves on by itself: what it still owes the student is their refund, checked above.
+        jdbc.sql("INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, status, hold_expires_at, created_at) "
+                + "VALUES (?, ?, ?, 'MALE', 'NEW', 'LATE_PAYMENT_HOLD', now(), now())").params(a, spring, r4).update();
+        // A short term that owns no month never gets an electricity and water run.
+        long tiny = term("SUMMER", 2026, "CLOSED", "2026-09-01", "2026-09-05");
+        jdbc.sql("UPDATE bookings SET check_in_date = '2026-09-01', term_id = ? WHERE id = ?").params(tiny, left).update();
+        // The web and the app read the answer: an empty 201 looked like a lost connection.
+        ask(a).andExpect(status().isCreated()).andExpect(jsonPath("$.erasure.status").value("PENDING"));
         call(token(a), "GET", "/me/privacy", null).andExpect(jsonPath("$.erasure.status").value("PENDING"))
                 .andExpect(jsonPath("$.erasure.reason").value("Tôi đã ra trường")).andExpect(jsonPath("$.blockers", empty()));
         ask(a).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ERASURE_PENDING"));
@@ -137,6 +144,15 @@ class ErasureIT extends OperationsTestBase {
         jdbc.sql("UPDATE students SET lifestyle = '{\"SLEEP\": 4}', lifestyle_updated_at = now() WHERE id = ?").param(a).update();
         jdbc.sql("INSERT INTO device_tokens (token, student_id) VALUES ('phone', ?)").param(a).update();
         jdbc.sql("INSERT INTO otp_codes (user_id, code_hash, expires_at, created_at) SELECT id, 'x', now(), now() FROM users WHERE student_id = ?").param(a).update();
+        jdbc.sql("""
+                        INSERT INTO allocation_batches (term_id, options, status, snapshot_hash, result, created_by, created_at)
+                        VALUES (?, '{}', 'COMMITTED', 'x', CAST(? AS jsonb), (SELECT min(id) FROM users), now())""")
+                .params(fall, """
+                        {"clusters":[{"roomTypeId":1,"students":{"9999":{"fullName":"Người khác"}}},{"roomTypeId":2,"students":{"%d":
+                        {"studentCode":"SE170001","fullName":"Sinh viên SE170001"},"9998":{"fullName":"Người khác"}}}]}""".formatted(a)).update();
+        long friend = student("SE170009", Gender.MALE);
+        jdbc.sql("INSERT INTO notifications (student_id, title, body, created_at) VALUES (?, 'Lời mời hoán đổi giường DP-1', "
+                + "'Sinh viên SE170001 (SE170001) muốn hoán đổi giường với bạn.', now())").param(friend).update();
         long paid = invoice("PAID");
         String old = token(a);
         long id = asked(a);
@@ -159,6 +175,12 @@ class ErasureIT extends OperationsTestBase {
         assertThat(count("SELECT count(*) FROM invoices WHERE student_id = ?", a)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM bookings WHERE student_id = ?", a)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM users WHERE student_id = ? AND NOT enabled AND email LIKE 'xoa-%'", a)).isEqualTo(1);
+
+        String batch = jdbc.sql("SELECT result::text FROM allocation_batches").query(String.class).single();
+        assertThat(batch).doesNotContain("Sinh viên SE170001").contains("Sinh viên đã xóa dữ liệu", "\"studentCode\": \"SE170001\"");
+        assertThat(batch.split("Người khác", -1)).hasSize(3);
+        assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ?").param(friend).query(String.class).single())
+                .isEqualTo("Sinh viên đã xóa dữ liệu (SE170001) muốn hoán đổi giường với bạn.");
 
         call(old, "GET", "/me/profile", null).andExpect(status().isUnauthorized());
         call(null, "POST", "/auth/otp/request", "{\"studentCode\":\"SE170001\"}");

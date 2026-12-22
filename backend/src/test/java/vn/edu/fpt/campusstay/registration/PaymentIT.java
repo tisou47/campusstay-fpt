@@ -133,6 +133,23 @@ class PaymentIT extends PaymentTestBase {
         assertThat(invoiceOf(app)).containsEntry("status", "PAID");
     }
 
+    /** Module quyền riêng tư: an erased student gets the money back, not a bed. */
+    @Test
+    void late_afterTheStudentWasErased_isRefunded_evenWithASlotLeft() throws Exception {
+        long r1 = roomType("R1", 1);
+        room(buildingA, r1, "102", Gender.MALE);
+        price(spring, r1, 1_000_000);
+        long s = student("SE180001", Gender.MALE);
+        long app = id(applyNew(token(s), r1));
+        clock.set(NOW.plus(DAY.multipliedBy(2)));
+        jdbc.sql("UPDATE students SET erased_at = now() WHERE id = ?").param(s).update();
+
+        long tx = pay(code(app), 1_500_000);
+
+        assertThat(appStatus(app)).isEqualTo("LATE_PAYMENT_HOLD");
+        assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("1500000");
+    }
+
     // R5: TC-159
     @Test
     void late_withNoSlotLeft_goesOnHold_andEverythingIsRefunded() throws Exception {

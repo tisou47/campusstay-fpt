@@ -35,7 +35,7 @@ class PersonalDataExport {
                 JOIN rooms r ON r.id = bs.room_id JOIN buildings bu ON bu.id = r.building_id
                 WHERE b.student_id = :id ORDER BY b.id""");
         SECTIONS.put("Biên bản nhận, trả phòng", """
-                SELECT i.id, i.booking_id, i.kind, i.items, i.created_at FROM inspection_records i JOIN bookings b ON b.id = i.booking_id
+                SELECT i.id, i.booking_id, i.kind, i.items, i.note, i.created_at FROM inspection_records i JOIN bookings b ON b.id = i.booking_id
                 WHERE b.student_id = :id ORDER BY i.id""");
         SECTIONS.put("Hóa đơn", """
                 SELECT i.code, t.name AS term, i.kind, i.amount, i.paid_amount, i.status, i.due_at, i.paid_at, i.created_at,
@@ -53,6 +53,9 @@ class PersonalDataExport {
                 SELECT amount, status, created_at, settled_at FROM deposits WHERE student_id = :id ORDER BY id""");
         SECTIONS.put("Khoản hoàn", """
                 SELECT kind, amount, reason, created_at, refunded_at, refund_ref, bounced_at FROM refunds WHERE student_id = :id ORDER BY id""");
+        SECTIONS.put("Biên bản cán bộ kiểm lúc trả phòng", """
+                SELECT v.booking_id, v.items, v.damage_amount, v.damage_reason, v.note, v.reviewed_at, v.disputed_at
+                FROM checkout_reviews v JOIN bookings b ON b.id = v.booking_id WHERE b.student_id = :id ORDER BY v.booking_id""");
         SECTIONS.put("Quyết toán trả phòng", """
                 SELECT s.booking_id, s.deposit_amount, s.damage_amount, s.unpaid_utility_amount, s.room_refund_amount, s.refund_amount,
                        s.leave_reason, s.created_at
@@ -71,7 +74,9 @@ class PersonalDataExport {
                 SELECT x.booking_id, x.reason, x.note, x.leave_by, x.created_at, x.cancelled_at, x.cancel_reason
                 FROM terminations x JOIN bookings b ON b.id = x.booking_id WHERE b.student_id = :id ORDER BY x.id""");
         SECTIONS.put("Yêu cầu sửa chữa", """
-                SELECT id, category, urgency, description, staff_may_enter, status, cancel_reason, created_at, resolved_at, closed_at
+                SELECT id, category, urgency, description, staff_may_enter, status, cancel_reason, created_at, resolved_at, closed_at,
+                       (SELECT json_agg(json_build_object('at', e.at, 'kind', e.kind, 'note', e.note) ORDER BY e.id)
+                        FROM maintenance_request_events e WHERE e.request_id = maintenance_requests.id) AS events
                 FROM maintenance_requests WHERE reporter_student_id = :id ORDER BY id""");
         // Of a swap the partner proposed: only that it happened, not who or why.
         SECTIONS.put("Yêu cầu đổi phòng", """
@@ -86,12 +91,18 @@ class PersonalDataExport {
                 SELECT f.id, p.source, f.captured_at, f.created_at
                 FROM (SELECT unnest(i.photo_paths) AS file_id, i.kind AS source
                       FROM inspection_records i JOIN bookings b ON b.id = i.booking_id WHERE b.student_id = :id
-                      UNION ALL
+                      UNION
+                      SELECT unnest(v.photo_paths), 'CHECK_OUT' FROM checkout_reviews v JOIN bookings b ON b.id = v.booking_id
+                      WHERE b.student_id = :id
+                      UNION
                       SELECT m.file_id::text, 'MAINTENANCE' FROM maintenance_request_photos m
                       JOIN maintenance_requests q ON q.id = m.request_id WHERE q.reporter_student_id = :id) p
                 JOIN uploaded_files f ON f.id::text = p.file_id ORDER BY f.created_at, f.id""");
+        // A swap's notifications name the other student (RoomChangeNotifier).
         SECTIONS.put("Thông báo", """
-                SELECT title, body, created_at, read_at FROM notifications WHERE student_id = :id ORDER BY id""");
+                SELECT title, regexp_replace(regexp_replace(body, '^.+ \\([^()]+\\) muốn hoán đổi', 'Một bạn muốn hoán đổi'),
+                                             '^\\S+ (đã đồng ý|không đồng ý|chưa trả lời lời mời) ', 'Bạn được mời \\1 ') AS body,
+                       created_at, read_at FROM notifications WHERE student_id = :id ORDER BY id""");
         SECTIONS.put("Lần đọc thông báo về dữ liệu", """
                 SELECT version, read_at FROM privacy_notice_reads WHERE student_id = :id ORDER BY read_at""");
         SECTIONS.put("Yêu cầu xóa dữ liệu", """

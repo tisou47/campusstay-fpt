@@ -82,7 +82,7 @@ public class PrivacyService {
     }
 
     @Transactional
-    public void request(long studentId, String reason) {
+    public PrivacyView request(long studentId, String reason) {
         lock(studentId);
         if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM erasure_requests WHERE student_id = ? AND status = 'PENDING')")
                 .param(studentId).query(Boolean.class).single()) {
@@ -92,6 +92,7 @@ public class PrivacyService {
         long id = jdbc.sql("INSERT INTO erasure_requests (student_id, reason, requested_at) VALUES (?, ?, ?) RETURNING id")
                 .params(studentId, reason, now()).query(Long.class).single();
         audit.record("ERASURE_REQUEST", AuditTarget.student(studentId), null, Map.of("requestId", id), null);
+        return view(studentId);
     }
 
     // ---- the manager ----
@@ -138,6 +139,19 @@ public class PrivacyService {
         for (String table : List.of("refund_accounts", "device_tokens", "notifications", "privacy_notice_reads")) {
             jdbc.sql("DELETE FROM " + table + " WHERE student_id = ?").param(studentId).update();
         }
+        // The name was copied to these two places: the kept result of an allocation, and the invitations to swap beds.
+        jdbc.sql("""
+                        UPDATE allocation_batches SET result = jsonb_set(result, '{clusters}', (
+                            SELECT jsonb_agg(CASE WHEN c #> ARRAY['students', :id] IS NULL THEN c
+                                             ELSE jsonb_set(c, ARRAY['students', :id, 'fullName'], to_jsonb(CAST(:name AS text))) END ORDER BY n)
+                            FROM jsonb_array_elements(result -> 'clusters') WITH ORDINALITY x (c, n)))
+                        WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(result -> 'clusters') c WHERE c #> ARRAY['students', :id] IS NOT NULL)""")
+                .param("id", String.valueOf(studentId)).param("name", ERASED_NAME).update();
+        jdbc.sql("""
+                        UPDATE notifications n SET body = :name || substr(n.body, strpos(n.body, ' (' || s.student_code || ')'))
+                        FROM students s WHERE s.id = :id AND n.title LIKE 'Lời mời hoán đổi giường %'
+                          AND strpos(n.body, ' (' || s.student_code || ')') > 0""")
+                .param("id", studentId).param("name", ERASED_NAME).update();
         audit.record("PERSONAL_DATA_ERASE", AuditTarget.student(studentId), null, Map.of("requestId", id), note);
     }
 
@@ -164,8 +178,13 @@ public class PrivacyService {
         }
     }
 
+    /**
+     * The student, then their applications: a late payment, which locks only the application, may still turn it into a
+     * bed. NO KEY, so that payment can add its booking while this waits for it.
+     */
     private void lock(long studentId) {
-        jdbc.sql("SELECT id FROM students WHERE id = ? FOR UPDATE").param(studentId).query(Long.class).single();
+        jdbc.sql("SELECT id FROM students WHERE id = ? FOR NO KEY UPDATE").param(studentId).query(Long.class).single();
+        jdbc.sql("SELECT id FROM room_applications WHERE student_id = ? ORDER BY id FOR UPDATE").param(studentId).query(Long.class).list();
     }
 
     private Timestamp now() {

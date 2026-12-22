@@ -78,8 +78,8 @@ public class PrivacyController {
 
     @PostMapping("/me/privacy/erasure")
     @ResponseStatus(HttpStatus.CREATED)
-    void request(@Valid @RequestBody ErasureInput in) {
-        privacy.request(me.currentStudentId(), in.reason());
+    PrivacyService.PrivacyView request(@Valid @RequestBody ErasureInput in) {
+        return privacy.request(me.currentStudentId(), in.reason());
     }
 
     @GetMapping("/admin/erasure-requests")

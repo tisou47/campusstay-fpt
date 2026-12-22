@@ -22,9 +22,10 @@
 
 ## Quyết định thêm
 
-- **Ràng buộc thêm so với đặc tả:** đơn `LATE_PAYMENT_HOLD`; báo đã chuyển khoản đang chờ; kỳ đã ở mà điện nước chưa phát hành. Cả ba đều có thể sinh ra tiền sau khi đã ẩn danh.
+- **Ràng buộc thêm so với đặc tả:** báo đã chuyển khoản đang chờ; kỳ đã ở mà điện nước chưa phát hành. Cả hai đều có thể sinh ra tiền sau khi đã ẩn danh.
 - **Hạn giữ số tài khoản** tính từ mốc muộn hơn giữa lần hoàn cuối và lần sửa số cuối. Người chưa từng được hoàn thì tính từ lần sửa cuối, nếu không số của họ sẽ bị giữ mãi.
 - Yêu cầu xóa là hồ sơ quyết định: sinh viên có yêu cầu thì không xóa cứng được (`IN_USE`).
+- Sau người duyệt: `LATE_PAYMENT_HOLD` không chặn (trạng thái cuối, tiền đã có ràng buộc hoàn); kỳ không có tháng điện nước không chặn; tên trong kết quả xếp phòng và lời mời hoán đổi cũng bị thay; tiền về muộn của người đã ẩn danh đi nhánh hoàn. `POST /me/privacy/erasure` trả cùng nội dung như `GET /me/privacy`.
 - Hồ sơ người đã ẩn danh không sửa được (`PUT /admin/students/{id}` → 409).
 
 ## Hợp đồng API
