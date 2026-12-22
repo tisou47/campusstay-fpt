@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit;
  * on day d leaves end − d of them, clamped to the term (no-show and leaving before the start: the whole term).
  * Every amount rounds toward zero to the thousand.
  */
-final class MoneyPolicy {
+public final class MoneyPolicy {
 
     private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
 
@@ -32,6 +32,12 @@ final class MoneyPolicy {
         BigDecimal raw = amount.multiply(BigDecimal.valueOf(remaining * percent))
                 .divide(BigDecimal.valueOf(total * 100L), 2, RoundingMode.DOWN);
         return thousands(raw);
+    }
+
+    /** The room fee of a stay that may move in from {@code moveInOn} (round 2, BR-DK-11); null or the start: the term price. */
+    public static BigDecimal priceFrom(BigDecimal termPrice, LocalDate start, LocalDate end, LocalDate moveInOn) {
+        return moveInOn == null || !moveInOn.isAfter(start) ? termPrice
+                : prorata(termPrice, remaining(start, end, moveInOn), total(start, end), 100);
     }
 
     /** (newPrice − oldPrice) × remaining / total: positive = the student owes, negative = refund. */

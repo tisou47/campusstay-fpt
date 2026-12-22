@@ -33,6 +33,16 @@ class MoneyPolicyTest {
         assertThat(MoneyPolicy.prorata(BigDecimal.ZERO, 60, 116, 50)).isEqualByComparingTo("0");
     }
 
+    /** Đợt 2: the term is 120 days, 90 are left from the move-in day. Without one the price is not even rounded. */
+    @Test
+    void priceFrom_countsFromTheMoveInDay() {
+        LocalDate start = LocalDate.parse("2027-01-01");
+        LocalDate end = LocalDate.parse("2027-05-01");
+        assertThat(MoneyPolicy.priceFrom(money(6_000_000), start, end, LocalDate.parse("2027-01-31"))).isEqualByComparingTo("4500000");
+        assertThat(MoneyPolicy.priceFrom(money(1_234_567), start, end, null)).isEqualByComparingTo("1234567");
+        assertThat(MoneyPolicy.priceFrom(money(1_234_567), start, end, start)).isEqualByComparingTo("1234567");
+    }
+
     // R5: TC-073
     @Test
     void roomDiff_signedAndRoundedTowardZero() {

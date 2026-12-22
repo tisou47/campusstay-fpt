@@ -16,6 +16,7 @@ import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.inventory.TermService;
 import vn.edu.fpt.campusstay.inventory.TermService.TermView;
 import vn.edu.fpt.campusstay.inventory.TermStatus;
+import vn.edu.fpt.campusstay.operations.MoneyPolicy;
 import vn.edu.fpt.campusstay.operations.StayService;
 import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
@@ -64,11 +65,11 @@ public class RegistrationService {
                                   String roomTypeCode, String roomTypeName, BigDecimal price, String bedLabel,
                                   ApplicationStatus status, Instant holdExpiresAt, Instant paidAt, Instant createdAt,
                                   @JsonIgnore Long groupId, String groupCode, String cancelReason, Instant cancelledAt,
-                                  String note, GroupService.GroupView group) {
+                                  String note, LocalDate moveInOn, GroupService.GroupView group) {
         ApplicationView withGroup(GroupService.GroupView g) {
             return new ApplicationView(id, studentId, studentCode, fullName, gender, termId, termName, type, roomTypeId,
                     roomTypeCode, roomTypeName, price, bedLabel, status, holdExpiresAt, paidAt, createdAt, groupId,
-                    groupCode, cancelReason, cancelledAt, note, g);
+                    groupCode, cancelReason, cancelledAt, note, moveInOn, g);
         }
     }
 
@@ -78,11 +79,14 @@ public class RegistrationService {
     public record RoomTypeOption(long id, String code, String name, int capacity, boolean hasAirConditioner,
                                  String description, BigDecimal price, long remaining) {}
 
-    /** {@code now} lets the page count down with the server's (business) clock. */
+    /**
+     * {@code now} lets the page count down with the server's (business) clock. {@code moveInOn}: the second round is open
+     * (BR-DK-10) and its stays start that day; prices already count from it.
+     */
     public record RegistrationView(Instant now, TermView term, Phase phase, Instant phaseClosesAt, Instant nextOpensAt,
                                    boolean eligible, RenewalInfo renewal, List<RoomTypeOption> roomTypes,
                                    ApplicationView current, boolean surveyDone, int creditScore,
-                                   int creditMinToRegister) {}
+                                   int creditMinToRegister, LocalDate moveInOn) {}
 
     public record CancelResult(ApplicationView application, boolean refundRequired) {}
 
@@ -116,6 +120,7 @@ public class RegistrationService {
 
     private static final String VIEW_SELECT = """
             SELECT a.id, a.student_id, s.student_code, s.full_name, a.gender, a.term_id, t.name AS term_name, a.type,
+                   t.start_date, t.end_date, a.move_in_on,
                    a.room_type_id, rt.code AS room_type_code, rt.name AS room_type_name, p.price,
                    CASE WHEN bs.id IS NULL THEN NULL ELSE b.code || '-' || r.room_number || ' / ' || bs.label END AS bed_label,
                    %s AS status, a.hold_expires_at, a.paid_at, a.created_at, a.group_id, g.code AS group_code,
@@ -164,19 +169,20 @@ public class RegistrationService {
         StudentRow s = student(studentId, false);
         Instant now = clock.instant();
         boolean eligible = eligible(s);
-        Optional<TermView> open = firstOpenTerm();
+        Optional<TermView> open = termFor(studentId, now);
         if (open.isEmpty()) {
             return new RegistrationView(now, null, Phase.CLOSED, null, null, eligible, null, List.of(), null, s.surveyDone(),
-                    credit.score(studentId), creditMin());
+                    credit.score(studentId), creditMin(), null);
         }
         TermView t = open.get();
         Phase phase = phase(t, now);
+        boolean round2 = inRound2(t, now);
         Instant closesAt = switch (phase) {
             case RENEWAL -> t.renewalCloseAt();
-            case REGISTRATION -> t.registrationCloseAt();
+            case REGISTRATION -> round2 ? t.round2CloseAt() : t.registrationCloseAt();
             case CLOSED -> null;
         };
-        Instant nextOpensAt = Stream.of(t.renewalOpenAt(), t.registrationOpenAt())
+        Instant nextOpensAt = Stream.of(t.renewalOpenAt(), t.registrationOpenAt(), t.round2OpenAt())
                 .filter(i -> i != null && i.isAfter(now)).findFirst().orElse(null);
         Map<Long, Long> left = new HashMap<>();
         quota.rows(t.id()).stream().filter(r -> r.gender() == s.gender())
@@ -188,14 +194,17 @@ public class RegistrationService {
                 .param(t.id())
                 .query((rs, i) -> new RoomTypeOption(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
                         rs.getInt("capacity"), rs.getBoolean("has_air_conditioner"), rs.getString("description"),
-                        rs.getBigDecimal("price"), left.getOrDefault(rs.getLong("id"), 0L)))
+                        MoneyPolicy.priceFrom(rs.getBigDecimal("price"), t.startDate(), t.endDate(), round2 ? t.round2MoveInOn() : null),
+                        left.getOrDefault(rs.getLong("id"), 0L)))
                 .list();
+        // In round 2 an application whose stay ended does not count: the student may apply again.
+        String allocated = round2 && !holdsBed(studentId, t.id()) ? "" : ", 'ALLOCATED'";
         ApplicationView current = views("a.student_id = :student AND a.term_id = :term AND " + EFFECTIVE_STATUS
-                        + " IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED')",
+                        + " IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION'" + allocated + ")",
                 Map.of("student", studentId, "term", t.id()), now).stream().findFirst()
                 .map(v -> withGroup(v, studentId, now)).orElse(null);
         return new RegistrationView(now, t, phase, closesAt, nextOpensAt, eligible, renewalInfo(s, t, now), roomTypes,
-                current, s.surveyDone(), credit.score(studentId), creditMin());
+                current, s.surveyDone(), credit.score(studentId), creditMin(), round2 ? t.round2MoveInOn() : null);
     }
 
     /** All of the student's applications, newest first, past terms included. */
@@ -221,7 +230,14 @@ public class RegistrationService {
         GroupRequest group = r.type() == ApplicationType.NEW ? r.group() : null;
         StudentRow s = student(studentId, true); // same-student requests queue here
         Instant now = clock.instant();
-        TermView term = openTerm(r.termId());
+        // Before the terms are read: a manager changing the round waits, so the price and the move-in day belong together.
+        jdbc.sql("SELECT id FROM academic_terms WHERE status IN ('OPEN', 'ACTIVE') ORDER BY id FOR SHARE").query(Long.class).list();
+        TermView term = openTerm(studentId, r.termId(), now);
+        boolean round2 = inRound2(term, now);
+        boolean holdsBed = holdsBed(studentId, term.id());
+        if (round2 && !holdsBed) {
+            closeEndedStay(studentId, term.id(), now);
+        }
         for (App stale : jdbc.sql("""
                         UPDATE room_applications SET status = 'EXPIRED', expired_at = ?, updated_at = now()
                         WHERE student_id = ? AND term_id = ? AND status = 'PENDING_PAYMENT' AND hold_expires_at <= ?
@@ -230,7 +246,7 @@ public class RegistrationService {
             groups.leave(stale, now);
             invoices.cancelForApplication(stale.id()); // replaced by a new application: no late restore any more
         }
-        if (jdbc.sql("""
+        if (round2 && holdsBed || jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
                             AND status IN ('PENDING_PAYMENT', 'PAID_WAITING_ALLOCATION', 'ALLOCATED'))""")
                 .params(studentId, term.id()).query(Boolean.class).single()) {
@@ -587,7 +603,7 @@ public class RegistrationService {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "ROOM_TYPE_UNAVAILABLE",
                     "Loại phòng này không mở đăng ký trong kỳ " + term.name());
         }
-        return insertHolding(s, term, roomTypeId, null, null, now);
+        return insertHolding(s, term, roomTypeId, null, null, inRound2(term, now) ? term.round2MoveInOn() : null, now);
     }
 
     private App createRenewal(StudentRow s, TermView term, Instant now) {
@@ -603,11 +619,12 @@ public class RegistrationService {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "RENEWAL_BED_UNAVAILABLE",
                     "Không gia hạn được giường cũ: " + info.reason(), Map.of("reason", info.reason()));
         }
-        return insertHolding(s, term, info.roomTypeId(), info.bedSpaceId(), info.previousBookingId(), now);
+        return insertHolding(s, term, info.roomTypeId(), info.bedSpaceId(), info.previousBookingId(), null, now);
     }
 
     /** Takes the bucket lock, recounts inside it, then inserts: no two holders can both see the last slot. */
-    private App insertHolding(StudentRow s, TermView term, long roomTypeId, Long bedId, Long previousBookingId, Instant now) {
+    private App insertHolding(StudentRow s, TermView term, long roomTypeId, Long bedId, Long previousBookingId, LocalDate moveInOn,
+                              Instant now) {
         quota.lock(term.id(), roomTypeId, s.gender());
         if (quota.remaining(term.id(), roomTypeId, s.gender()) <= 0) {
             throw new BusinessException(HttpStatus.CONFLICT, "QUOTA_EXHAUSTED", "Loại phòng này đã hết suất cho "
@@ -616,10 +633,10 @@ public class RegistrationService {
         Instant hold = now.plus(Duration.ofHours(settings.getInt(SettingKey.HOLD_HOURS)));
         return jdbc.sql("""
                         INSERT INTO room_applications (student_id, term_id, room_type_id, gender, type, renewal_bed_space_id,
-                            renewal_from_booking_id, status, hold_expires_at, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT', ?, ?) RETURNING""" + " " + APP_COLUMNS)
+                            renewal_from_booking_id, move_in_on, status, hold_expires_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_PAYMENT', ?, ?) RETURNING""" + " " + APP_COLUMNS)
                 .params(s.id(), term.id(), roomTypeId, s.gender().name(),
-                        (bedId == null ? ApplicationType.NEW : ApplicationType.RENEWAL).name(), bedId, previousBookingId,
+                        (bedId == null ? ApplicationType.NEW : ApplicationType.RENEWAL).name(), bedId, previousBookingId, moveInOn,
                         Timestamp.from(hold), Timestamp.from(now))
                 .query(RegistrationService::app).single();
     }
@@ -715,7 +732,41 @@ public class RegistrationService {
         if (within(now, t.renewalOpenAt(), t.renewalCloseAt())) {
             return Phase.RENEWAL;
         }
-        return within(now, t.registrationOpenAt(), t.registrationCloseAt()) ? Phase.REGISTRATION : Phase.CLOSED;
+        return within(now, t.registrationOpenAt(), t.registrationCloseAt()) || inRound2(t, now) ? Phase.REGISTRATION : Phase.CLOSED;
+    }
+
+    private static boolean inRound2(TermView t, Instant now) {
+        return within(now, t.round2OpenAt(), t.round2CloseAt());
+    }
+
+    private boolean holdsBed(long studentId, long termId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM bookings WHERE student_id = ? AND term_id = ? AND status IN ("
+                        + BookingStatuses.HOLDING_BED_SQL + "))")
+                .params(studentId, termId).query(Boolean.class).single();
+    }
+
+    /** The student's stay of this term is over (no-show, cancelled, left): its application makes room, its money stays settled. */
+    private void closeEndedStay(long studentId, long termId, Instant now) {
+        jdbc.sql("SELECT " + APP_COLUMNS + " FROM room_applications WHERE student_id = ? AND term_id = ? AND status = 'ALLOCATED' FOR UPDATE")
+                .params(studentId, termId).query(RegistrationService::app).list().forEach(old -> {
+                    markCancelled(old, "Đăng ký lại ở đợt 2", now);
+                    groups.leave(old, now);
+                });
+    }
+
+    /**
+     * The term a student sees: the running one while its second round concerns them (it is open and they have no bed there,
+     * or their round-2 application still waits), else the earliest OPEN one. Renewals of the next term may be open meanwhile.
+     */
+    private Optional<TermView> termFor(long studentId, Instant now) {
+        return terms.list().stream()
+                .filter(t -> t.status() == TermStatus.ACTIVE && t.round2MoveInOn() != null)
+                .filter(t -> inRound2(t, now) && !holdsBed(studentId, t.id()) || jdbc.sql("""
+                                SELECT EXISTS (SELECT 1 FROM room_applications WHERE student_id = ? AND term_id = ?
+                                    AND move_in_on IS NOT NULL AND (status = 'PAID_WAITING_ALLOCATION'
+                                        OR status = 'PENDING_PAYMENT' AND hold_expires_at > ?))""")
+                        .params(studentId, t.id(), Timestamp.from(now)).query(Boolean.class).single())
+                .findFirst().or(this::firstOpenTerm);
     }
 
     private static boolean within(Instant now, Instant open, Instant close) {
@@ -726,10 +777,11 @@ public class RegistrationService {
         return terms.list().stream().filter(t -> t.status() == TermStatus.OPEN).findFirst();
     }
 
-    /** The given term (404 if unknown), or the earliest OPEN one; either way it must be OPEN. */
-    private TermView openTerm(Long termId) {
-        Optional<TermView> t = termId == null ? firstOpenTerm() : Optional.of(terms.get(termId));
-        if (t.isEmpty() || t.get().status() != TermStatus.OPEN) {
+    /** The given term (404 if unknown), or the one the student sees; it must be OPEN, or running with its second round open. */
+    private TermView openTerm(long studentId, Long termId, Instant now) {
+        Optional<TermView> t = termId == null ? termFor(studentId, now) : Optional.of(terms.get(termId));
+        if (t.isEmpty() || t.get().status() != TermStatus.OPEN
+                && !(t.get().status() == TermStatus.ACTIVE && inRound2(t.get(), now))) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "TERM_NOT_OPEN", "Hiện chưa có kỳ nào mở đăng ký");
         }
         return t.get();
@@ -783,11 +835,17 @@ public class RegistrationService {
         return new ApplicationView(rs.getLong("id"), rs.getLong("student_id"), rs.getString("student_code"),
                 rs.getString("full_name"), Gender.valueOf(rs.getString("gender")), rs.getLong("term_id"),
                 rs.getString("term_name"), ApplicationType.valueOf(rs.getString("type")), rs.getLong("room_type_id"),
-                rs.getString("room_type_code"), rs.getString("room_type_name"), rs.getBigDecimal("price"),
+                rs.getString("room_type_code"), rs.getString("room_type_name"), price(rs),
                 rs.getString("bed_label"), ApplicationStatus.valueOf(rs.getString("status")),
                 instant(rs, "hold_expires_at"), instant(rs, "paid_at"), instant(rs, "created_at"),
                 (Long) rs.getObject("group_id"), rs.getString("group_code"), rs.getString("cancel_reason"),
-                instant(rs, "cancelled_at"), rs.getString("note"), null);
+                instant(rs, "cancelled_at"), rs.getString("note"), rs.getObject("move_in_on", LocalDate.class), null);
+    }
+
+    private static BigDecimal price(ResultSet rs) throws SQLException {
+        BigDecimal price = rs.getBigDecimal("price");
+        return price == null ? null : MoneyPolicy.priceFrom(price, rs.getObject("start_date", LocalDate.class),
+                rs.getObject("end_date", LocalDate.class), rs.getObject("move_in_on", LocalDate.class));
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {
