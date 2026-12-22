@@ -50,7 +50,7 @@ void main() {
     }
     expect(
       find.textContaining(
-        'kiểm tra và sửa chữa; họ tên, quan hệ và năm sinh của người thân bạn đăng ký ngày gia đình (tự xóa sau 90 ngày).',
+        'kiểm tra và sửa chữa; họ tên, quan hệ và năm sinh của người thân bạn đăng ký ngày gia đình (tự xóa, mặc định sau 90 ngày).',
         findRichText: true,
       ),
       findsOneWidget,

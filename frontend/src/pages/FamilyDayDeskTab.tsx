@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Checkbox, Input, Modal, Popconfirm, Select, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
-import { json, type DeskGuest, type FamilyDay, type GuestStatus, type PageResult } from '../api/types'
+import { json, type ClockInfo, type DeskGuest, type FamilyDay, type GuestStatus, type PageResult } from '../api/types'
 import { useBusinessDay } from '../components/StayModals'
 import { DataTable } from '../components/ui/DataTable'
-import { QueryState } from '../components/ui/QueryState'
+import { LoadError, QueryState } from '../components/ui/QueryState'
 import { StatusTag } from '../components/ui/StatusTag'
 import { guestName, GUEST_STATUS, slotTime } from '../lib/familyDay'
 import { useApiError } from '../lib/useApiError'
@@ -16,6 +16,7 @@ type Action = 'check-in' | 'check-out' | 'undo-check-in'
 /** Lễ tân, "Ngày gia đình" (đặc tả 2026-12-23 §5.3): today's guests by default; in, out, and undoing a wrong "in". */
 export function FamilyDayDeskTab() {
   const today = useBusinessDay()
+  const clock = useQuery({ queryKey: ['clock'], queryFn: () => api<ClockInfo>('/clock') })
   // shortcut: only the 20 latest days can be picked; enough for the desk, add paging if older days are ever needed.
   const days = useQuery({ queryKey: ['family-days', 0], queryFn: () => api<PageResult<FamilyDay>>('/admin/family-days?page=0&size=20') })
   const [picked, setPicked] = useState<number>()
@@ -35,6 +36,7 @@ export function FamilyDayDeskTab() {
     queryKey: ['family-day-guests', dayId, params],
     queryFn: () => api<PageResult<DeskGuest>>(`/admin/family-days/${dayId}/guests?${params}`),
     enabled: dayId !== undefined,
+    refetchInterval: 30_000, // "may come in" and "overdue" change with the clock, and the other desk writes too
   })
   const qc = useQueryClient()
   const onError = useApiError()
@@ -76,7 +78,10 @@ export function FamilyDayDeskTab() {
         </Space.Compact>
       </Space>
       {dayId === undefined ? (
-        days.isSuccess && <Typography.Text type="secondary">Hôm nay không có ngày gia đình. Chọn ngày khác ở ô trên.</Typography.Text>
+        days.isError || clock.isError ? (
+          <LoadError text="Không tải được ngày gia đình." retrying={days.isFetching || clock.isFetching}
+            onRetry={() => [days, clock].filter((x) => x.isError).forEach((x) => x.refetch())} />
+        ) : days.isSuccess && today !== null && <Typography.Text type="secondary">Hôm nay không có ngày gia đình. Chọn ngày khác ở ô trên.</Typography.Text>
       ) : (
         <QueryState query={guests} errorText="Không tải được danh sách khách.">
           {(data) => (
@@ -102,7 +107,8 @@ export function FamilyDayDeskTab() {
                       {(g.status === 'INSIDE' || g.status === 'OVERDUE') && (
                         <>
                           <Button size="small" type="primary" disabled={write.isPending} onClick={() => write.mutate({ id: g.id, action: 'check-out' })}>Ghi ra</Button>
-                          <Popconfirm title="Trả khách này về Chưa tới?" description="Chỉ dùng khi bấm nhầm người." okText="Hoàn tác" cancelText="Thôi"
+                          <Popconfirm title={g.status === 'OVERDUE' ? 'Trả khách này về Không đến?' : 'Trả khách này về Chưa tới?'}
+                            description={g.status === 'OVERDUE' ? 'Khung giờ đã qua nên sẽ không ghi vào lại được. Khách đã về thì bấm Ghi ra.' : 'Chỉ dùng khi bấm nhầm người.'} okText="Hoàn tác" cancelText="Thôi"
                             onConfirm={() => write.mutate({ id: g.id, action: 'undo-check-in' })}>
                             <Button size="small" disabled={write.isPending}>Hoàn tác</Button>
                           </Popconfirm>

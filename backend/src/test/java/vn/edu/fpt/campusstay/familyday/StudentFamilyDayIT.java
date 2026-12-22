@@ -163,6 +163,9 @@ class StudentFamilyDayIT extends FamilyDayTestBase {
         call(manager, "POST", "/admin/erasure-requests/" + request + "/approve", "{}").andExpect(status().isNoContent());
         assertThat(count("SELECT count(*) FROM family_day_guests WHERE full_name IS NULL AND relationship IS NULL AND birth_year IS NULL")).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM family_day_guests WHERE full_name = 'Người Khác'")).isEqualTo(1);
+        // Nobody can cancel for a closed account: its place is free again.
+        assertThat(count("SELECT count(*) FROM family_day_registrations WHERE cancelled_at IS NULL AND student_id = ?", s)).isZero();
+        assertThat(count("SELECT count(*) FROM family_day_registrations WHERE cancelled_at IS NULL")).isEqualTo(1);
     }
 
     private String file(long student) throws Exception {

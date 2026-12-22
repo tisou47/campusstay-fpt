@@ -156,6 +156,13 @@ public class PrivacyService {
                         UPDATE family_day_guests SET full_name = NULL, relationship = NULL, birth_year = NULL
                         WHERE registration_id IN (SELECT id FROM family_day_registrations WHERE student_id = ?)""")
                 .param(studentId).update();
+        // Nobody can cancel for a closed account, so the places of a visit still to come are given back here.
+        jdbc.sql("""
+                        UPDATE family_day_registrations r SET cancelled_at = :now
+                        WHERE r.student_id = :id AND r.cancelled_at IS NULL
+                          AND EXISTS (SELECT 1 FROM family_day_slots s WHERE s.id = r.slot_id AND s.ends_at > :now)
+                          AND NOT EXISTS (SELECT 1 FROM family_day_guests g WHERE g.registration_id = r.id AND g.checked_in_at IS NOT NULL)""")
+                .param("now", now()).param("id", studentId).update();
         audit.record("PERSONAL_DATA_ERASE", AuditTarget.student(studentId), null, Map.of("requestId", id), note);
     }
 

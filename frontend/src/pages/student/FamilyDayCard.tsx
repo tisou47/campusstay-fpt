@@ -15,18 +15,19 @@ const KEY = ['me', 'family-days']
 /** "Ngày gia đình" in "Phòng của tôi" (đặc tả 2026-12-23 §5.2): only shown when there is a day to see. */
 export function FamilyDayCard() {
   const query = useQuery({ queryKey: KEY, queryFn: () => api<StudentFamilyDay[]>('/me/family-days') })
-  const [registering, setRegistering] = useState<StudentFamilyDay | null>(null)
+  const [registering, setRegistering] = useState<number | null>(null)
+  const target = query.data?.find((d) => d.id === registering)
   if (query.data?.length === 0 || query.isPending) return null
   return (
     <Card title="Ngày gia đình">
       <QueryState query={query} errorText="Không tải được ngày gia đình.">
         {(days) => (
           <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-            {days.map((d) => <Day key={d.id} day={d} onRegister={() => setRegistering(d)} />)}
+            {days.map((d) => <Day key={d.id} day={d} onRegister={() => setRegistering(d.id)} />)}
           </Space>
         )}
       </QueryState>
-      {registering && <RegisterModal day={registering} onClose={() => setRegistering(null)} />}
+      {target && <RegisterModal day={target} onClose={() => setRegistering(null)} />}
     </Card>
   )
 }
@@ -116,7 +117,9 @@ function RegisterModal({ day, onClose }: { day: StudentFamilyDay; onClose: () =>
     },
     onError: (e) => {
       onError(e)
-      qc.invalidateQueries({ queryKey: KEY }) // places left may have changed
+      // The places left, or the deadline, may be why.
+      qc.invalidateQueries({ queryKey: KEY })
+      qc.invalidateQueries({ queryKey: ['clock'] })
     },
   })
   const set = (i: number, field: keyof GuestDraft, value: string) => setGuests(guests.map((g, j) => (j === i ? { ...g, [field]: value } : g)))
@@ -128,7 +131,7 @@ function RegisterModal({ day, onClose }: { day: StudentFamilyDay; onClose: () =>
     <Modal open title={`Đăng ký người thân · ${fmtDate(day.heldOn)}`} okText="Đăng ký" cancelText="Đóng" onOk={submit} onCancel={onClose}
       confirmLoading={send.isPending}>
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-        <Typography.Text type="secondary">Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày.</Typography.Text>
+        <Typography.Text type="secondary">Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày).</Typography.Text>
         <div>
           <Typography.Text strong>Khung giờ</Typography.Text>
           <Radio.Group value={slotId} onChange={(e) => setSlotId(e.target.value)} style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>

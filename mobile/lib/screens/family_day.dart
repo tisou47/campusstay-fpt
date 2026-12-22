@@ -137,75 +137,81 @@ class _FamilyDayScreenState extends State<FamilyDayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final day = widget.day;
     return Scaffold(
-      appBar: AppBar(title: ScreenTitle('Đăng ký người thân · ${formatDate(day.heldOn)}')),
+      appBar: AppBar(title: ScreenTitle('Đăng ký người thân · ${formatDate(widget.day.heldOn)}')),
       body: ListenableBuilder(
         listenable: widget.store,
-        builder: (context, _) => StoreList(
-          widget.store,
-          loaded: true,
-          children: () => [
-            const Text('Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày.'),
-            const Text('Khung giờ', style: TextStyle(fontWeight: FontWeight.bold)),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final s in day.slots)
-                  ChoiceChip(
-                    label: Text(
-                      '${_slotTime(s.startsAt, s.endsAt)} · ${s.remaining == 0 ? 'hết chỗ' : 'còn ${s.remaining} chỗ'}',
-                    ),
-                    selected: _slotId == s.id,
-                    onSelected: s.remaining == 0 ? null : (_) => setState(() => _slotId = s.id),
-                  ),
-              ],
-            ),
-            for (final (i, g) in _guests.indexed) ...[
-              Row(
+        builder: (context, _) {
+          // The places left as last loaded, not as when the screen was opened.
+          final day = widget.store.familyDays?.where((d) => d.id == widget.day.id).firstOrNull ?? widget.day;
+          return StoreList(
+            widget.store,
+            loaded: true,
+            children: () => [
+              const Text('Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày).'),
+              const Text('Khung giờ', style: TextStyle(fontWeight: FontWeight.bold)),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Expanded(
-                    child: Text('Người thân ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  if (_guests.length > 1)
-                    TextButton(onPressed: () => setState(() => _guests.removeAt(i).dispose()), child: const Text('Bỏ')),
+                  for (final s in day.slots)
+                    ChoiceChip(
+                      label: Text(
+                        '${_slotTime(s.startsAt, s.endsAt)} · ${s.remaining == 0 ? 'hết chỗ' : 'còn ${s.remaining} chỗ'}',
+                      ),
+                      selected: _slotId == s.id,
+                      onSelected: s.remaining == 0 ? null : (_) => setState(() => _slotId = s.id),
+                    ),
                 ],
               ),
-              TextField(
-                key: ValueKey('guest-$i-name'),
-                controller: g.name,
-                maxLength: 100,
-                decoration: const InputDecoration(labelText: 'Họ tên', helperText: 'Từ 2 đến 100 ký tự'),
-                onChanged: (_) => setState(() {}),
+              for (final (i, g) in _guests.indexed) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Người thân ${i + 1}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                    if (_guests.length > 1)
+                      TextButton(
+                        onPressed: () => setState(() => _guests.removeAt(i).dispose()),
+                        child: const Text('Bỏ'),
+                      ),
+                  ],
+                ),
+                TextField(
+                  key: ValueKey('guest-$i-name'),
+                  controller: g.name,
+                  maxLength: 100,
+                  decoration: const InputDecoration(labelText: 'Họ tên', helperText: 'Từ 2 đến 100 ký tự'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                TextField(
+                  key: ValueKey('guest-$i-relationship'),
+                  controller: g.relationship,
+                  maxLength: 40,
+                  decoration: const InputDecoration(labelText: 'Quan hệ (bố, mẹ…)'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                TextField(
+                  key: ValueKey('guest-$i-year'),
+                  controller: g.year,
+                  maxLength: 4,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Năm sinh'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
+              Text('Tối đa ${day.maxGuests} người, ít nhất một người từ 18 tuổi.'),
+              OutlinedButton(
+                onPressed: _guests.length >= day.maxGuests ? null : () => setState(() => _guests.add(_Guest())),
+                child: const Text('Thêm người thân'),
               ),
-              TextField(
-                key: ValueKey('guest-$i-relationship'),
-                controller: g.relationship,
-                maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Quan hệ (bố, mẹ…)'),
-                onChanged: (_) => setState(() {}),
-              ),
-              TextField(
-                key: ValueKey('guest-$i-year'),
-                controller: g.year,
-                maxLength: 4,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Năm sinh'),
-                onChanged: (_) => setState(() {}),
+              FilledButton(
+                onPressed: widget.store.busy || _slotId == null || !_guests.every((g) => g.valid) ? null : _send,
+                child: const Text('Đăng ký'),
               ),
             ],
-            Text('Tối đa ${day.maxGuests} người, ít nhất một người từ 18 tuổi.'),
-            OutlinedButton(
-              onPressed: _guests.length >= day.maxGuests ? null : () => setState(() => _guests.add(_Guest())),
-              child: const Text('Thêm người thân'),
-            ),
-            FilledButton(
-              onPressed: widget.store.busy || _slotId == null || !_guests.every((g) => g.valid) ? null : _send,
-              child: const Text('Đăng ký'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

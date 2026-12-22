@@ -170,3 +170,37 @@ test('hôm nay có một ngày đã hủy và một ngày tạo lại thì mở 
   await render()
   await vi.waitFor(() => expect(reads()[0]).toMatch(/^\/admin\/family-days\/4\/guests\?/))
 })
+
+test('danh sách tự tải lại, để tới giờ thì hiện nút Ghi vào và Quá giờ', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  try {
+    await render()
+    await vi.waitFor(() => expect(row(1)).toBeTruthy())
+    const before = reads().length
+    await act(async () => { vi.advanceTimersByTime(30_000) })
+    expect(reads().length).toBe(before + 1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('không tải được danh sách ngày hoặc giờ máy chủ thì báo lỗi, không nói là hôm nay không có', async () => {
+  for (const broken of ['/admin/family-days?page=0&size=20', '/clock']) {
+    vi.mocked(api).mockImplementation(async (path: string) => {
+      if (path === broken) throw new Error('mất mạng')
+      return path === '/clock' ? { now: '2027-01-10T01:50:00Z', zone: 'Asia/Ho_Chi_Minh' } : { items: [TODAY], total: 1, page: 0, size: 20 }
+    })
+    await render()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Không tải được ngày gia đình.'))
+    expect(document.body.textContent).not.toContain('Hôm nay không có')
+    act(() => root.unmount())
+    root = createRoot(document.body.appendChild(document.createElement('div')))
+  }
+})
+
+test('khung đã qua: hoàn tác nói rõ khách thành Không đến và không ghi lại được', async () => {
+  await render()
+  await vi.waitFor(() => expect(row(2)).toBeTruthy())
+  await act(async () => button('Hoàn tác', row(2)!)!.click())
+  await vi.waitFor(() => expect(document.querySelector('.ant-popconfirm')?.textContent).toContain('không ghi vào lại được'))
+})

@@ -103,7 +103,7 @@ vẫn còn sau khi tên khách bị xóa. Không có thao tác "đóng ngày"(*)
 2. Duyệt yêu cầu xóa dữ liệu của sinh viên thì xóa ngay ba trường đó ở mọi khách của họ.
 3. Tệp "Tải dữ liệu của tôi" có thêm mục "Đăng ký người thân". Thông báo về dữ liệu cá nhân thêm một câu về dữ liệu người thân, nên
    đổi phiên bản thông báo, và sinh viên thấy lại thẻ "Tôi đã đọc".
-4. Màn đăng ký ghi rõ: "Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày."
+4. Màn đăng ký ghi rõ: "Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày)."
 
 | Vai trò | Quyền |
 |---|---|
@@ -174,5 +174,5 @@ Trần Văn Nam     Bố        SE170001 · A-101       09:00–11:00    Quá gi
 - Cẩm nang KTX Hòa Lạc (nguồn ở `quy-tac.md`) chỉ ghi: KTX mở cửa 05:00–22:30, và người không có nhiệm vụ không được vào. Không có quy
   định về giờ thăm, giấy tờ, nơi tiếp. Hệ thống chưa chặn khung giờ ngoài 05:00–22:30.
 - Tên khách do sinh viên gõ; người thân không trực tiếp đồng ý. Màn đăng ký chỉ nêu mục đích và hạn giữ, chưa có ý kiến pháp lý.
-- Sinh viên rời KTX sau khi đăng ký vẫn chiếm chỗ của khung cho tới khi tự hủy.
+- Sinh viên rời KTX sau khi đăng ký vẫn chiếm chỗ của khung cho tới khi tự hủy, hoặc tới khi được ẩn danh.
 - Lý do hủy và ghi chú là chữ tự do: người viết có thể gõ tên khách vào đó.

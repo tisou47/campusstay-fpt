@@ -1,17 +1,45 @@
 package vn.edu.fpt.campusstay.familyday;
 
 import org.junit.jupiter.api.Test;
+import vn.edu.fpt.campusstay.common.PushClient.Result;
 
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The manager's side (spec 2026-12-23 ngay-gia-dinh 5.1, 5.5). */
 class FamilyDayIT extends FamilyDayTestBase {
+
+    @Test
+    void publishing_reachesThePhonesOfItsBuildingsOnly() throws Exception {
+        long here = living("SE180001", roomA);
+        long there = living("SE180002", roomB);
+        call(token(here), "PUT", "/me/devices", "{\"token\":\"here:1\"}").andExpect(status().isNoContent());
+        call(token(there), "PUT", "/me/devices", "{\"token\":\"there:1\"}").andExpect(status().isNoContent());
+        when(pushClient.enabled()).thenReturn(true);
+        when(pushClient.send(anyString(), anyString(), anyString())).thenReturn(Result.SENT);
+        published();
+        verify(pushClient, timeout(3000)).send(eq("here:1"), eq("Ngày gia đình"), anyString()); // sent on its own thread
+        verify(pushClient, after(300).times(1)).send(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void aBuildingOfADay_isNotDeleted() throws Exception {
+        long empty = jdbc.sql("INSERT INTO buildings (code, name) VALUES ('DOM_C', 'Tòa C') RETURNING id").query(Long.class).single();
+        publish(day(SLOTS, "2026-12-11T10:00:00Z").replace("[" + buildingA + "]", "[" + empty + "]")).andExpect(status().isCreated());
+        call(manager, "DELETE", "/admin/buildings/" + empty, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Tòa nhà có trong ngày gia đình nên không xóa được; hãy chuyển sang vô hiệu hóa"));
+    }
 
     @Test
     void managerPublishes_slotsInOrder() throws Exception {

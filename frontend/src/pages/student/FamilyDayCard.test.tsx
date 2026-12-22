@@ -91,7 +91,7 @@ test('đăng ký: khung hết chỗ bị khóa, có câu về tên người thâ
   await vi.waitFor(() => expect(button('Đăng ký người thân')).toBeTruthy())
   await act(async () => button('Đăng ký người thân')!.click())
   await vi.waitFor(() => expect(modal()).toBeTruthy())
-  expect(modal()!.textContent).toContain('Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày.')
+  expect(modal()!.textContent).toContain('Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày).')
   const radios = [...modal()!.querySelectorAll<HTMLInputElement>('input[type=radio]')]
   expect(radios.map((r) => r.disabled)).toEqual([true, false])
   expect(modal()!.textContent).toContain('09:00–11:00 · hết chỗ')
@@ -176,4 +176,21 @@ test('không đăng ký được thì nói vì sao: hết hạn, hoặc mọi kh
   await render()
   await vi.waitFor(() => expect(text()).toContain('Các khung giờ đã hết chỗ'))
   expect(text()).not.toContain('Đã hết hạn đăng ký')
+})
+
+test('khung vừa đầy lúc gửi: ô đăng ký hiện số chỗ mới, chữ đã nhập còn nguyên', async () => {
+  refuse = new ApiErrorResponse(409, 'SLOT_FULL', 'Khung giờ này đã hết chỗ.', null)
+  await render()
+  await vi.waitFor(() => expect(button('Đăng ký người thân')).toBeTruthy())
+  await act(async () => button('Đăng ký người thân')!.click())
+  await vi.waitFor(() => expect(modal()).toBeTruthy())
+  await act(async () => modal()!.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click())
+  await type(modal()!.querySelector<HTMLInputElement>('input[aria-label="Họ tên người thân 1"]')!, 'Trần Thị Hoa')
+  await type(modal()!.querySelector<HTMLInputElement>('input[aria-label="Quan hệ người thân 1"]')!, 'Mẹ')
+  await type(modal()!.querySelector<HTMLInputElement>('input[aria-label="Năm sinh người thân 1"]')!, '1975')
+  days = [{ ...OPEN, canRegister: false, slots: OPEN.slots.map((s) => ({ ...s, remaining: 0 })) }]
+  await act(async () => button('Đăng ký', modal()!)!.click())
+  await vi.waitFor(() => expect(modal()!.textContent).toContain('14:00–16:00 · hết chỗ'))
+  expect(vi.mocked(api).mock.calls.filter(([p]) => p === '/clock')).toHaveLength(2)
+  expect(modal()!.querySelector<HTMLInputElement>('input[aria-label="Họ tên người thân 1"]')!.value).toBe('Trần Thị Hoa')
 })

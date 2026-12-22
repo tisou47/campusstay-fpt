@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Hạn đăng ký: 08/01/2027 17:00'), findsOneWidget);
 
     await tapText(tester, 'Đăng ký người thân');
-    expect(find.text('Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày.'), findsOneWidget);
+    expect(find.text('Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày).'), findsOneWidget);
     expect(find.text('09:00–11:00 · hết chỗ'), findsOneWidget);
     expect(enabled(tester, 'Đăng ký'), isFalse);
     await tapText(tester, '14:00–16:00 · còn 20 chỗ');
@@ -91,7 +91,7 @@ void main() {
         {'fullName': 'Trần Văn Bé', 'relationship': 'Em', 'birthYear': 2015},
       ],
     });
-    expect(find.text('Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày.'), findsNothing);
+    expect(find.text('Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày).'), findsNothing);
   });
 
   testWidgets('chưa đủ thông tin thì nút Đăng ký khóa; không thêm quá số người tối đa', (tester) async {
@@ -123,7 +123,24 @@ void main() {
     await field(tester, 'guest-0-year', '2015');
     await tapText(tester, 'Đăng ký');
     expect(find.text('Cần ít nhất một người từ 18 tuổi.'), findsOneWidget);
-    expect(find.text('Tên người thân được dùng để kiểm tại quầy và tự xóa sau 90 ngày.'), findsOneWidget);
+    expect(find.text('Tên người thân được dùng để kiểm tại quầy rồi tự xóa (mặc định sau 90 ngày).'), findsOneWidget);
+  });
+
+  testWidgets('khung vừa đầy lúc gửi: màn đăng ký hiện số chỗ mới', (tester) async {
+    server.data['/me/family-days'] = [day()];
+    server.onWrite = (_) => jsonResponse({'code': 'SLOT_FULL', 'message': 'Khung giờ này đã hết chỗ.'}, 409);
+    await openApp(tester, server, tab: 'Phòng');
+    await tapText(tester, 'Đăng ký người thân');
+    await tapText(tester, '14:00–16:00 · còn 20 chỗ');
+    await field(tester, 'guest-0-name', 'Trần Thị Hoa');
+    await field(tester, 'guest-0-relationship', 'Mẹ');
+    await field(tester, 'guest-0-year', '1975');
+    final full = day({'canRegister': false});
+    (full['slots']! as List)[1]['remaining'] = 0;
+    server.data['/me/family-days'] = [full];
+    await tapText(tester, 'Đăng ký');
+    expect(find.text('Khung giờ này đã hết chỗ.'), findsOneWidget);
+    expect(find.text('14:00–16:00 · hết chỗ'), findsOneWidget);
   });
 
   testWidgets('đã đăng ký: khung giờ, từng người với trạng thái, tên đã xóa; hủy phải hỏi lại', (tester) async {
