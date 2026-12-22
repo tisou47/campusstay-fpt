@@ -75,6 +75,10 @@ test('bị từ chối: hiện lý do; hết lượt báo thì mời tới văn 
   expect(text()).not.toContain('văn phòng')
   await show({ ...OWED, report: REJECTED, canReport: false })
   expect(text()).toContain('văn phòng')
+  await show({ ...OWED, report: REJECTED })
+  expect(text()).not.toContain('văn phòng')
+  await show({ ...OWED, status: 'CANCELLED', payment: null, report: REJECTED, canReport: false })
+  expect(text()).toContain('văn phòng')
 })
 
 test('hóa đơn vừa hết hạn giữ chỗ vẫn báo được; đã trả đủ hoặc cán bộ xem thì không hiện gì', async () => {

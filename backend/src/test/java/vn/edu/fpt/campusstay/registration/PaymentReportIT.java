@@ -168,6 +168,8 @@ class PaymentReportIT extends PaymentTestBase {
     @Test
     void badInput_paidInvoice_andOtherStudents_areRefused() throws Exception {
         send(TOTAL, "2026-12-10", null).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_DATE"));
+        send(TOTAL, "2025-12-08", null).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_DATE"));
+        send(TOTAL, "-4712-01-01", null).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_DATE"));
         send(0, "2026-12-09", null).andExpect(status().isBadRequest());
         send(TOTAL, "2026-12-09", "x".repeat(61)).andExpect(status().isBadRequest());
         call(token(student("SE180002", Gender.MALE)), "POST", "/me/invoices/" + invoice + "/payment-report", """
@@ -264,6 +266,28 @@ class PaymentReportIT extends PaymentTestBase {
         assertThat(paid()).isEqualByComparingTo("1000000");
         assertThat(jdbc.sql("SELECT note FROM payment_transactions WHERE gateway = 'SEPAY' AND result = 'UNMATCHED'")
                 .query(String.class).single()).contains("FT55");
+    }
+
+    /** Recorded on the wrong student's row: SePay's content names the right one, so the accountant must see it. */
+    @Test
+    void sepayNamesAnotherInvoiceThanTheHandRecord_waitsForTheAccountant() throws Exception {
+        long other = id(applyNew(token(student("SE180002", Gender.MALE)), r4).andExpect(status().isCreated()));
+        record(reported(null), "FT9", TOTAL).andExpect(status().isOk());
+        sepay("903", TOTAL, "SEVQR " + code(other), "FT9");
+        assertThat(money(invoiceOf(other).get("paid_amount"))).isEqualByComparingTo("0");
+        assertThat(paid()).isEqualByComparingTo("3000000");
+        assertThat(jdbc.sql("SELECT note FROM payment_transactions WHERE gateway = 'SEPAY' AND result = 'UNMATCHED'")
+                .query(String.class).single()).contains("FT9", code(app), code(other));
+    }
+
+    @Test
+    void spacesInsideTheCode_areTheSameCode_andTheCodeCanBeSearched() throws Exception {
+        record(reported("FT 263 431"), "FT 263 431", TOTAL).andExpect(status().isOk()).andExpect(jsonPath("$.gatewayTxId").value("FT263431"));
+        call(accountant, "GET", "/admin/payments/transactions?q=ft263431", null).andExpect(jsonPath("$.items", hasSize(1)));
+        sepay("904", TOTAL, "SEVQR " + code(app), "FT263431");
+        assertThat(jdbc.sql("SELECT count(*) FROM payment_transactions").query(Long.class).single()).isEqualTo(1);
+        call(accountant, "GET", "/admin/payments/transactions?q=ft263431", null).andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].gatewayTxId").value("904"));
     }
 
     @Test

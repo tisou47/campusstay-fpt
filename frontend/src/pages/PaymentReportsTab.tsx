@@ -52,9 +52,9 @@ export function PaymentReportsTab({ onInvoice }: { onInvoice: (id: number) => vo
                   <Space orientation="vertical" size={4}>
                     {r.suggestions.map((t) => (
                       <Space key={t.id} align="start">
-                        <span style={{ overflowWrap: 'anywhere' }}>{formatVnd(t.amount)}, {fmtDateTime(t.receivedAt)}: “{t.content}”</span>
+                        <span style={{ overflowWrap: 'anywhere' }}>{formatVnd(t.amount)}, {fmtDateTime(t.receivedAt)}: “{t.content}”{t.note && <><br /><Typography.Text type="warning">{t.note}</Typography.Text></>}</span>
                         {canMatch && (
-                          <Popconfirm title={`Ghép giao dịch này vào ${r.invoiceCode}?`} okText="Ghép" cancelText="Không"
+                          <Popconfirm title={`Ghép giao dịch này vào ${r.invoiceCode}?`} description={t.note} okText="Ghép" cancelText="Không"
                             onConfirm={() => match.mutateAsync({ path: `/admin/payments/transactions/${t.id}/match`, body: { invoiceId: r.invoiceId } }).catch(() => undefined)}>
                             <Button size="small">Ghép</Button>
                           </Popconfirm>
@@ -154,7 +154,7 @@ function RejectModal({ report, onClose }: { report: PaymentReportRow | null; onC
   return (
     <Modal title={`Từ chối báo cáo của ${report?.fullName ?? ''}`} open={report !== null} onCancel={onClose} onOk={() => form.submit()}
       confirmLoading={save.isPending} okText="Từ chối" okButtonProps={{ danger: true }} forceRender>
-      <Typography.Paragraph type="secondary">Sinh viên nhận được lý do này. Suất phòng, nếu có, còn ít nhất 2 giờ.</Typography.Paragraph>
+      <Typography.Paragraph type="secondary">Sinh viên nhận được lý do này. Nếu lần báo này đã kéo dài hạn giữ suất thì hạn về như cũ, còn ít nhất 2 giờ.</Typography.Paragraph>
       <Form form={form} name="payment-reject" layout="vertical"
         onFinish={(v: { reason: string }) => save.mutate({ path: `/admin/payment-reports/${report!.id}/reject`, body: { reason: v.reason.trim() } })}>
         <Form.Item name="reason" label="Lý do từ chối" rules={REASON_RULES}>

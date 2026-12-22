@@ -86,7 +86,7 @@ public class PaymentReportService {
     @Transactional
     public InvoiceService.InvoiceView report(long studentId, long invoiceId, BigDecimal amount, LocalDate transferredOn,
                                              String reference) {
-        requirePast(transferredOn, "Ngày chuyển không được sau hôm nay");
+        requireRecent(transferredOn, "Ngày chuyển không được sau hôm nay");
         PaymentApp app = lock(invoiceId, studentId);
         InvoiceService.InvoiceView invoice = invoices.mine(studentId, invoiceId);
         if (!invoice.canReport()) {
@@ -141,9 +141,9 @@ public class PaymentReportService {
 
     private List<InvoiceService.TransactionView> suggestions(Row r) {
         return jdbc.sql(InvoiceService.TX_SELECT + """
-                         WHERE t.result = 'UNMATCHED' AND (upper(btrim(t.raw ->> 'referenceCode')) = :ref
+                         WHERE t.result = 'UNMATCHED' AND (upper(replace(t.raw ->> 'referenceCode', ' ', '')) = :ref
                             OR t.amount = :amount AND t.received_at >= :from AND t.received_at < :to)
-                        ORDER BY coalesce(upper(btrim(t.raw ->> 'referenceCode')) = :ref, FALSE) DESC, t.id DESC LIMIT 5""")
+                        ORDER BY coalesce(upper(replace(t.raw ->> 'referenceCode', ' ', '')) = :ref, FALSE) DESC, t.id DESC LIMIT 5""")
                 .param("ref", r.reference(), java.sql.Types.VARCHAR).param("amount", r.amount())
                 .param("from", dayStart(r.transferredOn().minusDays(SUGGESTION_DAYS)))
                 .param("to", dayStart(r.transferredOn().plusDays(SUGGESTION_DAYS + 1)))
@@ -153,7 +153,7 @@ public class PaymentReportService {
     /** A transfer the accountant sees on the bank statement but SePay never sent. */
     @Transactional
     public InvoiceService.TransactionView record(long id, String reference, BigDecimal amount, LocalDate receivedOn) {
-        requirePast(receivedOn, "Ngày nhận không được sau hôm nay");
+        requireRecent(receivedOn, "Ngày nhận không được sau hôm nay");
         String code = code(reference);
         payments.lockReference(code);
         Report r = lockWaiting(id).report();
@@ -222,9 +222,12 @@ public class PaymentReportService {
         return app != null && app.status() == ApplicationStatus.PENDING_PAYMENT && app.holdExpiresAt().isAfter(now);
     }
 
-    private void requirePast(LocalDate day, String message) {
+    private void requireRecent(LocalDate day, String message) {
         if (day.isAfter(LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE))) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_DATE", message);
+        }
+        if (day.isBefore(LocalDate.ofInstant(clock.instant(), ClockConfig.ZONE).minusYears(1))) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_DATE", "Ngày này đã quá một năm, hãy kiểm tra lại");
         }
     }
 
@@ -232,7 +235,8 @@ public class PaymentReportService {
         return Timestamp.from(day.atStartOfDay(ClockConfig.ZONE).toInstant());
     }
 
+    /** Bank statements print the code in groups; SePay sends it without spaces. */
     private static String code(String reference) {
-        return reference.strip().toUpperCase(Locale.ROOT);
+        return reference.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
     }
 }

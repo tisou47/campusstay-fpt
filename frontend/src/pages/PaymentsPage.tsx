@@ -74,7 +74,7 @@ function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
   return (
     <>
       <Space wrap style={{ marginBottom: 16 }}>
-          <Input.Search allowClear placeholder="Nội dung, mã hóa đơn, MSSV" aria-label="Tìm giao dịch" style={{ width: 260 }} onSearch={(v) => set({ q: v })} />
+          <Input.Search allowClear placeholder="Nội dung, mã giao dịch, mã hóa đơn, MSSV" aria-label="Tìm giao dịch" style={{ width: 330 }} onSearch={(v) => set({ q: v })} />
           <Select allowClear placeholder="Kết quả" style={{ width: 160 }} options={resultOptions} onChange={(v) => set({ result: v })} />
           <DatePicker.RangePicker
             format="DD/MM/YYYY"

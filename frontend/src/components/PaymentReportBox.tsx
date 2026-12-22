@@ -26,7 +26,7 @@ export function PaymentReportBox({ invoice }: { invoice: Invoice }) {
       )}
       {rejected && (
         <Alert type="warning" showIcon title="Kế toán chưa thấy khoản bạn báo"
-          description={`Lý do: ${r.rejectReason}` + (!canReport && invoice.payment ? '. Hãy mang biên lai tới văn phòng KTX.' : '')} />
+          description={`Lý do: ${r.rejectReason}` + (!canReport ? '. Hãy mang biên lai tới văn phòng KTX.' : '')} />
       )}
       {canReport && <Button onClick={() => setOpen(true)}>Tôi đã chuyển khoản</Button>}
       {canReport && <ReportModal invoice={invoice} open={open} onClose={() => setOpen(false)} />}

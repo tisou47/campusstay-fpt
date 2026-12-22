@@ -20,4 +20,4 @@ CREATE INDEX ix_payment_reports_invoice ON payment_reports (invoice_id);
 CREATE UNIQUE INDEX ux_payment_reports_waiting ON payment_reports (invoice_id) WHERE status = 'WAITING';
 
 -- Mã giao dịch của ngân hàng trong dữ liệu SePay: chống ghi một khoản hai lần, và gợi ý ghép.
-CREATE INDEX ix_payment_transactions_reference ON payment_transactions (upper(btrim(raw ->> 'referenceCode')));
+CREATE INDEX ix_payment_transactions_reference ON payment_transactions (upper(replace(raw ->> 'referenceCode', ' ', '')));

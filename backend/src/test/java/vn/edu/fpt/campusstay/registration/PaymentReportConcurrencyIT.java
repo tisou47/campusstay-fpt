@@ -86,10 +86,11 @@ class PaymentReportConcurrencyIT extends PaymentTestBase {
             report(c);
             long id = reportId(c);
             String ref = "FT" + n;
-            together(List.of(
+            List<Object> out = together(List.of(
                     () -> decide(id, "record", "{\"reference\":\"%s\",\"amount\":%d,\"receivedOn\":\"2026-12-09\"}".formatted(ref, TOTAL)),
                     () -> payments.receive("SEPAY", ref, BigDecimal.valueOf(TOTAL), "SEVQR " + c.code(), clock.instant(),
                             "{\"referenceCode\":\"" + ref + "\"}")));
+            assertThat(out.getFirst()).isIn(200, 409);
             assertThat(money(invoiceOf(c.app()).get("paid_amount"))).isEqualByComparingTo("1000000");
             assertThat(jdbc.sql("SELECT count(*) FROM payment_transactions WHERE invoice_id = ?").param(c.invoice())
                     .query(Long.class).single()).isEqualTo(1);
@@ -111,12 +112,13 @@ class PaymentReportConcurrencyIT extends PaymentTestBase {
             Case c = fresh(n);
             report(c);
             long id = reportId(c);
-            together(List.of(() -> decide(id, "reject", "{\"reason\":\"Không thấy trên sao kê\"}"), () -> pay(c.code(), TOTAL)));
+            List<Object> out = together(List.of(() -> decide(id, "reject", "{\"reason\":\"Không thấy trên sao kê\"}"), () -> pay(c.code(), TOTAL)));
+            assertThat(out.getFirst()).isIn(204, 409);
             assertThat(appStatus(c.app())).isEqualTo("PAID_WAITING_ALLOCATION");
         }
     }
 
-    /** At the very deadline: either the report came first and holds the place, or the job did and the report just waits. */
+    /** At the very deadline a report no longer holds the place: whichever comes first, it expires and the report waits. */
     @Test
     void reportAndTheExpiryJobAtOnce_neverErrors() throws Exception {
         for (int n = 0; n < 5; n++) {

@@ -74,19 +74,23 @@ public class PaymentService {
      * Records one incoming transfer and applies it to the invoice its content names. Empty when this gateway already
      * delivered that transaction (a retry): nothing more is done. A second delivery arriving at the same moment waits
      * on the unique index until the first commits, then does nothing. A transfer the accountant already recorded by hand
-     * (same bank reference and amount) becomes this one: no money is added.
+     * (same bank reference and amount) becomes this one: no money is added. When the amount or the invoice named in the
+     * content differs, it stays UNMATCHED with a note: one of the two is wrong and only the accountant can tell.
      */
     @Transactional
     public Optional<Long> receive(String gateway, String gatewayTxId, BigDecimal amount, String content,
                                   Instant receivedAt, String rawJson) {
-        String reference = rawJson == null ? null : jdbc.sql("SELECT coalesce(upper(btrim(CAST(? AS jsonb) ->> 'referenceCode')), '')")
+        String reference = rawJson == null ? null : jdbc.sql("SELECT coalesce(upper(replace(CAST(? AS jsonb) ->> 'referenceCode', ' ', '')), '')")
                 .param(rawJson).query(String.class).single();
-        boolean clash = false;
+        String clash = null;
         if (StringUtils.hasText(reference)) {
             lockReference(reference);
-            Optional<Boolean> byHand = jdbc.sql("SELECT amount = ? FROM payment_transactions WHERE gateway = 'MANUAL' AND gateway_tx_id = ?")
-                    .params(amount, reference).query(Boolean.class).optional();
-            if (byHand.orElse(false)) {
+            Optional<ByHand> byHand = jdbc.sql("""
+                            SELECT t.amount, i.code FROM payment_transactions t JOIN invoices i ON i.id = t.invoice_id
+                            WHERE t.gateway = 'MANUAL' AND t.gateway_tx_id = ?""")
+                    .param(reference).query(ByHand.class).optional();
+            clash = byHand.map(h -> clash(h, reference, amount, codes(content))).orElse(null);
+            if (byHand.isPresent() && clash == null) {
                 jdbc.sql("""
                                 UPDATE payment_transactions SET gateway = ?, gateway_tx_id = ?, content = ?, received_at = ?,
                                     raw = CAST(? AS jsonb) WHERE gateway = 'MANUAL' AND gateway_tx_id = ?""")
@@ -94,7 +98,6 @@ public class PaymentService {
                         .update();
                 return Optional.empty();
             }
-            clash = byHand.isPresent();
         }
         Optional<Long> id = jdbc.sql("""
                         INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, result, raw, created_at)
@@ -106,8 +109,8 @@ public class PaymentService {
         if (id.isEmpty()) {
             return id;
         }
-        if (clash) {
-            note(id.get(), "Kế toán đã ghi tay giao dịch mã " + reference + " với số tiền khác, cần kiểm tra");
+        if (clash != null) {
+            note(id.get(), clash);
             return id;
         }
         Set<String> codes = codes(content);
@@ -126,6 +129,18 @@ public class PaymentService {
         return id;
     }
 
+    private record ByHand(BigDecimal amount, String code) {}
+
+    /** Why the transfer SePay sent is not simply the one recorded by hand; null when it is. */
+    private static String clash(ByHand byHand, String reference, BigDecimal amount, Set<String> named) {
+        String recorded = "Kế toán đã ghi tay giao dịch mã " + reference + " vào hóa đơn " + byHand.code();
+        if (byHand.amount().compareTo(amount) != 0) {
+            return recorded + " với số tiền khác, cần kiểm tra";
+        }
+        return named.isEmpty() || named.contains(byHand.code()) ? null
+                : recorded + ", nhưng nội dung ghi " + String.join(", ", named) + ", cần kiểm tra";
+    }
+
     /** One bank reference at a time: SePay and the accountant may bring the same transfer at once. Before any row lock. */
     void lockReference(String reference) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('payment-reference:' || ?, 0))").param(reference)
@@ -138,7 +153,7 @@ public class PaymentService {
                                                 long invoiceId) {
         if (jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM payment_transactions WHERE gateway = 'MANUAL' AND gateway_tx_id = :ref
-                            OR upper(btrim(raw ->> 'referenceCode')) = :ref)""")
+                            OR upper(replace(raw ->> 'referenceCode', ' ', '')) = :ref)""")
                 .param("ref", reference).query(Boolean.class).single()) {
             throw new BusinessException(HttpStatus.CONFLICT, "TRANSACTION_EXISTS", "Giao dịch mã " + reference
                     + " đã có trong hệ thống. Hãy tìm ở thẻ Giao dịch; nếu chưa khớp thì ghép giao dịch đó");
@@ -245,7 +260,8 @@ public class PaymentService {
         }
         if (StringUtils.hasText(q)) {
             where.append(" AND (lower(t.content) LIKE :q OR lower(i.code) LIKE :q OR lower(s.student_code) LIKE :q"
-                    + " OR lower(s.full_name) LIKE :q)");
+                    + " OR lower(s.full_name) LIKE :q"
+                    + " OR lower(t.gateway_tx_id) LIKE :q OR lower(t.raw ->> 'referenceCode') LIKE :q)");
             params.put("q", LikePattern.contains(q));
         }
         if (refundPending) {
