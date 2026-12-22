@@ -32,11 +32,12 @@ public class StudentService {
     /** {@code lifestyle} is only filled where the caller may see survey answers (manager, the student). */
     public record StudentView(long id, String studentCode, String email, String fullName, Gender gender, String cohort,
                               String major, AcademicStatus academicStatus, boolean surveyDone,
-                              Map<String, Integer> lifestyle, Instant lifestyleUpdatedAt, Instant importedAt) {
+                              Map<String, Integer> lifestyle, Instant lifestyleUpdatedAt, Instant importedAt,
+                              boolean erased) {
         static StudentView of(Student s, Map<String, Integer> lifestyle) {
             return new StudentView(s.getId(), s.getStudentCode(), s.getEmail(), s.getFullName(), s.getGender(),
                     s.getCohort(), s.getMajor(), s.getAcademicStatus(), s.getLifestyleUpdatedAt() != null, lifestyle,
-                    s.getLifestyleUpdatedAt(), s.getImportedAt());
+                    s.getLifestyleUpdatedAt(), s.getImportedAt(), s.getErasedAt() != null);
         }
     }
 
@@ -93,7 +94,12 @@ public class StudentService {
 
     @Transactional
     public StudentView update(long id, StudentController.StudentRequest r) {
+        lock("id = ?", id);
         Student s = find(id);
+        if (s.getErasedAt() != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "STUDENT_ERASED",
+                    "Sinh viên này đã xóa dữ liệu theo yêu cầu nên không sửa được hồ sơ");
+        }
         Student.Fields f = fields(s.getStudentCode(), r, s.getAcademicStatus());
         checkEmail(f.email(), id);
         s.apply(f);
@@ -110,6 +116,11 @@ public class StudentService {
         users.findByStudentId(id).ifPresent(users::delete); // OTP codes go with it (ON DELETE CASCADE)
         users.flush();
         students.delete(s);
+    }
+
+    /** Before loading profiles to change: a save writes every column, so a stale copy would undo an erasure. */
+    void lock(String where, Object param) {
+        jdbc.sql("SELECT id FROM students WHERE " + where + " ORDER BY id FOR NO KEY UPDATE").param(param).query(Long.class).list();
     }
 
     Student save(Student s) {

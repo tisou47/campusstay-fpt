@@ -188,6 +188,9 @@ public class DashboardService {
         }
         if (CurrentUser.hasRole(Role.DORM_MANAGER)) {
             items.add(new TodoItem("LATE_CHECKIN", "Đơn xin nhận phòng muộn chờ duyệt", late.pendingCount(), "/front-desk?tab=late"));
+            items.add(new TodoItem("ERASURE_REQUEST", "Yêu cầu xóa dữ liệu chờ duyệt",
+                    jdbc.sql("SELECT count(*) FROM erasure_requests WHERE status = 'PENDING'").query(Long.class).single(),
+                    "/students/erasure-requests"));
         }
         if (CurrentUser.hasRole(Role.ACCOUNTANT) || CurrentUser.hasRole(Role.DORM_MANAGER)) {
             items.add(new TodoItem("PAYMENT_REPORT", "Sinh viên báo đã chuyển khoản, chờ kiểm tra",

@@ -37,6 +37,9 @@ public class Student extends AuditedEntity {
     @Column(insertable = false, updatable = false)
     private Instant lifestyleUpdatedAt;
     private Instant importedAt;
+    /** Set by PrivacyService when the person asked for erasure: nothing may be written back. */
+    @Column(insertable = false, updatable = false)
+    private Instant erasedAt;
 
     protected Student() {}
 
@@ -74,4 +77,5 @@ public class Student extends AuditedEntity {
     public AcademicStatus getAcademicStatus() { return academicStatus; }
     public Instant getLifestyleUpdatedAt() { return lifestyleUpdatedAt; }
     public Instant getImportedAt() { return importedAt; }
+    public Instant getErasedAt() { return erasedAt; }
 }

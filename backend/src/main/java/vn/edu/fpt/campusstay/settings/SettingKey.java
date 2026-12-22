@@ -53,6 +53,8 @@ public enum SettingKey {
     OVERSTAY_GRACE_HOURS(SettingType.INTEGER, "SELF_SERVICE", "24", 0, 168,
             "Số giờ ân hạn sau ngày kết thúc kỳ; quá giờ này mà sinh viên chưa trả phòng thì đơn thành \"Quá hạn trả phòng\", "
                     + "bị tính tiền quá hạn và được nhắc mỗi ngày."),
+    REFUND_ACCOUNT_KEEP_DAYS(SettingType.INTEGER, "FINANCE", "90", 30, 3650,
+            "Số ngày giữ số tài khoản nhận hoàn của sinh viên đã rời KTX, tính từ lần hoàn hoặc lần sửa cuối; quá hạn thì tự xóa."),
     OVERSTAY_RATE(SettingType.DECIMAL, "FINANCE", "1.5", 1, 5,
             "Hệ số tiền quá hạn: mỗi ngày ở quá hạn tính bằng đơn giá ngày (giá phòng kỳ chia số ngày của kỳ) nhân hệ số này."),
     REFUND_PERCENT_VOLUNTARY(SettingType.PERCENT, "FINANCE", "0", 0, 100,

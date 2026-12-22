@@ -797,7 +797,7 @@ public class RegistrationService {
     }
 
     private StudentRow student(long studentId, boolean lock) {
-        return jdbc.sql("SELECT id, student_code, gender, lifestyle_updated_at IS NOT NULL AS survey_done FROM students WHERE id = ?"
+        return jdbc.sql("SELECT id, student_code, gender, lifestyle_updated_at IS NOT NULL AS survey_done FROM students WHERE id = ? AND erased_at IS NULL"
                         + (lock ? " " + STUDENT_ROW_LOCK : ""))
                 .param(studentId).query(StudentRow.class).optional().orElseThrow(BusinessException::notFound);
     }

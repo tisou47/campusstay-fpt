@@ -47,7 +47,8 @@ public class RefundAccountService {
 
     @Transactional
     public Account put(long studentId, AccountInput in) {
-        jdbc.sql("SELECT id FROM students WHERE id = ? FOR UPDATE").param(studentId).query(Long.class).single();
+        jdbc.sql("SELECT id FROM students WHERE id = ? AND erased_at IS NULL FOR UPDATE").param(studentId).query(Long.class)
+                .optional().orElseThrow(BusinessException::notFound);
         // Lát 23, lỗi 60: locked while a refund is in the bank file the accountant exported and not yet marked sent.
         boolean exported = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM refunds WHERE student_id = ? AND exported_at IS NOT NULL AND refunded_at IS NULL)""")
@@ -69,12 +70,11 @@ public class RefundAccountService {
         return saved;
     }
 
-    /** What the audit log keeps: never the full number. */
+    /** What the audit log keeps: never the full number, nor the name: the log is never erased. */
     private static Map<String, Object> masked(Account a) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("bankBin", a.bankBin());
         m.put("accountNo", AccountMask.mask(a.accountNo()));
-        m.put("holderName", a.holderName());
         return m;
     }
 }

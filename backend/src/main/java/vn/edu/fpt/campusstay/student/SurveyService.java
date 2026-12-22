@@ -138,7 +138,7 @@ public class SurveyService {
             merged.putAll(old);
         }
         submitted.forEach((code, value) -> merged.put(code, (Integer) value));
-        jdbc.sql("UPDATE students SET lifestyle = ?::jsonb, lifestyle_updated_at = ? WHERE id = ?")
+        jdbc.sql("UPDATE students SET lifestyle = ?::jsonb, lifestyle_updated_at = ? WHERE id = ? AND erased_at IS NULL")
                 .params(json.writeValueAsString(merged), Timestamp.from(clock.instant()), studentId).update();
         return survey(studentId);
     }
