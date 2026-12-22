@@ -275,6 +275,10 @@ const _tones = {
   'CHECKOUT_REVIEW': NoticeKind.warning,
   'TRANSFERRED': NoticeKind.info,
   'NO_SHOW': NoticeKind.warning,
+  // người thân ngày gia đình
+  'INSIDE': NoticeKind.info,
+  'OVERDUE': NoticeKind.error,
+  'LEFT': NoticeKind.success,
   'ACTIVE': NoticeKind.success,
   'RESERVED': NoticeKind.warning,
   'DROPPED': NoticeKind.error,

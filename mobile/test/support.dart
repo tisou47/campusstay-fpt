@@ -70,6 +70,7 @@ class FakeServer {
       '/clock': fixture('clock'),
       // An older server: no privacy API. Tests of the new one set their own answer.
       '/me/privacy': jsonResponse({'code': 'NOT_FOUND', 'message': 'Không tìm thấy'}, 404),
+      '/me/family-days': jsonResponse({'code': 'NOT_FOUND', 'message': 'Không tìm thấy'}, 404),
     };
   }
 

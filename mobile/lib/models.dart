@@ -853,3 +853,75 @@ class Erasure {
   final String status;
   final String? note;
 }
+
+/// GET /me/family-days: a day the student may see, with their registration if any.
+class FamilyDay {
+  FamilyDay.fromJson(Json j)
+    : id = j['id'],
+      title = j['title'],
+      area = j['area'],
+      note = j['note'],
+      heldOn = j['heldOn'],
+      buildingCodes = [for (final b in j['buildingCodes'] as List) b as String],
+      registrationClosesAt = DateTime.parse(j['registrationClosesAt']),
+      maxGuests = j['maxGuests'],
+      cancelReason = j['cancelReason'],
+      canRegister = j['canRegister'],
+      slots = [for (final s in j['slots'] as List) FamilySlot.fromJson(s)],
+      registration = j['registration'] == null ? null : FamilyRegistration.fromJson(j['registration']);
+
+  final int id;
+  final String title;
+  final String area;
+  final String? note;
+  final String heldOn;
+  final List<String> buildingCodes;
+  final DateTime registrationClosesAt;
+  final int maxGuests;
+  final String? cancelReason;
+  final bool canRegister;
+  final List<FamilySlot> slots;
+  final FamilyRegistration? registration;
+}
+
+class FamilySlot {
+  FamilySlot.fromJson(Json j)
+    : id = j['id'],
+      startsAt = DateTime.parse(j['startsAt']),
+      endsAt = DateTime.parse(j['endsAt']),
+      remaining = j['remaining'];
+
+  final int id;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final int remaining;
+}
+
+class FamilyRegistration {
+  FamilyRegistration.fromJson(Json j)
+    : startsAt = DateTime.parse(j['startsAt']),
+      endsAt = DateTime.parse(j['endsAt']),
+      canCancel = j['canCancel'],
+      guests = [for (final g in j['guests'] as List) FamilyGuest.fromJson(g)];
+
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final bool canCancel;
+  final List<FamilyGuest> guests;
+}
+
+/// Name, relationship and birth year are null once purged.
+class FamilyGuest {
+  FamilyGuest.fromJson(Json j)
+    : fullName = j['fullName'],
+      relationship = j['relationship'],
+      birthYear = j['birthYear'],
+      status = j['status'];
+
+  final String? fullName;
+  final String? relationship;
+  final int? birthYear;
+
+  /// NOT_ARRIVED, INSIDE, OVERDUE, LEFT or NO_SHOW.
+  final String status;
+}
