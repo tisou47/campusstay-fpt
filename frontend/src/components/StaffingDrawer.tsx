@@ -84,10 +84,13 @@ export function StaffingDrawer({ person, week, editable, people, onClose }: {
                 <Space key={i} wrap>
                   <Select aria-label="Thứ" style={{ width: 120 }} value={s.weekday} onChange={(v) => change(i, { weekday: v })}
                     options={WEEKDAYS.map((label, d) => ({ value: d + 1, label }))} />
-                  <Input type="time" aria-label="Giờ bắt đầu" style={{ width: 120 }} value={s.startsAt}
-                    onChange={(e) => change(i, { startsAt: e.target.value })} />
-                  <Input type="time" aria-label="Giờ kết thúc" style={{ width: 120 }} value={s.endsAt}
-                    onChange={(e) => change(i, { endsAt: e.target.value })} />
+                  {/* The two hours stay on one line when the row wraps (375 px); 140 fits "02:00 PM" on a 12-hour browser. */}
+                  <Space.Compact>
+                    <Input type="time" aria-label="Giờ bắt đầu" style={{ width: 140 }} value={s.startsAt}
+                      onChange={(e) => change(i, { startsAt: e.target.value })} />
+                    <Input type="time" aria-label="Giờ kết thúc" style={{ width: 140 }} value={s.endsAt}
+                      onChange={(e) => change(i, { endsAt: e.target.value })} />
+                  </Space.Compact>
                   <Button onClick={() => setShifts(shifts.filter((_, j) => j !== i))}>Bỏ ca</Button>
                 </Space>
               ))}

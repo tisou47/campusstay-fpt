@@ -54,12 +54,12 @@ export function StaffingPage() {
               onRow={(p) => ({ onClick: () => setOpen(p.id), style: { cursor: 'pointer' } })}
               columns={[
                 {
-                  title: 'Người', key: 'person',
+                  title: 'Người', key: 'person', width: 190,
                   render: (_: unknown, p) => (
                     <Space orientation="vertical" size={2}>
-                      <Button type="link" data-testid={`person-${p.id}`} style={{ padding: 0, height: 'auto' }}
+                      <Button type="link" data-testid={`person-${p.id}`} style={{ padding: 0, height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
                         onClick={(e) => { e.stopPropagation(); setOpen(p.id) }}>{p.fullName ?? p.email}</Button>
-                      {p.fullName && <Typography.Text type="secondary">{p.email}</Typography.Text>}
+                      {p.fullName && <Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>{p.email}</Typography.Text>}
                       <Space size={4} wrap>
                         {p.onDuty && <Tag color="green">Đang trực</Tag>}
                         {p.custom && <Tag color="blue">Tuần sửa riêng</Tag>}
@@ -68,7 +68,7 @@ export function StaffingPage() {
                   ),
                 },
                 { title: 'Tòa', key: 'buildings', render: (_: unknown, p) => p.buildings.map((b) => b.code).join(', ') || '—' },
-                { title: 'Phiếu đang giữ', dataIndex: 'heldTickets' },
+                { title: 'Phiếu', dataIndex: 'heldTickets' },
                 ...WEEKDAYS.map((label, i) => ({
                   title: label, key: `d${i + 1}`,
                   render: (_: unknown, p: StaffPerson) => {
