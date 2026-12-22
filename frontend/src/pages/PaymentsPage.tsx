@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Modal, Select, Space, Tabs, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, download } from '../api/client'
 import {
   INVOICE_STATUS,
@@ -25,6 +26,7 @@ import { DataTable } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatusTag, type Tone } from '../components/ui/StatusTag'
+import { PaymentReportsTab } from './PaymentReportsTab'
 import { fmtDateTime } from './TermsPage'
 
 const RESULT_TONE: Record<PaymentTransaction['result'], Tone> = { MATCHED: 'success', UNDERPAID: 'warning', OVERPAID: 'info', LATE: 'warning', UNMATCHED: 'error' }
@@ -34,12 +36,15 @@ const invoiceStatusOptions = Object.entries(INVOICE_STATUS).map(([value, s]) => 
 /** The accountant's screen: incoming transfers, refunds to make, invoices. Other staff only read. */
 export function PaymentsPage() {
   const [invoiceId, setInvoiceId] = useState<number | null>(null)
+  const [params] = useSearchParams()
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <PageHeader title="Thanh toán" />
       <Tabs
+        defaultActiveKey={params.get('tab') ?? 'tx'}
         items={[
           { key: 'tx', label: 'Giao dịch', children: <TransactionsTab onInvoice={setInvoiceId} /> },
+          { key: 'reports', label: 'Sinh viên báo đã chuyển', children: <PaymentReportsTab onInvoice={setInvoiceId} /> },
           { key: 'refund', label: 'Cần hoàn', children: <RefundQueueTab /> },
           { key: 'invoices', label: 'Hóa đơn', children: <InvoicesTab onInvoice={setInvoiceId} /> },
         ]}
