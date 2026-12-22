@@ -10,6 +10,7 @@ import { formatVnd } from '../../lib/format'
 import { bookingStatusLabel } from '../../lib/tasks'
 import { fmtDate, fmtDateTime } from '../TermsPage'
 import { MaintenanceCard } from './MaintenanceCard'
+import { RoomChangeCard } from './RoomChangeCard'
 
 /**
  * "Phòng của tôi": room, roommates, check-in state, transfer history, inspection records with photos, refunds.
@@ -45,6 +46,7 @@ export function MyRoomPage() {
           </Space>
         )}
       </QueryState>
+      <RoomChangeCard living={query.data?.status === 'ALLOCATED' && query.data.bookingStatus === 'CHECKED_IN'} />
       <MaintenanceCard living={query.data?.status === 'ALLOCATED' && ['CHECKED_IN', 'OVERSTAY'].includes(query.data.bookingStatus ?? '')} />
       <Records />
       <Refunds />
