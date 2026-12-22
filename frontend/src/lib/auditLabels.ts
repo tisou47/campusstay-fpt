@@ -49,6 +49,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   INSPECTION_ITEM_CREATE: 'Thêm mục tài sản',
   INSPECTION_ITEM_UPDATE: 'Sửa mục tài sản',
   INSPECTION_ITEM_DELETE: 'Xóa mục tài sản',
+  ROOM_TYPE_ITEMS_UPDATE: 'Đổi món của loại phòng',
+  ROOM_ASSET_ADD: 'Thêm món vào phòng',
+  ROOM_ASSET_CONDITION: 'Đổi tình trạng món',
+  ROOM_ASSET_REMOVE: 'Bỏ món khỏi phòng',
   PASSWORD_CHANGE: 'Đổi mật khẩu',
   LOGOUT_ALL: 'Đăng xuất mọi máy',
   ACCOUNT_CREATE: 'Tạo tài khoản',
@@ -68,6 +72,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
 export const AUDIT_TARGET_LABELS: Record<string, string> = {
   BOOKING: 'Đơn ở',
   ROOM: 'Phòng',
+  ROOM_TYPE: 'Loại phòng',
   REFUND: 'Khoản hoàn',
   SETTING: 'Cấu hình',
   STUDENT: 'Sinh viên',

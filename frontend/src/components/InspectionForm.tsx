@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input, Radio, Space, Table, Tag, Typography, Upload } from 'antd'
 import type { UploadFile, UploadProps } from 'antd'
+import { useEffect } from 'react'
 import { api } from '../api/client'
-import { CONDITION, type Condition, type InspectionItem, type RecordItem } from '../api/types'
+import { CONDITION, type Condition, type RecordItem, type RecordLine } from '../api/types'
+import { ASSET_CONDITION } from '../lib/asset'
 import { changedSince, groupItems } from '../lib/inspection'
 import { formatVnd } from '../lib/format'
+import { StatusTag } from './ui/StatusTag'
 
 export interface InspectionValue {
   conditions: Partial<Record<string, Condition>>
@@ -40,10 +43,12 @@ const uploadPhoto: UploadProps['customRequest'] = ({ file, onSuccess, onError })
 }
 
 /**
- * One row per active catalog item with OK / Hỏng / Mất, and up to 10 photos (JPEG/PNG/WebP, ≤ 5 MB). With a
+ * One row per thing of the booking's bed and room (of `bedSpaceId` when moving there) with OK / Hỏng / Mất, and up to 10 photos (JPEG/PNG/WebP, ≤ 5 MB). With a
  * {@code baseline} (the check-in record) the items that went from OK to damaged or missing are highlighted.
  */
-export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
+export function InspectionForm({ bookingId, bedSpaceId, value, onChange, baseline, itemPhotos }: {
+  bookingId: number
+  bedSpaceId?: number
   value: InspectionValue
   onChange: (v: InspectionValue) => void
   baseline?: RecordItem[]
@@ -51,10 +56,15 @@ export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
   itemPhotos?: boolean
 }) {
   const { data: items, isLoading } = useQuery({
-    queryKey: ['inspection-items'],
-    queryFn: () => api<InspectionItem[]>('/admin/inspection-items'),
+    queryKey: ['inspection-items', bookingId, bedSpaceId],
+    queryFn: () => api<RecordLine[]>(`/admin/bookings/${bookingId}/inspection-items${bedSpaceId ? `?bedSpaceId=${bedSpaceId}` : ''}`),
   })
-  const active = (items ?? []).filter((i) => i.active)
+  const active = items ?? []
+  // A thing taken out of the room since the student's record, or while this was open, is no longer asked about.
+  const gone = items && Object.keys(value.conditions).some((code) => !items.some((i) => i.code === code))
+  useEffect(() => {
+    if (gone) onChange({ ...value, conditions: Object.fromEntries(Object.entries(value.conditions).filter(([code]) => items.some((i) => i.code === code))) })
+  })
   const changed = baseline ? changedSince(baseline, value.conditions) : new Set<string>()
   const before = new Map((baseline ?? []).map((i) => [i.code, i.condition]))
   // Slice 13 spec 8.2: one block per category, each with its own "all OK".
@@ -83,13 +93,18 @@ export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
           {
             title: 'Mục',
             dataIndex: 'name',
-            render: (n: string, i) => (changed.has(i.code) ? <Typography.Text strong type="danger">{n}</Typography.Text> : n),
+            render: (n: string, i) => (
+              <Space size={4} wrap>
+                {changed.has(i.code) ? <Typography.Text strong type="danger">{n}</Typography.Text> : n}
+                {i.condition !== 'OK' && <StatusTag tone={ASSET_CONDITION[i.condition].tone}>Sổ: {ASSET_CONDITION[i.condition].label}</StatusTag>}
+              </Space>
+            ),
           },
           ...(baseline
             ? [{
                 title: 'Lúc nhận phòng',
                 key: 'before',
-                render: (_: unknown, i: InspectionItem) => {
+                render: (_: unknown, i: RecordLine) => {
                   const c = before.get(i.code)
                   return c ? <Tag color={CONDITION[c].color}>{CONDITION[c].label}</Tag> : '—'
                 },
@@ -98,7 +113,7 @@ export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
           {
             title: 'Tình trạng',
             key: 'condition',
-            render: (_: unknown, i: InspectionItem) => (
+            render: (_: unknown, i: RecordLine) => (
               <Radio.Group
                 size="small"
                 optionType="button"
@@ -112,7 +127,7 @@ export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
           {
             title: 'Ghi chú',
             key: 'note',
-            render: (_: unknown, i: InspectionItem) => (
+            render: (_: unknown, i: RecordLine) => (
               <Input
                 size="small"
                 maxLength={500}
@@ -125,7 +140,7 @@ export function InspectionForm({ value, onChange, baseline, itemPhotos }: {
             ? [{
                 title: 'Ảnh món',
                 key: 'itemPhotos',
-                render: (_: unknown, i: InspectionItem) => {
+                render: (_: unknown, i: RecordLine) => {
                   const c = value.conditions[i.code]
                   if (!c || c === 'OK') return null
                   const files = value.itemPhotos?.[i.code] ?? []

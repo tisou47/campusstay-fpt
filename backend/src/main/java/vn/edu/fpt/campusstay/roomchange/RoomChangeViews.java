@@ -36,8 +36,8 @@ public final class RoomChangeViews {
     public record SendRequest(@NotNull @Pattern(regexp = "MOVE|SWAP") String kind, @NotBlank @Size(max = 500) String reason,
                               Long wantedRoomTypeId, @Size(max = 20) String partnerStudentCode) {}
 
-    /** {@code targets}: the beds a waiting MOVE may be given; empty otherwise. */
-    public record AdminDetail(RequestView request, List<StayService.TransferTarget> targets) {}
+    /** {@code bookingId}: the sender's stay; {@code targets}: the beds a waiting MOVE may be given, empty otherwise. */
+    public record AdminDetail(RequestView request, long bookingId, List<StayService.TransferTarget> targets) {}
 
     /** Both fields are for a MOVE, which needs the bed; a SWAP ignores them. */
     public record ApproveInput(Long bedSpaceId, @Valid InspectionService.RecordInput inspection) {}

@@ -82,6 +82,7 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
               <Descriptions.Item label="Loại">
                 {categoryLabel(d.request.category)} {d.request.urgency === 'URGENT' && <Tag color="red">Khẩn</Tag>}
               </Descriptions.Item>
+              {d.request.assetId && <Descriptions.Item label="Món bị hỏng">{d.request.assetName} · {d.request.assetCode}</Descriptions.Item>}
               <Descriptions.Item label="Người báo">{d.request.reporterCode} — {d.request.reporterName}</Descriptions.Item>
               <Descriptions.Item label="Báo lúc">{vnTime(d.request.createdAt)}</Descriptions.Item>
               <Descriptions.Item label="Người giữ">{d.request.assigneeEmail ?? 'Chưa có'}</Descriptions.Item>

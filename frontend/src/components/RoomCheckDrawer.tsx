@@ -160,7 +160,7 @@ export function RoomCheckDrawer({ bookingId, room, onClose }: {
               <Typography.Paragraph type="secondary">
                 Đã điền sẵn theo biên bản của sinh viên. Mục hỏng hoặc mất nhân viên thêm phải kèm ảnh của chính mục đó.
               </Typography.Paragraph>
-              <InspectionForm value={value} baseline={data.checkIn?.items ?? []} itemPhotos onChange={(v) => edit(() => setValue(v))} />
+              <InspectionForm bookingId={data.booking.id} value={value} baseline={data.checkIn?.items ?? []} itemPhotos onChange={(v) => edit(() => setValue(v))} />
               <Input.TextArea style={{ marginTop: 12 }} rows={2} maxLength={1000} placeholder="Ghi chú kiểm tra" value={note}
                 onChange={(e) => edit(() => setNote(e.target.value))} />
               <Space wrap align="start" style={{ marginTop: 12 }}>

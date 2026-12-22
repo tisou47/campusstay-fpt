@@ -36,7 +36,7 @@ beforeEach(() => {
     const id = /^\/admin\/room-changes\/(\d+)/.exec(path)?.[1]
     if (id) {
       const request = requests.find((r) => r.id === Number(id))!
-      return { request, targets: request.kind === 'MOVE' && request.status === 'PENDING' ? targets : [] }
+      return { request, bookingId: 41, targets: request.kind === 'MOVE' && request.status === 'PENDING' ? targets : [] }
     }
     return []
   })
@@ -99,6 +99,17 @@ test('approving a move needs a bed and posts it', async () => {
   await act(async () => button('Duyệt và chuyển')!.click())
   await vi.waitFor(() => expect(posts('/1/approve')).toHaveLength(1))
   expect(JSON.parse(posts('/1/approve')[0][1]!.body as string)).toEqual({ bedSpaceId: 11 })
+})
+
+test('the record at the new bed asks about the things of that bed', async () => {
+  await render()
+  await open(1)
+  await act(async () => button('Duyệt')!.click())
+  await vi.waitFor(() => expect(button('Duyệt và chuyển')).toBeTruthy())
+  await act(async () => (document.querySelector('.ant-modal input[type="checkbox"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Chọn giường mới để hiện các món cần kiểm'))
+  await choose('Giường mới', 'DOM_A-201 / B1')
+  await vi.waitFor(() => expect(vi.mocked(api).mock.calls.some(([p]) => p === '/admin/bookings/41/inspection-items?bedSpaceId=11')).toBe(true))
 })
 
 test('approving a swap asks first, then posts an empty body', async () => {

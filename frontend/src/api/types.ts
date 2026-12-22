@@ -605,6 +605,46 @@ export interface InspectionItem {
 
 export type Condition = 'OK' | 'DAMAGED' | 'MISSING'
 
+/** One line of a record form: what the bed or its room holds, and what the register says about it now. */
+export interface RecordLine {
+  assetId: number
+  code: string
+  name: string
+  category: string
+  scope: 'PERSONAL' | 'SHARED'
+  damagePrice: number
+  condition: Condition
+}
+
+/** `bedLabel` null: shared by the room. */
+export interface RoomAsset {
+  id: number
+  code: string
+  roomId: number
+  roomLabel: string
+  bedLabel: string | null
+  itemId: number
+  itemCode: string
+  itemName: string
+  category: string
+  scope: 'PERSONAL' | 'SHARED'
+  condition: Condition
+  openRequestId: number | null
+  openRequestCode: string | null
+  createdAt: string
+}
+
+export interface AssetEvent {
+  at: string
+  actorLabel: string
+  kind: 'ADDED' | 'CONDITION' | 'REMOVED'
+  fromCondition: Condition | null
+  toCondition: Condition | null
+  source: 'MANUAL' | 'INSPECTION' | 'MAINTENANCE'
+  sourceId: number | null
+  note: string | null
+}
+
 export const CONDITION: Record<Condition, { label: string; color: string }> = {
   OK: { label: 'OK', color: 'green' },
   DAMAGED: { label: 'Hỏng', color: 'orange' },
@@ -1077,6 +1117,9 @@ export interface MaintenanceRequest {
   createdAt: string
   resolvedAt: string | null
   confirmBy: string | null
+  assetId: number | null
+  assetCode: string | null
+  assetName: string | null
 }
 
 export interface MaintenanceEvent {
@@ -1142,6 +1185,7 @@ export interface RoomChangeOptions {
 
 export interface RoomChangeDetail {
   request: RoomChangeRequest
+  bookingId: number
   targets: TransferTarget[]
 }
 
