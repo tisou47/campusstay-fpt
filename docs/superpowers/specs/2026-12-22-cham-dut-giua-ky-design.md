@@ -110,8 +110,9 @@ rời đã ghi trong quyết định.
   nhập lý do, hạn rời, ghi chú, xem đơn kỳ sau bị hủy, hỏi lại rồi mới ghi.
 - **Quầy KTX**: thẻ "Cần check-out bắt buộc" đổi cột "Tình trạng học" thành "Vì sao" (Bảo lưu, Thôi học, Quá hạn rời). Hộp trả
   phòng và ngăn kiểm phòng điền sẵn lý do của quyết định và khóa ô đó.
-- **Sinh viên, web và app**: khung cảnh báo ở trang chủ và phần phòng: phải rời trước ngày nào, vì sao, ghi chú, nút tới Trả phòng.
-  Quá hạn thì khung đổi sang màu lỗi.
+- **Sinh viên, web và app**: trang chủ báo ở thẻ "Việc tiếp theo" sẵn có, đứng trước mọi việc khác. Phần phòng có khung cảnh báo:
+  phải rời trước ngày nào, vì sao, ghi chú; quá hạn thì đổi sang màu lỗi. App có nút Trả phòng; web ghi trả phòng trên app hoặc tại
+  quầy, vì web không có chức năng tự trả phòng.
 
 ### 5.5 Demo, tài liệu
 
