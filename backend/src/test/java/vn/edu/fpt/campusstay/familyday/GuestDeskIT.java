@@ -51,6 +51,7 @@ class GuestDeskIT extends FamilyDayTestBase {
         guests("?slotId=" + slot(day, 1)).andExpect(jsonPath("$.total").value(1));
         clock.set(NINE);
         desk(mum, "check-in").andExpect(status().isOk());
+        guests("?q=&slotId=&status=&page=0&size=50").andExpect(jsonPath("$.total").value(3)); // how the web sends "no filter"
         guests("?status=INSIDE").andExpect(jsonPath("$.items[*].fullName", contains("Trần Thị Hoa")));
         guests("?status=NOT_ARRIVED").andExpect(jsonPath("$.total").value(2));
         clock.set(ELEVEN);

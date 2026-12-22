@@ -78,7 +78,7 @@ public class GuestDeskService {
     }
 
     private JdbcClient.StatementSpec query(String sql, long dayId, Long slotId, String status, String pattern) {
-        return jdbc.sql(sql).param("now", now()).param("day", dayId).param("slot", slotId).param("status", status).param("q", pattern);
+        return jdbc.sql(sql).param("now", now()).param("day", dayId).param("slot", slotId).param("status", status == null || status.isBlank() ? null : status).param("q", pattern);
     }
 
     @Transactional
