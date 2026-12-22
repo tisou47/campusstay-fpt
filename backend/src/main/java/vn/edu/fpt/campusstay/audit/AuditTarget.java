@@ -25,6 +25,10 @@ public record AuditTarget(String type, String id) {
         return new AuditTarget("ROOM_CHANGE", String.valueOf(id));
     }
 
+    public static AuditTarget announcement(long id) {
+        return new AuditTarget("ANNOUNCEMENT", String.valueOf(id));
+    }
+
     public static AuditTarget setting(String key) {
         return new AuditTarget("SETTING", key);
     }
