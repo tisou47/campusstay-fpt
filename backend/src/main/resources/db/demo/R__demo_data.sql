@@ -366,6 +366,46 @@ CROSS JOIN (VALUES (DATE '2026-09-25', 'Nấu ăn bằng bếp điện trong ph�
 WHERE s.email = 'sv012@demo.campusstay.local'
   AND NOT EXISTS (SELECT 1 FROM credit_violations c WHERE c.student_id = s.id);
 
+-- Sửa chữa — GIẢ LẬP: bốn phiếu ở bốn trạng thái, của sinh viên đang ở Fall2026, cán bộ quầy giữ phiếu đã nhận.
+-- Phiếu "Chờ xác nhận" hết hạn 05/11 16:00: tua giờ demo qua mốc đó thì hệ thống tự đóng. Chỉ chèn phiếu chưa có.
+INSERT INTO maintenance_requests (room_id, booking_id, reporter_student_id, category, urgency, description, staff_may_enter,
+                                  status, assignee_id, created_at, resolved_at, confirm_by, closed_at)
+SELECT bs.room_id, b.id, s.id, v.category, v.urgency, v.description, v.may_enter, v.status,
+       CASE WHEN v.status <> 'OPEN' THEN u.id END, v.created_at, v.resolved_at, v.confirm_by, v.closed_at
+FROM (VALUES ('sv005@demo.campusstay.local', 'PLUMBING', 'URGENT', 'Giả lập: vòi sen trong phòng tắm rò nước liên tục', TRUE,
+              'OPEN', TIMESTAMPTZ '2026-11-02 21:15+07', NULL::timestamptz, NULL::timestamptz, NULL::timestamptz),
+             ('sv007@demo.campusstay.local', 'ELECTRICAL', 'NORMAL', 'Giả lập: đèn trần chập chờn, lúc sáng lúc tắt', FALSE,
+              'IN_PROGRESS', TIMESTAMPTZ '2026-11-01 19:40+07', NULL, NULL, NULL),
+             ('sv009@demo.campusstay.local', 'FURNITURE', 'NORMAL', 'Giả lập: bản lề cửa tủ quần áo bị gãy', TRUE,
+              'RESOLVED', TIMESTAMPTZ '2026-10-30 20:00+07', TIMESTAMPTZ '2026-11-02 16:00+07', TIMESTAMPTZ '2026-11-05 16:00+07', NULL),
+             ('sv011@demo.campusstay.local', 'OTHER', 'NORMAL', 'Giả lập: ổ khóa cửa ra vào bị kẹt', TRUE,
+              'CLOSED', TIMESTAMPTZ '2026-10-20 18:00+07', TIMESTAMPTZ '2026-10-21 10:00+07', TIMESTAMPTZ '2026-10-24 10:00+07',
+              TIMESTAMPTZ '2026-10-21 20:00+07'))
+     AS v (email, category, urgency, description, may_enter, status, created_at, resolved_at, confirm_by, closed_at)
+JOIN students s ON s.email = v.email
+JOIN bookings b ON b.student_id = s.id AND b.status = 'CHECKED_IN'
+JOIN academic_terms t ON t.id = b.term_id AND t.code = 'FALL_2026'
+JOIN bed_spaces bs ON bs.id = b.bed_space_id
+JOIN users u ON u.email = 'quay@campusstay.test'
+WHERE NOT EXISTS (SELECT 1 FROM maintenance_requests m WHERE m.reporter_student_id = s.id AND m.description = v.description);
+
+-- Nhật ký của các phiếu mẫu vừa chèn (phiếu thật luôn có dòng "CREATED" nên không bị chèn thêm).
+INSERT INTO maintenance_request_events (request_id, at, actor_id, kind, note)
+SELECT m.id, x.at, x.actor_id, x.kind, x.note
+FROM maintenance_requests m
+JOIN students s ON s.id = m.reporter_student_id
+JOIN users su ON su.student_id = s.id
+JOIN users st ON st.email = 'quay@campusstay.test'
+CROSS JOIN LATERAL (VALUES (1, 'CREATED', m.created_at, su.id, NULL::text),
+                           (2, 'TAKEN', m.created_at + INTERVAL '12 hours', st.id, NULL),
+                           (3, 'RESOLVED', m.resolved_at, st.id, 'Giả lập: đã sửa xong'),
+                           (4, 'CONFIRMED', m.closed_at, su.id, NULL)) AS x (ord, kind, at, actor_id, note)
+WHERE s.email LIKE '%@demo.campusstay.local' AND m.description LIKE 'Giả lập:%'
+  AND NOT EXISTS (SELECT 1 FROM maintenance_request_events e WHERE e.request_id = m.id)
+  AND (x.kind = 'CREATED' OR x.kind = 'TAKEN' AND m.status <> 'OPEN'
+       OR x.kind = 'RESOLVED' AND m.resolved_at IS NOT NULL OR x.kind = 'CONFIRMED' AND m.closed_at IS NOT NULL)
+ORDER BY m.id, x.ord;
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))

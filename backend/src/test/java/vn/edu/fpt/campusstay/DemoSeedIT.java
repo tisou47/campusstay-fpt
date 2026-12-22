@@ -323,4 +323,27 @@ class DemoSeedIT extends IntegrationTest {
                 "quanly@campusstay.test DORM_MANAGER true",
                 "quay@campusstay.test DORM_STAFF true");
     }
+
+    @Test
+    void demoMaintenance_oneTicketPerStatus_onFallRooms() {
+        java.util.List<String> statuses = jdbc.sql("SELECT status FROM maintenance_requests ORDER BY status").query(String.class).list();
+        org.assertj.core.api.Assertions.assertThat(statuses).containsExactly("CLOSED", "IN_PROGRESS", "OPEN", "RESOLVED");
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT count(*) FROM maintenance_requests m JOIN bookings b ON b.id = m.booking_id
+                        JOIN students s ON s.id = m.reporter_student_id JOIN academic_terms t ON t.id = b.term_id
+                        JOIN bed_spaces bs ON bs.id = b.bed_space_id
+                        WHERE t.code = 'FALL_2026' AND b.status = 'CHECKED_IN' AND bs.room_id = m.room_id
+                          AND s.email ~ '^sv0(0[1-9]|[12][0-9]|30)@demo\\.campusstay\\.local$'""").query(Long.class).single())
+                .isEqualTo(4);
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT confirm_by FROM maintenance_requests WHERE status = 'RESOLVED'")
+                .query(java.sql.Timestamp.class).single().toInstant()).isAfter(ANCHOR);
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT count(*) FROM maintenance_requests m JOIN users u ON u.id = m.assignee_id
+                        WHERE m.status IN ('IN_PROGRESS', 'RESOLVED', 'CLOSED') AND u.email = 'quay@campusstay.test'""")
+                .query(Long.class).single()).isEqualTo(3);
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT count(*) FROM maintenance_requests m
+                        WHERE NOT EXISTS (SELECT 1 FROM maintenance_request_events e WHERE e.request_id = m.id AND e.kind = 'CREATED')""")
+                .query(Long.class).single()).isZero();
+    }
 }
