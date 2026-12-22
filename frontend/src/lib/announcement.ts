@@ -2,7 +2,7 @@ import type { AdminAnnouncement, AnnouncementAudience, AnnouncementCategory } fr
 import type { Tone } from '../components/ui/StatusTag'
 
 const CATEGORY: Record<AnnouncementCategory, string> = {
-  REGISTRATION: 'Đăng ký phòng', FINANCE: 'Tài chính', RULES: 'Nội quy', OPERATIONS: 'Vận hành',
+  REGISTRATION: 'Đăng ký', FINANCE: 'Tài chính', RULES: 'Nội quy', OPERATIONS: 'Vận hành',
 }
 const AUDIENCE: Record<AnnouncementAudience, string> = {
   ALL: 'Mọi sinh viên', RESIDENTS: 'Sinh viên đang ở', BUILDINGS: 'Sinh viên đang ở các tòa đã chọn',

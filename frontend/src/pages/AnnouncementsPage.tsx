@@ -49,7 +49,7 @@ export function AnnouncementsPage() {
                 title: 'Tiêu đề', dataIndex: 'title',
                 render: (title: string, a) => (
                   <Space>
-                    <Button type="link" data-testid={`open-${a.id}`} style={{ padding: 0, height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
+                    <Button type="link" data-testid={`open-${a.id}`} style={{ padding: 0, height: 'auto', whiteSpace: 'normal', overflowWrap: 'anywhere', textAlign: 'left' }}
                       onClick={(e) => { e.stopPropagation(); setOpen(a) }}>{title}</Button>
                     {a.pinned && a.status === 'ACTIVE' && <StatusTag tone="info">Ghim</StatusTag>}
                   </Space>
@@ -65,7 +65,8 @@ export function AnnouncementsPage() {
           />
         )}
       </QueryState>
-      <AnnouncementDrawer post={open} onChange={setOpen} />
+      {/* A late answer about one post must not replace the post opened since. */}
+      <AnnouncementDrawer post={open} onChange={(p) => setOpen((now) => (p && now?.id !== p.id ? now : p))} />
       <WriteModal open={writing} onClose={() => setWriting(false)} />
     </Space>
   )

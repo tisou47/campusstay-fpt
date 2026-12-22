@@ -28,7 +28,8 @@ export function AnnouncementDrawer({ post, onChange }: { post: AdminAnnouncement
   })
 
   return (
-    <Drawer open={post !== null} onClose={() => onChange(null)} size="large" destroyOnHidden title={post?.title}>
+    <Drawer open={post !== null} onClose={() => onChange(null)} size="large" destroyOnHidden
+      title={<span style={{ overflowWrap: 'anywhere' }}>{post?.title}</span>}>
       {post && (
         <Space orientation="vertical" size="large" style={{ width: '100%' }}>
           {post.status === 'ACTIVE' && (

@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api, ApiErrorResponse } from '../api/client'
 import type { AdminAnnouncement } from '../api/types'
+import { categoryLabel } from '../lib/announcement'
 import { AnnouncementsPage } from './AnnouncementsPage'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -168,4 +169,29 @@ test('bị từ chối vì tin đã đóng thì tải lại danh sách', async (
   await click('Bỏ ghim')
   await vi.waitFor(() => expect(text()).toContain('Tin này đã gỡ hoặc hết hạn'))
   await vi.waitFor(() => expect(listReads()).toBeGreaterThan(before))
+})
+
+test('đóng ngăn trước khi có trả lời thì ngăn không tự mở lại', async () => {
+  await render()
+  let finish!: (v: unknown) => void
+  vi.mocked(api).mockImplementation(((p: string, i?: RequestInit) =>
+    p.endsWith('/unpin') ? new Promise<unknown>((r) => { finish = r }) : base(p, i)) as typeof api)
+  await open(1)
+  await click('Bỏ ghim')
+  await open(2)
+  await act(async () => finish({ ...water, pinned: false }))
+  await vi.waitFor(() => expect(text()).toContain('Đã bỏ ghim'))
+  expect(document.querySelector('.ant-drawer-title')?.textContent).toBe('Tin cũ')
+})
+
+test('tiêu đề là một chuỗi dài thì được ngắt dòng ở bảng và ngăn chi tiết', async () => {
+  await render()
+  await open(1)
+  const wraps = (e: Element | null | undefined) => (e as HTMLElement).style.overflowWrap
+  expect(wraps(document.querySelector('[data-testid="open-1"]'))).toBe('anywhere')
+  expect(wraps(document.querySelector('.ant-drawer-title')?.firstElementChild)).toBe('anywhere')
+})
+
+test('loại REGISTRATION có nhãn "Đăng ký" như đặc tả', () => {
+  expect(categoryLabel('REGISTRATION')).toBe('Đăng ký')
 })

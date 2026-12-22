@@ -102,7 +102,7 @@ const maintenanceEvent = {
 
 /// Bảng tin (spec 2026-12-22-bang-tin), same words as the web.
 const announcementCategory = {
-  'REGISTRATION': 'Đăng ký phòng',
+  'REGISTRATION': 'Đăng ký',
   'FINANCE': 'Tài chính',
   'RULES': 'Nội quy',
   'OPERATIONS': 'Vận hành',
