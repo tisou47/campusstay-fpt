@@ -390,7 +390,7 @@ async function doiSoat() {
     await page.keyboard.press('Enter')
     await beat(0.5)
   }
-  await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo/sao-ke-gia-lap.csv'))
+  await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo/du-lieu-14-canh/sao-ke-gia-lap.csv'))
   await beat(1)
   await click(btn('Đối soát'), 2)
   await expectText('Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1')
@@ -531,7 +531,7 @@ async function nhapCsv(thang, file) {
   await selectOption(page.getByRole('combobox', { name: 'Tháng' }), `Tháng ${thang}`)
   await btn('Tải file CSV').hover()
   await beat(1)
-  await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo', file))
+  await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo/du-lieu-14-canh', file))
   await beat(3)
 }
 

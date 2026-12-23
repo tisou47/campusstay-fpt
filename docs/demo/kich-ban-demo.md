@@ -39,8 +39,8 @@ nhất trên màn hình thật: `docs/demo/chay-thu-lat-31.md` (lát 31, 15/12/2
    Lệnh từ chối ("dùng demo-reset") khi đã có người bấm Tua, hoặc khi giờ demo đã quá 2 ngày sau mốc (tác vụ tự chạy mỗi
    phút theo giờ demo, quá xa thì có thể đã đổi dữ liệu): khi đó phải đặt lại demo. An toàn nhất là đặt lại demo trong
    vòng 2 ngày trước buổi demo.
-6. File chỉ số điện nước tháng 11 để nhập ở bước 9: `docs/demo/chi-so-dien-nuoc-thang-11-2026.csv`; file tháng 12 để
-   nhập ở bước 6b: `docs/demo/chi-so-dien-nuoc-thang-12-2026.csv`.
+6. File chỉ số điện nước tháng 11 để nhập ở bước 9: `docs/demo/du-lieu-14-canh/chi-so-dien-nuoc-thang-11-2026.csv`; file tháng 12 để
+   nhập ở bước 6b: `docs/demo/du-lieu-14-canh/chi-so-dien-nuoc-thang-12-2026.csv`.
 7. Muốn làm bước 2, 3 và 10 bằng điện thoại: cài app **1.3.0** (mục "Làm bước 2 và 3 bằng app Android" bên dưới). App
    1.2.1 vẫn chạy được nhưng không hiện điểm uy tín.
 8. **Bấm sẵn lời giải thích của AI** (bước 5), để lúc demo hiện ngay và không phụ thuộc mạng. Cần `ANTHROPIC_API_KEY` trong

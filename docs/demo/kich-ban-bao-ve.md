@@ -175,6 +175,8 @@ Cách bấm từng chức năng này ở [`kich-ban-14-canh.md`](kich-ban-14-can
 - **Sao không để D vào ngay khi B đã bị trả phòng hộ?** B còn 72 giờ để xem bảng kê, trong lúc đó lượt ở chưa đóng. B đồng ý sớm thì giường trống ngay.
 - **Sao đổi phòng lúc nào cũng được mà không theo đợt?** Lý do đổi phòng (ồn, bất đồng, hỏng hóc) xảy ra bất kỳ lúc nào. Chặn bằng điều kiện: có quản lý duyệt, kiểm phòng cũ, chưa gia hạn, giường đích còn trống, trả chênh lệch.
 - **Lúc đổi phòng, đồ dùng chung hỏng thì sao?** Chia cho người trong phòng như lúc trả phòng và ra hóa đơn ngay. Phần này bạn cùng phòng **chưa khiếu nại được trên hệ thống**, phải gặp quản lý.
+- **Nhập chỉ số điện nước thế nào?** Nhập từng phòng hoặc nhập cả file. Muốn chiếu thì làm ở 04/01, **trước khi bấm Mở đợt tính** ở cảnh 8: **Tiền → Chỉ số điện nước** → tháng 12/2026 → chọn file `docs/demo/chi-so-dien-nuoc-thang-12-2026.csv` (23 phòng). File trùng số đang có nên các số tiền trong kịch bản không đổi. Đừng nhập tháng 12 trước lần **Tua 59**: các việc cuối kỳ của dữ liệu mẫu sẽ không chạy.
+- **Đối soát ngân hàng?** Quản lý vào **Tiền → Thanh toán → Đối soát**, file `docs/demo/sao-ke-gia-lap.csv`, chọn 31/10/2026 đến 02/11/2026: khớp 95 khoản, và mỗi loại sai lệch có một khoản.
 - **Dữ liệu này có thật không?** Không. Tên, số tiền và lịch sử là dữ liệu mẫu do nhóm tạo, giờ demo là giờ tua được (thanh ở đầu trang). Luật tính và luồng xử lý là thật.
 
 ## Bị chậm giờ thì cắt

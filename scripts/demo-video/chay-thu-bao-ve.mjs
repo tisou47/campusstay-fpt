@@ -323,7 +323,7 @@ const CANH = {
     await ngay(page.getByLabel('Từ ngày'), '31/10/2026')
     await ngay(page.getByLabel('Đến ngày'), '02/11/2026')
     dem.bam += 2
-    await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo/sao-ke-gia-lap.csv'))
+    await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo/du-lieu-14-canh/sao-ke-gia-lap.csv'))
     await bam(btn('Đối soát'))
     await thay('Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1')
     await bam(btn('Ghi vào hóa đơn'))
@@ -670,7 +670,7 @@ async function moThang(thang) {
 async function nhapCsv(thang) {
   await chon(page.getByRole('combobox', { name: 'Tháng' }), `Tháng ${thang}`)
   dem.bam += 2
-  await page.locator('input[type=file]').first().setInputFiles(join(REPO, `docs/demo/chi-so-dien-nuoc-thang-${thang.replace('/', '-')}.csv`))
+  await page.locator('input[type=file]').first().setInputFiles(join(REPO, `docs/demo/du-lieu-14-canh/chi-so-dien-nuoc-thang-${thang.replace('/', '-')}.csv`))
   await thay('8/8')
   await bam(btn('Đóng', hop('Kết quả tải file CSV')))
 }

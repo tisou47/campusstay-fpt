@@ -663,6 +663,30 @@ class DemoSeedIT extends IntegrationTest {
                 UNION ALL SELECT 'booking ' || b.id FROM bookings b WHERE b.check_in_date > DATE '2026-11-03'""")).isEmpty();
     }
 
+    /** The two meter files of the demo hold what the demo itself enters at the end of Fall, so importing them changes no bill. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void demoMeterFiles_importCleanAndChangeNothing() throws Exception {
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 62 * 86400, updated_by = 1").update();
+        String readings = """
+                SELECT p.month || ' ' || m.room_id || ' ' || m.elec_prev || ' ' || m.elec_curr || ' ' || m.water_prev || ' ' || m.water_curr
+                FROM meter_readings m JOIN utility_periods p ON p.id = m.period_id ORDER BY p.month, m.room_id""";
+        List<String> before = strings(readings);
+        for (String month : List.of("11", "12")) {
+            byte[] file = java.nio.file.Files.readAllBytes(java.nio.file.Path.of("../docs/demo/chi-so-dien-nuoc-thang-" + month + "-2026.csv"));
+            long period = jdbc.sql("SELECT id FROM utility_periods WHERE month = ?").param(java.time.LocalDate.parse("2026-" + month + "-01"))
+                    .query(Long.class).single();
+            long rooms = jdbc.sql("SELECT count(*) FROM meter_readings WHERE period_id = ?").param(period).query(Long.class).single();
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .multipart("/api/v1/admin/utility-periods/" + period + "/readings/import")
+                            .file(new org.springframework.mock.web.MockMultipartFile("file", "chi-so.csv", "text/csv", file))
+                            .header("Authorization", bearer(Role.DORM_MANAGER)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty())
+                    .andExpect(jsonPath("$.saved").value(rooms));
+        }
+        org.assertj.core.api.Assertions.assertThat(strings(readings)).isEqualTo(before);
+    }
+
     /** After the end of Fall: everybody but sv012 left, December is metered, and going there twice changes nothing. */
     @Test
     @org.springframework.transaction.annotation.Transactional

@@ -78,7 +78,7 @@ Làm phần chuẩn bị bên dưới rồi đi hết 14 cảnh một lượt, c
 
 6. Thanh giờ demo phải ghi **03/11/2026**. Giờ demo bắt đầu ở 08:00 lúc đặt lại rồi trôi theo giờ thật, còn người trực hết ca lúc
    14:00. Vì vậy phải **báo hỏng (đầu cảnh 1)** trước mốc đó, tức trong vòng 6 tiếng kể từ bước 2.
-7. Để sẵn: một ảnh bất kỳ cho biên bản; ba tệp trong `docs/demo/` (`sao-ke-gia-lap.csv`, `chi-so-dien-nuoc-thang-11-2026.csv`,
+7. Để sẵn: một ảnh bất kỳ cho biên bản; ba tệp **của dữ liệu cũ** trong `docs/demo/du-lieu-14-canh/` (đừng lấy tệp cùng tên ở `docs/demo/`: `sao-ke-gia-lap.csv`, `chi-so-dien-nuoc-thang-11-2026.csv`,
    `chi-so-dien-nuoc-thang-12-2026.csv`); cửa sổ PowerShell đã đăng nhập SSH và có sẵn hai lệnh của cảnh 14; video dự phòng; điện thoại phát
    4G phòng khi mạng của trường chặn trang hoặc chặn SSH.
    Thêm **điện thoại để chuyển khoản**: app ngân hàng đã đăng nhập thử, đủ 2.000.000 ₫, hạn mức còn đủ, có 4G riêng. Dùng tài khoản **khác** tài khoản nhận

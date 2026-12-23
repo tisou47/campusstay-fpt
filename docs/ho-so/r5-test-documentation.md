@@ -22,6 +22,7 @@ date: December 2026
 
 Two workbooks are delivered with this report and kept in the repository: SEP490_Report5_Test_Cases.xlsx, the register of every committed test case with its results, and SEP490_Report5_Unit_Test.xlsx, the component test design of the functions that implement business rules. Both are generated from the data files of the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line // R5: TC-xxx above the test, except TC-228 to TC-237, which name the existing tests by class and method in the Procedure column.
 | 23/12/2026 | M | Lê Thành Minh Trung | Modules added after tag v3.0.0: 33 test cases (TC-238 to TC-270), runs RUN-22 and RUN-23, 63 new business rules and 30 Should requirements in section 7; the 98 committed items are unchanged |
+| 24/12/2026 | M | Lê Thành Minh Trung | TC-141, TC-142 and TC-144 follow the four-student demonstration script; TC-245 covers the check of the old room; CI run of the version on the production server added (RUN-24) |
 
 ## 1. Test Environment & Test Data
 
@@ -166,6 +167,7 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-21 | 19/12/2026 | Production server, real Claude service | AI-01 threshold check on 10 rooms, by hand | 1 | 1 | 0 | 0 |
 | RUN-22 | 23/12/2026 | `dd77a68`, the thirteen modules after `v3.0.0` | CI: backend, web and Android app tests | 2,192 | 2,192 | 0 | 0 |
 | RUN-23 | 23/12/2026 | RUN-22 with the warning of BR-TT-19 | Backend and web tests | 1,817 | 1,817 | 0 | 0 |
+| RUN-24 | 24/12/2026 | `main` `79103ca`, the version on the production server | CI: backend, web and Android app tests | 2,211 | 2,211 | 0 | 0 |
 
 Table: Test runs
 
@@ -173,7 +175,7 @@ The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS,
 
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
 
-RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code of `main` `8a9b986` (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps. RUN-20 is the same workflow on `main` after the AI-01 changes: 918 backend tests (116 unit and 802 integration; one new unit test, `ExplanationPromptTest.answerCarriesItsLabel`), 180 web and 305 app tests. RUN-21 is not an automated run: the explanations were produced by the real service and read by hand (section 5). RUN-22 is the CI run of the last pull request of the thirteen modules (PR #95): 1,439 backend tests (198 unit and 1,241 integration), 377 web and 376 app tests. RUN-23 is a run on the development machine after one more change: 1,440 backend and 377 web tests. The first web run of that day failed one older test on a time limit while the backend suite ran on the same machine; it passed alone and in the full web run counted here.
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code of `main` `8a9b986` (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps. RUN-20 is the same workflow on `main` after the AI-01 changes: 918 backend tests (116 unit and 802 integration; one new unit test, `ExplanationPromptTest.answerCarriesItsLabel`), 180 web and 305 app tests. RUN-21 is not an automated run: the explanations were produced by the real service and read by hand (section 5). RUN-22 is the CI run of the last pull request of the thirteen modules (PR #95): 1,439 backend tests (198 unit and 1,241 integration), 377 web and 376 app tests. RUN-23 is a run on the development machine after one more change: 1,440 backend and 377 web tests. The first web run of that day failed one older test on a time limit while the backend suite ran on the same machine; it passed alone and in the full web run counted here. RUN-24 is the CI run of the version on the production server (198 unit and 1,257 integration tests, 380 web and 376 app tests).
 
 ### 3.2 Thresholds of Review 1.1
 
@@ -186,7 +188,7 @@ RUN-16 to RUN-18 repeat the three commands, one after the other, on the product 
 | Number of test cases | ≥ 218 committed | 237 for the committed items, 270 in the register | Yes |
 | Test cases passed | ≥ 75% | 99.6% (269 of 270; the sheet rounds to 100%) | Yes |
 | Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
-| Test cases automated in CI | ≥ 50% | 85.2% (230 of 270; the sheet rounds to 85%) | Yes (RUN-20, RUN-22) |
+| Test cases automated in CI | ≥ 50% | 85.2% (230 of 270; the sheet rounds to 85%) | Yes (RUN-20, RUN-22, RUN-24) |
 | Main demonstration scenarios passed | ≥ 75% | 100% (4 of 4) | Yes |
 | Exception demonstration scenarios passed | ≥ 50% | 100% (4 of 4) | Yes |
 | Committed items covered | ≥ 75% | 100% (98 of 98) | Yes |
@@ -454,7 +456,7 @@ The modules added after `v3.0.0` bring 63 business rules and the Should requirem
 | BR-TT-17 | FR-79 | TC-243: `ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` | Passed |
 | BR-TT-18 | FR-78 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` | Passed |
 | BR-TT-19 | FR-78 | TC-244: `ReconciliationIT.whoComparesTheTransfersTheyRecorded_isPointedOut` | Passed |
-| BR-XP-09 | FR-52 | TC-245: `AdminRoomChangeIT.approvesMove` | Passed |
+| BR-XP-09 | FR-52 | TC-245: `AdminRoomChangeIT.approvesMove`; `moveNeedsTheOldRoomRecord` | Passed |
 | BR-XP-10 | FR-53 | TC-246: `AdminRoomChangeIT.approvesSwap` | Passed |
 | BR-NP-13 | FR-63 | TC-247: `LateCheckInIT.approvedHoldsUntilTheDay` | Passed |
 | BR-RT-01 | FR-66 | `PrivacyIT.notice_isRememberedPerVersion_andBlocksNothing` | Passed |
