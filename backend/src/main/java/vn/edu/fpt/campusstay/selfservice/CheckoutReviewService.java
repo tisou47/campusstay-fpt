@@ -271,7 +271,7 @@ public class CheckoutReviewService {
                     p.note().isEmpty() ? why : p.note() + ". " + why);
         }
         StayService.Settlement done = stays.apply(p, "CHECKED_OUT");
-        charges.issue(b, done);
+        charges.issue(b, done.damageInvoiceId());
         jdbc.sql("UPDATE checkout_reviews SET final_statement = CAST(? AS jsonb) WHERE booking_id = ?")
                 .params(json.writeValueAsString(done), bookingId).update();
         notifications.notify(b.studentId(), "Đã quyết toán trả phòng",

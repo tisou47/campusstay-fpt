@@ -12,13 +12,16 @@ import vn.edu.fpt.campusstay.auth.CurrentUser;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.PageResult;
 import vn.edu.fpt.campusstay.dashboard.DashboardService;
+import vn.edu.fpt.campusstay.operations.InspectionService;
 import vn.edu.fpt.campusstay.operations.StayService;
+import vn.edu.fpt.campusstay.payment.InvoiceService;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.AdminDetail;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.ApproveInput;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.Options;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.RequestView;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.SendRequest;
 import vn.edu.fpt.campusstay.roomchange.RoomChangeViews.StudentItem;
+import vn.edu.fpt.campusstay.selfservice.DamageChargeService;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
@@ -72,15 +75,22 @@ public class RoomChangeService {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final StayService stays;
+    private final InspectionService inspections;
+    private final DamageChargeService charges;
+    private final InvoiceService invoices;
     private final SettingsService settings;
     private final AuditService audit;
     private final RoomChangeNotifier notifier;
 
-    public RoomChangeService(JdbcClient jdbc, Clock clock, StayService stays, SettingsService settings, AuditService audit,
-                             RoomChangeNotifier notifier) {
+    public RoomChangeService(JdbcClient jdbc, Clock clock, StayService stays, InspectionService inspections,
+                             DamageChargeService charges, InvoiceService invoices, SettingsService settings,
+                             AuditService audit, RoomChangeNotifier notifier) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.stays = stays;
+        this.inspections = inspections;
+        this.charges = charges;
+        this.invoices = invoices;
         this.settings = settings;
         this.audit = audit;
         this.notifier = notifier;
@@ -256,6 +266,7 @@ public class RoomChangeService {
         Row r = lockPending(id);
         String reason = "Đơn " + view(id).code() + ": " + r.reason();
         BigDecimal diff = BigDecimal.ZERO;
+        BigDecimal damage = BigDecimal.ZERO;
         long newBooking;
         Long partnerNewBooking = null;
         if (r.kind().equals("SWAP")) {
@@ -278,6 +289,10 @@ public class RoomChangeService {
             if (body.bedSpaceId() == null) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "BED_REQUIRED", "Hãy chọn giường mới");
             }
+            if (body.oldRoom() == null) {
+                throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "OLD_ROOM_RECORD_REQUIRED",
+                        "Hãy lập biên bản phòng cũ trước khi duyệt chuyển phòng");
+            }
             lockStudents(r.studentId());
             if (renewed(r.bookingId())) {
                 throw renewedByStudent();
@@ -289,6 +304,12 @@ public class RoomChangeService {
                 throw new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "BED_TOO_EXPENSIVE",
                         "Giường này đắt hơn mức sinh viên đã xin");
             }
+            // Not locked yet: transfer takes the quota locks before the stay's.
+            StayService.Locked old = stays.find(r.bookingId());
+            StayService.requireStatus(old, "CHECKED_IN");
+            List<InspectionService.Item> left = inspections.items(old.bedSpaceId(), body.oldRoom());
+            // Before the move: a shared thing is split among those staying in the room, the mover included.
+            List<DamageChargeService.ChargeDraft> drafts = charges.draft(old, left);
             StayService.TransferResult moved = stays.transfer(r.bookingId(),
                     new StayService.TransferInput(body.bedSpaceId(), reason, body.inspection()));
             // Again now that transfer holds the stay's lock: settleLate restores a renewal under the same lock.
@@ -297,13 +318,29 @@ public class RoomChangeService {
             }
             newBooking = moved.booking().id();
             diff = moved.diff();
+            damage = leaveOldRoom(old, left, body.oldRoom(), drafts);
             stays.requireCheckInReport(newBooking);
         }
         decide(r, "APPROVED", "new_booking_id = ?, partner_new_booking_id = ?", newBooking, partnerNewBooking);
         audit.record("ROOM_CHANGE_APPROVED", AuditTarget.roomChange(id), Map.of("status", "PENDING"),
-                Map.of("status", "APPROVED", "bookingId", newBooking), null);
-        notifier.approved(id, diff);
+                Map.of("status", "APPROVED", "bookingId", newBooking, "oldRoomDamage", damage), null);
+        notifier.approved(id, diff, damage);
         return get(id);
+    }
+
+    /**
+     * The record of the room just left and what it costs; returns the mover's part. shortcut: roommates are invoiced
+     * their share of a shared thing at once and cannot dispute it in the app, which needs a check-out under review.
+     */
+    private BigDecimal leaveOldRoom(StayService.Locked old, List<InspectionService.Item> left,
+                                    InspectionService.RecordInput record, List<DamageChargeService.ChargeDraft> drafts) {
+        inspections.closeDueCheckIn(old.id()); // before the register changes: it is the baseline of a record still due
+        BigDecimal damage = DamageChargeService.own(old, charges.create(old, drafts));
+        inspections.insert(old.id(), "CHECK_OUT", left, record);
+        Long invoiceId = damage.signum() == 0 ? null : invoices.createCharge(old.studentId(), old.termId(), old.id(), "DAMAGE",
+                "Bồi thường hư hỏng tài sản phòng cũ khi đổi phòng", damage, clock.instant().plus(Duration.ofDays(14)));
+        charges.issue(old, invoiceId);
+        return damage;
     }
 
     private static BusinessException stale() {

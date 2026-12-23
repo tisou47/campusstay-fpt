@@ -61,7 +61,7 @@ class RoomChangeExpireIT extends RoomChangeTestBase {
     void approvedRequestIsLeftAlone() throws Exception {
         long a = living("SE200001", room101);
         long id = sendMove(a, null);
-        call(manager, "POST", ADMIN + "/" + id + "/approve", "{\"bedSpaceId\":" + freeBed(room102) + "}").andExpect(status().isOk());
+        call(manager, "POST", ADMIN + "/" + id + "/approve", "{\"bedSpaceId\":" + freeBed(room102) + ",\"oldRoom\":{\"items\":" + allOk() + "}}").andExpect(status().isOk());
         assertThat(job.run(NOW)).isEmpty();
         assertThat(statusOf(id)).isEqualTo("APPROVED");
     }

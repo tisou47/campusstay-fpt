@@ -39,8 +39,12 @@ public final class RoomChangeViews {
     /** {@code bookingId}: the sender's stay; {@code targets}: the beds a waiting MOVE may be given, empty otherwise. */
     public record AdminDetail(RequestView request, long bookingId, List<StayService.TransferTarget> targets) {}
 
-    /** Both fields are for a MOVE, which needs the bed; a SWAP ignores them. */
-    public record ApproveInput(Long bedSpaceId, @Valid InspectionService.RecordInput inspection) {}
+    /**
+     * All for a MOVE; a SWAP ignores them. The bed and {@code oldRoom}, the record of the room being left, are required;
+     * {@code inspection} is the check-in record at the new bed.
+     */
+    public record ApproveInput(Long bedSpaceId, @Valid InspectionService.RecordInput inspection,
+                               @Valid InspectionService.RecordInput oldRoom) {}
 
     public record RejectInput(@NotBlank @Size(max = 500) String note) {}
 }

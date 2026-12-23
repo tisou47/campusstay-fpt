@@ -112,7 +112,8 @@ class TerminationBlocksIT extends OperationsTestBase {
     void approvingAMove() throws Exception {
         long move = sent(send(leaver, "MOVE", null));
         decide();
-        refused(call(manager, "POST", "/admin/room-changes/" + move + "/approve", "{\"bedSpaceId\":" + bed(room102, "B2") + "}"));
+        refused(call(manager, "POST", "/admin/room-changes/" + move + "/approve", "{\"bedSpaceId\":" + bed(room102, "B2")
+                + ",\"oldRoom\":{\"items\":" + allOk() + "}}"));
     }
 
     @Test
