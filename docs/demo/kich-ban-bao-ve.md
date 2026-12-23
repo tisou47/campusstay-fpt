@@ -58,9 +58,11 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
    Chỉ có một máy thì đăng nhập D; ở cảnh 10 và 11 phải đăng xuất rồi lấy mã OTP cho A, C, D, mỗi lần đổi khoảng 45 giây.
    Mở app trước một lần trên từng máy để cho phép **thông báo** và **camera**, tắt tự khóa màn hình.
 7. Để sẵn: một ảnh bất kỳ cho biên bản ở quầy; 4G dự phòng. Nếu chuyển khoản thật ở cảnh 4: app ngân hàng đủ 2.500.000 ₫, tài khoản khác tài khoản nhận.
-8. Chia việc: **một người bấm web, một người cầm điện thoại, một người nói**.
+8. **Đừng diễn tập trọn vòng trên campusstay.bid trong ngày bảo vệ.** Mỗi vòng gửi khoảng 117 thư qua Gmail; chạm hạn mức ngày thì mã OTP cũng không gửi được. Đăng nhập sẵn mọi tab và điện thoại trước 14:00.
+9. Chia việc: **một người bấm web, một người cầm điện thoại, một người nói**.
 
 **Tua** = thanh giờ demo → **Tùy chọn…** → số ngày → **Tua** → đọc báo cáo → **OK**, rồi **F5** tab sinh viên trước khi dùng. Không tua lùi được.
+**Lần đầu tua đúng 3 ngày**, đừng dừng ở tối 05/11: một bạn trong sv062 tới sv100 đăng ký lúc đó thì 40 đơn đăng ký mẫu không được tạo.
 **Trên app không có F5**: vuốt từ trên xuống ở tab Phòng, thanh "Giờ demo" đổi ngày là được. Màn chi tiết phiếu sửa chữa không vuốt được, phải quay ra rồi mở lại.
 
 **"Tất cả Tốt"**: trên web bấm nút **trên cùng**, cạnh câu "Đánh dấu tình trạng từng mục" (web ghi OK thay cho Tốt). Trên app không có nút chung,
