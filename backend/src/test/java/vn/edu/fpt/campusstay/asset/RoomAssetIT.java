@@ -3,6 +3,7 @@ package vn.edu.fpt.campusstay.asset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.operations.OperationsTestBase;
 
@@ -204,7 +205,7 @@ class RoomAssetIT extends OperationsTestBase {
         call(staff, "PUT", "/admin/room-types/" + type4 + "/items", "{\"itemIds\":[]}").andExpect(status().isForbidden());
         call(staff, "POST", "/admin/room-types/" + type4 + "/items/apply", null).andExpect(status().isForbidden());
         String student = token(student("SE180001", Gender.MALE));
-        for (String who : List.of(accountant, student)) {
+        for (String who : List.of(bearer(Role.SUPER_ADMIN), student)) {
             call(who, "GET", "/admin/assets", null).andExpect(status().isForbidden());
             call(who, "GET", "/admin/rooms/" + room + "/assets", null).andExpect(status().isForbidden());
             call(who, "GET", "/admin/assets/" + door + "/events", null).andExpect(status().isForbidden());

@@ -64,7 +64,7 @@ class InvoiceIT extends PaymentTestBase {
     void qrUrl_followsTheBankSettings() throws Exception {
         String an = token(student("SE180001", Gender.MALE));
         applyNew(an, r4).andExpect(status().isCreated());
-        call(bearer(vn.edu.fpt.campusstay.auth.Role.ACCOUNTANT), "PUT", "/admin/settings", """
+        call(bearer(vn.edu.fpt.campusstay.auth.Role.DORM_MANAGER), "PUT", "/admin/settings", """
                 {"BANK_BIN":"970436","BANK_ACCOUNT_NO":"1234567890123","BANK_ACCOUNT_NAME":"KTX FPT"}""")
                 .andExpect(status().isOk());
         call(an, "GET", "/me/invoices", null)

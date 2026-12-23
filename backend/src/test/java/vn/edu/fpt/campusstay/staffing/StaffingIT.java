@@ -77,7 +77,7 @@ class StaffingIT extends OperationsTestBase {
     void theBoard_listsStaffAndManagers_withBuildingsShiftsAndWhoIsOnDutyNow() throws Exception {
         Person an = person("An", Role.DORM_STAFF);
         Person binh = person("Bình", Role.DORM_STAFF);
-        Person accountant = person("Kế toán", Role.ACCOUNTANT);
+        Person admin = person("Quản trị", Role.SUPER_ADMIN);
         buildings(an.id(), buildingA, buildingB).andExpect(status().isNoContent());
         template(an.id(), MORNING).andExpect(status().isNoContent());
 
@@ -94,7 +94,7 @@ class StaffingIT extends OperationsTestBase {
                 .andExpect(jsonPath(one(an.id()) + ".template[0].weekday", contains(3)))
                 .andExpect(jsonPath(one(binh.id()) + ".onDuty", contains(false)))
                 .andExpect(jsonPath(one(binh.id()) + ".shifts[*]", empty()))
-                .andExpect(jsonPath(one(accountant.id()), empty()))
+                .andExpect(jsonPath(one(admin.id()), empty()))
                 .andExpect(jsonPath(one(boss.id()) + ".fullName", contains("Quản lý")));
         // Sorted by name: An before Bình.
         String body = board(boss.token(), null).andReturn().getResponse().getContentAsString();
@@ -110,7 +110,7 @@ class StaffingIT extends OperationsTestBase {
         board(boss.token(), NEXT_WEEK).andExpect(jsonPath("$.editable").value(true));
         board(boss.token(), LAST_WEEK).andExpect(jsonPath("$.week").value(LAST_WEEK)).andExpect(jsonPath("$.editable").value(false));
         board(bearer(Role.SUPER_ADMIN), null).andExpect(status().isOk()).andExpect(jsonPath("$.editable").value(true));
-        board(accountant, null).andExpect(status().isForbidden());
+        board(bearer(Role.STUDENT), null).andExpect(status().isForbidden());
         Person an = person("An", Role.DORM_STAFF);
         call(staff, "PUT", BASE + "/" + an.id() + "/template", "{\"shifts\":" + MORNING + "}").andExpect(status().isForbidden());
         call(staff, "PUT", BASE + "/" + an.id() + "/buildings", "{\"buildingIds\":[]}").andExpect(status().isForbidden());
@@ -191,7 +191,7 @@ class StaffingIT extends OperationsTestBase {
         jdbc.sql("DELETE FROM staff_buildings WHERE user_id = ?").param(an.id()).update();
 
         long studentUser = jdbc.sql("SELECT id FROM users WHERE student_id = ?").param(student("SE180001", Gender.MALE)).query(Long.class).single();
-        for (long nobody : new long[]{person("Kế toán", Role.ACCOUNTANT).id(), studentUser, 99_999}) {
+        for (long nobody : new long[]{person("Quản trị", Role.SUPER_ADMIN).id(), studentUser, 99_999}) {
             template(nobody, MORNING).andExpect(status().isNotFound());
         }
     }

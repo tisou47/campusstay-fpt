@@ -18,7 +18,7 @@ class MissingAccountNotice extends StatelessWidget {
   Widget build(BuildContext context) => Notice(
     NoticeKind.warning,
     'Chưa có số tài khoản nhận tiền hoàn',
-    description: 'Kế toán cần số này để chuyển tiền cho bạn.',
+    description: 'Quản lý KTX cần số này để chuyển tiền cho bạn.',
     action: FilledButton(
       onPressed: () => openRefundAccount(context, store),
       child: const Text('Nhập số tài khoản nhận tiền hoàn'),
@@ -26,7 +26,7 @@ class MissingAccountNotice extends StatelessWidget {
   );
 }
 
-/// Where the accountant sends the student's refunds (slice 17 spec 4.8).
+/// Where the manager sends the student's refunds (slice 17 spec 4.8).
 class RefundAccountScreen extends StatelessWidget {
   const RefundAccountScreen(this.store, {super.key});
 
@@ -87,7 +87,7 @@ class _AccountFormState extends State<_AccountForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        const Text('Kế toán chuyển tiền hoàn vào tài khoản này. Hãy kiểm tra kỹ trước khi lưu.'),
+        const Text('Quản lý KTX chuyển tiền hoàn vào tài khoản này. Hãy kiểm tra kỹ trước khi lưu.'),
         OutlinedButton.icon(
           onPressed: _pickBank,
           icon: const Icon(Icons.account_balance_outlined),

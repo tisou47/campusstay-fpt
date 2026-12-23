@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec §4 and tests 1, 2 (photo count) and 14 (accountant): check-in. */
+/** Spec §4 and tests 1, 2 (photo count) and 14 (roles): check-in. */
 class CheckInIT extends OperationsTestBase {
 
     @Autowired TransactionTemplate tx;
@@ -126,8 +126,7 @@ class CheckInIT extends OperationsTestBase {
 
     // R5: TC-178
     @Test
-    void noShow_409_checkedInTwice_409_accountant_403() throws Exception {
-        checkIn(accountant, booking, allOk(), null).andExpect(status().isForbidden());
+    void noShow_409_checkedInTwice_409_student_403() throws Exception {
         checkIn(token(student), booking, allOk(), null).andExpect(status().isForbidden());
         checkIn(staff, booking, allOk(), null).andExpect(status().isOk());
         checkIn(staff, booking, allOk(), null).andExpect(status().isConflict())

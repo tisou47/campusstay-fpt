@@ -62,10 +62,10 @@ public class NotificationService {
         afterCommit(() -> studentIds.forEach(id -> devices.push(id, title, body)));
     }
 
-    /** The accountant recorded a refund as sent. The bank reference stays off the lock screen. */
+    /** The manager recorded a refund as sent. The bank reference stays off the lock screen. */
     @Transactional
     public void refunded(long studentId, BigDecimal amount, LocalDate on) {
-        inApp(studentId, "Đã chuyển tiền hoàn cho bạn", "Kế toán đã chuyển khoản hoàn " + CheckoutReviewService.vnd(amount)
+        inApp(studentId, "Đã chuyển tiền hoàn cho bạn", "Quản lý KTX đã chuyển khoản hoàn " + CheckoutReviewService.vnd(amount)
                 + " ₫ ngày " + on.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
     }
 

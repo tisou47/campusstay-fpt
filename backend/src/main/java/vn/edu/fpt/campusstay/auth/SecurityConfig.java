@@ -69,7 +69,7 @@ public class SecurityConfig {
                         .requestMatchers(r -> passwordChangePending()).denyAll()
                         // Reading the admin API is for any staff member; writes are narrowed per method.
                         .requestMatchers("/api/v1/admin/**")
-                        .hasAnyRole("DORM_STAFF", "DORM_MANAGER", "ACCOUNTANT", "SUPER_ADMIN")
+                        .hasAnyRole("DORM_STAFF", "DORM_MANAGER", "SUPER_ADMIN")
                         // Student portal: own data only, resolved from the token, never from an id in the URL.
                         .requestMatchers("/api/v1/me/**").hasRole("STUDENT")
                         .anyRequest().authenticated())

@@ -18,7 +18,7 @@ const GROUPS: { key: Setting['group']; title: string }[] = [
 ]
 
 export function SettingsPage() {
-  const canEdit = useHasRole('DORM_MANAGER', 'ACCOUNTANT')
+  const canEdit = useHasRole('DORM_MANAGER')
   const [form] = Form.useForm()
   const qc = useQueryClient()
   const onError = useApiError()

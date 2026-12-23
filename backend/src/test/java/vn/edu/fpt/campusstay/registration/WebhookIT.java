@@ -16,14 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec 9 tests 2, 3, 10 and 14: the SePay webhook over HTTP, manual matching and refunds by the accountant. */
+/** Spec 9 tests 2, 3, 10 and 14: the SePay webhook over HTTP, manual matching and refunds by the manager. */
 class WebhookIT extends PaymentTestBase {
 
     static final String KEY = "Apikey " + SEPAY_KEY;
     static final long TOTAL = 3_000_000;
 
     long r4;
-    String accountant;
 
     @BeforeEach
     void setUp() {
@@ -31,7 +30,6 @@ class WebhookIT extends PaymentTestBase {
         r4 = roomType("R4", 4);
         room(buildingA, r4, "101", Gender.MALE);
         price(spring, r4, 3_000_000); // no deposit since lát 23: the room alone is TOTAL
-        accountant = bearer(Role.ACCOUNTANT);
     }
 
     static String sepay(long id, String type, long amount, String content) {
@@ -144,7 +142,7 @@ class WebhookIT extends PaymentTestBase {
     }
 
     @Test
-    void unmatchedContents_are200_andTheAccountantMatchesByHand() throws Exception {
+    void unmatchedContents_are200_andTheManagerMatchesByHand() throws Exception {
         long app = application("SE180001");
         webhook(KEY, sepay(11, "in", TOTAL, "chuyen tien phong ktx")).andExpect(status().isOk());
         webhook(KEY, sepay(12, "in", TOTAL, "CS99999999")).andExpect(status().isOk());
@@ -154,12 +152,12 @@ class WebhookIT extends PaymentTestBase {
         assertThat(appStatus(app)).isEqualTo("PENDING_PAYMENT");
 
         long tx = jdbc.sql("SELECT id FROM payment_transactions WHERE gateway_tx_id = '11'").query(Long.class).single();
-        call(accountant, "GET", "/admin/payments/transactions?result=UNMATCHED", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/payments/transactions?result=UNMATCHED", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3));
         call(bearer(Role.DORM_STAFF), "POST", "/admin/payments/transactions/" + tx + "/match", """
                 {"invoiceId":%d}""".formatted(invoiceId(app))).andExpect(status().isForbidden());
 
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/match", """
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/match", """
                 {"invoiceId":%d}""".formatted(invoiceId(app)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result").value("MATCHED"))
@@ -168,17 +166,17 @@ class WebhookIT extends PaymentTestBase {
         assertThat(appStatus(app)).isEqualTo("PAID_WAITING_ALLOCATION");
         assertThat(tx(tx).get("matched_by")).isNotNull();
 
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/match", """
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/match", """
                 {"invoiceId":%d}""".formatted(invoiceId(app)))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("NOT_UNMATCHED"));
     }
 
     @Test
-    void overpayment_isListedToRefund_andTheAccountantRecordsTheRefund() throws Exception {
+    void overpayment_isListedToRefund_andTheManagerRecordsTheRefund() throws Exception {
         long app = application("SE180001");
         webhook(KEY, sepay(31, "in", TOTAL + 150_000, code(app))).andExpect(status().isOk());
         long tx = jdbc.sql("SELECT id FROM payment_transactions").query(Long.class).single();
-        call(accountant, "GET", "/admin/payments/transactions?refundPending=true", null)
+        call(manager, "GET", "/admin/payments/transactions?refundPending=true", null)
                 .andExpect(jsonPath("$.items[0].id").value(tx))
                 .andExpect(jsonPath("$.items[0].refundDue").value(150_000));
 
@@ -186,12 +184,12 @@ class WebhookIT extends PaymentTestBase {
                 {"refundedOn":"2026-12-08","reference":"FT999","note":"Chuyển lại qua MB"}""";
         call(bearer(Role.DORM_STAFF), "POST", "/admin/payments/transactions/" + tx + "/refund", refund)
                 .andExpect(status().isForbidden());
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk())
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk())
                 .andExpect(jsonPath("$.refundedAt").isNotEmpty())
                 .andExpect(jsonPath("$.refundNote").value("Mã tham chiếu: FT999. Chuyển lại qua MB"));
         assertThat(tx(tx).get("refunded_by")).isNotNull();
-        call(accountant, "GET", "/admin/payments/transactions?refundPending=true", null).andExpect(jsonPath("$.total").value(0));
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", refund)
+        call(manager, "GET", "/admin/payments/transactions?refundPending=true", null).andExpect(jsonPath("$.total").value(0));
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", refund)
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("NOTHING_TO_REFUND"));
     }
 
@@ -202,20 +200,20 @@ class WebhookIT extends PaymentTestBase {
         long tx = jdbc.sql("SELECT id FROM payment_transactions").query(Long.class).single();
         String refund = """
                 {"refundedOn":"2026-12-08","reference":"FT1"}""";
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk());
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", refund).andExpect(status().isOk());
 
         call(manager, "POST", "/admin/applications/" + app + "/cancel", "{\"reason\":\"Thôi học\"}").andExpect(status().isOk());
 
-        call(accountant, "GET", "/admin/refund-queue", null)
+        call(manager, "GET", "/admin/refund-queue", null)
                 .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)))
                 .andExpect(jsonPath("$[0].source").value("TRANSACTION"))
                 .andExpect(jsonPath("$[0].id").value(tx))
                 .andExpect(jsonPath("$[0].amount").value(TOTAL));
-        call(accountant, "GET", "/admin/payments/transactions?refundPending=true", null).andExpect(jsonPath("$.total").value(1));
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", """
+        call(manager, "GET", "/admin/payments/transactions?refundPending=true", null).andExpect(jsonPath("$.total").value(1));
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", """
                 {"refundedOn":"2026-12-09","reference":"FT2"}""").andExpect(status().isOk())
                 .andExpect(jsonPath("$.refundedAmount").value(TOTAL + 100_000));
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(0)));
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(0)));
     }
 
     @Test
@@ -233,7 +231,7 @@ class WebhookIT extends PaymentTestBase {
                 .andExpect(jsonPath("$.simulateEnabled").value(false));
         call(binh, "GET", "/me/invoices/" + invoiceId(app), null).andExpect(status().isNotFound());
         call(binh, "GET", "/admin/invoices", null).andExpect(status().isForbidden());
-        call(accountant, "POST", "/demo/payments/simulate", """
+        call(manager, "POST", "/demo/payments/simulate", """
                 {"invoiceCode":"%s","amount":1000}""".formatted(code(app))).andExpect(status().isNotFound());
     }
 }

@@ -23,10 +23,10 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
-/** The bank statement against the system (spec doi-soat-ngan-hang 4.5): the accountant and the manager only. */
+/** The bank statement against the system (spec doi-soat-ngan-hang 4.5): the manager only. */
 @RestController
 @RequestMapping("/api/v1/admin/reconciliations")
-@PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+@PreAuthorize("hasRole('DORM_MANAGER')")
 public class ReconciliationController {
 
     public record RecordInput(@NotNull Long invoiceId) {}
@@ -72,7 +72,6 @@ public class ReconciliationController {
     }
 
     @PostMapping("/items/{id}/record")
-    @PreAuthorize("hasRole('ACCOUNTANT')")
     ReconciliationService.Item record(@PathVariable long id, @Valid @RequestBody RecordInput r) {
         return reconciliations.record(id, r.invoiceId());
     }

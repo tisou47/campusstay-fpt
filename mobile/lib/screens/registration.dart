@@ -351,7 +351,7 @@ class _CurrentApplication extends StatelessWidget {
         return const Notice(
           NoticeKind.warning,
           'Bạn đã trả sau hạn giữ chỗ và loại phòng này đã hết suất',
-          description: 'Kế toán sẽ hoàn lại tiền cho bạn.',
+          description: 'Quản lý KTX sẽ hoàn lại tiền cho bạn.',
         );
       default:
         return null;

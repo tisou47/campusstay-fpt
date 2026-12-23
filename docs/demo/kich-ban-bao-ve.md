@@ -5,9 +5,9 @@ Hội đồng cấp Trường cho tối đa **40 phút cho cả slide và demo**
 | Phần | Phút |
 |---|---|
 | Slide 1 tới 11 của [`CampusStay_Defense.pptx`](../ho-so/bao-ve/CampusStay_Defense.pptx) | 7,5 |
-| Demo 13 cảnh | 24,5 |
+| Demo 13 cảnh | 25 |
 | Slide 12, kết luận | 0,5 |
-| Dự phòng | 7,5 |
+| Dự phòng | 7 |
 
 Tám luồng là WF-01 tới WF-08 trong Report 3. Mỗi luồng có một ca suôn sẻ và ít nhất một ca lỗi (dòng ⚠ trong bảng). Các con số
 trong file lấy từ lần chạy thử tự động ngày 23/12 trên dữ liệu mới tạo. **Số phút là dự kiến, nhóm chưa bấm giờ với người trình bày.**
@@ -24,14 +24,16 @@ trong file lấy từ lần chạy thử tự động ngày 23/12 trên dữ li�
 nên bị hỏi thì nói: bản demo là bản 3.0 cộng các module làm thêm. Dự phòng: chạy cùng bản này trên máy cá nhân, xem
 [phần cuối file](#dự-phòng-chạy-trên-máy-cá-nhân).
 
-> **Đừng quét mã QR trên màn hình.** Mã đó trỏ tới tài khoản ngân hàng thật, quét rồi xác nhận là chuyển tiền thật. Luôn dùng nút
-> **Giả lập đã chuyển khoản**.
+> **Chuyển khoản thật đúng một lần, ở cảnh 7, tab 5 (bạn B): 2.000.000 ₫.** Tiền vào thẳng tài khoản VietinBank của nhóm. Các mã QR khác (cảnh 4
+> và tab 4) cũng trỏ tới tài khoản thật nhưng **không quét**: cảnh 4 dùng nút **Giả lập đã chuyển khoản**, tab 4 cố ý để hết hạn.
 
 ## Tập trên máy chủ (23/12)
 
-Làm phần chuẩn bị bên dưới rồi đi hết 13 cảnh một lượt, có bấm giờ. Hai điều chỉ thử được trên máy chủ thật:
+Làm phần chuẩn bị bên dưới rồi đi hết 13 cảnh một lượt, có bấm giờ. Ba điều chỉ thử được trên máy chủ thật:
 
 - Mã OTP có về hộp thư của nhóm không.
+- **Chuyển khoản thật** ở cảnh 7. Muốn tập ít tốn tiền: ở tab 5, giả lập `1998000` trước, mã QR đổi thành phần còn lại 2.000 ₫, rồi quét và chuyển
+  2.000 ₫. Đơn phải tự đổi sang "Đã thanh toán". Bấm giờ từ lúc chuyển tới lúc màn hình đổi. Không thấy đổi thì mở lịch sử webhook trên my.sepay.vn.
 - **Giải thích bằng AI** ở cảnh 8, phòng DOM_A-102. Lời đã lưu từ bản 3.0 không khớp bản này, nên lần bấm đầu phải gọi Claude. Đọc xem lời
   có đúng không; lời được lưu lại và còn nguyên sau khi đặt lại demo, nên hôm sau hiện ngay nếu làm đúng các bước trước cảnh 8.
 
@@ -68,6 +70,8 @@ Làm phần chuẩn bị bên dưới rồi đi hết 13 cảnh một lượt, c
 7. Để sẵn: một ảnh bất kỳ cho biên bản; ba tệp trong `docs/demo/` (`sao-ke-gia-lap.csv`, `chi-so-dien-nuoc-thang-11-2026.csv`,
    `chi-so-dien-nuoc-thang-12-2026.csv`); cửa sổ PowerShell đã đăng nhập SSH và có sẵn hai lệnh của cảnh 13; video dự phòng; điện thoại phát
    4G phòng khi mạng của trường chặn trang hoặc chặn SSH.
+   Thêm **điện thoại để chuyển khoản**: app ngân hàng đã đăng nhập thử, đủ 2.000.000 ₫, hạn mức còn đủ, có 4G riêng. Dùng tài khoản **khác** tài khoản nhận
+   của nhóm, vì không chuyển được cho chính nó. Tắt thông báo hiện số dư và đừng chiếu màn hình điện thoại này.
 8. Chia việc: **một người bấm, một người nói**. Người nói cầm trang A4 và nhìn đồng hồ.
 
 ## 13 cảnh
@@ -92,12 +96,12 @@ Làm phần chuẩn bị bên dưới rồi đi hết 13 cảnh một lượt, c
 
 > Làm cảnh 2 **trước** cảnh 4. Ở bản `v3.0.0`, gia hạn xong thì "Phòng của tôi" chuyển sang kỳ sau và không còn nút **Báo hư hỏng**.
 
-### 06/11: sinh viên mới và xếp phòng, 5 phút
+### 06/11: sinh viên mới và xếp phòng, 5,5 phút
 
 | # | Luồng | Tab | Bấm gì | Hội đồng thấy | Nói một câu | Phút |
 |---|---|---|---|---|---|---|
 | 7 | WF-01 Đăng ký mới | 1 → 4 | **Tua 3**. ⚠ Tab 4 (E): **Đăng ký phòng** → Phòng 6 người có điều hòa → **Giữ chỗ** → **Không theo nhóm** → **Giữ chỗ**, rồi **để đó không trả** | Mã QR và đồng hồ đếm ngược | "Bạn này giữ chỗ mà không trả tiền. Lát nữa xem chuyện gì xảy ra." | 0,9 |
-| | | 5 | Tab 5 (B): làm y như trên rồi **Giả lập đã chuyển khoản** | "Đã thanh toán, chờ xếp phòng" | "20 người giành 5 chỗ cùng lúc thì đúng 5 người được, có kiểm thử tự động." | 1,1 |
+| | **Chuyển khoản thật** | 5 | Tab 5 (B): làm y như trên → lấy điện thoại **quét mã QR ở tab 5** → xem đúng **2.000.000 ₫** và nội dung `SEVQR CS…`, giữ nguyên cả hai → chuyển. **Để yên tab 5 trên màn hình**, không tua, không bấm giả lập | Trang tự đổi sang "Đã thanh toán", "Chờ xếp phòng" sau khi ngân hàng báo có | "Đây là tiền thật. Ngân hàng báo có thì đơn tự xác nhận, không ai bấm gì." Trong lúc chờ: "20 người giành 5 chỗ cùng lúc thì đúng 5 người được, có kiểm thử tự động." | 1,6 |
 | 8 | WF-02 Xếp phòng | 1 | **Kỳ học → Spring2027 → Xếp phòng** → **Xem trước** → DOM_A-102 → **Giải thích bằng AI** → Esc | ⚠ 34 sẽ xếp, 7 ngoại lệ: nhóm 7 người không vừa phòng nào | "Thuật toán báo rõ ai chưa xếp được và vì sao. AI chỉ giải thích." | 1,5 |
 | | | 1 | **Bỏ bản này** → bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | 41 sẽ xếp, 0 ngoại lệ. "Đã xác nhận: tạo 41 booking" | "Người quản lý quyết định, không phải máy." | 1,5 |
 
@@ -155,6 +159,9 @@ Cắt ca lỗi phụ trước, không bỏ hẳn luồng nào.
 
 ## Khi có sự cố
 
+- **Cảnh 7, chuyển khoản thật mà quá 1 phút trang chưa đổi**: nói "Ngân hàng báo có chậm" rồi bấm **Giả lập đã chuyển khoản** ở tab 5 để đi tiếp. Khoản
+  thật tới sau sẽ hiện ở **Tiền → Thanh toán** là trả thừa, cần hoàn 2.000.000 ₫. Đó là cách xử lý đúng, có thể chiếu luôn. **Đừng tua** khi B chưa được ghi nhận đã trả.
+- **Ngân hàng từ chối hoặc app lỗi**: bấm **Giả lập đã chuyển khoản**, đừng thử lại nhiều lần.
 - **Phiếu ở cảnh 2 không có người giữ (ghi "—")**: giờ demo đã qua 14:00. Quản lý bấm **Nhận việc** như thường và nói: "Ngoài ca trực thì phiếu chờ quản lý giao."
 - **AI không trả lời ở cảnh 8**: nói "AI hỏng thì xếp phòng vẫn chạy như thường" rồi đi tiếp.
 - **Một tab sinh viên bị đăng xuất**: đăng nhập lại, lấy mã trong hộp thư ở tab 6 (đừng chiếu tab này). Hai lần gửi mã cho cùng một người phải cách nhau 60 giây.
@@ -209,6 +216,8 @@ Nên chuẩn bị sẵn trước giờ bảo vệ. Kịch bản dùng cơ sở d
    ```powershell
    npm run dev
    ```
+
+**Ở bản này đừng quét mã QR nào**: SePay báo tiền về campusstay.bid, máy cá nhân không nhận được. Cảnh 7 dùng nút **Giả lập đã chuyển khoản**.
 
 Mở 6 tab như trên, thay địa chỉ bằng `http://localhost:5173`; tab 6 là `http://localhost:8025` (Mailpit, xem mã OTP). Không cần đổi email sinh viên.
 Hai lệnh của cảnh 13, ở thư mục gốc repo:

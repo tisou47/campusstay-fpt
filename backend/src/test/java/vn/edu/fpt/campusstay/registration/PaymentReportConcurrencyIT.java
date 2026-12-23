@@ -28,12 +28,9 @@ class PaymentReportConcurrencyIT extends PaymentTestBase {
 
     @Autowired JobRunner runner;
 
-    String accountant;
-
     @BeforeEach
     void setUp() {
         resetDeposit();
-        accountant = bearer(Role.ACCOUNTANT);
     }
 
     record Case(String student, long app, long invoice, String code) {}
@@ -58,7 +55,7 @@ class PaymentReportConcurrencyIT extends PaymentTestBase {
     }
 
     int decide(long id, String what, String body) throws Exception {
-        return call(accountant, "POST", "/admin/payment-reports/" + id + "/" + what, body).andReturn().getResponse().getStatus();
+        return call(manager, "POST", "/admin/payment-reports/" + id + "/" + what, body).andReturn().getResponse().getStatus();
     }
 
     static List<Object> together(List<Callable<?>> work) throws Exception {
@@ -80,7 +77,7 @@ class PaymentReportConcurrencyIT extends PaymentTestBase {
     }
 
     @Test
-    void sepayAndTheAccountant_sameTransfer_countsOnce() throws Exception {
+    void sepayAndTheManager_sameTransfer_countsOnce() throws Exception {
         for (int n = 0; n < 10; n++) {
             Case c = fresh(n);
             report(c);

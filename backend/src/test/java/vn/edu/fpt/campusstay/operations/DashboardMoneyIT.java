@@ -60,16 +60,16 @@ class DashboardMoneyIT extends OperationsTestBase {
         refund(s, bookingOf(s), "ROOM_FEE", 500_000, NOW.minus(Duration.ofDays(1)));
         refund(s, bookingOf(s), "ROOM_FEE", 200_000, null); // decided, not yet sent: subtracted all the same (BA 5.4 A)
 
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2_300_000))
                 .andExpect(jsonPath("$.byKind.ROOM_FEE").value(2_300_000))
                 .andExpect(jsonPath("$.pendingRefund").value(200_000))
                 .andExpect(jsonPath("$.byKind.UTILITY").value(0));
         // Another term's revenue does not leak in.
-        call(accountant, "GET", "/dashboard/revenue?termId=" + spring, null).andExpect(jsonPath("$.total").value(0));
+        call(manager, "GET", "/dashboard/revenue?termId=" + spring, null).andExpect(jsonPath("$.total").value(0));
     }
 
-    /** Bug 57: a late payment decided to go back is never revenue, before or after the accountant sends it. */
+    /** Bug 57: a late payment decided to go back is never revenue, before or after the manager sends it. */
     @Test
     void revenue_pendingRefund_notRevenue_countedInItsMonth() throws Exception {
         long s = stay("SE180005");
@@ -78,16 +78,16 @@ class DashboardMoneyIT extends OperationsTestBase {
         jdbc.sql("UPDATE payment_transactions SET refund_due = amount WHERE invoice_id = ?").param(inv).update();
         long tx = jdbc.sql("SELECT id FROM payment_transactions WHERE invoice_id = ?").param(inv).query(Long.class).single();
 
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall + "&months=2", null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall + "&months=2", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0))
                 .andExpect(jsonPath("$.months[0].month").value("2026-11"))
                 .andExpect(jsonPath("$.months[0].amount").value(0))
                 .andExpect(jsonPath("$.pendingRefund").value(3_000_000));
 
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", """
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", """
                 {"refundedOn":"2026-12-09","reference":"FT9"}""").andExpect(status().isOk());
 
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall + "&months=2", null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall + "&months=2", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0))
                 .andExpect(jsonPath("$.months[0].amount").value(0))
                 .andExpect(jsonPath("$.months[1].amount").value(0))
@@ -101,7 +101,7 @@ class DashboardMoneyIT extends OperationsTestBase {
         jdbc.sql("""
                         INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
                         VALUES (?, NULL, 'DEPOSIT', 500000, 'Hoàn cọc: KTX bỏ thu cọc', ?)""").params(s, ts(NOW)).update();
-        call(accountant, "GET", "/dashboard/revenue", null).andExpect(status().isOk());
+        call(manager, "GET", "/dashboard/revenue", null).andExpect(status().isOk());
     }
 
     /**
@@ -141,7 +141,7 @@ class DashboardMoneyIT extends OperationsTestBase {
                         INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
                         VALUES (?, NULL, 'DEPOSIT', 500000, 'Hoàn cọc: KTX bỏ thu cọc', ?)""").params(s, ts(NOW)).update();
 
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall + "&months=1", null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall + "&months=1", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3_000_000))
                 .andExpect(jsonPath("$.byKind.ROOM_FEE").value(3_000_000))
                 .andExpect(jsonPath("$.months[0].amount").value(3_000_000))
@@ -158,7 +158,7 @@ class DashboardMoneyIT extends OperationsTestBase {
         jdbc.sql("UPDATE payment_transactions SET refund_due = amount, refunded_amount = amount, refunded_at = ? WHERE invoice_id = ?")
                 .params(ts(NOW.minus(Duration.ofDays(1))), inv).update();
 
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0))
                 .andExpect(jsonPath("$.byKind.ROOM_FEE").value(0));
     }
@@ -190,7 +190,7 @@ class DashboardMoneyIT extends OperationsTestBase {
         invoice(s2, fall, "UTILITY", 300_000, 0, "UNPAID", NOW.minus(Duration.ofDays(3)));
         invoice(s2, fall, "DAMAGE", 999_000, 0, "CANCELLED", NOW.minus(Duration.ofDays(3)));
 
-        call(accountant, "GET", "/dashboard/debts", null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/debts", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(900_000))
                 .andExpect(jsonPath("$.overdue").value(300_000))
                 .andExpect(jsonPath("$.notDue").value(600_000))
@@ -203,17 +203,17 @@ class DashboardMoneyIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.debtors.items[1].invoiceCount").value(1))
                 .andExpect(jsonPath("$.debtors.items[1].oldestOverdueDays").value(3))
                 .andExpect(jsonPath("$.debtors.items[1].staying").value(false));
-        call(accountant, "GET", "/dashboard/debts?staying=true", null)
+        call(manager, "GET", "/dashboard/debts?staying=true", null)
                 .andExpect(jsonPath("$.debtors.items[*].studentCode").value(org.hamcrest.Matchers.contains("SE180011")));
-        call(accountant, "GET", "/dashboard/debts?staying=false", null)
+        call(manager, "GET", "/dashboard/debts?staying=false", null)
                 .andExpect(jsonPath("$.total").value(300_000))
                 .andExpect(jsonPath("$.debtors.items[*].studentCode").value(org.hamcrest.Matchers.contains("SE180012")));
-        call(accountant, "GET", "/dashboard/debts?kind=UTILITY", null).andExpect(jsonPath("$.total").value(300_000));
-        call(accountant, "GET", "/dashboard/debts?overdue=false", null).andExpect(jsonPath("$.total").value(600_000));
-        call(accountant, "GET", "/dashboard/debts?kind=FOO", null).andExpect(status().isUnprocessableContent());
+        call(manager, "GET", "/dashboard/debts?kind=UTILITY", null).andExpect(jsonPath("$.total").value(300_000));
+        call(manager, "GET", "/dashboard/debts?overdue=false", null).andExpect(jsonPath("$.total").value(600_000));
+        call(manager, "GET", "/dashboard/debts?kind=FOO", null).andExpect(status().isUnprocessableContent());
 
         clock.set(NOW.plus(Duration.ofDays(3))); // past the first invoice's due date
-        call(accountant, "GET", "/dashboard/debts", null)
+        call(manager, "GET", "/dashboard/debts", null)
                 .andExpect(jsonPath("$.overdue").value(900_000))
                 .andExpect(jsonPath("$.notDue").value(0));
     }
@@ -242,14 +242,14 @@ class DashboardMoneyIT extends OperationsTestBase {
         long u = student("SE180035", Gender.MALE);
         invoice(u, fall, "UTILITY", 200_000, 0, "UNPAID", NOW.minus(Duration.ofDays(1)));
 
-        call(accountant, "GET", "/dashboard/debts", null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/debts", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(700_000))
                 .andExpect(jsonPath("$.overdue").value(700_000))
                 .andExpect(jsonPath("$.byKind.REGISTRATION").value(500_000))
                 .andExpect(jsonPath("$.debtors.total").value(2))
                 .andExpect(jsonPath("$.debtors.items[*].studentCode")
                         .value(org.hamcrest.Matchers.contains("SE180034", "SE180035")));
-        String csv = call(accountant, "GET", "/dashboard/debts.csv", null).andReturn().getResponse()
+        String csv = call(manager, "GET", "/dashboard/debts.csv", null).andReturn().getResponse()
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(csv).contains("SE180034", "SE180035").doesNotContain("SE180031", "SE180032", "SE180033");
         String todo = call(manager, "GET", "/dashboard/todo", null).andReturn().getResponse().getContentAsString();
@@ -282,7 +282,7 @@ class DashboardMoneyIT extends OperationsTestBase {
     void debtor_overdueLessThan24h_showsOneDay() throws Exception {
         long s = student("SE180013", Gender.MALE);
         invoice(s, fall, "UTILITY", 300_000, 0, "UNPAID", NOW.minus(Duration.ofHours(2)));
-        call(accountant, "GET", "/dashboard/debts", null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/debts", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.debtors.items[0].oldestOverdueDays").value(1));
     }
 }

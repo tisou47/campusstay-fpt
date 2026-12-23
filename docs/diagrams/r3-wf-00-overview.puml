@@ -7,7 +7,6 @@ title WF-01 to WF-04 Overview of one term
 |Student|
 |Dorm manager|
 |Dorm staff|
-|Accountant|
 |CampusStay|
 |Student|
 start
@@ -43,14 +42,14 @@ endif
 :Settle the booking: invoices and refunds to the queue;
 |Dorm staff|
 :Enter meter readings (WF-04);
-|Accountant|
+|Dorm manager|
 :Issue the utility bill of the term;
 |CampusStay|
 if (Paid in time? (BR-TT-09)) then ([yes])
   :Invoice PAID;
   stop
 else ([no])
-  |Accountant|
+  |Dorm manager|
   :Follow the debt and write it off with a reason (BR-BT-06);
   stop
 endif

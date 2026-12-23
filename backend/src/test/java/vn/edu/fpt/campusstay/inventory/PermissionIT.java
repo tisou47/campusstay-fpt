@@ -48,19 +48,6 @@ class PermissionIT extends InventoryTestBase {
     }
 
     @Test
-    void accountantEditsSettings_butNotRooms() throws Exception {
-        String accountant = bearer(Role.ACCOUNTANT);
-        long building = createBuilding("DOM_A");
-        long type = createRoomType("R4", 4);
-
-        as(accountant, "PUT", "/settings", SETTINGS).andExpect(status().isOk());
-        as(accountant, "POST", "/buildings", BUILDING).andExpect(status().isForbidden());
-        as(accountant, "POST", "/rooms", """
-                {"buildingId":%d,"roomTypeId":%d,"floor":1,"roomNumber":"101","gender":"MALE"}"""
-                .formatted(building, type)).andExpect(status().isForbidden());
-    }
-
-    @Test
     void superAdminAloneCannotWriteBusinessData() throws Exception {
         String admin = bearer(Role.SUPER_ADMIN);
 

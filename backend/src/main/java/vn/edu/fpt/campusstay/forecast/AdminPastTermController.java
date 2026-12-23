@@ -17,7 +17,7 @@ import vn.edu.fpt.campusstay.forecast.PastTermService.PastTermView;
 
 import java.util.List;
 
-/** Hand-entered past terms: the manager writes, the accountant reads. */
+/** Hand-entered past terms: the manager only. */
 @RestController
 @RequestMapping("/api/v1/admin/past-terms")
 public class AdminPastTermController {
@@ -29,7 +29,7 @@ public class AdminPastTermController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     List<PastTermView> list() {
         return service.list();
     }

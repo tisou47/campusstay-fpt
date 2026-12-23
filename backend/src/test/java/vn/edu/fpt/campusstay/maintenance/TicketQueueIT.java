@@ -131,7 +131,7 @@ class TicketQueueIT extends TicketQueueTestBase {
         long t = ticket(room101, "IN_PROGRESS", s.id(), "NORMAL", NOW);
         call(admin, "PATCH", "/admin/accounts/" + s.id(), "{\"roles\":[\"DORM_MANAGER\"]}").andExpect(status().isOk());
         assertThat(holder(t)).isEqualTo(s.id());
-        call(admin, "PATCH", "/admin/accounts/" + s.id(), "{\"roles\":[\"ACCOUNTANT\"]}").andExpect(status().isOk());
+        call(admin, "PATCH", "/admin/accounts/" + s.id(), "{\"roles\":[\"SUPER_ADMIN\"]}").andExpect(status().isOk());
         assertThat(holder(t)).isNull();
         assertThat(statusOf(t)).isEqualTo("OPEN");
     }
@@ -156,9 +156,9 @@ class TicketQueueIT extends TicketQueueTestBase {
         long fixed = ticket(room101, "RESOLVED", from.id(), "NORMAL", NOW);
         transfer(staff, from.id(), to.id()).andExpect(status().isForbidden());
         transfer(manager, from.id(), from.id()).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_ASSIGNEE"));
-        transfer(manager, from.id(), staffUser(Role.ACCOUNTANT).id()).andExpect(status().isUnprocessableContent())
+        transfer(manager, from.id(), staffUser(Role.SUPER_ADMIN).id()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_ASSIGNEE"));
-        transfer(manager, staffUser(Role.ACCOUNTANT).id(), to.id()).andExpect(status().isNotFound());
+        transfer(manager, staffUser(Role.SUPER_ADMIN).id(), to.id()).andExpect(status().isNotFound());
         transfer(manager, from.id(), to.id()).andExpect(status().isOk()).andExpect(jsonPath("$.moved").value(2));
         assertThat(holder(open)).isEqualTo(to.id());
         assertThat(statusOf(open)).isEqualTo("OPEN");
@@ -206,7 +206,7 @@ class TicketQueueIT extends TicketQueueTestBase {
         long desk = asset(room101, "B1", "DESK");
         long id = ticket(room101, "RESOLVED", gone.id(), "NORMAL", NOW);
         jdbc.sql("UPDATE maintenance_requests SET asset_id = ? WHERE id = ?").params(desk, id).update();
-        call(admin, "PATCH", "/admin/accounts/" + gone.id(), "{\"roles\":[\"ACCOUNTANT\"]}").andExpect(status().isOk());
+        call(admin, "POST", "/admin/accounts/" + gone.id() + "/lock", null).andExpect(status().isOk());
         service.reopenOrOpenByStaff(room101, desk, 1, "Vẫn gãy");
         assertThat(statusOf(id)).isEqualTo("OPEN");
         assertThat(holder(id)).isNull();
@@ -239,6 +239,5 @@ class TicketQueueIT extends TicketQueueTestBase {
                 .andExpect(jsonPath("$[?(@.key == 'MY_TICKETS')].count", contains(1)))
                 .andExpect(jsonPath("$[?(@.key == 'MY_TICKETS')].label", contains("Phiếu sửa chữa giao cho bạn")))
                 .andExpect(jsonPath("$[?(@.key == 'MY_TICKETS')].link", contains("/maintenance?mine=true")));
-        call(accountant, "GET", "/dashboard/todo", null).andExpect(jsonPath("$[?(@.key == 'MY_TICKETS')]").isEmpty());
     }
 }

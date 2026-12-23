@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
 
 /**
  * The bank statement against the transfers recorded here (spec 2026-12-23 doi-soat-ngan-hang). It only points at the
- * differences: money changes when the accountant records a missing transfer, through {@link PaymentService}.
+ * differences: money changes when the manager records a missing transfer, through {@link PaymentService}.
  *
  * <p>Locks: item → bank reference → application → invoice.
  */

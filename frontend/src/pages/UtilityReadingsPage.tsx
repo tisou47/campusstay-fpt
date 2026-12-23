@@ -117,7 +117,7 @@ export function UtilityReadingsPage() {
         </Space>
       }
       />
-      {periods.data?.length === 0 && <Alert type="info" showIcon title="Chưa có tháng nào mở để nhập chỉ số. Kế toán mở tháng ở trang Chốt điện nước." />}
+      {periods.data?.length === 0 && <Alert type="info" showIcon title="Chưa có tháng nào mở để nhập chỉ số. Quản lý KTX mở tháng ở trang Chốt điện nước." />}
       {period && (
         <Space orientation="vertical" style={{ width: '100%' }}>
           <Space wrap>

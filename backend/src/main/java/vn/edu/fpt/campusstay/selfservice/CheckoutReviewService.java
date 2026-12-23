@@ -281,7 +281,7 @@ public class CheckoutReviewService {
                         + (done.overstayInvoice().signum() > 0
                         ? " Hóa đơn tiền ở quá hạn " + vnd(done.overstayInvoice()) + " ₫." : "")
                         + (done.roomRefundAmount().signum() > 0 && !hasRefundAccount(b.studentId())
-                        ? " Chưa có số tài khoản nhận tiền hoàn: hãy nhập trong mục Hoàn tiền để kế toán chuyển." : ""));
+                        ? " Chưa có số tài khoản nhận tiền hoàn: hãy nhập trong mục Hoàn tiền để quản lý KTX chuyển." : ""));
         audit.record("SETTLEMENT", AuditTarget.booking(bookingId), Map.of("status", "CHECKOUT_REVIEW"), done, trigger);
         return done;
     }

@@ -17,11 +17,11 @@ public enum SettingKey {
             "Cách chia tiền điện nước vượt định mức cho người ở trong phòng: NIGHTS = theo số đêm ở trong kỳ; "
                     + "EQUAL = chia đều cho mọi người có ít nhất một đêm ở. Áp dụng cho lần xem trước sau đó."),
     UTILITY_DUE_DAYS(SettingType.INTEGER, "FINANCE", "10", 1, 60,
-            "Số ngày sinh viên có để trả hóa đơn điện nước, tính từ lúc kế toán phát hành."),
+            "Số ngày sinh viên có để trả hóa đơn điện nước, tính từ lúc quản lý KTX phát hành."),
     HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
             "Số giờ giữ chỗ chờ thanh toán sau khi sinh viên đăng ký; quá hạn thì đơn bị hủy và trả suất."),
     PAYMENT_REPORT_HOLD_HOURS(SettingType.INTEGER, "REGISTRATION", "24", 1, 168,
-            "Số giờ giữ chỗ tối thiểu kể từ lúc sinh viên báo đã chuyển khoản lần đầu, trong lúc chờ kế toán kiểm tra."),
+            "Số giờ giữ chỗ tối thiểu kể từ lúc sinh viên báo đã chuyển khoản lần đầu, trong lúc chờ quản lý KTX kiểm tra."),
     GUEST_KEEP_DAYS(SettingType.INTEGER, "REGISTRATION", "90", 30, 365,
             "Số ngày giữ họ tên, quan hệ, năm sinh của người thân, tính từ ngày gia đình; quá hạn thì tự xóa."),
     NO_SHOW_DAYS(SettingType.INTEGER, "REGISTRATION", "14", 1, 60,

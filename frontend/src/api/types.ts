@@ -423,7 +423,7 @@ export interface Invoice {
   simulateEnabled: boolean
   note: string | null
   utility: UtilityDetail[]
-  /** The newest "I have transferred"; money or the accountant closes it. */
+  /** The newest "I have transferred"; money or the manager closes it. */
   report: PaymentReport | null
   canReport: boolean
 }
@@ -438,7 +438,7 @@ export interface PaymentReport {
   decidedAt: string | null
 }
 
-/** A row of the accountant's list; `suggestions`: unmatched transfers that may be it. */
+/** A row of the manager's list; `suggestions`: unmatched transfers that may be it. */
 export interface PaymentReportRow extends PaymentReport {
   id: number
   invoiceId: number

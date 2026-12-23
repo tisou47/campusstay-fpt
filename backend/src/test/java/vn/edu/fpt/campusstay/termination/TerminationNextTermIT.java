@@ -150,7 +150,7 @@ class TerminationNextTermIT extends OperationsTestBase {
     void writtenOffDifferenceIsNotPaidOut() throws Exception {
         paidThenMovedToDearer();
         long diff = jdbc.sql("SELECT id FROM invoices WHERE kind = 'ROOM_DIFF'").query(Long.class).single();
-        call(accountant, "POST", "/admin/invoices/" + diff + "/write-off", "{\"reason\":\"Quản lý chuyển phòng, sinh viên không phải trả\"}")
+        call(manager, "POST", "/admin/invoices/" + diff + "/write-off", "{\"reason\":\"Quản lý chuyển phòng, sinh viên không phải trả\"}")
                 .andExpect(status().isOk());
         decide("SCHOOL").andExpect(status().isCreated());
         assertThat(goingBack()).isEqualTo(3_000_000);

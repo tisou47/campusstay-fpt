@@ -1,6 +1,7 @@
 package vn.edu.fpt.campusstay.familyday;
 
 import org.junit.jupiter.api.Test;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.PushClient.Result;
 
 import java.time.Duration;
@@ -88,7 +89,7 @@ class FamilyDayIT extends FamilyDayTestBase {
         call(staff, "GET", ADMIN, null).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
         call(staff, "GET", ADMIN + "/" + id, null).andExpect(status().isOk());
         for (String path : new String[]{ADMIN, ADMIN + "/" + id, ADMIN + "/" + id + "/guests"}) {
-            call(accountant, "GET", path, null).andExpect(status().isForbidden());
+            call(bearer(Role.SUPER_ADMIN), "GET", path, null).andExpect(status().isForbidden());
         }
         call(token(living("SE180001", roomA)), "GET", ADMIN, null).andExpect(status().isForbidden());
         call(manager, "GET", ADMIN + "/99999", null).andExpect(status().isNotFound());

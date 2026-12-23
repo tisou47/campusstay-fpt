@@ -12224,7 +12224,6 @@
                 "STUDENT",
                 "DORM_STAFF",
                 "DORM_MANAGER",
-                "ACCOUNTANT",
                 "SUPER_ADMIN"
               ]
             },
@@ -13915,7 +13914,6 @@
                 "STUDENT",
                 "DORM_STAFF",
                 "DORM_MANAGER",
-                "ACCOUNTANT",
                 "SUPER_ADMIN"
               ]
             },
@@ -13949,7 +13947,6 @@
                 "STUDENT",
                 "DORM_STAFF",
                 "DORM_MANAGER",
-                "ACCOUNTANT",
                 "SUPER_ADMIN"
               ]
             },
@@ -14002,7 +13999,6 @@
                 "STUDENT",
                 "DORM_STAFF",
                 "DORM_MANAGER",
-                "ACCOUNTANT",
                 "SUPER_ADMIN"
               ]
             },

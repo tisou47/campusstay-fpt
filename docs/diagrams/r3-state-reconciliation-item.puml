@@ -6,8 +6,8 @@ hide empty description
 title Reconciliation difference (bank_reconciliation_items.status)
 [*] --> OPEN : comparison finds a difference\n(BR-TT-16)
 [*] --> CLOSED : comparison finds a difference\nclosed before, alone of its kind\n/ note kept (BR-TT-18)
-OPEN --> RECORDED : accountant records the missing\ntransfer on an invoice\n[has a bank reference (BR-TT-17)]
-OPEN --> CLOSED : accountant or manager closes\nwith a note [did not record\nthe transaction by hand (BR-TT-17)]
+OPEN --> RECORDED : manager records the missing\ntransfer on an invoice\n[has a bank reference (BR-TT-17)]
+OPEN --> CLOSED : manager closes\nwith a note [did not record\nthe transaction by hand (BR-TT-17)]
 OPEN --> REPLACED : the same days are\ncompared again (BR-TT-18)
 RECORDED --> [*]
 CLOSED --> [*]

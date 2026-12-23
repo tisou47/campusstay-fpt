@@ -23,7 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** "I have transferred": the student reports, the accountant records or matches the money, or the report is rejected. */
+/** "I have transferred": the student reports, the manager records or matches the money, or the report is rejected. */
 @RestController
 @RequestMapping("/api/v1")
 public class PaymentReportController {
@@ -62,13 +62,13 @@ public class PaymentReportController {
     }
 
     @PostMapping("/admin/payment-reports/{id}/record")
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     InvoiceService.TransactionView record(@PathVariable long id, @Valid @RequestBody RecordInput r) {
         return reports.record(id, r.reference(), r.amount(), r.receivedOn());
     }
 
     @PostMapping("/admin/payment-reports/{id}/reject")
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reject(@PathVariable long id, @Valid @RequestBody RejectInput r) {
         reports.reject(id, r.reason());

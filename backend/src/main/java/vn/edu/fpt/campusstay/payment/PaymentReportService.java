@@ -110,16 +110,16 @@ public class PaymentReportService {
         String last = invoice.report() == null ? null : invoice.report().status();
         if ("WAITING".equals(last)) {
             return new BusinessException(HttpStatus.CONFLICT, "REPORT_WAITING",
-                    "Bạn đã báo cho hóa đơn này, kế toán đang kiểm tra");
+                    "Bạn đã báo cho hóa đơn này, quản lý KTX đang kiểm tra");
         }
         if ("REJECTED".equals(last) && invoice.payment() != null) {
             return new BusinessException(HttpStatus.CONFLICT, "CONTACT_OFFICE",
-                    "Kế toán đã nhiều lần không thấy khoản này. Hãy mang biên lai tới văn phòng KTX");
+                    "Quản lý KTX đã nhiều lần không thấy khoản này. Hãy mang biên lai tới văn phòng KTX");
         }
         return new BusinessException(HttpStatus.UNPROCESSABLE_CONTENT, "NOT_PAYABLE", "Hóa đơn này không còn chờ thanh toán");
     }
 
-    // ---------------------------------------------------------------- the accountant
+    // ---------------------------------------------------------------- the manager
 
     /** Waiting ones oldest first, each with the unmatched transfers it may be; decided ones newest first. */
     @Transactional(readOnly = true)
@@ -150,7 +150,7 @@ public class PaymentReportService {
                 .query(InvoiceService::transaction).list();
     }
 
-    /** A transfer the accountant sees on the bank statement but SePay never sent. */
+    /** A transfer the manager sees on the bank statement but SePay never sent. */
     @Transactional
     public InvoiceService.TransactionView record(long id, String reference, BigDecimal amount, LocalDate receivedOn) {
         requireRecent(receivedOn, "Ngày nhận không được sau hôm nay");
@@ -183,7 +183,7 @@ public class PaymentReportService {
             }
             kept = " Suất phòng của bạn được giữ tới " + AT.format(until) + ".";
         }
-        notifications.notify(r.studentId(), "Kế toán chưa thấy khoản bạn báo", "Chưa thấy khoản " + vnd(r.amount())
+        notifications.notify(r.studentId(), "Quản lý KTX chưa thấy khoản bạn báo", "Chưa thấy khoản " + vnd(r.amount())
                 + " ₫ cho hóa đơn " + r.invoiceCode() + "." + kept + " Lý do: " + reason);
         audit.record("PAYMENT_REPORT_REJECT", AuditTarget.paymentReport(id), null,
                 Map.of("invoiceId", r.invoiceId(), "amount", r.amount()), reason);

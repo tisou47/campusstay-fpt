@@ -79,7 +79,7 @@ class ForecastIT extends ForecastTestBase {
         application(student("SE200003", Gender.FEMALE), spring, r2, Gender.FEMALE, "NEW", "ALLOCATED", null);
         application(student("SE200004", Gender.FEMALE), spring, r2, Gender.FEMALE, "NEW", "PENDING_PAYMENT", null);
 
-        forecast(accountant).andExpect(status().isOk())
+        forecast(manager).andExpect(status().isOk())
                 .andExpect(jsonPath("$.rooms[1].gender").value("FEMALE"))
                 .andExpect(jsonPath("$.rooms[1].paid").value(2))
                 .andExpect(jsonPath("$.rooms[1].residents").value(2))
@@ -158,7 +158,7 @@ class ForecastIT extends ForecastTestBase {
     }
 
     @Test
-    void onlyTheManagerAndTheAccountant() throws Exception {
+    void onlyTheManager() throws Exception {
         forecast(staff).andExpect(status().isForbidden());
         forecast(bearer(Role.SUPER_ADMIN)).andExpect(status().isForbidden());
         forecast(token(student("SE300001", Gender.MALE))).andExpect(status().isForbidden());

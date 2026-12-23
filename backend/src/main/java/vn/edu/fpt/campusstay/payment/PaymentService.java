@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 import static vn.edu.fpt.campusstay.selfservice.CheckoutReviewService.vnd;
 
 /**
- * Money coming in (spec slice 4 §4–6). The webhook, the demo simulator and the accountant's manual match all go
+ * Money coming in (spec slice 4 §4–6). The webhook, the demo simulator and the manager's manual match all go
  * through {@link #receive} / {@link #match}, so every path runs the same rules.
  *
  * <p>Locks: the transaction row is claimed by its unique (gateway, gateway_tx_id) insert; then the application row,
@@ -73,9 +73,9 @@ public class PaymentService {
     /**
      * Records one incoming transfer and applies it to the invoice its content names. Empty when this gateway already
      * delivered that transaction (a retry): nothing more is done. A second delivery arriving at the same moment waits
-     * on the unique index until the first commits, then does nothing. A transfer the accountant already recorded by hand
+     * on the unique index until the first commits, then does nothing. A transfer the manager already recorded by hand
      * (same bank reference and amount) becomes this one: no money is added. When the amount or the invoice named in the
-     * content differs, it stays UNMATCHED with a note: one of the two is wrong and only the accountant can tell. So does
+     * content differs, it stays UNMATCHED with a note: one of the two is wrong and only the manager can tell. So does
      * one that looks like a transfer recorded by hand under another reference (SePay's may differ from the statement's).
      */
     @Transactional
@@ -134,7 +134,7 @@ public class PaymentService {
                         ORDER BY id LIMIT 1""")
                 .params(invoice.get(), amount, Timestamp.from(receivedAt)).query(String.class).optional();
         if (twin.isPresent()) {
-            note(id.get(), "Có thể là giao dịch mã " + twin.get() + " kế toán đã ghi tay vào hóa đơn " + code
+            note(id.get(), "Có thể là giao dịch mã " + twin.get() + " quản lý KTX đã ghi tay vào hóa đơn " + code
                     + " (cùng số tiền, lệch không quá 1 ngày), cần kiểm tra");
         } else {
             apply(id.get(), invoice.get());
@@ -146,7 +146,7 @@ public class PaymentService {
 
     /** Why the transfer SePay sent is not simply the one recorded by hand; null when it is. */
     private static String clash(ByHand byHand, String reference, BigDecimal amount, Set<String> named) {
-        String recorded = "Kế toán đã ghi tay giao dịch mã " + reference + " vào hóa đơn " + byHand.code();
+        String recorded = "Quản lý KTX đã ghi tay giao dịch mã " + reference + " vào hóa đơn " + byHand.code();
         if (byHand.amount().compareTo(amount) != 0) {
             return recorded + " với số tiền khác, cần kiểm tra";
         }
@@ -154,7 +154,7 @@ public class PaymentService {
                 : recorded + ", nhưng nội dung ghi " + String.join(", ", named) + ", cần kiểm tra";
     }
 
-    /** One bank reference at a time: SePay and the accountant may bring the same transfer at once. Before any row lock. */
+    /** One bank reference at a time: SePay and the manager may bring the same transfer at once. Before any row lock. */
     void lockReference(String reference) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('payment-reference:' || ?, 0))").param(reference)
                 .query((rs, i) -> 1).list();
@@ -181,7 +181,7 @@ public class PaymentService {
         return transaction(id);
     }
 
-    /** The accountant attaches an UNMATCHED transaction to an invoice; the same rules then run as for a webhook. */
+    /** The manager attaches an UNMATCHED transaction to an invoice; the same rules then run as for a webhook. */
     @Transactional
     public InvoiceService.TransactionView match(long transactionId, long invoiceId) {
         String result = jdbc.sql("SELECT result FROM payment_transactions WHERE id = ? FOR UPDATE").param(transactionId)
@@ -202,7 +202,7 @@ public class PaymentService {
         return matched;
     }
 
-    /** Records that the accountant sent money back outside the system. No money moves here. */
+    /** Records that the manager sent money back outside the system. No money moves here. */
     @Transactional
     public InvoiceService.TransactionView markRefunded(long transactionId, LocalDate refundedOn, String reference,
                                                        String note) {

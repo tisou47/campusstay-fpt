@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.edu.fpt.campusstay.student.SurveyService;
 
-/** Lát 25 §4.2: staff, manager and accountant see; only the dorm manager records and cancels; a student sees their own. */
+/** Lát 25 §4.2: staff and manager see; only the dorm manager records and cancels; a student sees their own. */
 @RestController
 public class CreditController {
 
@@ -24,7 +24,7 @@ public class CreditController {
     }
 
     @GetMapping("/api/v1/admin/students/{id}/credit")
-    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
     CreditService.CreditView get(@PathVariable long id) {
         return credit.view(id);
     }

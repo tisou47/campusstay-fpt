@@ -64,7 +64,7 @@ class UtilityRunIT extends UtilityTestBase {
     }
 
     long openFall() throws Exception {
-        return id(openRun(accountant, fall).andExpect(status().isOk()));
+        return id(openRun(manager, fall).andExpect(status().isOk()));
     }
 
     List<Map<String, Object>> invoicesOf(long studentId) {
@@ -78,13 +78,13 @@ class UtilityRunIT extends UtilityTestBase {
 
     long previewedFall() throws Exception {
         long run = openFall();
-        preview(accountant, run).andExpect(status().isOk());
+        preview(manager, run).andExpect(status().isOk());
         return run;
     }
 
     long issuedFall() throws Exception {
         long run = previewedFall();
-        issue(accountant, run).andExpect(status().isOk());
+        issue(manager, run).andExpect(status().isOk());
         return run;
     }
 
@@ -94,23 +94,23 @@ class UtilityRunIT extends UtilityTestBase {
     @Test
     void spec44_preview_nights() throws Exception {
         long run = openFall();
-        call(accountant, "GET", RUNS + "/" + run, null)
+        call(manager, "GET", RUNS + "/" + run, null)
                 .andExpect(jsonPath("$.months").value(contains("2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01")))
                 .andExpect(jsonPath("$.status").value("OPEN"));
-        preview(accountant, run).andExpect(status().isOk())
+        preview(manager, run).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PREVIEWED"))
                 .andExpect(jsonPath("$.splitMode").value("NIGHTS"))
                 .andExpect(jsonPath("$.totalAmount").value(180000))
                 .andExpect(jsonPath("$.roomsOver").value(1))
                 .andExpect(jsonPath("$.invoiceCount").value(4));
-        call(accountant, "GET", RUNS + "/" + run + "/rooms", null)
+        call(manager, "GET", RUNS + "/" + run + "/rooms", null)
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].days").value(122)).andExpect(jsonPath("$[0].totalNights").value(403))
                 .andExpect(jsonPath("$[0].elecUsed").value(260.0)).andExpect(jsonPath("$[0].elecQuota").value(200.0))
                 .andExpect(jsonPath("$[0].elecExcess").value(60.0)).andExpect(jsonPath("$[0].waterExcess").value(3.0))
                 .andExpect(jsonPath("$[0].elecAmount").value(150000)).andExpect(jsonPath("$[0].waterAmount").value(30000))
                 .andExpect(jsonPath("$[0].total").value(180000));
-        call(accountant, "GET", RUNS + "/" + run + "/shares?roomId=" + room101, null)
+        call(manager, "GET", RUNS + "/" + run + "/shares?roomId=" + room101, null)
                 .andExpect(jsonPath("$[*].amount").value(contains(51812, 51811, 24566, 51811)))
                 .andExpect(jsonPath("$[*].nights").value(contains(116, 116, 55, 116)));
     }
@@ -120,10 +120,10 @@ class UtilityRunIT extends UtilityTestBase {
     void spec44_preview_equal() throws Exception {
         setting(SettingKey.UTILITY_SPLIT_MODE, "EQUAL");
         long run = openFall();
-        preview(accountant, run).andExpect(status().isOk()).andExpect(jsonPath("$.splitMode").value("EQUAL"));
-        call(accountant, "GET", RUNS + "/" + run + "/shares?roomId=" + room101, null)
+        preview(manager, run).andExpect(status().isOk()).andExpect(jsonPath("$.splitMode").value("EQUAL"));
+        call(manager, "GET", RUNS + "/" + run + "/shares?roomId=" + room101, null)
                 .andExpect(jsonPath("$[*].amount").value(contains(45000, 45000, 45000, 45000)));
-        issue(accountant, run).andExpect(status().isOk());
+        issue(manager, run).andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT description FROM invoice_lines WHERE invoice_id = ?").param(invoiceOf(c)).query(String.class)
                 .list()).containsExactly("Điện nước kỳ FALL2026 — phòng DOM_A-101 (chia đều 4 người)");
     }
@@ -132,7 +132,7 @@ class UtilityRunIT extends UtilityTestBase {
     @Test
     void beforeLastMonthEnds_422() throws Exception {
         clock.set(Instant.parse("2026-12-31T03:00:00Z"));
-        openRun(accountant, fall).andExpect(status().isUnprocessableContent())
+        openRun(manager, fall).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("TERM_NOT_ENDED"))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("12/2026")));
     }
@@ -140,13 +140,13 @@ class UtilityRunIT extends UtilityTestBase {
     @Test
     void openTwice_409() throws Exception {
         openFall();
-        openRun(accountant, fall).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RUN_EXISTS"));
+        openRun(manager, fall).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RUN_EXISTS"));
     }
 
     @Test
     void missingReading_422ListsRoomAndMonth() throws Exception {
         jdbc.sql("DELETE FROM meter_readings WHERE period_id = ?").param(periodOf("2026-10")).update();
-        preview(accountant, openFall()).andExpect(status().isUnprocessableContent())
+        preview(manager, openFall()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MISSING_READINGS"))
                 .andExpect(jsonPath("$.details.rooms[0].roomNumber").value("101"))
                 .andExpect(jsonPath("$.details.rooms[0].month").value("2026-10-01"))
@@ -158,7 +158,7 @@ class UtilityRunIT extends UtilityTestBase {
         long dec = periodOf("2026-12");
         jdbc.sql("DELETE FROM meter_readings WHERE period_id = ?").param(dec).update();
         jdbc.sql("DELETE FROM utility_periods WHERE id = ?").param(dec).update();
-        preview(accountant, openFall()).andExpect(status().isUnprocessableContent())
+        preview(manager, openFall()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.details.rooms[0].month").value("2026-12-01"));
     }
 
@@ -173,7 +173,7 @@ class UtilityRunIT extends UtilityTestBase {
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", run, old)).isEqualTo(38);
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND room_id = ? AND student_id = ?", run, room102, s))
                 .isEqualTo(78);
-        issue(accountant, run).andExpect(status().isOk());
+        issue(manager, run).andExpect(status().isOk());
         assertThat(count("SELECT count(*) FROM invoice_lines WHERE invoice_id = ?", invoiceOf(s))).isEqualTo(2);
     }
 
@@ -188,8 +188,8 @@ class UtilityRunIT extends UtilityTestBase {
         long fallRun = previewedFall();
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", fallRun, x)).isEqualTo(116);
         clock.set(Instant.parse("2027-05-01T03:00:00Z"));
-        long springRun = id(openRun(accountant, spring).andExpect(status().isOk()));
-        preview(accountant, springRun).andExpect(status().isOk());
+        long springRun = id(openRun(manager, spring).andExpect(status().isOk()));
+        preview(manager, springRun).andExpect(status().isOk());
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", springRun, x)).isEqualTo(18);
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", springRun, y)).isEqualTo(117);
     }
@@ -209,8 +209,8 @@ class UtilityRunIT extends UtilityTestBase {
         long fallRun = previewedFall();
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", fallRun, old)).isEqualTo(116);
         clock.set(Instant.parse("2027-05-01T03:00:00Z"));
-        long springRun = id(openRun(accountant, spring).andExpect(status().isOk()));
-        preview(accountant, springRun).andExpect(status().isOk());
+        long springRun = id(openRun(manager, spring).andExpect(status().isOk()));
+        preview(manager, springRun).andExpect(status().isOk());
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", springRun, old)).isEqualTo(3);
         assertThat(count("SELECT nights FROM utility_shares WHERE run_id = ? AND booking_id = ?", springRun, renewed)).isEqualTo(117);
     }
@@ -221,7 +221,7 @@ class UtilityRunIT extends UtilityTestBase {
         jdbc.sql("UPDATE bookings SET status = 'NO_SHOW' WHERE id = ?").param(ns).update();
         booking(student("SE180007", Gender.MALE), bed(room102, "B2"), fall, "ASSIGNED");
         long run = openFall();
-        preview(accountant, run).andExpect(status().isOk()); // room 102 needs no reading
+        preview(manager, run).andExpect(status().isOk()); // room 102 needs no reading
         assertThat(count("SELECT count(*) FROM utility_shares WHERE run_id = ? AND room_id = ?", run, room102)).isZero();
     }
 
@@ -229,7 +229,7 @@ class UtilityRunIT extends UtilityTestBase {
     void emptyRoomWithUsage_reportedNoShare() throws Exception {
         readings(room102, "2026-09", 2000, new double[]{20, 10, 10, 10}, 200, new double[]{0, 0, 0, 0});
         long run = openFall();
-        preview(accountant, run).andExpect(status().isOk())
+        preview(manager, run).andExpect(status().isOk())
                 .andExpect(jsonPath("$.emptyRoomsWithUsage[*].roomNumber").value(contains("102")));
         assertThat(count("SELECT count(*) FROM utility_shares WHERE run_id = ? AND room_id = ?", run, room102)).isZero();
     }
@@ -237,7 +237,7 @@ class UtilityRunIT extends UtilityTestBase {
     @Test
     void previewTwice_replacesResults() throws Exception {
         long run = previewedFall();
-        preview(accountant, run).andExpect(status().isOk());
+        preview(manager, run).andExpect(status().isOk());
         assertThat(count("SELECT count(*) FROM utility_room_results WHERE run_id = ?", run)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM utility_shares WHERE run_id = ?", run)).isEqualTo(4);
     }
@@ -246,7 +246,6 @@ class UtilityRunIT extends UtilityTestBase {
     void staffPreview_403() throws Exception {
         long run = openFall();
         preview(staff, run).andExpect(status().isForbidden());
-        preview(manager, run).andExpect(status().isForbidden());
         openRun(staff, spring).andExpect(status().isForbidden());
     }
 
@@ -277,9 +276,9 @@ class UtilityRunIT extends UtilityTestBase {
                     .params(periodOf(java.time.YearMonth.of(2026, m).toString()), m, m, m, m, r6).update();
         }
         long run = openFall();
-        preview(accountant, run).andExpect(status().isOk());
+        preview(manager, run).andExpect(status().isOk());
         long start = System.nanoTime();
-        preview(accountant, run).andExpect(status().isOk());
+        preview(manager, run).andExpect(status().isOk());
         long ms = (System.nanoTime() - start) / 1_000_000;
         assertThat(ms).as("preview took %d ms", ms).isLessThan(3000);
         assertThat(count("SELECT count(*) FROM utility_shares WHERE run_id = ?", run)).isEqualTo(1804);
@@ -295,7 +294,7 @@ class UtilityRunIT extends UtilityTestBase {
     @Test
     void issue_oneInvoicePerStudent() throws Exception {
         long run = previewedFall();
-        issue(accountant, run).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ISSUED"))
+        issue(manager, run).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ISSUED"))
                 .andExpect(jsonPath("$.elecPrice").value(2500)).andExpect(jsonPath("$.waterPrice").value(10000));
         for (long s : new long[]{a, b, c, d}) {
             assertThat(invoicesOf(s)).singleElement().satisfies(i -> {
@@ -321,7 +320,7 @@ class UtilityRunIT extends UtilityTestBase {
     void issue_sendsMailAndInApp() throws Exception {
         long run = previewedFall();
         clearInvocations(mailSender);
-        issue(accountant, run).andExpect(status().isOk());
+        issue(manager, run).andExpect(status().isOk());
         ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender, times(4)).send(mail.capture());
         assertThat(mail.getAllValues()).allSatisfy(m -> {
@@ -336,15 +335,15 @@ class UtilityRunIT extends UtilityTestBase {
     @Test
     void issueTwice_409() throws Exception {
         long run = issuedFall();
-        issue(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
-        preview(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
+        issue(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
+        preview(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_ISSUED"));
         assertThat(count("SELECT count(*) FROM invoices WHERE kind = 'UTILITY'")).isEqualTo(4);
     }
 
     // R5: TC-209
     @Test
     void issueWithoutPreview_422() throws Exception {
-        issue(accountant, openFall()).andExpect(status().isUnprocessableContent())
+        issue(manager, openFall()).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("PREVIEW_REQUIRED"));
     }
 
@@ -353,7 +352,7 @@ class UtilityRunIT extends UtilityTestBase {
     void editReadingAfterPreview_409() throws Exception {
         long run = previewedFall();
         save(staff, periodOf("2026-12"), room101, "{\"elecCurr\":1300,\"waterCurr\":115}").andExpect(status().isOk());
-        issue(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
+        issue(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
         assertThat(count("SELECT count(*) FROM invoices WHERE kind = 'UTILITY'")).isZero();
     }
 
@@ -361,35 +360,35 @@ class UtilityRunIT extends UtilityTestBase {
     void changeSplitModeAfterPreview_409() throws Exception {
         long run = previewedFall();
         setting(SettingKey.UTILITY_SPLIT_MODE, "EQUAL");
-        issue(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
+        issue(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
     }
 
     @Test
     void changeQuotaAfterPreview_409() throws Exception {
         long run = previewedFall();
         termQuota(r4, 250, 12);
-        issue(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
+        issue(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
     }
 
     @Test
     void checkOutAfterPreview_409() throws Exception {
         long run = previewedFall();
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT', check_out_date = '2026-12-20' WHERE id = ?").param(bookingD).update();
-        issue(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
+        issue(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
     }
 
     @Test
     void changePriceAfterPreview_409() throws Exception {
         long run = previewedFall();
         setting(SettingKey.ELEC_PRICE_PER_KWH, "4000");
-        issue(accountant, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
+        issue(manager, run).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_PREVIEW"));
     }
 
     @Test
     void priceChangeAfterIssue_invoicesUnchanged() throws Exception {
         long run = issuedFall();
         setting(SettingKey.ELEC_PRICE_PER_KWH, "9000");
-        call(accountant, "GET", RUNS + "/" + run, null).andExpect(jsonPath("$.elecPrice").value(2500));
+        call(manager, "GET", RUNS + "/" + run, null).andExpect(jsonPath("$.elecPrice").value(2500));
         assertThat(count("SELECT sum(amount)::bigint FROM invoices WHERE kind = 'UTILITY'")).isEqualTo(180000);
     }
 
@@ -445,7 +444,7 @@ class UtilityRunIT extends UtilityTestBase {
                 .isEqualTo("PAID");
         assertThat(money(jdbc.sql("SELECT refund_due FROM payment_transactions WHERE invoice_id = ?").param(invoiceOf(c))
                 .query(java.math.BigDecimal.class).single())).isEqualByComparingTo("5434");
-        call(accountant, "GET", "/admin/refund-queue", null)
+        call(manager, "GET", "/admin/refund-queue", null)
                 .andExpect(jsonPath("$[?(@.studentCode == 'SE180003')].amount").value(contains(5434)));
     }
 
@@ -466,7 +465,6 @@ class UtilityRunIT extends UtilityTestBase {
     void staffIssues_403() throws Exception {
         long run = previewedFall();
         issue(staff, run).andExpect(status().isForbidden());
-        issue(manager, run).andExpect(status().isForbidden());
         issue(token(a), run).andExpect(status().isForbidden());
     }
 

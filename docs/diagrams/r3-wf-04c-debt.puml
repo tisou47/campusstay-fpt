@@ -16,7 +16,7 @@ endif
 :Show the overdue invoice in the debt list;
 |Scheduler|
 :Send push and email, again every 30 days,\nonce the student no longer holds a bed;
-|Accountant|
+|Dorm manager|
 if (Collected? (BR-BT-06)) then ([yes])
   :Invoice PAID;
   stop

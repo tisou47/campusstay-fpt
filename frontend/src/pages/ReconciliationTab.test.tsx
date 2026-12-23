@@ -18,7 +18,7 @@ vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
 
 const RUN: ReconciliationRun = {
   id: 12, fromDay: '2026-11-01', toDay: '2026-11-30', fileName: 'sao-ke-thang-11.xlsx', firstDay: '2026-11-02', lastDay: '2026-11-20',
-  matched: 42, ownMatched: 2, outgoing: 5, outside: 3, missing: 2, notInBank: 1, amountDiffers: 1, open: 3, createdBy: 'ketoan@campusstay.test',
+  matched: 42, ownMatched: 2, outgoing: 5, outside: 3, missing: 2, notInBank: 1, amountDiffers: 1, open: 3, createdBy: 'quanly2@campusstay.test',
   createdAt: '2026-12-01T02:00:00Z',
 }
 const OLDER: ReconciliationRun = {
@@ -39,7 +39,7 @@ const ITEMS = [
   item(101, {}),
   item(102, { bankReference: null, suggestedInvoiceId: null, suggestedInvoiceCode: null, bankContent: 'chuyen khoan' }),
   item(103, { kind: 'NOT_IN_BANK', day: '2026-11-13', bankDay: null, bankReference: null, bankAmount: null, bankContent: null, transaction: TX,
-    recordedBy: 'ketoan@campusstay.test', own: true, suggestedInvoiceId: null, suggestedInvoiceCode: null }),
+    recordedBy: 'quanly2@campusstay.test', own: true, suggestedInvoiceId: null, suggestedInvoiceCode: null }),
   item(104, { kind: 'AMOUNT_DIFFERS', status: 'CLOSED', bankAmount: 1190000, transaction: { ...TX, gateway: 'SEPAY' }, note: 'Ngân hàng trừ phí chuyển khoản',
     decidedBy: 'quanly@campusstay.test', decidedAt: '2026-12-01T03:00:00Z', suggestedInvoiceId: null, suggestedInvoiceCode: null }),
   item(105, { status: 'RECORDED', transaction: { ...TX, id: 91, gatewayTxId: 'FT2650' }, suggestedInvoiceId: null, suggestedInvoiceCode: null }),
@@ -96,7 +96,7 @@ const type = async (el: HTMLTextAreaElement, text: string) => {
 }
 
 test('mở lần mới nhất: số từng nhóm, dòng bỏ qua, và cảnh báo khi tệp không phủ hết khoảng ngày', async () => {
-  await open('ACCOUNTANT')
+  await open('DORM_MANAGER')
   await opened()
   const text = document.body.textContent!
   expect(text).toContain('Khớp 42')
@@ -110,14 +110,14 @@ test('mở lần mới nhất: số từng nhóm, dòng bỏ qua, và cảnh bá
   expect(warning).toContain('20/11/2026')
   expect(warning).toContain('có thể')
   // The one who compared had typed in two of the matched transfers.
-  expect(text).toContain('2 khoản khớp do chính ketoan@campusstay.test ghi tay')
+  expect(text).toContain('2 khoản khớp do chính quanly2@campusstay.test ghi tay')
 
   expect(row(101)!.textContent).toContain('FT2631')
   expect(row(101)!.textContent).toContain('2.500.000')
   expect(row(101)!.textContent).toContain('CS00000123')
   expect(row(103)!.textContent).toContain('ABC123')
   expect(row(103)!.textContent).toContain('SE180001')
-  expect(row(103)!.textContent).toContain('ketoan@campusstay.test')
+  expect(row(103)!.textContent).toContain('quanly2@campusstay.test')
   expect(row(104)!.textContent).toContain('Đã đóng')
   expect(row(104)!.textContent).toContain('Ngân hàng trừ phí chuyển khoản')
   expect(row(104)!.textContent).toContain('quanly@campusstay.test')
@@ -131,7 +131,7 @@ test('mở lần mới nhất: số từng nhóm, dòng bỏ qua, và cảnh bá
 })
 
 test('ghi vào hóa đơn: chỉ dòng thiếu còn mở có mã giao dịch, điền sẵn hóa đơn gợi ý, rồi làm mới thanh toán và tổng quan', async () => {
-  await open('ACCOUNTANT')
+  await open('DORM_MANAGER')
   await opened()
   expect(button('Ghi vào hóa đơn', row(101)!)).toBeTruthy()
   expect(button('Ghi vào hóa đơn', row(102)!)).toBeUndefined()
@@ -148,10 +148,9 @@ test('ghi vào hóa đơn: chỉ dòng thiếu còn mở có mã giao dịch, đ
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['payments'] })
 })
 
-test('quản lý không ghi bù được; người đã ghi tay không tự đóng chỗ lệch của mình', async () => {
+test('người đã ghi tay không tự đóng chỗ lệch của mình', async () => {
   await open('DORM_MANAGER')
   await opened()
-  expect(button('Ghi vào hóa đơn')).toBeUndefined()
   expect(button('Đóng', row(101)!)!.disabled).toBe(false)
   expect(button('Đóng', row(103)!)!.disabled).toBe(true)
   expect(row(103)!.textContent).toContain('người khác')
@@ -183,7 +182,7 @@ const pick = async (name: string) => {
 }
 
 test('tải lên: gửi tệp và khoảng ngày, mở lần mới; lỗi 422 hiện nguyên câu của máy chủ', async () => {
-  await open('ACCOUNTANT', () => {
+  await open('DORM_MANAGER', () => {
     throw new ApiErrorResponse(422, 'INVALID_FILE', 'Thiếu cột "Số tiền ghi có"', null)
   })
   await opened()
@@ -199,7 +198,7 @@ test('tải lên: gửi tệp và khoảng ngày, mở lần mới; lỗi 422 hi
 })
 
 test('tải lên thành công thì mở lần vừa đối soát', async () => {
-  await open('ACCOUNTANT')
+  await open('DORM_MANAGER')
   await opened()
   await pick('sao-ke.csv')
   await act(async () => button('Đối soát')!.click())
@@ -217,7 +216,7 @@ test('ngày chọn được: không sau hôm nay, khoảng tối đa 366 ngày',
   expect(dayDisabled(dayjs('2026-12-09'), dayjs('2025-12-08'), today)).toBe(true)
 })
 
-test('thẻ Đối soát chỉ có cho kế toán và quản lý', async () => {
+test('thẻ Đối soát chỉ có cho quản lý', async () => {
   await open('DORM_STAFF')
   await vi.waitFor(() => expect(document.querySelector('.ant-tabs')).toBeTruthy())
   expect(document.querySelector('.ant-tabs')!.textContent).not.toContain('Đối soát')

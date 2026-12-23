@@ -19,6 +19,7 @@ date: December 2026
 | 20/12/2026 | M | Lê Thành Minh Trung | Checked against the course guideline, Reports 2–6 and the code: short name of the context diagram; AI service in the scope, work package WP2 and section 9 (model claude-opus-5-5, about 0.02 USD a room, AI-01 met on 19/12/2026); AI use declared in section 2; app build number 1.3.0+5; "Leader decisions" in section 10 |
 | 21/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set again on 21/12/2026 on the merge commit of PR #81, after the review of Reports 1–7 and the slides (section 7) |
 | 23/12/2026 | M | Lê Thành Minh Trung | Thirteen modules added on the main branch after tag v3.0.0: scope (section 5), external interfaces EI-11 to EI-13, work package WP7, second use of AI (section 9), register items now built (section 10). Tag v3.0.0 stays the defence version |
+| 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions (sections 4, 5 and 10, context diagram) |
 
 ## 1. Project Information
 
@@ -76,7 +77,7 @@ CampusStay is a dormitory management system with a web application for staff and
 | Problem | Solution | Expected value |
 |---------|--------------------------|--------------------|
 | PB-01 | Online registration and renewal with a quota per room type and gender and a hold for unpaid applications; automatic allocation by groups and compatibility, previewed before it is committed | A bed is never promised twice; the manager allocates a whole term in one preview and one confirmation |
-| PB-02 | One invoice per charge with a VietQR code whose content is the invoice code; SePay reports each transfer and the system matches it; a refund queue that students can follow | Payments confirm themselves as soon as the bank reports them; the accountant only handles transfers that match nothing; students see each refund step |
+| PB-02 | One invoice per charge with a VietQR code whose content is the invoice code; SePay reports each transfer and the system matches it; a refund queue that students can follow | Payments confirm themselves as soon as the bank reports them; the manager only handles transfers that match nothing; students see each refund step |
 | PB-03 | Inspection records with photos at check-in and check-out, damage split by rule, a checkout statement the student accepts or disputes, utilities billed per room over the allowance and split by nights stayed | Every charge has a record and a rule behind it; disputes are decided once by the manager with a reason |
 | PB-04 | Scheduled jobs on a business clock: expire holds, move term status, mark no-shows and overstays, settle unanswered statements, remind debtors | Date rules apply on time without staff action; the demonstration can move the clock forward |
 
@@ -90,19 +91,19 @@ All groups below are built. Those marked MVP and the AI explanation are in the d
 
 | Feature group | Actor | Core workflow | MVP / Extension |
 |---|---|---|---|
-| Registration, renewal, roommate groups, VietQR payment and payment matching | Student, Accountant, SePay | WF-01 Register for a dorm bed and pay the term fee | MVP |
+| Registration, renewal, roommate groups, VietQR payment and payment matching | Student, Dorm manager, SePay | WF-01 Register for a dorm bed and pay the term fee | MVP |
 | Room allocation: preview, commit, manual assignment | Dorm manager | WF-02 Allocate rooms for a term | MVP |
-| Check-in, room transfer, check-out, damage, disputes, overstay and refunds, in the web and the app | Dorm staff, Dorm manager, Student, Accountant | WF-03 Check in, change room, check out and settle | MVP |
-| Meter readings, term utility billing, debts and write-off | Dorm staff, Dorm manager, Accountant | WF-04 Bill utilities and track debt | MVP |
+| Check-in, room transfer, check-out, damage, disputes, overstay and refunds, in the web and the app | Dorm staff, Dorm manager, Student | WF-03 Check in, change room, check out and settle | MVP |
+| Meter readings, term utility billing, debts and write-off | Dorm staff, Dorm manager | WF-04 Bill utilities and track debt | MVP |
 | Buildings, rooms, terms and prices; student import; credit score; staff accounts; settings; audit log; dashboard | Dorm manager, System administrator | — | MVP |
 | AI explanation of roommate matching | Dorm manager, AI service (Claude API) | WF-02 Allocate rooms for a term | Extension |
 | Repair tickets, staff buildings and shifts, automatic assignment of tickets | Student, Dorm staff, Dorm manager | WF-05 Repair | Extension, after `v3.0.0` |
 | Asset register of each room, scheduled room checks | Dorm staff, Dorm manager | WF-06 Room check | Extension, after `v3.0.0` |
-| Bank transfer reported by the student, reconciliation with a bank statement | Student, Accountant, Dorm manager | WF-07 Report a transfer and reconcile | Extension, after `v3.0.0` |
+| Bank transfer reported by the student, reconciliation with a bank statement | Student, Dorm manager | WF-07 Report a transfer and reconcile | Extension, after `v3.0.0` |
 | Room change and bed swap requested by students, termination of a stay by the manager | Student, Dorm manager, Dorm staff | WF-08 Change during the term | Extension, after `v3.0.0` |
 | Second registration round and late check-in | Student, Dorm manager, Dorm staff | WF-01, WF-03 | Extension, after `v3.0.0` |
 | Announcements; privacy notice, own data file and erasure; family day with guest list | Student, Dorm manager, Dorm staff | — | Extension, after `v3.0.0` |
-| Forecast of the next term with an AI comment | Dorm manager, Accountant, AI service (Claude API) | — | Extension, after `v3.0.0` |
+| Forecast of the next term with an AI comment | Dorm manager, AI service (Claude API) | — | Extension, after `v3.0.0` |
 
 Table: Functional scope
 
@@ -125,7 +126,7 @@ The thresholds and results are in Report 3 section 7.
 | SMS notices | Email and push notifications cover every notice without a paid SMS gateway |
 | Eligibility rules by year, programme or distance; turnover reports | Eligibility follows the Handbook (studying status and credit score); the dashboard shows occupancy, revenue and debts of the current terms |
 | Daily visitors, curfew, absence and parking | Outside the scope; guests are handled only on a family day |
-| Automatic download of the bank statement | The accountant uploads the file, so that the comparison does not depend on SePay |
+| Automatic download of the bank statement | The manager uploads the file, so that the comparison does not depend on SePay |
 | Live connection to the university's student information system | No access was available; students are imported from CSV or Excel files (EI-06) |
 | Card or cash payment, tuition fees | The dormitory takes bank transfers only (C-05); tuition is outside the dormitory |
 | iOS application | Android only (C-03) |
@@ -195,7 +196,7 @@ The register was approved before the requirements were analysed; the scope chang
 
 | Register item | Original content | New content | Reason |
 |---|---|---|---|
-| 3.2 b) System actors | Student, dormitory staff, administrator | Student, dorm staff, dorm manager, accountant, system administrator, with a permission per role | Money, allocation decisions and accounts are handled by different people (Report 3 section 2) |
+| 3.2 b) System actors | Student, dormitory staff, administrator | Student, dorm staff, dorm manager, system administrator, with a permission per role | Front-desk work, money and allocation decisions, and staff accounts are handled by different people (Report 3 section 2) |
 | 3.2 c) Student: browse rooms with photos or floor plans, select a room or bed | Students choose a room or bed | Students choose a room type; beds are given by allocation | Allocation keeps roommate groups together and matches compatibility |
 | 3.2 c) Student: request a roommate | Search for and request a roommate | Roommate group with a shared group code | Simpler and enforced in one room |
 | 3.2 c) Student: digital housing contract | Contract received with the assignment | Not built | No contract template from the dormitory |

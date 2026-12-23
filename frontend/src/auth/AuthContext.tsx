@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { clearSession, getToken, saveSession } from './session'
 import { isSessionInvalid } from './sessionErrors'
 
-export type Role = 'STUDENT' | 'DORM_STAFF' | 'DORM_MANAGER' | 'ACCOUNTANT' | 'SUPER_ADMIN'
+export type Role = 'STUDENT' | 'DORM_STAFF' | 'DORM_MANAGER' | 'SUPER_ADMIN'
 export interface User {
   id: number
   email: string

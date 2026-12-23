@@ -97,10 +97,9 @@ login "$ADMIN_EMAIL" "$ADMIN_PASSWORD" >/dev/null
 ADMIN=$(field accessToken)
 [ -z "$ADMIN" ] && { echo "Không đăng nhập được bằng ADMIN_EMAIL: $(body)" >&2; exit 2; }
 
-STAFF=""; ACCOUNTANT=""
+STAFF=""
 if [ "$OTP_SOURCE" = mailpit ]; then
   new_staff DORM_STAFF; STAFF=$NEW_TOKEN
-  new_staff ACCOUNTANT; ACCOUNTANT=$NEW_TOKEN
 fi
 
 # ================================ Đăng nhập ================================
@@ -190,13 +189,13 @@ group_roles() {
     skip PQ-QUAY-TIEN "cần OTP_SOURCE=mailpit để tạo tài khoản quầy"
   fi
 
-  if [ -n "$ACCOUNTANT" ]; then
+  if [ -n "$STAFF" ]; then
     # id không có thật: nếu phân quyền hỏng thì 404, không xóa gì.
-    expect PQ-KT-PHONG "kế toán xóa phòng" "$(call DELETE /admin/rooms/999999999 "$ACCOUNTANT")" 403
-    expect PQ-KT-PHONG-SUA "kế toán đổi trạng thái phòng" \
-      "$(call PATCH /admin/beds/999999999 "$ACCOUNTANT" '{"status":"MAINTENANCE"}')" 403
+    expect PQ-QUAY-PHONG "nhân viên quầy xóa phòng" "$(call DELETE /admin/rooms/999999999 "$STAFF")" 403
+    expect PQ-QUAY-PHONG-SUA "nhân viên quầy đổi trạng thái phòng" \
+      "$(call PATCH /admin/beds/999999999 "$STAFF" '{"status":"MAINTENANCE"}')" 403
   else
-    skip PQ-KT-PHONG "cần OTP_SOURCE=mailpit để tạo tài khoản kế toán"
+    skip PQ-QUAY-PHONG "cần OTP_SOURCE=mailpit để tạo tài khoản quầy"
   fi
 }
 
@@ -344,12 +343,12 @@ group_audit() {
 group_accounts() {
   [ "$OTP_SOURCE" = mailpit ] || { skip TK "cần OTP_SOURCE=mailpit (thư mật khẩu tạm)"; return; }
   local bad="" t
-  for t in "$STAFF" "$ACCOUNTANT" "${A_TOKEN:-}"; do
+  for t in "$STAFF" "${A_TOKEN:-}"; do
     [ -z "$t" ] && continue
     local c; c=$(call GET /admin/accounts "$t"); [ "$c" = 403 ] || bad="$bad $c"
     c=$(call POST /admin/accounts "$t" '{"email":"lt-x@campusstay.test","fullName":"x","roles":["SUPER_ADMIN"]}'); [ "$c" = 403 ] || bad="$bad $c"
   done
-  [ -z "$bad" ] && pass TK-QUYEN "quầy, kế toán, sinh viên gọi API tài khoản đều 403" || fail TK-QUYEN "không 403:$bad"
+  [ -z "$bad" ] && pass TK-QUYEN "quầy, sinh viên gọi API tài khoản đều 403" || fail TK-QUYEN "không 403:$bad"
 
   call GET /auth/me "$ADMIN" >/dev/null
   local me; me=$(field id)
@@ -392,7 +391,7 @@ group_sessions() {
   expect PH-KHOA-MO "token cũ sau khóa rồi mở" "$(call GET /auth/me "$tok")" 401
 
   login "$NEW_EMAIL" "$NEW_PASSWORD" >/dev/null; tok=$(field accessToken)
-  call PATCH "/admin/accounts/$id" "$ADMIN" '{"roles":["ACCOUNTANT"]}' >/dev/null
+  call PATCH "/admin/accounts/$id" "$ADMIN" '{"roles":["DORM_MANAGER"]}' >/dev/null
   expect PH-VAI-TRO "token cũ sau đổi vai trò" "$(call GET /auth/me "$tok")" 401
 
   login "$NEW_EMAIL" "$NEW_PASSWORD" >/dev/null; tok=$(field accessToken)

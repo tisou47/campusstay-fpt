@@ -223,7 +223,7 @@ public class InvoiceService {
     }
 
     /**
-     * Lát 23 (BR-BT-06): the accountant gives up a debt. Nothing paid → CANCELLED; part paid → the amount drops to what
+     * Lát 23 (BR-BT-06): the manager gives up a debt. Nothing paid → CANCELLED; part paid → the amount drops to what
      * was paid and it is PAID, nothing goes back. No new status: app 1.2.1 knows only four.
      */
     @Transactional

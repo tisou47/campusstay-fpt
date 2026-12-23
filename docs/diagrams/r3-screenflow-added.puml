@@ -30,7 +30,7 @@ D --> AN : [DORM_MANAGER]
 D --> FD : [DORM_MANAGER]
 D --> ER : [DORM_MANAGER]
 D --> AS : [DORM_STAFF,\nDORM_MANAGER]
-D --> FC : [DORM_MANAGER,\nACCOUNTANT]
+D --> FC : [DORM_MANAGER]
 D --> PAY : [every staff role]
 D --> FDK : [every staff role]
 SF --> MT : tickets of a person

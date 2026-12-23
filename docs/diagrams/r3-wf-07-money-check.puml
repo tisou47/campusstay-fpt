@@ -9,7 +9,7 @@ start
 :Report a transfer: amount, day,\nbank reference (BR-TT-11);
 |CampusStay|
 :Keep the place for\nPAYMENT_REPORT_HOLD_HOURS (BR-TT-12);
-|Accountant|
+|Dorm manager|
 :Upload the bank statement of a range of days;
 |CampusStay|
 :Read the file; match lines to transactions\nby reference, then by invoice and amount (BR-TT-16);
@@ -18,14 +18,14 @@ if (Every line and transaction matched?) then ([yes])
 else ([no])
 endif
 :List differences: missing in the system,\nnot in the bank, amount differs;
-|Accountant|
+|Dorm manager|
 if (Missing in the system, with a reference?) then ([yes])
   :Record the transfer on the suggested invoice;
   |CampusStay|
   :Apply it under the payment rules;\nclose the payment report (BR-TT-13);
   stop
 else ([no])
-  |Accountant|
+  |Dorm manager|
   :Close the difference with a note\n(not one's own hand record, BR-TT-17);
   stop
 endif

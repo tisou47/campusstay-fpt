@@ -42,9 +42,9 @@ class DashboardPerfIT extends OperationsTestBase {
         String[] paths = {"/dashboard/occupancy", "/dashboard/applications", "/dashboard/todo", "/dashboard/revenue",
                 "/dashboard/debts", "/dashboard/debts?overdue=true&staying=false", "/dashboard/debts.csv"};
         for (String p : paths) {
-            call(accountant, "GET", p, null).andExpect(status().isOk()); // warm-up
+            call(manager, "GET", p, null).andExpect(status().isOk()); // warm-up
             long start = System.nanoTime();
-            call(accountant, "GET", p, null).andExpect(status().isOk());
+            call(manager, "GET", p, null).andExpect(status().isOk());
             long ms = (System.nanoTime() - start) / 1_000_000;
             assertThat(ms).as(p + " took " + ms + " ms").isLessThan(1000);
         }

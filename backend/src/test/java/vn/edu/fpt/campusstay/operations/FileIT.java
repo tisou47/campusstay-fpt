@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import java.nio.file.Files;
@@ -45,7 +46,7 @@ class FileIT extends OperationsTestBase {
         call(manager, "GET", "/files/" + jpeg, null).andExpect(status().isOk())
                 .andExpect(content().contentType("image/jpeg")).andExpect(content().bytes(JPEG));
         call(staff, "GET", "/files/" + png, null).andExpect(content().contentType("image/png"));
-        call(accountant, "GET", "/files/" + webp, null).andExpect(content().contentType("image/webp"));
+        call(manager, "GET", "/files/" + webp, null).andExpect(content().contentType("image/webp"));
     }
 
     /** Slice 15 spec 4.2: the server hashes every photo, staff ones too, and the audit log keeps the hash. */
@@ -81,7 +82,7 @@ class FileIT extends OperationsTestBase {
     // R5: TC-070
     @Test
     void onlyDormStaffUpload() throws Exception {
-        upload(accountant, "a.jpg", JPEG).andExpect(status().isForbidden());
+        upload(bearer(Role.SUPER_ADMIN), "a.jpg", JPEG).andExpect(status().isForbidden());
         long s = student("SE180001", Gender.MALE);
         upload(token(s), "a.jpg", JPEG).andExpect(status().isForbidden());
     }

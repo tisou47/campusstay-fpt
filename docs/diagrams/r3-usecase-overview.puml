@@ -10,7 +10,6 @@ actor "Student" as S
 actor "SePay" <<bank>> as SP
 actor "Dorm staff" as ST
 actor "Dorm manager" as M
-actor "Accountant" as A
 actor "System administrator" as AD
 actor "Scheduler" <<time>> as T
 rectangle CampusStay {
@@ -77,11 +76,10 @@ M -- UC20
 M -- UC21
 M -- UC28
 M -- UC29
-A -- UC23
-A -- UC24
-A -- UC25
-A -- UC26
-A -- UC28
+M -- UC23
+M -- UC24
+M -- UC25
+M -- UC26
 AD -- UC13
 AD -- UC27
 AD -- UC29

@@ -16,8 +16,7 @@ import { fmtDate, fmtDateTime } from './TermsPage'
 
 /** Thanh toán, "Sinh viên báo đã chuyển": find each transfer, record it, or say it is not there. */
 export function PaymentReportsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
-  const canMatch = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
-  const canRecord = useHasRole('ACCOUNTANT')
+  const canDecide = useHasRole('DORM_MANAGER')
   const [recording, setRecording] = useState<PaymentReportRow | null>(null)
   const [rejecting, setRejecting] = useState<PaymentReportRow | null>(null)
   const waiting = useQuery({ queryKey: ['payments', 'reports', 'WAITING'], queryFn: () => api<PaymentReportRow[]>('/admin/payment-reports?status=WAITING') })
@@ -53,7 +52,7 @@ export function PaymentReportsTab({ onInvoice }: { onInvoice: (id: number) => vo
                     {r.suggestions.map((t) => (
                       <Space key={t.id} align="start">
                         <span style={{ overflowWrap: 'anywhere' }}>{formatVnd(t.amount)}, {fmtDateTime(t.receivedAt)}: “{t.content}”{t.note && <><br /><Typography.Text type="warning">{t.note}</Typography.Text></>}</span>
-                        {canMatch && (
+                        {canDecide && (
                           <Popconfirm title={`Ghép giao dịch này vào ${r.invoiceCode}?`} description={t.note} okText="Ghép" cancelText="Không"
                             onConfirm={() => match.mutateAsync({ path: `/admin/payments/transactions/${t.id}/match`, body: { invoiceId: r.invoiceId } }).catch(() => undefined)}>
                             <Button size="small">Ghép</Button>
@@ -68,8 +67,8 @@ export function PaymentReportsTab({ onInvoice }: { onInvoice: (id: number) => vo
                 title: '', key: 'actions', width: 205,
                 render: (_: unknown, r) => (
                   <Space>
-                    {canRecord && <Button size="small" onClick={() => setRecording(r)}>Ghi giao dịch</Button>}
-                    {canMatch && <Button size="small" danger onClick={() => setRejecting(r)}>Từ chối</Button>}
+                    {canDecide && <Button size="small" onClick={() => setRecording(r)}>Ghi giao dịch</Button>}
+                    {canDecide && <Button size="small" danger onClick={() => setRejecting(r)}>Từ chối</Button>}
                   </Space>
                 ),
               }]} />
@@ -88,8 +87,8 @@ export function PaymentReportsTab({ onInvoice }: { onInvoice: (id: number) => vo
             }]} />
         )}
       </QueryState>
-      {canRecord && <RecordModal report={recording} onClose={() => setRecording(null)} />}
-      {canMatch && <RejectModal report={rejecting} onClose={() => setRejecting(null)} />}
+      {canDecide && <RecordModal report={recording} onClose={() => setRecording(null)} />}
+      {canDecide && <RejectModal report={rejecting} onClose={() => setRejecting(null)} />}
     </Space>
   )
 }

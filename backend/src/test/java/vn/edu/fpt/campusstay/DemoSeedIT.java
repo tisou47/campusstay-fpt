@@ -187,17 +187,17 @@ class DemoSeedIT extends IntegrationTest {
 
     @Test
     void demoUtility_septemberAndOctoberEntered_runNotYet() throws Exception {
-        String accountant = bearer(Role.ACCOUNTANT);
-        String periods = mvc.perform(get("/api/v1/admin/utility-periods").header("Authorization", accountant))
+        String manager = bearer(Role.DORM_MANAGER);
+        String periods = mvc.perform(get("/api/v1/admin/utility-periods").header("Authorization", manager))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].month").value(org.hamcrest.Matchers.contains("2026-10-01", "2026-09-01")))
                 .andReturn().getResponse().getContentAsString();
-        String buildings = mvc.perform(get("/api/v1/admin/buildings").header("Authorization", accountant))
+        String buildings = mvc.perform(get("/api/v1/admin/buildings").header("Authorization", manager))
                 .andReturn().getResponse().getContentAsString();
         for (int period : JsonPath.<List<Integer>>read(periods, "$[*].id")) {
             for (int building : JsonPath.<List<Integer>>read(buildings, "$[*].id")) {
                 String rows = mvc.perform(get("/api/v1/admin/utility-periods/" + period + "/readings?buildingId=" + building)
-                        .header("Authorization", accountant)).andReturn().getResponse().getContentAsString();
+                        .header("Authorization", manager)).andReturn().getResponse().getContentAsString();
                 org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Object>>read(rows, "$[?(@.required == true && @.elecCurr == null)]"))
                         .isEmpty();
                 org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Object>>read(rows, "$[?(@.required == true)]")).isNotEmpty();
@@ -207,11 +207,11 @@ class DemoSeedIT extends IntegrationTest {
         int october = JsonPath.read(periods, "$[0].id");
         int domA = jdbc.sql("SELECT id FROM buildings WHERE code = 'DOM_A'").query(Integer.class).single();
         String rows = mvc.perform(get("/api/v1/admin/utility-periods/" + october + "/readings?buildingId=" + domA)
-                .header("Authorization", accountant)).andReturn().getResponse().getContentAsString();
+                .header("Authorization", manager)).andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Integer>>read(rows, "$[?(@.roomNumber == '101')].nights")).containsExactly(76);
         org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Integer>>read(rows, "$[?(@.roomNumber == '104')].nights")).containsExactly(79);
         long fall = jdbc.sql("SELECT id FROM academic_terms WHERE code = 'FALL_2026'").query(Long.class).single();
-        mvc.perform(post("/api/v1/admin/utility-runs").header("Authorization", accountant)
+        mvc.perform(post("/api/v1/admin/utility-runs").header("Authorization", manager)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"termId\":" + fall + "}"))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("TERM_NOT_ENDED"));
     }
@@ -265,12 +265,10 @@ class DemoSeedIT extends IntegrationTest {
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM payment_transactions").query(Long.class).single())
                 .isEqualTo(before);
 
-        for (Role staff : List.of(Role.DORM_MANAGER, Role.ACCOUNTANT)) {
-            mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", bearer(staff))
-                            .contentType(MediaType.APPLICATION_JSON).content(body))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.gateway").value("DEMO"));
-        }
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", bearer(Role.DORM_MANAGER))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gateway").value("DEMO"));
     }
 
     @Test
@@ -328,7 +326,7 @@ class DemoSeedIT extends IntegrationTest {
                         WHERE email LIKE '%@campusstay.test' ORDER BY email""")
                 .query(String.class).list();
         org.assertj.core.api.Assertions.assertThat(rows).containsExactly(
-                "ketoan@campusstay.test ACCOUNTANT true",
+                "quanly2@campusstay.test DORM_MANAGER true",
                 "quanly@campusstay.test DORM_MANAGER true",
                 "quay2@campusstay.test DORM_STAFF true",
                 "quay@campusstay.test DORM_STAFF true");
@@ -566,7 +564,7 @@ class DemoSeedIT extends IntegrationTest {
         try {
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/reconciliations")
                             .file(new org.springframework.mock.web.MockMultipartFile("file", "sao-ke-gia-lap.csv", "text/csv", file))
-                            .param("from", "2026-10-31").param("to", "2026-11-02").header("Authorization", bearer(Role.ACCOUNTANT)))
+                            .param("from", "2026-10-31").param("to", "2026-11-02").header("Authorization", bearer(Role.DORM_MANAGER)))
                     .andExpect(status().isCreated()).andExpect(jsonPath("$.run.matched").value(39))
                     .andExpect(jsonPath("$.run.missing").value(1)).andExpect(jsonPath("$.run.notInBank").value(1))
                     .andExpect(jsonPath("$.run.amountDiffers").value(1)).andExpect(jsonPath("$.run.outgoing").value(1))

@@ -8,7 +8,7 @@ hide footbox
 skinparam maxMessageSize 150
 autonumber
 title Sequence 6: comparing a statement and recording a missing transfer (FR-78, FR-79)
-actor Accountant as U
+actor "Dorm manager" as U
 participant "Reconciliation\nController" as C
 participant "Reconciliation\nService" as S
 participant "Bank\nStatement" as B

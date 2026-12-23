@@ -226,7 +226,7 @@ class ExplanationIT extends AllocationTestBase {
     @Test
     void onlyTheManager() throws Exception {
         long batch = previewId();
-        for (Role role : List.of(Role.DORM_STAFF, Role.ACCOUNTANT, Role.STUDENT)) {
+        for (Role role : List.of(Role.DORM_STAFF, Role.STUDENT)) {
             explain(bearer(role), batch, room).andExpect(status().isForbidden());
         }
         mvc.perform(post(API + "/admin/allocation-batches/" + batch + "/rooms/" + room + "/explanation"))

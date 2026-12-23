@@ -12,7 +12,7 @@ title WF-01 (3/4) Receive the payment
 |CampusStay|
 :Record the transaction once;
 while (Unmatched?\n(BR-TT-05)) is ([yes])
-  |Accountant|
+  |Dorm manager|
   :Match the transfer by hand;
   |CampusStay|
 endwhile ([no])

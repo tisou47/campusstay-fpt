@@ -82,13 +82,12 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
   ])
 })
 
-test('kế toán không thấy mục ngoài quyền, nhóm vẫn còn mục thì giữ', async () => {
-  roles = ['ACCOUNTANT']
+test('quản trị không thấy mục ngoài quyền, nhóm vẫn còn mục thì giữ', async () => {
+  roles = ['SUPER_ADMIN']
   await render()
   expect(items()).not.toContain('Việc cần làm')
-  expect(items()).not.toContain('Sửa chữa')
   expect(items()).not.toContain('Kiểm tra phòng')
-  expect(items()).not.toContain('Tài khoản')
+  expect(items()).not.toContain('Công nợ')
   expect(groupTitles()).toContain('Vận hành')
 })
 
@@ -115,17 +114,17 @@ test('màn hẹp: Esc đóng menu thì focus về nút menu', async () => {
 
 test('chỉ quản lý KTX thấy Bảng tin', () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/announcements'))
-  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false, false])
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false])
 })
 
 test('quản lý và nhân viên KTX thấy Buộc rời', () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/terminations'))
-  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, true, false, false])
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'SUPER_ADMIN'].map(sees)).toEqual([true, true, false])
 })
 
 test('chỉ quản lý KTX thấy Yêu cầu xóa dữ liệu, và mục đó được chọn khi ở trang đó', async () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/students/erasure-requests'))
-  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false, false])
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false])
   await act(async () => root.render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/students/erasure-requests']}><App><StaffLayout /></App></MemoryRouter>
@@ -135,11 +134,10 @@ test('chỉ quản lý KTX thấy Yêu cầu xóa dữ liệu, và mục đó đ
 
 test('chỉ quản lý KTX thấy Ngày gia đình', () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/family-days'))
-  expect(['DORM_MANAGER', 'DORM_STAFF', 'ACCOUNTANT', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false, false])
+  expect(['DORM_MANAGER', 'DORM_STAFF', 'SUPER_ADMIN'].map(sees)).toEqual([true, false, false])
 })
 
-test('nhân viên và lịch trực: ai giữ phiếu sửa chữa đều xem được, kế toán thì không', async () => {
+test('nhân viên và lịch trực: ai giữ phiếu sửa chữa đều xem được', async () => {
   const sees = (r: string) => visibleGroups([r] as Parameters<typeof visibleGroups>[0]).some((g) => g.items.some((i) => i.key === '/staffing'))
   expect(['DORM_STAFF', 'DORM_MANAGER', 'SUPER_ADMIN'].every(sees)).toBe(true)
-  expect(sees('ACCOUNTANT')).toBe(false)
 })

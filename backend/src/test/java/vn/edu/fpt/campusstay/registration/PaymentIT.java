@@ -358,7 +358,7 @@ class PaymentIT extends PaymentTestBase {
         long tx = pay(code(app), TOTAL);
         assertThat(told()).singleElement().asString().contains("sẽ được hoàn lại", "3.000.000 ₫", "bị hủy");
 
-        call(bearer(vn.edu.fpt.campusstay.auth.Role.ACCOUNTANT), "POST", "/admin/payments/transactions/" + tx + "/refund",
+        call(bearer(vn.edu.fpt.campusstay.auth.Role.DORM_MANAGER), "POST", "/admin/payments/transactions/" + tx + "/refund",
                 "{\"refundedOn\":\"2026-12-09\",\"reference\":\"FT999\"}").andExpect(status().isOk());
         assertThat(told().getLast()).contains("3.000.000 ₫", "09/12/2026").doesNotContain("FT999");
     }

@@ -22,7 +22,7 @@ export interface Account {
   lastLoginAt: string | null
 }
 
-const STAFF_ROLES: Role[] = ['DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT', 'SUPER_ADMIN']
+const STAFF_ROLES: Role[] = ['DORM_STAFF', 'DORM_MANAGER', 'SUPER_ADMIN']
 const roleOptions = STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))
 
 /** Staff accounts, SUPER_ADMIN only (spec lát 22, 8). Students are not listed: they come from the import. */

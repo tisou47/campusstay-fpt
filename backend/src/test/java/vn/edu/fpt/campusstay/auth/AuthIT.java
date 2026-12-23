@@ -152,7 +152,7 @@ class AuthIT extends IntegrationTest {
         bootstrapAdmin.run(null);
         assertThat(users.findAll()).singleElement().satisfies(u -> {
             assertThat(u.getEmail()).isEqualTo("boss@fpt.edu.vn");
-            assertThat(u.getRoles()).contains(Role.SUPER_ADMIN, Role.DORM_MANAGER, Role.ACCOUNTANT, Role.DORM_STAFF);
+            assertThat(u.getRoles()).contains(Role.SUPER_ADMIN, Role.DORM_MANAGER, Role.DORM_STAFF);
         });
         login("boss@fpt.edu.vn", "Boss@12345").andExpect(status().isOk());
     }

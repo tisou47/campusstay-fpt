@@ -117,7 +117,7 @@ class ErasureIT extends OperationsTestBase {
     @Test
     void onlyTheManagerDecides_rejectNeedsAReason_andTheStudentMayAskAgain() throws Exception {
         long id = asked(a);
-        for (String who : List.of(staff, accountant, bearer(Role.SUPER_ADMIN), token(a))) {
+        for (String who : List.of(staff, bearer(Role.SUPER_ADMIN), token(a))) {
             call(who, "GET", "/admin/erasure-requests?status=PENDING", null).andExpect(status().isForbidden());
             call(who, "POST", "/admin/erasure-requests/" + id + "/approve", "{}").andExpect(status().isForbidden());
         }

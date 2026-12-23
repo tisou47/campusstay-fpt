@@ -182,15 +182,13 @@ class CreditIT extends RegistrationTestBase {
     }
 
     @Test
-    void staffAndAccountant_readOnly() throws Exception {
+    void staff_readOnly() throws Exception {
         record(manager, an, "2026-12-08", COOKING, 10).andExpect(status().isCreated());
         long v = violationId(an);
-        for (Role role : List.of(Role.DORM_STAFF, Role.ACCOUNTANT)) {
-            String token = bearer(role);
-            call(token, "GET", "/admin/students/" + an + "/credit", null).andExpect(status().isOk());
-            record(token, an, "2026-12-08", COOKING, 10).andExpect(status().isForbidden());
-            cancel(token, an, v, "Ghi nhầm sinh viên cùng phòng").andExpect(status().isForbidden());
-        }
+        String token = bearer(Role.DORM_STAFF);
+        call(token, "GET", "/admin/students/" + an + "/credit", null).andExpect(status().isOk());
+        record(token, an, "2026-12-08", COOKING, 10).andExpect(status().isForbidden());
+        cancel(token, an, v, "Ghi nhầm sinh viên cùng phòng").andExpect(status().isForbidden());
         assertThat(score(an)).isEqualTo(90);
     }
 

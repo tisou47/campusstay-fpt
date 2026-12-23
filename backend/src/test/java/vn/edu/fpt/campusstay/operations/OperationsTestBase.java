@@ -47,7 +47,6 @@ public abstract class OperationsTestBase extends IntegrationTest {
 
     protected String manager;
     protected String staff;
-    protected String accountant;
     protected long buildingA;
     protected long fall;
     protected long spring;
@@ -85,7 +84,6 @@ public abstract class OperationsTestBase extends IntegrationTest {
         clock.set(NOW);
         manager = bearer(Role.DORM_MANAGER);
         staff = bearer(Role.DORM_STAFF);
-        accountant = bearer(Role.ACCOUNTANT);
         buildingA = jdbc.sql("INSERT INTO buildings (code, name) VALUES ('DOM_A', 'Tòa A') RETURNING id").query(Long.class).single();
         fall = term("FALL", 2026, "ACTIVE", "2026-09-07", "2026-12-31");
         spring = term("SPRING", 2027, "OPEN", "2027-01-04", "2027-04-30");

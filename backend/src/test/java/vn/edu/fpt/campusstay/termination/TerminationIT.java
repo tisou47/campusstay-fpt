@@ -158,11 +158,10 @@ class TerminationIT extends OperationsTestBase {
     void roles() throws Exception {
         long id = id(decide(stay, "2026-12-15").andExpect(status().isCreated()));
         call(staff, "GET", ADMIN, null).andExpect(status().isOk());
-        for (String t : List.of(staff, accountant, token(student))) {
+        for (String t : List.of(staff, token(student))) {
             call(t, "POST", ADMIN, body(stay, "SCHOOL", "Lý do đủ dài rồi", "2026-12-15")).andExpect(status().isForbidden());
             call(t, "POST", ADMIN + "/" + id + "/cancel", "{\"reason\":\"Lý do đủ dài rồi\"}").andExpect(status().isForbidden());
         }
-        call(accountant, "GET", ADMIN, null).andExpect(status().isForbidden());
         call(token(student), "GET", ADMIN, null).andExpect(status().isForbidden());
     }
 }

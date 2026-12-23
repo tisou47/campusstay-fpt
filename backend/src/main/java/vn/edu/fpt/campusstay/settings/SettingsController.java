@@ -27,7 +27,7 @@ public class SettingsController {
 
     /** Body: {"KEY": value, ...}; keys not sent keep their value. Values are checked by the service (422). */
     @PutMapping
-    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     List<SettingsService.SettingView> update(@RequestBody Map<String, Object> values) {
         return service.update(values);
     }

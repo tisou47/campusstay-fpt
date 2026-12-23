@@ -11,7 +11,7 @@ import { UtilityPeriodsPage } from './UtilityPeriodsPage'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../api/client', async (original) => ({ ...(await original<object>()), api: vi.fn() }))
-vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn(() => ({ user: { roles: ['ACCOUNTANT'] } })) }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn(() => ({ user: { roles: ['DORM_MANAGER'] } })) }))
 
 const RUN: UtilityRun = {
   id: 7, termId: 1, termName: 'FALL2026', months: ['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01'],
@@ -24,7 +24,7 @@ beforeEach(() => {
   const media = { matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }
   vi.stubGlobal('matchMedia', () => media)
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['ACCOUNTANT'] } } as unknown as ReturnType<typeof useAuth>)
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_MANAGER'] } } as unknown as ReturnType<typeof useAuth>)
   root = createRoot(document.body.appendChild(document.createElement('div')))
 })
 afterEach(() => {

@@ -43,11 +43,11 @@ class AuditPointsIT extends OperationsTestBase {
                         VALUES (?, ?, 'UTILITY', 80000, 0, 'UNPAID', now(), now()) RETURNING id""")
                 .params(s, fall).query(Long.class).single();
         long tx = transaction("UNMATCHED", 80_000, 0);
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/match", "{\"invoiceId\":" + invoice + "}")
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/match", "{\"invoiceId\":" + invoice + "}")
                 .andExpect(status().isOk());
         Row r = only("TRANSACTION_MATCH");
         assertThat(r.targetType() + r.targetId()).isEqualTo("TRANSACTION" + tx);
-        assertThat(r.actorRoles()).isEqualTo("ACCOUNTANT");
+        assertThat(r.actorRoles()).isEqualTo("DORM_MANAGER");
         assertThat((String) JsonPath.read(r.before(), "$.result")).isEqualTo("UNMATCHED");
         assertThat((String) JsonPath.read(r.after(), "$.result")).isEqualTo("MATCHED");
         assertThat(num(r.after(), "$.invoiceId")).isEqualTo(invoice);
@@ -57,13 +57,13 @@ class AuditPointsIT extends OperationsTestBase {
     void transactionRefundAudited() throws Exception {
         long tx = transaction("OVERPAID", 1_000_000, 200_000);
         String body = "{\"refundedOn\":\"2026-12-09\",\"reference\":\"FT9\"}";
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", body).andExpect(status().isOk());
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", body).andExpect(status().isOk());
         Row r = only("TRANSACTION_REFUND_MARKED");
         assertThat(r.targetType() + r.targetId()).isEqualTo("TRANSACTION" + tx);
         assertThat(num(r.after(), "$.amount")).isEqualTo(200_000);
         assertThat((String) JsonPath.read(r.after(), "$.refundedOn")).isEqualTo("2026-12-09");
         assertThat((String) JsonPath.read(r.after(), "$.reference")).isEqualTo("FT9");
-        call(accountant, "POST", "/admin/payments/transactions/" + tx + "/refund", body).andExpect(status().isUnprocessableContent());
+        call(manager, "POST", "/admin/payments/transactions/" + tx + "/refund", body).andExpect(status().isUnprocessableContent());
         assertThat(none()).isEqualTo(1);
     }
 

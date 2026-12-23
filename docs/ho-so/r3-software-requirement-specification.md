@@ -18,8 +18,9 @@ date: December 2026
 | 15/12/2026 | M | Lê Thành Minh Trung | Results of NFR-07 and NFR-08 measured on the production server; the test computer used a mobile phone connection |
 | 19/12/2026 | M | Lê Thành Minh Trung | AI-01 measured on the production server: the model `claude-opus-5-5` meets the threshold (10 of 10 rooms, 5.5 to 8.5 s); the survey answers sent to the AI now carry their meaning |
 | 20/12/2026 | M | Lê Thành Minh Trung | Booking transitions: the leave reason is needed only when leaving before the term ends; caption of the no-show workflow follows the default no-show refund of 0% |
-| 20/12/2026 | M | Lê Thành Minh Trung | External interfaces EI-06 and EI-08 name the staff who exchange the file: dorm manager or super admin import the student list, the accountant exports the refund list |
+| 20/12/2026 | M | Lê Thành Minh Trung | External interfaces EI-06 and EI-08 name the staff who exchange the file: who imports the student list and who exports the refund list |
 | 23/12/2026 | A | Lê Thành Minh Trung | This version describes the main branch after v3.0.0: the thirteen modules added after the submission (WF-05 to WF-08, BR-DK-09 to BR-DB-10, UC-32 to UC-59, FR-50 to FR-79, TR-67 to TR-101, NS-13 to NS-20, AI-02, UI-41 to UI-58, EI-11 to EI-13). The submitted v3.0.0 stays unchanged at its tag |
+| 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions (actor table, BR-TK-01, use cases, permission matrix, FR-65, FR-75, FR-76, FR-79, workflow and use case diagrams) |
 
 ## 1. Introduction
 
@@ -31,7 +32,7 @@ The requirements describe the system as built: they were written from the source
 
 ### 1.2 Scope
 
-The scope, the core workflows WF-01 to WF-04 and the items left out are defined in Report 1 section 5. In short, CampusStay covers one dormitory term from end to end: students register or renew and pay by bank transfer, the manager allocates rooms, staff check students in and out with an inspection record, utilities are billed once per term, and accountants follow refunds and debts. A web application serves staff and students; an Android application serves students.
+The scope, the core workflows WF-01 to WF-04 and the items left out are defined in Report 1 section 5. In short, CampusStay covers one dormitory term from end to end: students register or renew and pay by bank transfer, the manager allocates rooms, staff check students in and out with an inspection record, utilities are billed once per term, and the manager follows refunds and debts. A web application serves staff and students; an Android application serves students.
 
 After the v3.0.0 submission thirteen modules were added to the main branch: maintenance requests, room change and bed swap, announcements, leave decisions during the term, the room asset register, scheduled room checks, the second registration round and late check-in, payment reports, privacy, family days, staff buildings and shifts, the next-term forecast with an AI comment, and bank statement reconciliation. They add the workflows WF-05 to WF-08 (section 4.1). This part was done after the v3.0.0 submission and is not among the commitment items of Report 5; its requirements are all of priority Should. Every student function of these modules is in the student web and in the Android app; the staff functions are in the staff web only.
 
@@ -54,7 +55,7 @@ The table lists business terms only. The third column is the Vietnamese text sho
 | Bed | One place in a room. A student holds a bed through a booking. | Giường |
 | Booking | A student's stay on one bed in one term, from assignment to check-out. | Đang ở (and other statuses in section 4.4) |
 | Invoice | A bill to one student: term fee, damage, overstay, room price difference or utilities. Its code is the bank transfer content. | Hóa đơn |
-| Refund queue | Money the dormitory owes students. Accountants transfer it outside the system and mark each item as refunded. | Cần hoàn |
+| Refund queue | Money the dormitory owes students. The dorm manager transfers it outside the system and marks each item as refunded. | Cần hoàn |
 | Inspection record | The list of room items and their condition (good, damaged, missing) with photos, made at check-in and at check-out. | Biên bản nhận phòng, Biên bản trả phòng |
 | Door code | The code of a room's door lock, shown only to the students staying in that room. | Mã cửa |
 | Checkout statement | The money a student owes or is owed when leaving, sent for the student to accept or dispute. | Bảng kê trả phòng |
@@ -78,7 +79,7 @@ The table lists business terms only. The third column is the Vietnamese text sho
 | Room check run | One round of checking a fixed list of rooms against the asset register, opened by a check schedule. | Đợt kiểm tra phòng |
 | Second round | A registration round after the term has started, for free beds only, with its own move-in day. | Đợt 2 |
 | Late check-in | Permission to check in after the check-in deadline, on a day the manager approves. | Nhận phòng muộn |
-| Payment report | A student's statement that an invoice was paid by bank transfer, checked by the accountant. | Báo đã chuyển khoản |
+| Payment report | A student's statement that an invoice was paid by bank transfer, checked by the manager. | Báo đã chuyển khoản |
 | Bank reconciliation | One comparison of a bank statement file with the transactions recorded for a range of days. | Đối soát |
 | Difference | A statement line or a transaction that the reconciliation could not match: missing in the system, not in the bank, or amount differs. | Chỗ lệch |
 | Erasure | Anonymising a student who asked for it: personal data are erased while money and stay records are kept. | Xóa dữ liệu (ẩn danh) |
@@ -92,21 +93,20 @@ Table: Business terms
 ## 2. Actors & User Classes
 
 Actors are roles, not people. The five human roles are the values of the `Role` enum; what each role may call is set in `SecurityConfig` and in the `@PreAuthorize` rules of each controller (permission matrix in section 4.3). The system also has external systems and one time actor.
-<!-- src: grep "enum Role" auth/Role.java → STUDENT, DORM_STAFF, DORM_MANAGER, ACCOUNTANT, SUPER_ADMIN (5) -->
+<!-- src: grep "enum Role" auth/Role.java → STUDENT, DORM_STAFF, DORM_MANAGER, SUPER_ADMIN (4) -->
 <!-- src: grep -rl "implements DailyJob\|implements InstantJob" backend/src/main/java | wc -l → 17 -->
 
 | Actor | Type | Description | Goals | Frequency of use |
 |---|---|---|---|---|
 | Student (`STUDENT`) | Primary, human | A student of the campus who lives in, or wants a bed in, the dormitory. Signs in with student code and an email OTP on the web or the Android app. | Get a bed, pay, check in and out, see invoices, refunds, door code and credit score; report problems in the room, ask for a room change, register relatives for family days, manage own personal data. | Several times in each term: registration, payment, check-in, check-out. |
 | Dorm staff (`DORM_STAFF`) | Primary, human | Front-desk staff of the dormitory. | Check students in and out, transfer beds, inspect rooms, enter meter readings, finish room tasks, repair reported problems, check rooms on schedule, let family day guests in and out. | Daily, most in the check-in and check-out weeks. |
-| Dorm manager (`DORM_MANAGER`) | Primary, human | Manages the dormitory: terms, rooms, prices, allocation and decisions. | Set up terms, allocate rooms, decide disputes, record violations, change settings, decide room changes, late check-ins and erasure requests, post announcements, plan staff shifts, read the next-term forecast. | Weekly, daily around the start and end of a term. |
-| Accountant (`ACCOUNTANT`) | Primary, human | Handles money for the dormitory. | Match bank transfers, pay refunds, issue utility bills, follow and write off debts, handle payment reports, reconcile the bank statement. | Weekly, daily in payment periods. |
+| Dorm manager (`DORM_MANAGER`) | Primary, human | Manages the dormitory: terms, rooms, prices, allocation, decisions and money. | Set up terms, allocate rooms, decide disputes, record violations, change settings, decide room changes, late check-ins and erasure requests, post announcements, plan staff shifts, read the next-term forecast; match bank transfers, pay refunds, issue utility bills, follow and write off debts, handle payment reports, reconcile the bank statement. | Weekly, daily around the start and end of a term and in payment periods. |
 | System administrator (`SUPER_ADMIN`) | Primary, human | Administers staff accounts. | Create staff accounts, assign roles, lock accounts, reset passwords, check the audit log. | When staff join or leave. |
 | Email service (SMTP) | Secondary, external system | Delivers OTP codes, temporary passwords, allocation results and debt reminders. The development build uses Mailpit. | Receive mail from CampusStay. | On each OTP request and notice. |
 | Firebase Cloud Messaging | Secondary, external system | Delivers push notifications to the Android app (`PushClient`). Without a key push is off and the in-app list still has every notice. | Receive push messages from CampusStay. | On each notice to a student. |
 | SePay | Secondary, external system | Watches the dormitory bank account and calls the payment webhook with each incoming transfer, signed with a secret key (`SepayAdapter`). | Report incoming transfers. | On each bank transfer. |
 | VietQR image service | Secondary, external system | Draws the QR code for a transfer; the server builds the image address with bank, account, amount and transfer content. | Return a QR image. | Each time an unpaid invoice is shown. |
-| AI service (Claude API) | Secondary, external system | Writes a short explanation of why the students of one room match, from anonymous survey answers and scores (AI-01), and a comment on the next-term forecast from totals only (AI-02). Without a key both features are off. | Return an explanation or a comment. | When the manager asks about a room that has no saved explanation, or the manager or accountant asks for a comment on figures not commented before. |
+| AI service (Claude API) | Secondary, external system | Writes a short explanation of why the students of one room match, from anonymous survey answers and scores (AI-01), and a comment on the next-term forecast from totals only (AI-02). Without a key both features are off. | Return an explanation or a comment. | When the manager asks about a room that has no saved explanation, or asks for a comment on figures not commented before. |
 | Scheduler (time) | Time actor | `JobScheduler` runs every 60 seconds. It runs the daily jobs once for each business day not yet done and the instant jobs on every run (section 4.5). | Expire holds, move term status, mark no-shows and overstays, send reminders, check the audit log. | Every minute. |
 
 Table: Actors
@@ -117,7 +117,7 @@ Student data comes from a CSV or Excel file imported by staff (BR-TK-06). The co
 
 ## 3. Business Rules
 
-The rules below come from the team's business rule catalogue, in the same order and with the same codes. A code never changes; a withdrawn rule keeps its row. Values written as `NAME` are business settings that the manager or accountant can change on the Settings screen within allowed limits (BR-TK-07); the defaults in brackets are placeholders until the dormitory gives real values.
+The rules below come from the team's business rule catalogue, in the same order and with the same codes. A code never changes; a withdrawn rule keeps its row. Values written as `NAME` are business settings that the manager can change on the Settings screen within allowed limits (BR-TK-07); the defaults in brackets are placeholders until the dormitory gives real values.
 <!-- src: grep -c '^| BR-' docs/nghiep-vu/quy-tac.md → 149 -->
 
 Type follows Wiegers: **Fact** (a true statement about the business), **Constraint** (limits what may happen), **Action enabler** (a condition that triggers an action), **Inference** (new knowledge derived from facts), **Computation** (a formula). Enforcement is **hard** when the system blocks or performs the action, **soft** when it depends on a person following a procedure or only warns.
@@ -146,19 +146,19 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-TT-02 | Withdrawn. | — | Team-defined | — | Replaced by BR-TT-03: no deposit. |
 | BR-TT-03 | No deposit is charged; the registration invoice has only the term fee, and deposits collected before became refund queue items for the full amount. | Constraint | FPT: Dormitory Handbook (no separate deposit) · Leader decision 13/12/2026 | hard | Deposit fields stay in the API for the released app and are always 0 for new settlements. |
 | BR-TT-04 | Students pay by VietQR bank transfer to the dormitory account, with the invoice code in the transfer content. | Fact | Team-defined | hard | Bank details are the settings `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`. |
-| BR-TT-05 | The bank reports transfers through the SePay webhook with a secret key; each transaction is recorded only once, and a transfer that matches no invoice is matched by hand by the accountant. | Constraint | Team-defined | hard | — |
+| BR-TT-05 | The bank reports transfers through the SePay webhook with a secret key; each transaction is recorded only once, and a transfer that matches no invoice is matched by hand by the manager. | Constraint | Team-defined | hard | — |
 | BR-TT-06 | An underpayment leaves the invoice partially paid until the rest arrives; an overpayment sends the excess to the refund queue; a payment to an invoice that is already paid or cancelled is refunded in full. | Inference | Team-defined | hard | — |
 | BR-TT-07 | A full payment after the hold ended restores the application as if paid on time while quota remains (for renewal, while the old bed is still free); otherwise the invoice is cancelled and the payment refunded in full. | Inference | Team-defined | hard | — |
-| BR-TT-08 | Money owed to students sits in the refund queue; the accountant transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | Team-defined | hard | — |
+| BR-TT-08 | Money owed to students sits in the refund queue; the manager transfers it outside the system and records it as refunded with the date and a reference; the system never sends money. | Constraint | Team-defined | hard | — |
 | BR-TT-09 | Damage and overstay invoices are due in 14 days, room price difference invoices in 7 days, and utility invoices in `UTILITY_DUE_DAYS` days (default 10). | Computation | Leader decision 15/12/2026 · Team-defined | hard | — |
 | BR-TT-10 | The demo build has a button that simulates a bank transfer: staff may use it for any invoice, a student only for their own. The production build does not have it. | Constraint | Team-defined | hard | — |
 | BR-TT-11 | A student may report a transfer for their own invoice that still has money owed, or for a registration invoice cancelled because its hold expired in the last 7 days. A report does not mark the invoice paid. One report per invoice may be waiting at a time; after 3 refused reports the student must go to the dormitory office. | Constraint | Leader decision 23/12/2026 | hard | — |
 | BR-TT-12 | The first report made while the hold is still running keeps the place for at least `PAYMENT_REPORT_HOLD_HOURS` hours (default 24) from the report, once per invoice. If that report is refused, the hold goes back to its old end, but no less than 2 hours from the refusal; later reports do not change the hold. | Action enabler | Leader decision 23/12/2026 | hard | — |
-| BR-TT-13 | A report closes when a transaction is applied to its invoice: a late SePay report, a manual match, or a transfer the accountant records by hand from the bank statement. Only the accountant records by hand; the accountant and the manager may refuse a report, with a reason. | Constraint | Leader decision 23/12/2026 | hard | — |
-| BR-TT-14 | A bank reference is recorded only once. When SePay reports a transfer already recorded by hand with the same reference and amount, nothing is added; when the amount differs, or the content names another invoice, the transfer stays unmatched with a note for the accountant. | Constraint | Leader decision 23/12/2026 | hard | — |
-| BR-TT-15 | The accountant or the manager uploads a bank statement file for a range of days to compare the money in with the recorded transactions. A line with money that cannot be read refuses the whole file. The file is not kept; only the lines that differ are stored. | Constraint | Leader decision 23/12/2026 | hard | — |
+| BR-TT-13 | A report closes when a transaction is applied to its invoice: a late SePay report, a manual match, or a transfer the manager records by hand from the bank statement. The manager records by hand or refuses a report, with a reason; dorm staff only view reports. | Constraint | Leader decision 23/12/2026 | hard | — |
+| BR-TT-14 | A bank reference is recorded only once. When SePay reports a transfer already recorded by hand with the same reference and amount, nothing is added; when the amount differs, or the content names another invoice, the transfer stays unmatched with a note for the manager. | Constraint | Leader decision 23/12/2026 | hard | — |
+| BR-TT-15 | The manager uploads a bank statement file for a range of days to compare the money in with the recorded transactions. A line with money that cannot be read refuses the whole file. The file is not kept; only the lines that differ are stored. | Constraint | Leader decision 23/12/2026 | hard | — |
 | BR-TT-16 | A statement line matches a transaction with the same bank reference and amount. With different references, it matches one with the same amount and the same invoice code no more than 1 day apart when each side has exactly one such candidate; several alike are left to a person. Everything else falls in one of three differences: missing in the system, not in the bank, amount differs. | Inference | Leader decision 23/12/2026 | hard | — |
-| BR-TT-17 | Only the accountant records a missing transfer on an invoice, under the usual rules for underpayment, overpayment and late payment. The accountant and the manager close a difference with a note, but nobody closes the difference of a transaction they recorded by hand. The system never corrects or deletes money. A late SePay transfer with another reference but the same invoice and amount, no more than 1 day from a transfer recorded by hand, waits for a person instead of being applied; when SePay reports such a transfer after a reconciliation, the statement must be compared again before recording. | Constraint | Leader decision 23/12/2026 | hard | — |
+| BR-TT-17 | Only the manager records a missing transfer on an invoice, under the usual rules for underpayment, overpayment and late payment. The manager closes a difference with a note, but nobody closes the difference of a transaction they recorded by hand. The system never corrects or deletes money. A late SePay transfer with another reference but the same invoice and amount, no more than 1 day from a transfer recorded by hand, waits for a person instead of being applied; when SePay reports such a transfer after a reconciliation, the statement must be compared again before recording. | Constraint | Leader decision 23/12/2026 | hard | — |
 | BR-TT-18 | Comparing a range again replaces the open differences of earlier comparisons in that range with the new result; a difference already closed keeps its note. | Action enabler | Leader decision 23/12/2026 | hard | — |
 | BR-TT-19 | When the person who uploads a statement recorded by hand any of the transactions that the comparison matched, the run shows a warning with their number to everyone who opens it; nothing is blocked. | Action enabler | Leader decision 23/12/2026 | soft: a warning only | — |
 | BR-XP-01 | Allocation runs per room type and gender; students who paid earlier are placed first, a roommate group goes into one room, and a group larger than the room is not placed. | Constraint | Leader decision 15/12/2026 · Team-defined | hard | The manager may choose, for one preview, to split groups larger than the room. |
@@ -189,7 +189,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-BT-03 | Damage to a shared item of the room is split among the students staying there by the largest remainder method to the thousand dong; each roommate is told their share and the dispute deadline. | Computation | Team-defined | hard | — |
 | BR-BT-04 | A student may dispute the checkout statement or their share, with a reason of at least 20 characters; the manager decides each charge (keep, reduce or waive) with a reason of any length, and the decision is final. | Constraint | Leader decision 15/12/2026 · Team-defined | hard | — |
 | BR-BT-05 | A dispute shows the check-in and check-out photos side by side, with the hash and the time of each photo. | Fact | Team-defined | hard | — |
-| BR-BT-06 | A student who has left (holds no bed) and has an overdue invoice gets one push and one email, then one every 30 days, until the debt is paid or the accountant writes it off with a reason of at least 20 characters; a write-off cancels an unpaid invoice and lowers a partly paid one to the amount paid, without refund. | Action enabler | Leader decision 13/12/2026 | hard | Registration invoices are not debts: their application expires instead. |
+| BR-BT-06 | A student who has left (holds no bed) and has an overdue invoice gets one push and one email, then one every 30 days, until the debt is paid or the manager writes it off with a reason of at least 20 characters; a write-off cancels an unpaid invoice and lowers a partly paid one to the amount paid, without refund. | Action enabler | Leader decision 13/12/2026 | hard | Registration invoices are not debts: their application expires instead. |
 | BR-HOAN-01 | The term fee refunded when leaving early is price × remaining days ÷ term days × refund percent, rounded down to the thousand. | Computation | Team-defined | hard | — |
 | BR-HOAN-02 | Withdrawn. | — | Team-defined | — | Replaced by BR-HOAN-03 to BR-HOAN-05: one percent per leave reason. |
 | BR-HOAN-03 | A student who asks to leave, including when reserved or dropped, gets `REFUND_PERCENT_VOLUNTARY` (default 0%) of the term fee; the automatic forced leave uses this percent. | Computation | FPT: Dormitory Handbook (no refund when cancelling mid-term) · Leader decision 13/12/2026 | hard | — |
@@ -211,11 +211,11 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-DN-07 | A room taken out of use during the term but with nights stayed still accepts meter readings. | Constraint | Leader decision 13/12/2026 | hard | — |
 | BR-DN-08 | A new reading lower than the previous one is rejected; usage more than 5 times the average of the three previous months gives a warning. | Constraint | Team-defined | hard (lower reading) · soft (warning) | — |
 | BR-UT-01 | Each student has a credit score equal to `CREDIT_START` (default 100) minus the points of violations not cancelled; the score is calculated when needed, not stored, and may be negative. | Computation | FPT: Dormitory Handbook · Leader decisions 13/12/2026, 14/12/2026 | hard | — |
-| BR-UT-02 | Only the dorm manager records a violation, with a date not after today, a description of 10 to 500 characters and 1 to 100 points; staff and accountants only view, and the student is notified in the app. | Constraint | FPT: Dormitory Handbook · Leader decisions 13/12/2026, 14/12/2026 | hard | — |
+| BR-UT-02 | Only the dorm manager records a violation, with a date not after today, a description of 10 to 500 characters and 1 to 100 points; dorm staff only view, and the student is notified in the app. | Constraint | FPT: Dormitory Handbook · Leader decisions 13/12/2026, 14/12/2026 | hard | — |
 | BR-UT-03 | Cancelling a violation needs a reason; a cancelled violation stays visible and cannot be edited, and every record and cancel goes into the audit log. | Constraint | Leader decision 13/12/2026 | hard | — |
 | BR-UT-04 | Moved to UI: see section 5. | — | Leader decision 13/12/2026 | — | A screen requirement (where students see their score), not a business rule. |
 | BR-UT-05 | A renewal or new application from a student whose score is below `CREDIT_MIN_TO_REGISTER` (default 50) is refused with the reason shown on the registration screen; a score equal to the minimum is accepted, and applications made earlier are not cancelled. | Constraint | FPT: Dormitory Handbook (credit is a criterion for the next term) · Leader decision 13/12/2026 | hard | — |
-| BR-TK-01 | There are five roles, student, dorm staff, dorm manager, accountant and administrator, and each function is open only to the roles that need it. | Constraint | Team-defined | hard | — |
+| BR-TK-01 | There are four roles, student, dorm staff, dorm manager and administrator, and each function is open only to the roles that need it. | Constraint | Team-defined | hard | — |
 | BR-TK-02 | Students sign in with their student code and a 6-digit OTP sent to their university email; the code lives 5 minutes and dies after 5 wrong tries, a new code needs 60 seconds since the last and at most 5 codes per hour, and the answer never reveals whether a student code exists. | Constraint | Team-defined | hard | — |
 | BR-TK-03 | Staff sign in with email and password; a web session lasts 8 hours and a student app session 30 days, and locking, unlocking, changing role, changing password or signing out everywhere ends every older session at once. | Constraint | Team-defined | hard | — |
 | BR-TK-04 | Each staff member has their own account; the administrator creates accounts, assigns roles, locks and resets passwords, a temporary password is emailed, lasts 72 hours and must be changed at first sign-in, accounts are never deleted, and at least one administrator always stays unlocked. | Constraint | Leader decision 13/12/2026 · Team-defined | hard | — |
@@ -270,7 +270,7 @@ Source: "FPT: Dormitory Handbook" is the FPT University Dormitory Handbook (Hòa
 | BR-DB-07 | Confidence is "Trung bình" (medium) when both renewals and new students come from the same season, otherwise "Thấp" (low); there is no "high". The formula checks itself on each past term using only the figures before that term. A forecast range is shown only when at least 3 terms could be checked. | Inference | Leader decision 23/12/2026 | hard | — |
 | BR-DB-08 | Expected fee income = forecast residents × the room price of that term. A room type without a price is not counted and is named. | Computation | Leader decision 23/12/2026 | hard | — |
 | BR-DB-09 | The AI only writes a comment from the totals and computes no number. No name, student code, email, id, room number or source note is sent. A comment with a number that is not in the data sent is dropped whole. The same figures reuse the saved comment. | Constraint | Leader decision 23/12/2026 | hard | — |
-| BR-DB-10 | The dorm manager and the accountant may view the forecast; only the dorm manager changes past-term figures. | Constraint | Leader decision 23/12/2026 | hard | — |
+| BR-DB-10 | Only the dorm manager views the forecast and changes past-term figures. | Constraint | Leader decision 23/12/2026 | hard | — |
 | BR-NK-01 | Each sensitive action writes one audit log entry, with who, when (real time), before and after, in the same transaction as the action. | Constraint | Team-defined | hard | — |
 | BR-NK-02 | Audit entries form a hash chain, and nobody can add or delete an entry by hand. | Constraint | Team-defined | hard | — |
 | BR-NK-03 | Integrity is checked daily and on demand, finding edited entries, a broken chain, and inspection photos that were changed or lost. | Action enabler | Team-defined | hard | — |
@@ -283,11 +283,11 @@ Table: Business rules
 
 ### 4.1 Business Flows
 
-A term runs through four core workflows. Before the term, students register or renew and pay the term fee (WF-01). When registration closes, the manager allocates rooms to paid applications (WF-02). During the term, staff check students in, move them between beds when needed, and check them out at the end with a statement the student can dispute (WF-03). After the term ends, the accountant bills electricity and water over the allowance and follows unpaid invoices until they are paid or written off (WF-04). The scheduler moves the flows on when nobody acts: it expires unpaid holds, marks no-shows and overstays, settles unanswered statements and sends debt reminders.
+A term runs through four core workflows. Before the term, students register or renew and pay the term fee (WF-01). When registration closes, the manager allocates rooms to paid applications (WF-02). During the term, staff check students in, move them between beds when needed, and check them out at the end with a statement the student can dispute (WF-03). After the term ends, the manager bills electricity and water over the allowance and follows unpaid invoices until they are paid or written off (WF-04). The scheduler moves the flows on when nobody acts: it expires unpaid holds, marks no-shows and overstays, settles unanswered statements and sends debt reminders.
 
 Each diagram has one lane per actor and one for CampusStay; every decision names the business rule that decides it. To stay readable on an A4 page, each workflow is drawn in parts, numbered in the title (for example 2/4). A lettered circle at the bottom of one part continues at the circle with the same letter at the top of the next part.
 
-**Overview of one term.** The four workflows run one after another for every term: the student registers and pays, the manager allocates rooms, staff check students in and out, and the accountant bills utilities and follows debts. The figure shows the whole path and where it ends early.
+**Overview of one term.** The four workflows run one after another for every term: the student registers and pays, the manager allocates rooms, staff check students in and out, and the manager bills utilities and follows debts. The figure shows the whole path and where it ends early.
 
 ![Overview of one term | One term runs from registration to the last invoice; a late or unpaid application and a no-show end the path early.](../diagrams/r3-wf-00-overview.png)
 
@@ -319,7 +319,7 @@ The first outline of this document named this workflow "Register and pay the dep
 
 ![WF-03 part 4: Dispute and settlement | The student can dispute the statement, and the scheduler settles it if the student does not answer.](../diagrams/r3-wf-03d-settle.png)
 
-**WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the accountant opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the accountant may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
+**WF-04 Bill utilities and track debt.** Trigger: the month ends (readings) and later the term ends (billing). Staff enter meter readings each month; after the term the manager opens the utility run, previews the split and issues one invoice per student. Invoices not paid by the due date appear as debts; students who have left get reminders and the manager may write a debt off. Result: every room's usage over the allowance is billed once. Main exceptions: a lower reading (BR-DN-08), missing readings, a debt that will not be collected (BR-BT-06).
 
 ![WF-04 part 1: Meter readings | A meter reading lower than the last one is rejected, and an unusually high one is only warned about.](../diagrams/r3-wf-04a-readings.png)
 
@@ -337,7 +337,7 @@ The first outline of this document named this workflow "Register and pay the dep
 
 ![WF-06: Check rooms on a schedule | A run checks a fixed list of rooms against the register, and rooms left get one make-up run.](../diagrams/r3-wf-06-room-check.png)
 
-**WF-07 Check money the system did not see.** Trigger: a student reports a transfer, or the accountant has the bank statement. The report keeps the place for a while; the accountant compares the statement with the recorded transactions and settles each difference. Result: a missing transfer is recorded on its invoice, or a difference is closed with a note. Main exceptions: a file that cannot be read (BR-TT-15), a bank reference already recorded (BR-TT-14), the person who recorded a transaction by hand closing its difference (BR-TT-17).
+**WF-07 Check money the system did not see.** Trigger: a student reports a transfer, or the manager has the bank statement. The report keeps the place for a while; the manager compares the statement with the recorded transactions and settles each difference. Result: a missing transfer is recorded on its invoice, or a difference is closed with a note. Main exceptions: a file that cannot be read (BR-TT-15), a bank reference already recorded (BR-TT-14), the person who recorded a transaction by hand closing its difference (BR-TT-17).
 
 ![WF-07: Check money the system did not see | Money missing in the system is recorded only from a statement line with a bank reference, under the normal payment rules.](../diagrams/r3-wf-07-money-check.png)
 
@@ -376,12 +376,12 @@ The system has 59 use cases at user-goal level; UC-32 to UC-59 belong to the mod
 | UC-20 | Decide a damage dispute | Dorm manager | Keep, reduce or waive each disputed charge. | WF-03 |
 | UC-21 | Record and cancel a violation | Dorm manager | Record a violation with points, or cancel one with a reason. | — |
 | UC-22 | Enter utility meter readings | Dorm staff | Enter each room's monthly readings on screen or by CSV. | WF-04 |
-| UC-23 | Issue the term utility bill | Accountant | Open, preview and issue the utility run of an ended term. | WF-04 |
-| UC-24 | Match a bank transfer manually | Accountant | Attach a transfer the system could not match to an invoice. | WF-01 |
-| UC-25 | Record a refund as paid or bounced | Accountant | Mark a refund item as transferred, or as returned by the bank. | WF-03 |
-| UC-26 | Follow and write off debts | Accountant | See overdue invoices, export them, and write off a debt with a reason. | WF-04 |
+| UC-23 | Issue the term utility bill | Dorm manager | Open, preview and issue the utility run of an ended term. | WF-04 |
+| UC-24 | Match a bank transfer manually | Dorm manager | Attach a transfer the system could not match to an invoice. | WF-01 |
+| UC-25 | Record a refund as paid or bounced | Dorm manager | Mark a refund item as transferred, or as returned by the bank. | WF-03 |
+| UC-26 | Follow and write off debts | Dorm manager | See overdue invoices, export them, and write off a debt with a reason. | WF-04 |
 | UC-27 | Manage staff accounts | System administrator | Create accounts, assign roles, lock, unlock and reset passwords. | — |
-| UC-28 | Change business settings | Dorm manager, Accountant | Change a business parameter within its allowed range. | — |
+| UC-28 | Change business settings | Dorm manager | Change a business parameter within its allowed range. | — |
 | UC-29 | Verify audit log integrity | Dorm manager, System administrator | Browse the audit log and check that it was not altered. | — |
 | UC-30 | Complete a room check and door-code task | Dorm staff | Check the room after a check-out and set a new door code. | WF-03 |
 | UC-31 | Run scheduled jobs | Scheduler | Move terms, holds, bookings and reminders on with time (section 4.5). | WF-01, WF-03, WF-04 |
@@ -400,7 +400,7 @@ The system has 59 use cases at user-goal level; UC-32 to UC-59 belong to the mod
 | UC-44 | Request a late check-in | Student, Dorm staff | Ask, once per term, to check in after the deadline on a chosen day; staff may record the request for the student. | — |
 | UC-45 | Decide a late check-in request | Dorm manager | Approve a late check-in up to a day, or refuse it with a reason. | — |
 | UC-46 | Report a bank transfer | Student | Tell the dormitory that an invoice was paid by transfer, with the amount, the day and the bank reference. | WF-07 |
-| UC-47 | Handle a payment report | Accountant, Dorm manager | Record the transfer by hand from the bank statement (accountant), or refuse the report with a reason. | WF-07 |
+| UC-47 | Handle a payment report | Dorm manager | Record the transfer by hand from the bank statement, or refuse the report with a reason. | WF-07 |
 | UC-48 | Read the privacy notice and download own data | Student | Read the notice on personal data, mark it read and download one's own data as a file. | — |
 | UC-49 | Request erasure of personal data | Student | Ask for one's personal data to be erased once nothing is left open. | — |
 | UC-50 | Decide an erasure request | Dorm manager | Approve a request, which anonymises the student, or refuse it with a reason. | — |
@@ -409,10 +409,10 @@ The system has 59 use cases at user-goal level; UC-32 to UC-59 belong to the mod
 | UC-53 | Check family day guests in and out | Dorm staff | At the front desk, check identity papers and record each guest coming in and going out. | — |
 | UC-54 | Assign buildings and shifts | Dorm manager | Give staff their buildings and weekly shifts, and change one week on its own. | WF-05 |
 | UC-55 | Hand over a staff member's tickets | Dorm manager | Move all unfinished tickets of one person to another person, or return them to the queue. | WF-05 |
-| UC-56 | View the next-term forecast | Dorm manager, Accountant | See the expected residents and fee income of the next term by room type and gender, with an AI comment. | — |
+| UC-56 | View the next-term forecast | Dorm manager | See the expected residents and fee income of the next term by room type and gender, with an AI comment. | — |
 | UC-57 | Enter past-term figures | Dorm manager | Add, change or delete the totals of an ended term that is not in the system. | — |
-| UC-58 | Reconcile a bank statement | Accountant, Dorm manager | Upload the bank statement of a range of days and see what matches and what differs. | WF-07 |
-| UC-59 | Settle a reconciliation difference | Accountant, Dorm manager | Record a missing transfer on an invoice (accountant), or close a difference with a note. | WF-07 |
+| UC-58 | Reconcile a bank statement | Dorm manager | Upload the bank statement of a range of days and see what matches and what differs. | WF-07 |
+| UC-59 | Settle a reconciliation difference | Dorm manager | Record a missing transfer on an invoice, or close a difference with a note. | WF-07 |
 
 Table: Use cases
 
@@ -426,11 +426,11 @@ The dorm manager can also do every use case of the dorm staff, so the front desk
 
 ![Use cases of the dorm manager | The manager alone sets up terms, runs allocation, decides disputes and changes the settings.](../diagrams/r3-usecase-manager.png)
 
-![Use cases of the accountant, administrator and scheduler | The accountant handles money, the administrator handles accounts, and the scheduler moves the time-based steps.](../diagrams/r3-usecase-finance.png)
+![Money and account use cases of the manager, administrator and scheduler | The manager handles money, the administrator handles accounts, and the scheduler moves the time-based steps.](../diagrams/r3-usecase-finance.png)
 
 ![Use cases added after v3.0.0: the student | Every student use case of the added modules is open in the web and the app, and staff may file a late check-in for a student.](../diagrams/r3-usecase-added-student.png)
 
-![Use cases added after v3.0.0: staff | The manager decides and plans, the dorm staff carry out repairs, checks and family day visits, and the accountant handles the money checks.](../diagrams/r3-usecase-added-staff.png)
+![Use cases added after v3.0.0: staff | The manager decides, plans and checks the money, and the dorm staff carry out repairs, checks and family day visits.](../diagrams/r3-usecase-added-staff.png)
 
 #### Use case specifications
 
@@ -501,11 +501,11 @@ Table: UC-05 specification
 
 | Field | UC-06 Pay an invoice by VietQR |
 |---|---|
-| Actor | Student; SePay; Accountant (manual match) |
+| Actor | Student; SePay; Dorm manager (manual match) |
 | Trigger | The student has an unpaid or partly paid invoice. |
 | Preconditions | Dormitory bank details are set (`BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`). |
 | Main flow | 1. The student opens the invoice and sees the QR code, the amount still owed and the transfer content (the invoice code). 2. The student transfers from a banking app. 3. SePay calls the webhook with the transfer. 4. The system records the transaction once and applies it to the invoice. 5. The invoice becomes PAID and the application moves on. |
-| Alternative flows | 4a. Underpayment: the invoice becomes PARTIALLY_PAID and the QR asks for the rest; overpayment: the excess goes to the refund queue (BR-TT-06). 4b. The content matches no invoice: the accountant matches it by hand (UC-24). |
+| Alternative flows | 4a. Underpayment: the invoice becomes PARTIALLY_PAID and the QR asks for the rest; overpayment: the excess goes to the refund queue (BR-TT-06). 4b. The content matches no invoice: the manager matches it by hand (UC-24). |
 | Exceptions | A webhook without the right key is refused; the same transaction twice is recorded once (BR-TT-05). Payment after the hold: restored if quota remains, otherwise refunded in full (BR-TT-07). Payment to a paid or cancelled invoice: refunded in full (BR-TT-06). |
 | Postconditions | The invoice and the application show the payment; money not owed is in the refund queue. |
 | Business rules | BR-TT-04, BR-TT-05, BR-TT-06, BR-TT-07 |
@@ -544,9 +544,9 @@ Table: UC-09 specification
 | Trigger | The student is owed money (a refund item exists) or wants to prepare an account before check-out. |
 | Preconditions | The student is signed in. |
 | Main flow | 1. The student opens the refund screen and enters the bank, the account number and the holder name. 2. The system saves the account and writes the audit log with the number masked. 3. The student follows each refund item of a cancellation or check-out in the refund list: creation date, payment date and reference. |
-| Alternative flows | 1a. The student corrects the account after the bank returned a transfer: the item goes back into the next bank file (BR-HOAN-09). 3a. The item is not yet paid: the screen shows it as waiting. 3b. An excess from a bank transfer: the student follows it on the invoice's transaction list (column "Cần hoàn", marked "(đã hoàn)" once refunded) and receives a notification when the accountant marks it refunded. |
+| Alternative flows | 1a. The student corrects the account after the bank returned a transfer: the item goes back into the next bank file (BR-HOAN-09). 3a. The item is not yet paid: the screen shows it as waiting. 3b. An excess from a bank transfer: the student follows it on the invoice's transaction list (column "Cần hoàn", marked "(đã hoàn)" once refunded) and receives a notification when the manager marks it refunded. |
 | Exceptions | The bank code is not 6 digits, the account number is not 6 to 20 digits or the holder name is empty: refused. A refund item (cancellation or check-out) is in an exported transfer file and not yet marked refunded: changing the account is refused (BR-HOAN-09). An item of a student with no account stays in the queue marked "no account". |
-| Postconditions | The accountant sees the full account number; every other role sees it masked (FR-27). The student sees the date and reference once an item of a cancellation or check-out is paid (BR-HOAN-10), and sees an excess from a transfer, and when it is refunded, on the invoice's transaction list. |
+| Postconditions | The manager sees the full account number; every other role sees it masked (FR-27). The student sees the date and reference once an item of a cancellation or check-out is paid (BR-HOAN-10), and sees an excess from a transfer, and when it is refunded, on the invoice's transaction list. |
 | Business rules | BR-HOAN-09, BR-HOAN-10, BR-NK-04 |
 
 Table: UC-10 specification
@@ -657,10 +657,10 @@ Table: UC-22 specification
 
 | Field | UC-23 Issue the term utility bill |
 |---|---|
-| Actor | Accountant; Email service |
+| Actor | Dorm manager; Email service |
 | Trigger | The term has ended. |
 | Preconditions | Readings exist for every month of the term. |
-| Main flow | 1. The accountant (or manager) opens the utility run of the term. 2. The accountant previews it: usage over the allowance per room, price, and each student's share by nights. 3. The accountant issues it. 4. The system creates one invoice per student, due in `UTILITY_DUE_DAYS`, and emails it. |
+| Main flow | 1. The manager opens the utility run of the term. 2. The manager previews it: usage over the allowance per room, price, and each student's share by nights. 3. The manager issues it. 4. The system creates one invoice per student, due in `UTILITY_DUE_DAYS`, and emails it. |
 | Alternative flows | 2a. The split mode is `EQUAL`: shares are equal (BR-DN-05). |
 | Exceptions | Missing readings: no preview, the system lists the rooms. Data changed after the preview: issue refused until a new preview. |
 | Postconditions | Run ISSUED with the prices of that day (BR-DN-04). |
@@ -670,12 +670,12 @@ Table: UC-23 specification
 
 | Field | UC-24 Match a bank transfer manually |
 |---|---|
-| Actor | Accountant |
+| Actor | Dorm manager |
 | Trigger | A bank transfer arrived through the webhook and is marked UNMATCHED. |
 | Preconditions | The transaction result is UNMATCHED: its content had no invoice code, several different codes, or a code of no invoice. |
-| Main flow | 1. The accountant opens the transfers list, filters the unmatched ones and reads the content and the note that says why it did not match. 2. The accountant chooses the transfer and the invoice it pays. 3. The system applies the amount to the invoice with the same rules as for a webhook (UC-06) and records who matched it and when. 4. The audit log keeps the match. |
+| Main flow | 1. The manager opens the transfers list, filters the unmatched ones and reads the content and the note that says why it did not match. 2. The manager chooses the transfer and the invoice it pays. 3. The system applies the amount to the invoice with the same rules as for a webhook (UC-06) and records who matched it and when. 4. The audit log keeps the match. |
 | Alternative flows | 3a. The amount is short: the invoice becomes PARTIALLY_PAID. 3b. The amount is more than owed, or the invoice is already paid or cancelled: the excess goes to the refund queue (UC-25, BR-TT-06). 3c. The payment is after the hold: restored if quota remains, otherwise refunded in full (BR-TT-07). |
-| Exceptions | A transaction that is not UNMATCHED cannot be matched again; an invoice that does not exist is refused. The system does not refund a transfer that matches no invoice; the accountant must match it first. |
+| Exceptions | A transaction that is not UNMATCHED cannot be matched again; an invoice that does not exist is refused. The system does not refund a transfer that matches no invoice; the manager must match it first. |
 | Postconditions | The transaction shows the invoice and its result; the invoice and the application show the payment. |
 | Business rules | BR-TT-05, BR-TT-06, BR-TT-07 |
 
@@ -683,11 +683,11 @@ Table: UC-24 specification
 
 | Field | UC-25 Record a refund as paid or bounced |
 |---|---|
-| Actor | Accountant |
+| Actor | Dorm manager |
 | Trigger | The refund queue holds items: money to give back after a cancellation, an overpayment, a check-out settlement or a late payment. |
 | Preconditions | The item is in the refund queue and not yet marked refunded. |
-| Main flow | 1. The accountant exports the queue as the bank transfer file; the system marks the refund items of cancellations and check-outs that have an account as exported, which locks the student account (transfer excesses are listed but not locked). 2. The accountant transfers the money in the bank, outside the system. 3. The accountant marks each item refunded with the date and a reference. 4. The system saves it, writes the audit log and notifies the student. |
-| Alternative flows | 3a. The bank sent the transfer back: the accountant marks the item bounced with a reason of at least 10 characters; the item leaves the exported state, the student account unlocks, and the item stays out of the next file until the student saves the account again (BR-HOAN-09). 3b. For an excess or a late transfer, marking it refunded covers the whole amount owed on that transfer at that moment; an amount that falls due later on the same transfer is added to its note with its date and reference. |
+| Main flow | 1. The manager exports the queue as the bank transfer file; the system marks the refund items of cancellations and check-outs that have an account as exported, which locks the student account (transfer excesses are listed but not locked). 2. The manager transfers the money in the bank, outside the system. 3. The manager marks each item refunded with the date and a reference. 4. The system saves it, writes the audit log and notifies the student. |
+| Alternative flows | 3a. The bank sent the transfer back: the manager marks the item bounced with a reason of at least 10 characters; the item leaves the exported state, the student account unlocks, and the item stays out of the next file until the student saves the account again (BR-HOAN-09). 3b. For an excess or a late transfer, marking it refunded covers the whole amount owed on that transfer at that moment; an amount that falls due later on the same transfer is added to its note with its date and reference. |
 | Exceptions | An item already refunded: refused (BR-HOAN-11). A refund date after today in business time: refused (BR-HOAN-12). Marking bounced an item that is not exported or already refunded, and any transfer excess: refused. The system never sends money (BR-TT-08). |
 | Postconditions | The item shows its date and reference to the student (BR-HOAN-10); the queue no longer lists it. |
 | Business rules | BR-HOAN-09, BR-HOAN-10, BR-HOAN-11, BR-HOAN-12, BR-TT-08 |
@@ -696,10 +696,10 @@ Table: UC-25 specification
 
 | Field | UC-26 Follow and write off debts |
 |---|---|
-| Actor | Accountant |
+| Actor | Dorm manager |
 | Trigger | Invoices are past their due date. |
 | Preconditions | — |
-| Main flow | 1. The accountant opens the debt list, filtered by overdue and by students still living in the dormitory. 2. The accountant exports it as CSV. 3. For a debt that will not be collected, the accountant writes it off with a reason. |
+| Main flow | 1. The manager opens the debt list, filtered by overdue and by students still living in the dormitory. 2. The manager exports it as CSV. 3. For a debt that will not be collected, the manager writes it off with a reason. |
 | Alternative flows | — |
 | Exceptions | Reason shorter than 20 characters: refused (BR-BT-06). |
 | Postconditions | An unpaid invoice is cancelled; a partly paid one is lowered to the amount paid, without refund (BR-BT-06). |
@@ -791,7 +791,7 @@ Table: UC-41 specification
 | Trigger | The student paid by transfer but the invoice still shows money owed. |
 | Preconditions | The invoice belongs to the student and has money owed, or is a registration invoice cancelled by an expired hold in the last 7 days. |
 | Main flow | 1. The student opens the invoice and chooses to report a transfer. 2. The student enters the amount, the day of the transfer and, if known, the bank reference. 3. The system stores the report as WAITING; on the first report while the hold runs, the place is kept for at least `PAYMENT_REPORT_HOLD_HOURS`. 4. The report closes when a transaction is applied to the invoice. |
-| Alternative flows | 4a. The accountant or the manager refuses it with a reason; the student may report again. |
+| Alternative flows | 4a. The manager refuses it with a reason; the student may report again. |
 | Exceptions | A second waiting report for the same invoice is refused; after 3 refused reports the student is told to go to the office (BR-TT-11). |
 | Postconditions | The invoice is unchanged until a transaction is applied. |
 | Business rules | BR-TT-11, BR-TT-12, BR-TT-13 |
@@ -800,8 +800,8 @@ Table: UC-46 specification
 
 | Field | UC-58 Reconcile a bank statement |
 |---|---|
-| Actor | Accountant; Dorm manager |
-| Trigger | The accountant has downloaded the statement of the dormitory account from the bank. |
+| Actor | Dorm manager |
+| Trigger | The manager has downloaded the statement of the dormitory account from the bank. |
 | Preconditions | The range of days is not after today and at most 366 days long. |
 | Main flow | 1. The user opens Thanh toán, tab Đối soát, chooses the range and the file (.xlsx, .xls or .csv) and starts the comparison. 2. The system reads the money in, skipping money out and days outside the range. 3. It matches each line to a transaction by bank reference and amount, then by invoice code and amount within 1 day when each side has one candidate (BR-TT-16). 4. It stores the run with the counts and the differences only, replacing the open differences of earlier runs in the same days (BR-TT-18). 5. The screen shows the matches, the three kinds of difference and the lines skipped. |
 | Alternative flows | 1a. The user downloads the template and copies the statement into it. 5a. The file covers fewer days than the range: the screen warns that "not in the bank" may be wrong. |
@@ -813,11 +813,11 @@ Table: UC-58 specification
 
 | Field | UC-59 Settle a reconciliation difference |
 |---|---|
-| Actor | Accountant; Dorm manager |
+| Actor | Dorm manager |
 | Trigger | A run has an OPEN difference. |
 | Preconditions | The difference is OPEN in the latest run of its days. |
-| Main flow | 1. The accountant chooses a difference missing in the system that has a bank reference. 2. The system suggests the invoice named in the content. 3. The accountant confirms the invoice. 4. The system records the transfer as a transaction of that day and applies it under the payment rules; the difference is RECORDED. |
-| Alternative flows | 1a. Any difference: the accountant or the manager closes it with a note of 10 to 500 characters; it is CLOSED. |
+| Main flow | 1. The manager chooses a difference missing in the system that has a bank reference. 2. The system suggests the invoice named in the content. 3. The manager confirms the invoice. 4. The system records the transfer as a transaction of that day and applies it under the payment rules; the difference is RECORDED. |
+| Alternative flows | 1a. Any difference: the manager closes it with a note of 10 to 500 characters; it is CLOSED. |
 | Exceptions | The person who recorded a transaction by hand cannot close its difference (BR-TT-17). A reference already recorded, or a difference already decided, is refused. A late SePay transfer that may be the same money waits for a person. |
 | Postconditions | Money changes only through the recorded transaction; nothing is deleted. |
 | Business rules | BR-TT-17, BR-TT-14 |
@@ -859,24 +859,24 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-26 | The system shall list students who are reserved or dropped and still hold a bed, and check them out with the voluntary refund percent. | Dorm staff | UC-19 | BR-NP-11, BR-HOAN-03 | Should | A reserved student with an ASSIGNED booking leaves at once as CANCELLED. |
 | FR-27 | The system shall let a student enter a refund bank account, keep only the masked number in the audit log, and lock it while a refund is being transferred. | Student | UC-10 | BR-HOAN-09, BR-NK-04 | Should | Changing the account is refused while an exported item is not yet marked refunded. |
 | FR-28 | The system shall show each refund item to the student with its creation date, payment date and reference. | Student | UC-10 | BR-HOAN-10 | Should | — |
-| FR-29 | The system shall keep a refund queue that the accountant exports and marks as refunded once, with a date not after today, or as bounced. | Accountant | UC-25 | BR-TT-08, BR-HOAN-11, BR-HOAN-12, BR-HOAN-09 | Must | Given a refunded item, when it is marked again, then it is refused. Given a date tomorrow, when an item is marked, then it is refused. Given a bounced item, when it is marked, then it returns to the queue and the student's account unlocks. |
-| FR-30 | The system shall let the accountant match an unmatched transfer to an invoice. | Accountant | UC-24 | BR-TT-05 | Should | — |
+| FR-29 | The system shall keep a refund queue that the manager exports and marks as refunded once, with a date not after today, or as bounced. | Dorm manager | UC-25 | BR-TT-08, BR-HOAN-11, BR-HOAN-12, BR-HOAN-09 | Must | Given a refunded item, when it is marked again, then it is refused. Given a date tomorrow, when an item is marked, then it is refused. Given a bounced item, when it is marked, then it returns to the queue and the student's account unlocks. |
+| FR-30 | The system shall let the manager match an unmatched transfer to an invoice. | Dorm manager | UC-24 | BR-TT-05 | Should | — |
 | FR-31 | The system shall accept monthly meter readings on screen or by CSV, all rows or none, refusing lower readings and warning on unusual usage. | Dorm staff | UC-22 | BR-DN-01, BR-DN-07, BR-DN-08 | Must | Given a file whose third row is lower than the previous reading, when it is uploaded, then no row is written and the row is named. Given usage 6 times the three-month average, when it is saved, then it is kept with a warning. |
-| FR-32 | The system shall bill utilities once per ended term: usage over the room allowance, priced per kWh and m³ and split by nights stayed. | Accountant | UC-23 | BR-DN-02, BR-DN-03, BR-DN-04, BR-DN-05, BR-DN-06, BR-TT-09 | Must | Given a room that used 260 kWh against an allowance of 200 kWh, water within its allowance, split mode `NIGHTS` and two students staying 60 and 30 nights, when the run is issued at 2,500 ₫ per kWh, then they are charged 100,000 ₫ and 50,000 ₫, due in `UTILITY_DUE_DAYS`. |
-| FR-33 | The system shall list overdue invoices with filters and export them as CSV. | Accountant | UC-26 | BR-BT-06 | Should | — |
-| FR-34 | The system shall let the accountant write off a debt with a reason of at least 20 characters. | Accountant | UC-26 | BR-BT-06 | Should | A partly paid invoice is lowered to the amount paid. |
+| FR-32 | The system shall bill utilities once per ended term: usage over the room allowance, priced per kWh and m³ and split by nights stayed. | Dorm manager | UC-23 | BR-DN-02, BR-DN-03, BR-DN-04, BR-DN-05, BR-DN-06, BR-TT-09 | Must | Given a room that used 260 kWh against an allowance of 200 kWh, water within its allowance, split mode `NIGHTS` and two students staying 60 and 30 nights, when the run is issued at 2,500 ₫ per kWh, then they are charged 100,000 ₫ and 50,000 ₫, due in `UTILITY_DUE_DAYS`. |
+| FR-33 | The system shall list overdue invoices with filters and export them as CSV. | Dorm manager | UC-26 | BR-BT-06 | Should | — |
+| FR-34 | The system shall let the manager write off a debt with a reason of at least 20 characters. | Dorm manager | UC-26 | BR-BT-06 | Should | A partly paid invoice is lowered to the amount paid. |
 | FR-35 | The system shall let the manager record a violation and cancel one with a reason, and notify the student. | Dorm manager | UC-21 | BR-UT-02, BR-UT-03 | Should | A violation dated tomorrow or with 0 points is refused; a cancelled one stays visible. |
 | FR-36 | The system shall compute each student's credit score when needed and show it with the violations. | Student | UC-11 | BR-UT-01, BR-UT-04 | Should | Score = `CREDIT_START` minus the points of violations not cancelled. |
 | FR-37 | The system shall let the manager create a term with its dates and prices and open it only when all four registration dates are set. | Dorm manager | UC-12 | BR-KY-01, BR-KY-02, BR-KY-03, BR-KY-04 | Must | Given a term without the new registration close date, when it is opened, then it is refused. |
 | FR-38 | The system shall move a term only forward: the manager opens it, the scheduler makes it ACTIVE from the start date and CLOSED after the end date, and the manager may make either move earlier by hand. | Dorm manager, Scheduler | UC-12, UC-31 | BR-KY-05 | Must | Given an ACTIVE term, when it is set back to OPEN, then it is refused. |
 | FR-39 | The system shall import students from a CSV or Excel file of at most 5,000 rows, checking the student code format. | Dorm manager | UC-13 | BR-TK-05, BR-TK-06 | Must | Given a file of 5,001 rows, when it is imported, then it is refused. Given code SE200035, when it is imported, then major and cohort are derived. |
 | FR-40 | The system shall let the administrator create staff accounts, assign roles, lock, unlock and reset passwords, never deleting an account or locking the last administrator. | System administrator | UC-27 | BR-TK-03, BR-TK-04 | Must | Given one unlocked administrator, when it is locked, then it is refused. Given a locked account, when it was signed in, then its sessions end at once. |
-| FR-41 | The system shall let the manager and the accountant change business settings only within each setting's range. | Dorm manager, Accountant | UC-28 | BR-TK-07 | Should | A value outside the range is refused with the range. |
+| FR-41 | The system shall let the manager change business settings only within each setting's range. | Dorm manager | UC-28 | BR-TK-07 | Should | A value outside the range is refused with the range. |
 | FR-42 | The system shall write a hash-chained audit entry for each sensitive action in the same transaction and check the chain and the photos daily and on demand. | Dorm manager, System administrator | UC-29 | BR-NK-01, BR-NK-02, BR-NK-03 | Must | Given an entry changed directly in the database, when the check runs, then it reports the changed entry. Given a deleted photo, when the check runs, then it reports the missing photo. |
 | FR-43 | The system shall open a room-check and door-code task after each check-out and close it when staff set a new code. | Dorm staff | UC-30 | BR-NP-06 | Should | The task is due `CHECKOUT_TASK_HOURS` after it opens. |
 | FR-44 | The system shall run the scheduled jobs of section 4.5 every minute on business time, each business day once. | Scheduler | UC-31 | BR-DK-05, BR-NP-02, BR-HOAN-06, BR-NP-04, BR-NP-07, BR-NP-08, BR-NP-10, BR-BT-06, BR-NK-03 | Must | Given business time moved forward 10 days, when the scheduler runs, then each of the 10 business days is processed once, and running the scheduler again changes nothing. |
 | FR-45 | The system shall notify students in the app (and by push when enabled) of allocation, violations, statements, dispute decisions and reminders. | Student | UC-09, UC-11 | BR-UT-02, BR-BT-06 | Should | Without a push key every notice is still in the in-app list. |
-| FR-46 | The system shall show staff a dashboard of occupancy, applications, revenue, debts and today's tasks for a chosen term. | Dorm staff, Dorm manager, Accountant | UC-26 | BR-TK-01 | Could | Revenue and debts are shown to the manager and the accountant only. |
+| FR-46 | The system shall show staff a dashboard of occupancy, applications, revenue, debts and today's tasks for a chosen term. | Dorm staff, Dorm manager | UC-26 | BR-TK-01 | Could | Revenue and debts are shown to the manager only. |
 | FR-47 | The demo build shall let the manager move business time forward and simulate a bank transfer, and let a student simulate a transfer for their own invoice; the production build shall not have these functions. | Dorm manager, Student | UC-31 | BR-KY-06, BR-TT-10 | Could | Without the demo profile the demo endpoints do not exist. A student who simulates a transfer for another student's invoice gets "not found". |
 | FR-48 | The system shall let the manager maintain buildings, room types, rooms, beds, the inventory item catalogue and the survey questions, and let other staff roles view them. | Dorm manager | — | BR-DK-04, BR-BT-01 | Should | — |
 | FR-49 | The system shall explain to the manager, in Vietnamese, why the students of one room in an allocation preview match and what to watch, without sending anything that identifies them; when the AI gives no answer it shall say so and everything else shall keep working. | Dorm manager | UC-14 | BR-XP-08 | Should | Given a room with at least two students who did the survey, when the manager asks, then a summary and at most 3 points of each kind are shown and saved for reuse. Given the AI service fails, when the manager asks, then "Chưa có giải thích của AI" is shown and the preview can still be committed. |
@@ -895,7 +895,7 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-62 | The system shall let the manager set, change and remove the second registration round of an OPEN or ACTIVE term, and let a student without a bed in the term apply in round 2 for a free bed at the term price counted from the move-in day, rounded down to the thousand. | Dorm manager, Student | UC-42, UC-43 | BR-DK-09, BR-DK-10 | Should | A round 2 whose closing time is after 00:00 of the move-in day is refused; once round 2 has an application, only the closing time can change. |
 | FR-63 | The system shall let a student, or staff for the student, ask once per term for a late check-in with a reason and a day no later than `LATE_CHECKIN_MAX_DAYS` days after the deadline, keep the bed while the request waits, and let the manager approve it up to a day or refuse it with a reason. | Student, Dorm staff, Dorm manager | UC-44, UC-45 | BR-NP-13 | Should | A second request in the same term is refused whatever happened to the first. |
 | FR-64 | The system shall let a student report a transfer for an own invoice that still has money owed, or for a registration invoice cancelled by an expired hold in the last 7 days, with the amount, the day and the bank reference, keeping the place for `PAYMENT_REPORT_HOLD_HOURS` on the first report. | Student | UC-46 | BR-TT-11, BR-TT-12 | Should | Given an application whose hold ends in 3 hours, when the student reports a transfer, then the hold ends `PAYMENT_REPORT_HOLD_HOURS` after the report and the invoice stays unpaid. Given a waiting report, when a second report is sent for the same invoice, then it is refused. Given 3 refused reports, when a fourth is sent, then it is refused with a request to visit the office. |
-| FR-65 | The system shall let the accountant record by hand the transfer of a report, with the bank reference, applying it under the payment rules, let the accountant or the manager refuse a report with a reason of 10 to 500 characters, close the report when any transaction is applied to its invoice, and record each bank reference once. | Accountant, Dorm manager | UC-47 | BR-TT-13, BR-TT-14 | Should | Given a transfer recorded by hand with reference FT1 and amount 2,500,000 ₫, when SePay reports FT1 with 2,500,000 ₫, then nothing is added to the invoice. Given the same reference with 2,400,000 ₫, when SePay reports it, then it stays unmatched with a note. Given a dorm manager, when a report is recorded by hand, then it is refused with 403. |
+| FR-65 | The system shall let the manager record by hand the transfer of a report, with the bank reference, applying it under the payment rules, let the manager refuse a report with a reason of 10 to 500 characters, close the report when any transaction is applied to its invoice, and record each bank reference once. | Dorm manager | UC-47 | BR-TT-13, BR-TT-14 | Should | Given a transfer recorded by hand with reference FT1 and amount 2,500,000 ₫, when SePay reports FT1 with 2,500,000 ₫, then nothing is added to the invoice. Given the same reference with 2,400,000 ₫, when SePay reports it, then it stays unmatched with a note. Given a dorm staff account, when a report is recorded by hand, then it is refused with 403. |
 | FR-66 | The system shall show the student the notice on personal data with its version, record when it was read, ask again when the version changes, and let the student download their own data as a JSON file without staff names or other students' data, writing each download to the audit log. | Student | UC-48 | BR-RT-01, BR-RT-02 | Should | The file lists photos by code and date only. |
 | FR-67 | The system shall let a student ask for erasure when nothing is left open, let only the manager approve or refuse it with a reason, and on approval anonymise the student, lock the account and keep the records the law and the money require. | Student, Dorm manager | UC-49, UC-50 | BR-RT-03, BR-RT-04, BR-RT-05, BR-RT-06 | Should | Given a student with an unpaid invoice, when erasure is asked, then it is refused with the reason. Given an approved request, when the student profile is read, then name and email are erased, the student code is kept, the account is locked, and an import row for that student code is skipped. Given a decided request, when it is approved again, then it is refused. |
 | FR-68 | The system shall erase a refund bank account `REFUND_ACCOUNT_KEEP_DAYS` days after the last refund or change, when the student no longer stays and has no refund waiting. | Scheduler | UC-31 | BR-RT-07 | Should | An account with a refund still waiting is kept. |
@@ -905,58 +905,55 @@ Priority follows MoSCoW: **Must** is needed by a core workflow or by law and sec
 | FR-72 | The system shall let the manager assign buildings to dorm staff and managers, keep a weekly shift template from the Monday of the current week, change one future week on its own or return it to the template, and refuse overlapping shifts. | Dorm manager | UC-54 | BR-NV-01, BR-NV-02, BR-NV-03, BR-NV-04, BR-NV-09 | Should | A Sunday 22:00–06:00 shift and a Monday 05:00 shift of the same person are refused as overlapping. |
 | FR-73 | The system shall give each minute every waiting ticket nobody holds to the person of its building on duty with the fewest unfinished tickets, urgent and older first, without telling the student. | Scheduler | UC-31, UC-33 | BR-NV-05, BR-NV-09 | Should | With nobody on duty the ticket stays waiting without a holder. |
 | FR-74 | The system shall return a person's unfinished tickets to the queue when the account is locked, loses both dormitory roles or leaves the building, and let the manager move all of a person's unfinished tickets to another active person or back to the queue in one step. | Dorm manager, System administrator | UC-55, UC-27 | BR-NV-06, BR-NV-07, BR-NV-08, BR-NV-09 | Should | A hand-over to a locked person is refused and moves no ticket. |
-| FR-75 | The system shall forecast the residents and the fee income of the next DRAFT or OPEN term by room type and gender, from the history of past terms, showing the confidence, the rule used, the range when it can be checked and the places short. | Dorm manager, Accountant | UC-56 | BR-DB-01, BR-DB-02, BR-DB-04, BR-DB-05, BR-DB-06, BR-DB-07, BR-DB-08, BR-DB-10 | Should | The forecast never exceeds the beds of a room type and gender; the excess is shown as places short. |
-| FR-76 | The system shall let the manager add, change and delete the totals of an ended term that is not in the system, with a required source, and let the accountant view them. | Dorm manager | UC-57 | BR-DB-03, BR-DB-10 | Should | Renewals greater than residents, or residents more than twice the beds, are refused. |
-| FR-77 | The system shall add to the forecast a comment in Vietnamese written by AI from the totals only, drop a comment that holds a number not in the data sent, and reuse the saved comment for the same figures. | Dorm manager, Accountant | UC-56 | BR-DB-09 | Could | Without an AI key or answer the forecast is shown without a comment. |
-| FR-78 | The system shall read a bank statement file (.xlsx, .xls or .csv, at most 5 MB and 5,000 rows) for a range of at most 366 days not after today, compare its money in with the recorded transactions, store the result with the differences only, and show the matches, the three kinds of difference, the lines skipped and a warning when the uploader recorded any matched transaction by hand. | Accountant, Dorm manager | UC-58 | BR-TT-15, BR-TT-16, BR-TT-18, BR-TT-19 | Should | Given a line whose amount cannot be read, when the file is uploaded, then the whole file is refused with the line number. Given a line with the reference and amount of a recorded transfer, when the file is compared, then it is counted as a match. Given an open difference of an earlier comparison, when the same days are compared again, then it is replaced, and a closed one keeps its note. Given a matched transaction recorded by hand by the uploader, when the run is shown to anyone, then it carries a warning with the number of such transactions. |
-| FR-79 | The system shall let the accountant record a missing transfer that has a bank reference on an invoice, suggesting the invoice named in the content, and let the accountant or the manager close a difference with a note of 10 to 500 characters, except a difference of a transaction they recorded by hand. | Accountant, Dorm manager | UC-59 | BR-TT-17 | Should | Given two accountants recording the same difference at once, when both press record, then one transaction is created and the second is refused. Given a transfer the accountant recorded by hand and not found in the bank, when that accountant closes the difference, then it is refused and another person must close it. Given a dorm manager, when a missing transfer is recorded, then it is refused with 403. |
+| FR-75 | The system shall forecast the residents and the fee income of the next DRAFT or OPEN term by room type and gender, from the history of past terms, showing the confidence, the rule used, the range when it can be checked and the places short. | Dorm manager | UC-56 | BR-DB-01, BR-DB-02, BR-DB-04, BR-DB-05, BR-DB-06, BR-DB-07, BR-DB-08, BR-DB-10 | Should | The forecast never exceeds the beds of a room type and gender; the excess is shown as places short. |
+| FR-76 | The system shall let the manager add, change and delete the totals of an ended term that is not in the system, with a required source. | Dorm manager | UC-57 | BR-DB-03, BR-DB-10 | Should | Renewals greater than residents, or residents more than twice the beds, are refused. |
+| FR-77 | The system shall add to the forecast a comment in Vietnamese written by AI from the totals only, drop a comment that holds a number not in the data sent, and reuse the saved comment for the same figures. | Dorm manager | UC-56 | BR-DB-09 | Could | Without an AI key or answer the forecast is shown without a comment. |
+| FR-78 | The system shall read a bank statement file (.xlsx, .xls or .csv, at most 5 MB and 5,000 rows) for a range of at most 366 days not after today, compare its money in with the recorded transactions, store the result with the differences only, and show the matches, the three kinds of difference, the lines skipped and a warning when the uploader recorded any matched transaction by hand. | Dorm manager | UC-58 | BR-TT-15, BR-TT-16, BR-TT-18, BR-TT-19 | Should | Given a line whose amount cannot be read, when the file is uploaded, then the whole file is refused with the line number. Given a line with the reference and amount of a recorded transfer, when the file is compared, then it is counted as a match. Given an open difference of an earlier comparison, when the same days are compared again, then it is replaced, and a closed one keeps its note. Given a matched transaction recorded by hand by the uploader, when the run is shown to anyone, then it carries a warning with the number of such transactions. |
+| FR-79 | The system shall let the manager record a missing transfer that has a bank reference on an invoice, suggesting the invoice named in the content, and let the manager close a difference with a note of 10 to 500 characters, except a difference of a transaction they recorded by hand. | Dorm manager | UC-59 | BR-TT-17 | Should | Given two managers recording the same difference at once, when both press record, then one transaction is created and the second is refused. Given a transfer a manager recorded by hand and not found in the bank, when that manager closes the difference, then it is refused and another manager must close it. Given a dorm staff account, when a missing transfer is recorded, then it is refused with 403. |
 
 Table: Functional requirements
 
-**Permission matrix.** Rows group the API functions; a tick means the role may call it. Sources: the path rules of `SecurityConfig` (`/api/v1/me/**` for students only, `/api/v1/admin/**` for the four staff roles) and the `@PreAuthorize` rule of each controller method.
+**Permission matrix.** Rows group the API functions; a tick means the role may call it. Sources: the path rules of `SecurityConfig` (`/api/v1/me/**` for students only, `/api/v1/admin/**` for the three staff roles) and the `@PreAuthorize` rule of each controller method.
 <!-- src: grep -rn "@PreAuthorize" backend/src/main/java --include=*Controller.java; grep -n "requestMatchers" auth/SecurityConfig.java -->
 
-| Function | STUDENT | DORM_STAFF | DORM_MANAGER | ACCOUNTANT | SUPER_ADMIN |
-|---|---|---|---|---|---|
-| Sign in, change own password, sign out everywhere | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Own registration, survey, invoices, stay, records, refunds, credit, notifications | ✓ | | | | |
-| View buildings, rooms, room types, terms, prices, students, applications, bookings, tasks | | ✓ | ✓ | ✓ | ✓ |
-| Manage buildings, room types, rooms, beds, terms, prices, survey questions, item catalogue | | | ✓ | | |
-| Create, edit, delete and import students | | | ✓ | | ✓ |
-| Run allocation, ask for an AI explanation, assign a bed, cancel a paid application | | | ✓ | | |
-| Check in, check out, review check-out, upload photos, set door code | | ✓ | ✓ | | |
-| Transfer a student | | | ✓ | | |
-| Decide a dispute, change a damage split | | | ✓ | | |
-| View credit score | | ✓ | ✓ | ✓ | |
-| Record and cancel a violation | | | ✓ | | |
-| Enter meter readings | | ✓ | ✓ | | |
-| Open a reading month, open a utility run | | | ✓ | ✓ | |
-| Preview and issue a utility run | | | | ✓ | |
-| Match a transfer, refund a transaction, mark a refund paid or bounced | | | ✓ | ✓ | |
-| Export the refund queue | | | | ✓ | |
-| Write off a debt | | | | ✓ | ✓ |
-| Dashboard: occupancy, applications, today's tasks | | ✓ | ✓ | ✓ | |
-| Dashboard: revenue, debts, debt CSV | | | ✓ | ✓ | |
-| Change business settings | | | ✓ | ✓ | |
-| View and check the audit log | | | ✓ | | ✓ |
-| Manage staff accounts | | | | | ✓ |
-| Demo: move business time, run jobs (demo build only) | | | ✓ | | ✓ |
-| Demo: simulate a bank transfer (demo build only; students for their own invoices) | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Own maintenance tickets, room change requests, announcements, late check-in request, payment reports, privacy and erasure request, family day registration | ✓ | | | | |
-| Maintenance tickets: view, take, add notes, mark fixed | | ✓ | ✓ | | ✓ |
-| Maintenance tickets: assign, cancel; hand over a person's tickets; assign buildings and shifts | | | ✓ | | ✓ |
-| View the staffing board | | ✓ | ✓ | | ✓ |
-| Decide room change requests, post announcements, issue and cancel leave decisions | | | ✓ | | |
-| View leave decisions, check schedules and check runs; carry out check runs | | ✓ | ✓ | | |
-| Schedule room checks, manage the standard items of room types and the items of rooms | | | ✓ | | |
-| View the asset register, change an item's condition | | ✓ | ✓ | | |
-| Set the second registration round, decide late check-ins | | | ✓ | | |
-| Record a late check-in request for a student, check family day guests in and out | | ✓ | ✓ | | |
-| Announce and cancel a family day; decide erasure requests | | | ✓ | | |
-| Record a payment report by hand; record a missing transfer from the statement | | | | ✓ | |
-| Refuse a payment report; reconcile a bank statement and close differences | | | ✓ | ✓ | |
-| View the forecast and past-term figures, ask for the AI comment | | | ✓ | ✓ | |
-| Change past-term figures | | | ✓ | | |
+| Function | STUDENT | DORM_STAFF | DORM_MANAGER | SUPER_ADMIN |
+|---|---|---|---|---|
+| Sign in, change own password, sign out everywhere | ✓ | ✓ | ✓ | ✓ |
+| Own registration, survey, invoices, stay, records, refunds, credit, notifications | ✓ | | | |
+| View buildings, rooms, room types, terms, prices, students, applications, bookings, tasks | | ✓ | ✓ | ✓ |
+| Manage buildings, room types, rooms, beds, terms, prices, survey questions, item catalogue | | | ✓ | |
+| Create, edit, delete and import students | | | ✓ | ✓ |
+| Run allocation, ask for an AI explanation, assign a bed, cancel a paid application | | | ✓ | |
+| Check in, check out, review check-out, upload photos, set door code | | ✓ | ✓ | |
+| Transfer a student | | | ✓ | |
+| Decide a dispute, change a damage split | | | ✓ | |
+| View credit score | | ✓ | ✓ | |
+| Record and cancel a violation | | | ✓ | |
+| Enter meter readings | | ✓ | ✓ | |
+| Open a reading month; open, preview and issue a utility run | | | ✓ | |
+| Match a transfer, refund a transaction, export the refund queue, mark a refund paid or bounced | | | ✓ | |
+| Write off a debt | | | ✓ | ✓ |
+| Dashboard: occupancy, applications, today's tasks | | ✓ | ✓ | |
+| Dashboard: revenue, debts, debt CSV | | | ✓ | |
+| Change business settings | | | ✓ | |
+| View and check the audit log | | | ✓ | ✓ |
+| Manage staff accounts | | | | ✓ |
+| Demo: move business time, run jobs (demo build only) | | | ✓ | ✓ |
+| Demo: simulate a bank transfer (demo build only; students for their own invoices) | ✓ | ✓ | ✓ | ✓ |
+| Own maintenance tickets, room change requests, announcements, late check-in request, payment reports, privacy and erasure request, family day registration | ✓ | | | |
+| Maintenance tickets: view, take, add notes, mark fixed | | ✓ | ✓ | ✓ |
+| Maintenance tickets: assign, cancel; hand over a person's tickets; assign buildings and shifts | | | ✓ | ✓ |
+| View the staffing board | | ✓ | ✓ | ✓ |
+| Decide room change requests, post announcements, issue and cancel leave decisions | | | ✓ | |
+| View leave decisions, check schedules and check runs; carry out check runs | | ✓ | ✓ | |
+| Schedule room checks, manage the standard items of room types and the items of rooms | | | ✓ | |
+| View the asset register, change an item's condition | | ✓ | ✓ | |
+| Set the second registration round, decide late check-ins | | | ✓ | |
+| Record a late check-in request for a student, check family day guests in and out | | ✓ | ✓ | |
+| Announce and cancel a family day; decide erasure requests | | | ✓ | |
+| Record or refuse a payment report; reconcile a bank statement, record missing transfers and close differences | | | ✓ | |
+| View the forecast and past-term figures, ask for the AI comment | | | ✓ | |
+| Change past-term figures | | | ✓ | |
 
 Table: Permission matrix
 
@@ -1072,13 +1069,13 @@ Table: Invoice states
 | From | Event | Guard (BR) | To | Actor |
 |---|---|---|---|---|
 | — | Application, check-out, transfer, utility run | (BR-TT-01, BR-NP-12, BR-XP-06, BR-DN-06) | UNPAID | System |
-| UNPAID | Payment | Less than the amount (BR-TT-06) | PARTIALLY_PAID | SePay, Accountant |
-| UNPAID, PARTIALLY_PAID | Payment | Amount reached (BR-TT-06) | PAID | SePay, Accountant |
+| UNPAID | Payment | Less than the amount (BR-TT-06) | PARTIALLY_PAID | SePay, Dorm manager |
+| UNPAID, PARTIALLY_PAID | Payment | Amount reached (BR-TT-06) | PAID | SePay, Dorm manager |
 | UNPAID, PARTIALLY_PAID, PAID | Application expired or cancelled | Registration invoice; a PAID one only while its application waits for allocation (BR-DK-05, BR-DK-06) | CANCELLED | Scheduler, Student, Dorm manager |
 | CANCELLED | Late full payment | Application expired with nothing paid, quota left (BR-TT-07) | PAID | SePay |
 | UNPAID, PARTIALLY_PAID | Late payment | No quota left, or the student has another application (BR-TT-07) | CANCELLED | SePay |
-| UNPAID | Write-off | Nothing paid, reason ≥ 20 characters (BR-BT-06) | CANCELLED | Accountant |
-| PARTIALLY_PAID | Write-off | Reason ≥ 20 characters; amount lowered to paid (BR-BT-06) | PAID | Accountant |
+| UNPAID | Write-off | Nothing paid, reason ≥ 20 characters (BR-BT-06) | CANCELLED | Dorm manager |
+| PARTIALLY_PAID | Write-off | Reason ≥ 20 characters; amount lowered to paid (BR-BT-06) | PAID | Dorm manager |
 | UNPAID, PARTIALLY_PAID | Money owed back offsets it | Price-difference invoice; PAID if the new amount is not above the paid amount, CANCELLED if nothing is left (BR-XP-06) | PAID or CANCELLED | Dorm manager |
 
 Table: Invoice transitions
@@ -1149,9 +1146,9 @@ Table: Utility run states
 
 | From | Event | Guard (BR) | To | Actor |
 |---|---|---|---|---|
-| — | Open | Term ended, no run yet for the term (BR-DN-06) | OPEN | Accountant, Dorm manager |
-| OPEN, PREVIEWED | Preview | All readings present (BR-DN-02 to BR-DN-05) | PREVIEWED | Accountant |
-| PREVIEWED | Issue | Data unchanged since the preview (BR-TT-09) | ISSUED | Accountant |
+| — | Open | Term ended, no run yet for the term (BR-DN-06) | OPEN | Dorm manager |
+| OPEN, PREVIEWED | Preview | All readings present (BR-DN-02 to BR-DN-05) | PREVIEWED | Dorm manager |
+| PREVIEWED | Issue | Data unchanged since the preview (BR-TT-09) | ISSUED | Dorm manager |
 
 Table: Utility run transitions
 
@@ -1266,11 +1263,11 @@ Table: Reconciliation difference states
 
 | ID | From | Event | Guard (BR) | To | Actor |
 |---|---|---|---|---|---|
-| TR-97 | — | Compare a statement | A line or a transaction does not match (BR-TT-16) | OPEN | Accountant, Dorm manager |
-| TR-98 | — | Compare again | The same difference was closed before and is the only one alike (BR-TT-18) | CLOSED (note kept) | Accountant, Dorm manager |
-| TR-99 | OPEN | Record on an invoice | Missing in the system, with a bank reference; reference not yet recorded (BR-TT-17, BR-TT-14) | RECORDED | Accountant |
-| TR-100 | OPEN | Close with a note of 10 to 500 characters | The person did not record the transaction by hand (BR-TT-17) | CLOSED | Accountant, Dorm manager |
-| TR-101 | OPEN | Compare the same days again | (BR-TT-18) | REPLACED | Accountant, Dorm manager |
+| TR-97 | — | Compare a statement | A line or a transaction does not match (BR-TT-16) | OPEN | Dorm manager |
+| TR-98 | — | Compare again | The same difference was closed before and is the only one alike (BR-TT-18) | CLOSED (note kept) | Dorm manager |
+| TR-99 | OPEN | Record on an invoice | Missing in the system, with a bank reference; reference not yet recorded (BR-TT-17, BR-TT-14) | RECORDED | Dorm manager |
+| TR-100 | OPEN | Close with a note of 10 to 500 characters | The person did not record the transaction by hand (BR-TT-17) | CLOSED | Dorm manager |
+| TR-101 | OPEN | Compare the same days again | (BR-TT-18) | REPLACED | Dorm manager |
 
 Table: Reconciliation difference transitions
 
@@ -1288,10 +1285,10 @@ These statuses have no meaningful sequence, so they are listed without a diagram
 | Bed | ACTIVE, MAINTENANCE, STAFF_ONLY | Dorm manager | Only ACTIVE beds count in the quota (BR-DK-04) and can be renewed (BR-DK-03). |
 | Student academic status | ACTIVE, RESERVED, DROPPED | Import, Dorm manager | RESERVED or DROPPED leads to forced leave (BR-NP-11). |
 | Staff task | OPEN, DONE | System opens; staff or system close | Door-code task after check-out (BR-NP-06). |
-| Utility reading month | OPEN, ISSUED | Dorm manager, Accountant | Readings can be corrected until the term is billed (BR-DN-01). |
+| Utility reading month | OPEN, ISSUED | Dorm manager | Readings can be corrected until the term is billed (BR-DN-01). |
 | Deposit (legacy) | HELD, SETTLED | Migration only | All deposits were settled into refunds; no new deposit is created (BR-TT-03). |
 | Staff account | unlocked, locked | System administrator | Locking ends every session at once; the last administrator cannot be locked (BR-TK-03, BR-TK-04). |
-| Payment report | WAITING, RECEIVED, REJECTED | Student sends; transaction applied, accountant or manager refuses | One waiting report per invoice; RECEIVED when any transaction is applied to the invoice (BR-TT-11 to BR-TT-13). |
+| Payment report | WAITING, RECEIVED, REJECTED | Student sends; transaction applied, manager refuses | One waiting report per invoice; RECEIVED when any transaction is applied to the invoice (BR-TT-11 to BR-TT-13). |
 | Late check-in request | PENDING, APPROVED, REJECTED | Student or staff send; manager decides | Once per term; the decision is final (BR-NP-13). |
 | Erasure request | PENDING, REJECTED, COMPLETED | Student sends; manager decides | COMPLETED anonymises the student and cannot be undone (BR-RT-03 to BR-RT-05). |
 | Leave decision | in force, overdue, cancelled (computed from the stay, not stored) | Dorm manager | Overdue after the leave-by day while the student is still in the room (BR-CD-01, BR-CD-05). |
@@ -1352,13 +1349,13 @@ Table: AI-01 specification
 
 | Field | AI-02 Comment on the next-term forecast |
 |---|---|
-| Purpose | Tell the dorm manager or the accountant in plain Vietnamese what stands out in the next-term forecast and what to prepare, so that they do not have to read every table. |
+| Purpose | Tell the dorm manager in plain Vietnamese what stands out in the next-term forecast and what to prepare, so that they do not have to read every table. |
 | Input | The totals of the forecast and of the past terms only: the term name, terms used, confidence, residents, beds, occupancy rate and its range, renewal rate, renewals, new students, the rules used, the registration phases, the share of late utility payments, the expected fee income, room types without a price, the figures of each room type and gender (beds, forecast, free, short, paid, price) and of each past term. No student is named; no student code, email, id, room number or source note is sent (BR-DB-09). |
 | Output | One summary sentence, at most 3 points that stand out and at most 3 things to prepare. The web shows it below the figures with the label "AI viết" (written by AI). |
 | Quality rule | Every number in the comment must be one of the numbers sent, written the same way; otherwise the whole comment is dropped. A summary longer than 400 characters, more than 3 points, or a point longer than 200 characters is dropped too. |
 | Result | Not measured on the production server; the checks above are covered by automated tests (`ForecastCommentTest`, `ForecastCommentIT`). |
 | When the AI is wrong or does not answer | Without a key, on an error or a timeout, or when the comment is dropped, the screen says "Chưa có nhận xét của AI"; the forecast figures do not depend on it. |
-| Human role | The manager or the accountant reads the comment; every figure comes from the formula of BR-DB-05 to BR-DB-08 and is shown above it. |
+| Human role | The manager reads the comment; every figure comes from the formula of BR-DB-05 to BR-DB-08 and is shown above it. |
 | Data sent outside | To the Claude API (EI-11), only the totals above. The answer is saved with the data sent, so the same figures do not call the AI again. |
 | Related | UC-56, BR-DB-09, FR-77, EI-11 |
 
@@ -1385,13 +1382,13 @@ Prototype: the team did not keep a separate prototype file. The design direction
 | UI-10 | Phòng (rooms, beds, floor plan) | Staff web | Dorm manager (others view) | FR-48 |
 | UI-11 | Kỳ học (terms) | Staff web | Dorm manager (others view) | FR-37, FR-38 |
 | UI-12 | Chi tiết kỳ (term detail: Thông tin, Giá, Đơn đăng ký, Suất, Xếp phòng, Đang ở) | Staff web | Dorm manager (others view) | FR-13, FR-14, FR-15, FR-17, FR-21, FR-37, FR-38, FR-49, FR-62 |
-| UI-13 | Thanh toán (payments: Giao dịch, Sinh viên báo đã chuyển, Cần hoàn, Hóa đơn, Đối soát) | Staff web | Accountant, Dorm manager | FR-29, FR-30, FR-47, FR-65, FR-78, FR-79 |
-| UI-14 | Công nợ (debts) | Staff web | Accountant, Dorm manager | FR-33, FR-34 |
+| UI-13 | Thanh toán (payments: Giao dịch, Sinh viên báo đã chuyển, Cần hoàn, Hóa đơn, Đối soát) | Staff web | Dorm manager | FR-29, FR-30, FR-47, FR-65, FR-78, FR-79 |
+| UI-14 | Công nợ (debts) | Staff web | Dorm manager | FR-33, FR-34 |
 | UI-15 | Chỉ số điện nước (meter readings) | Staff web | Dorm staff, Dorm manager | FR-31 |
-| UI-16 | Chốt điện nước (reading months and utility runs) | Staff web | Accountant, Dorm manager | FR-32 |
+| UI-16 | Chốt điện nước (reading months and utility runs) | Staff web | Dorm manager | FR-32 |
 | UI-17 | Câu hỏi khảo sát (survey questions) | Staff web | Dorm manager | FR-48 |
 | UI-18 | Danh mục tài sản (inventory item catalogue) | Staff web | Dorm manager | FR-48, FR-22 |
-| UI-19 | Cấu hình (settings) | Staff web | Dorm manager, Accountant | FR-41 |
+| UI-19 | Cấu hình (settings) | Staff web | Dorm manager | FR-41 |
 | UI-20 | Nhật ký kiểm toán (audit log) | Staff web | Dorm manager, System administrator | FR-42 |
 | UI-21 | Tài khoản (staff accounts) | Staff web | System administrator | FR-40 |
 | UI-22 | Trang chủ (student home, credit score) | Student web | Student | FR-36, FR-05 |
@@ -1422,7 +1419,7 @@ Prototype: the team did not keep a separate prototype file. The design direction
 | UI-47 | Đợt kiểm tra (one check run: check each room, submit) | Staff web | Dorm staff, Dorm manager | FR-61 |
 | UI-48 | Nhân viên và lịch trực (buildings, weekly shifts, hand-over) | Staff web | Dorm manager, System administrator (dorm staff view) | FR-72, FR-74 |
 | UI-49 | Ngày gia đình (announce and cancel family days, slots, guests) | Staff web | Dorm manager | FR-69 |
-| UI-50 | Dự báo kỳ tới (forecast, past-term figures, AI comment) | Staff web | Dorm manager, Accountant | FR-75, FR-76, FR-77 |
+| UI-50 | Dự báo kỳ tới (forecast, past-term figures, AI comment) | Staff web | Dorm manager | FR-75, FR-76, FR-77 |
 | UI-51 | Yêu cầu xóa dữ liệu (erasure requests: approve, refuse) | Staff web | Dorm manager | FR-67 |
 | UI-52 | Sửa chữa (report, follow, confirm or reopen a ticket) | App | Student | FR-50, FR-51 |
 | UI-53 | Đổi phòng (move request, swap invitation and answer) | App | Student | FR-52, FR-53 |
@@ -1438,7 +1435,7 @@ Table: Screens
 
 ![Screen flow of the staff web, dormitory set-up | The manager reaches buildings, rooms, terms, survey questions and settings from the dashboard, and other staff only view buildings to terms.](../diagrams/r3-screenflow-staff-b.png)
 
-![Screen flow of the staff web, money and administration | Payments, debts and utility runs are open to the manager and accountant, and the audit log and staff accounts to the administrator.](../diagrams/r3-screenflow-staff-c.png)
+![Screen flow of the staff web, money and administration | Payments, debts and utility runs are open to the manager, and the audit log and staff accounts to the administrator.](../diagrams/r3-screenflow-staff-c.png)
 
 ![Screen flow of the student web | A student reaches every screen of the web in one step from the home page.](../diagrams/r3-screenflow-student-web.png)
 
@@ -1500,11 +1497,11 @@ Each row is one data flow between CampusStay and something outside it; they are 
 | EI-05 | Web and Android app (camera of the user) | File upload | JPEG or PNG from web or app, at most 5 MB a file, stored on the server disk (`UPLOAD_DIR`) under a random name | In | Photo hashes are part of the audit check (BR-NK-03). |
 | EI-06 | Dorm manager or super admin (student list of the academic office) | File import, CSV or Excel | CSV or Excel file made from the list of the academic office and uploaded by a dorm manager or super admin, at most 5,000 rows, columns `MSSV, Họ tên, Email, Giới tính, Khóa, Ngành, Trạng thái` | In | Each row is checked (student code format, email, duplicates); valid rows are saved and rows with errors are listed with the reason; a dry run saves nothing (BR-TK-05, BR-TK-06). |
 | EI-07 | Dorm staff (meter readings) | File import, CSV | CSV per month: `building_code, room_number, elec_curr, water_curr`, optional previous readings, meter-replaced flag, note | In | All rows or none; a lower reading needs the meter-replaced flag (BR-DN-01). |
-| EI-08 | Accountant (refund list for the bank transfer) | File export, CSV | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Out | Exported by the accountant, who makes the transfers in the bank outside the system; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
-| EI-09 | Accountant and manager (debt list) | File export, CSV | CSV of overdue invoices with the filters on screen | Out | Manager and accountant only (BR-BT-06). |
+| EI-08 | Dorm manager (refund list for the bank transfer) | File export, CSV | CSV (UTF-8 with BOM): name, student code, amount, bank, account number, account holder, transfer content | Out | Exported by the manager, who makes the transfers in the bank outside the system; each item is marked refunded once and the student sees its progress (BR-HOAN-09, BR-HOAN-10). |
+| EI-09 | Dorm manager (debt list) | File export, CSV | CSV of overdue invoices with the filters on screen | Out | Manager only (BR-BT-06). |
 | EI-10 | AI service (Claude API) | HTTPS, JSON | Out: survey questions, answers 1–5 with their meaning, pair scores, same cohort and same major as yes or no, for "Bạn 1", "Bạn 2"… In: a summary and at most 3 matching points and 3 points to watch, in Vietnamese | Out and in | Off when `ANTHROPIC_API_KEY` is empty. No name, student code, email, cohort, major, room or id is sent; no answer within 20 seconds means no explanation, and allocation goes on (BR-XP-08). |
 | EI-11 | AI service (Claude API) | HTTPS, JSON | Out: the totals of the forecast and past terms listed in AI-02. In: a summary, at most 3 points that stand out and 3 things to prepare, in Vietnamese | Out and in | Off when `ANTHROPIC_API_KEY` is empty. No student, id, room number or source note is sent; a comment with a number not sent is dropped (BR-DB-09). |
-| EI-12 | Accountant or manager (bank statement of the dormitory account) | File import, Excel or CSV; template export | In: an .xlsx, .xls or .csv statement, at most 5 MB and 5,000 rows, whose columns are found by name: transaction day, bank reference, credit amount, content. Out: the template `mau-sao-ke.xlsx` with those four columns | In and out | A line with money that cannot be read refuses the file; the file is not kept, only the differences (BR-TT-15). |
+| EI-12 | Dorm manager (bank statement of the dormitory account) | File import, Excel or CSV; template export | In: an .xlsx, .xls or .csv statement, at most 5 MB and 5,000 rows, whose columns are found by name: transaction day, bank reference, credit amount, content. Out: the template `mau-sao-ke.xlsx` with those four columns | In and out | A line with money that cannot be read refuses the file; the file is not kept, only the differences (BR-TT-15). |
 | EI-13 | Student (own personal data) | File export, JSON | `du-lieu-cua-toi.json`: every section of the student's own records (profile, refund account, applications, stays, inspection records, invoices, transfers, payment reports, refunds, settlements, damage, disputes, utilities, violations, leave decisions, maintenance tickets, room change and late check-in requests, family day registrations, notifications, erasure request); photos by code and date only | Out | No staff names and no data of other students; each download is in the audit log (BR-RT-02). |
 
 Table: External interfaces

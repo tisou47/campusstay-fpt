@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Slice 14 spec 6.1, 6.3: the student's refund account, masked everywhere but for the accountant and the student. */
+/** Slice 14 spec 6.1, 6.3: the student's refund account, masked everywhere but for the manager and the student. */
 class RefundAccountIT extends OperationsTestBase {
 
     static final String ACCOUNT = "{\"bankBin\":\"970436\",\"accountNo\":\"0123456789\",\"holderName\":\"NGUYEN VAN A\"}";
@@ -66,7 +66,7 @@ class RefundAccountIT extends OperationsTestBase {
     }
 
     void exportCsv() throws Exception {
-        call(accountant, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk());
+        call(manager, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk());
     }
 
     void locked() throws Exception {
@@ -88,7 +88,7 @@ class RefundAccountIT extends OperationsTestBase {
         put(ACCOUNT);
         long r = refund(new BigDecimal(200_000));
         exportCsv();
-        call(accountant, "POST", "/admin/refunds/" + r + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
+        call(manager, "POST", "/admin/refunds/" + r + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
                 .andExpect(status().isOk());
         put(ACCOUNT);
     }
@@ -104,12 +104,12 @@ class RefundAccountIT extends OperationsTestBase {
         put(ACCOUNT);
         long r = refund(new BigDecimal(300_000));
         exportCsv();
-        call(accountant, "GET", "/admin/refund-queue", null)
+        call(manager, "GET", "/admin/refund-queue", null)
                 .andExpect(jsonPath("$[?(@.source == 'REFUND' && @.id == " + r + ")].exported").value(org.hamcrest.Matchers.contains(true)));
         locked();
 
-        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
-        call(accountant, "GET", "/admin/refund-queue", null)
+        bounce(manager, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        call(manager, "GET", "/admin/refund-queue", null)
                 .andExpect(jsonPath("$[?(@.source == 'REFUND' && @.id == " + r + ")].exported").value(org.hamcrest.Matchers.contains(false)));
         put(ACCOUNT);
         assertThat(jdbc.sql("SELECT reason FROM audit_log WHERE action = 'REFUND_BOUNCED' AND target_id = ?").param(String.valueOf(r))
@@ -124,13 +124,13 @@ class RefundAccountIT extends OperationsTestBase {
         put(ACCOUNT);
         long r = refund(new BigDecimal(300_000));
         exportCsv();
-        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        bounce(manager, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
         clock.set(NOW.plusSeconds(60));
-        String csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String csv = call(manager, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(csv).doesNotContain("HOAN COC SE170001");
         put(ACCOUNT); // not locked: the line was not stamped again
         clock.set(NOW.plusSeconds(120));
-        csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        csv = call(manager, "GET", "/admin/refund-queue.csv", null).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(csv).contains("HOAN COC SE170001");
         locked();
     }
@@ -141,11 +141,11 @@ class RefundAccountIT extends OperationsTestBase {
         put(ACCOUNT);
         long r = refund(new BigDecimal(300_000));
         exportCsv();
-        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
-        bounce(accountant, r, "Sai số tài khoản người nhận").andExpect(status().isConflict())
+        bounce(manager, r, "Sai số tài khoản người nhận").andExpect(status().isOk());
+        bounce(manager, r, "Sai số tài khoản người nhận").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOT_EXPORTED"));
         exportCsv();
-        call(accountant, "POST", "/admin/refunds/" + r + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
+        call(manager, "POST", "/admin/refunds/" + r + "/refund", "{\"refundedOn\":\"2026-12-09\",\"reference\":\"UNC-1\"}")
                 .andExpect(status().isOk());
         bounce(manager, r, "Sai số tài khoản người nhận").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("NOT_EXPORTED"));
@@ -158,9 +158,9 @@ class RefundAccountIT extends OperationsTestBase {
         put(ACCOUNT);
         long r = refund(new BigDecimal(300_000));
         exportCsv();
-        bounce(accountant, r, "  sai   ").andExpect(status().isBadRequest());
+        bounce(manager, r, "  sai   ").andExpect(status().isBadRequest());
         bounce(staff, r, "Sai số tài khoản người nhận").andExpect(status().isForbidden());
-        bounce(accountant, 999_999, "Sai số tài khoản người nhận").andExpect(status().isNotFound());
+        bounce(manager, 999_999, "Sai số tài khoản người nhận").andExpect(status().isNotFound());
         locked();
     }
 
@@ -194,17 +194,17 @@ class RefundAccountIT extends OperationsTestBase {
     }
 
     @Test
-    void queueMasksForEveryRoleButTheAccountant() throws Exception {
+    void queueMasksForEveryRoleButTheManager() throws Exception {
         put(ACCOUNT);
         refund(new BigDecimal(200_000));
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].accountNo").value("0123456789")).andExpect(jsonPath("$[0].missingAccount").value(false));
-        for (String token : List.of(manager, staff, bearer(Role.SUPER_ADMIN))) {
+        for (String token : List.of(staff, bearer(Role.SUPER_ADMIN))) {
             call(token, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].accountNo").value("••••6789"));
         }
-        call(accountant, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk());
-        call(manager, "GET", "/admin/refund-queue.csv", null).andExpect(status().isForbidden());
+        call(manager, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk());
+        call(staff, "GET", "/admin/refund-queue.csv", null).andExpect(status().isForbidden());
         // Review focus 5: the full number is nowhere in the audit log or the notifications.
         assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'REFUND_ACCOUNT_UPDATE'").query(Long.class).single())
                 .isEqualTo(1);
@@ -217,17 +217,17 @@ class RefundAccountIT extends OperationsTestBase {
     @Test
     void queueFiltersMissingAccount() throws Exception {
         refund(new BigDecimal(200_000));
-        call(accountant, "GET", "/admin/refund-queue?missingAccount=true", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/refund-queue?missingAccount=true", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].missingAccount").value(true));
         put(ACCOUNT);
-        call(accountant, "GET", "/admin/refund-queue?missingAccount=true", null).andExpect(jsonPath("$.length()").value(0));
+        call(manager, "GET", "/admin/refund-queue?missingAccount=true", null).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
     void csvHasTheTransferLines() throws Exception {
         put("{\"bankBin\":\"970436\",\"accountNo\":\"0123456789\",\"holderName\":\"=HYPERLINK(1)\"}");
         refund(new BigDecimal(200_000));
-        String csv = call(accountant, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk())
+        String csv = call(manager, "GET", "/admin/refund-queue.csv", null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String[] lines = csv.split("\r?\n");
         assertThat(lines[0]).contains("Họ tên", "MSSV", "Số tiền", "Ngân hàng", "Số tài khoản", "Tên chủ tài khoản", "Nội dung");

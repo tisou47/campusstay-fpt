@@ -114,7 +114,7 @@ class ForecastCommentIT extends ForecastTestBase {
 
     @Test
     void whoMayAsk() throws Exception {
-        comment(accountant).andExpect(status().isOk());
+        comment(manager).andExpect(status().isOk());
         comment(staff).andExpect(status().isForbidden());
         comment(token(student("SE187003", Gender.MALE))).andExpect(status().isForbidden());
     }

@@ -2,9 +2,9 @@
 !pragma layout smetana
 !include style.iuml
 skinparam dpi 160
-title Use cases of the accountant, the administrator and the scheduler
+title Money and account use cases: the manager, the administrator and the scheduler
 left to right direction
-actor "Accountant" as A
+actor "Dorm manager" as M
 actor "System administrator" as AD
 actor "Scheduler" <<time>> as T
 rectangle CampusStay {
@@ -15,10 +15,10 @@ rectangle CampusStay {
   usecase "UC-27 Manage staff accounts" as UC27
   usecase "UC-31 Run scheduled jobs" as UC31
 }
-A -- UC23
-A -- UC24
-A -- UC25
-A -- UC26
+M -- UC23
+M -- UC24
+M -- UC25
+M -- UC26
 AD -- UC27
 T -- UC31
 @enduml

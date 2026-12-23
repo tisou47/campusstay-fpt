@@ -21,7 +21,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec 2026-12-23 bao-da-chuyen-khoan: the student says the money left, the accountant finds it. Hold 24 h, report hold 24 h. */
+/** Spec 2026-12-23 bao-da-chuyen-khoan: the student says the money left, the manager finds it. Hold 24 h, report hold 24 h. */
 class PaymentReportIT extends PaymentTestBase {
 
     static final long TOTAL = 3_000_000;
@@ -32,7 +32,6 @@ class PaymentReportIT extends PaymentTestBase {
     long r4;
     long studentId;
     String student;
-    String accountant;
     long app;
     long invoice;
 
@@ -42,7 +41,6 @@ class PaymentReportIT extends PaymentTestBase {
         r4 = roomType("R4", 4);
         room(buildingA, r4, "101", Gender.MALE);
         price(spring, r4, TOTAL);
-        accountant = bearer(Role.ACCOUNTANT);
         studentId = student("SE180001", Gender.MALE);
         student = token(studentId);
         app = id(applyNew(student, r4).andExpect(status().isCreated()));
@@ -61,11 +59,11 @@ class PaymentReportIT extends PaymentTestBase {
     }
 
     ResultActions reject(long id) throws Exception {
-        return call(accountant, "POST", "/admin/payment-reports/" + id + "/reject", REASON);
+        return call(manager, "POST", "/admin/payment-reports/" + id + "/reject", REASON);
     }
 
     ResultActions record(long id, String reference, long amount) throws Exception {
-        return call(accountant, "POST", "/admin/payment-reports/" + id + "/record", """
+        return call(manager, "POST", "/admin/payment-reports/" + id + "/record", """
                 {"reference":"%s","amount":%d,"receivedOn":"2026-12-09"}""".formatted(reference, amount));
     }
 
@@ -179,7 +177,7 @@ class PaymentReportIT extends PaymentTestBase {
         assertThat(jdbc.sql("SELECT count(*) FROM payment_reports").query(Long.class).single()).isZero();
     }
 
-    // ---------------------------------------------------------------- the accountant
+    // ---------------------------------------------------------------- the manager
 
     @Test
     void list_suggestsUnmatchedTransfers_sameCodeFirst_andTodoCounts() throws Exception {
@@ -189,7 +187,7 @@ class PaymentReportIT extends PaymentTestBase {
         jdbc.sql("UPDATE payment_transactions SET received_at = received_at - interval '10 days' WHERE gateway_tx_id = '2'").update();
         long id = reported("FT777");
 
-        call(accountant, "GET", "/admin/payment-reports?status=WAITING", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/payment-reports?status=WAITING", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].studentCode").value("SE180001"))
@@ -197,16 +195,14 @@ class PaymentReportIT extends PaymentTestBase {
                 .andExpect(jsonPath("$[0].suggestions", hasSize(2)))
                 .andExpect(jsonPath("$[0].suggestions[0].gatewayTxId").value("2"))
                 .andExpect(jsonPath("$[0].suggestions[1].gatewayTxId").value("1"));
-        for (String who : List.of(accountant, manager)) {
-            List<Integer> count = read(call(who, "GET", "/dashboard/todo", null), "$[?(@.key == 'PAYMENT_REPORT')].count");
-            assertThat(count).containsExactly(1);
-        }
+        List<Integer> count = read(call(manager, "GET", "/dashboard/todo", null), "$[?(@.key == 'PAYMENT_REPORT')].count");
+        assertThat(count).containsExactly(1);
         List<Integer> staff = read(call(bearer(Role.DORM_STAFF), "GET", "/dashboard/todo", null), "$[?(@.key == 'PAYMENT_REPORT')].count");
         assertThat(staff).isEmpty();
 
         reject(id).andExpect(status().isNoContent());
-        call(accountant, "GET", "/admin/payment-reports?status=WAITING", null).andExpect(jsonPath("$", hasSize(0)));
-        call(accountant, "GET", "/admin/payment-reports?status=DECIDED", null).andExpect(jsonPath("$[0].status").value("REJECTED"))
+        call(manager, "GET", "/admin/payment-reports?status=WAITING", null).andExpect(jsonPath("$", hasSize(0)));
+        call(manager, "GET", "/admin/payment-reports?status=DECIDED", null).andExpect(jsonPath("$[0].status").value("REJECTED"))
                 .andExpect(jsonPath("$[0].suggestions", hasSize(0)));
         assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE student_id = ? AND body LIKE '%Không thấy khoản này%'")
                 .param(studentId).query(Long.class).single()).isEqualTo(1);
@@ -222,7 +218,6 @@ class PaymentReportIT extends PaymentTestBase {
         call(student, "GET", "/admin/payment-reports?status=WAITING", null).andExpect(status().isForbidden());
         call(staff, "POST", "/admin/payment-reports/" + id + "/reject", REASON).andExpect(status().isForbidden());
         call(staff, "POST", "/admin/payment-reports/" + id + "/record", record).andExpect(status().isForbidden());
-        call(manager, "POST", "/admin/payment-reports/" + id + "/record", record).andExpect(status().isForbidden());
         call(manager, "POST", "/admin/payment-reports/" + id + "/reject", "{\"reason\":\"  ngắn   \"}").andExpect(status().isBadRequest());
         call(manager, "POST", "/admin/payment-reports/" + id + "/reject", REASON).andExpect(status().isNoContent());
     }
@@ -260,7 +255,7 @@ class PaymentReportIT extends PaymentTestBase {
     }
 
     @Test
-    void sepayWithTheSameCodeButAnotherAmount_waitsForTheAccountant() throws Exception {
+    void sepayWithTheSameCodeButAnotherAmount_waitsForTheManager() throws Exception {
         record(reported(null), "FT55", 1_000_000).andExpect(status().isOk());
         sepay("901", 2_000_000, "SEVQR " + code(app), "FT55");
         assertThat(paid()).isEqualByComparingTo("1000000");
@@ -268,9 +263,9 @@ class PaymentReportIT extends PaymentTestBase {
                 .query(String.class).single()).contains("FT55");
     }
 
-    /** Recorded on the wrong student's row: SePay's content names the right one, so the accountant must see it. */
+    /** Recorded on the wrong student's row: SePay's content names the right one, so the manager must see it. */
     @Test
-    void sepayNamesAnotherInvoiceThanTheHandRecord_waitsForTheAccountant() throws Exception {
+    void sepayNamesAnotherInvoiceThanTheHandRecord_waitsForTheManager() throws Exception {
         long other = id(applyNew(token(student("SE180002", Gender.MALE)), r4).andExpect(status().isCreated()));
         record(reported(null), "FT9", TOTAL).andExpect(status().isOk());
         sepay("903", TOTAL, "SEVQR " + code(other), "FT9");
@@ -283,10 +278,10 @@ class PaymentReportIT extends PaymentTestBase {
     @Test
     void spacesInsideTheCode_areTheSameCode_andTheCodeCanBeSearched() throws Exception {
         record(reported("FT 263 431"), "FT 263 431", TOTAL).andExpect(status().isOk()).andExpect(jsonPath("$.gatewayTxId").value("FT263431"));
-        call(accountant, "GET", "/admin/payments/transactions?q=ft263431", null).andExpect(jsonPath("$.items", hasSize(1)));
+        call(manager, "GET", "/admin/payments/transactions?q=ft263431", null).andExpect(jsonPath("$.items", hasSize(1)));
         sepay("904", TOTAL, "SEVQR " + code(app), "FT263431");
         assertThat(jdbc.sql("SELECT count(*) FROM payment_transactions").query(Long.class).single()).isEqualTo(1);
-        call(accountant, "GET", "/admin/payments/transactions?q=ft263431", null).andExpect(jsonPath("$.items", hasSize(1)))
+        call(manager, "GET", "/admin/payments/transactions?q=ft263431", null).andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].gatewayTxId").value("904"));
     }
 
@@ -295,7 +290,7 @@ class PaymentReportIT extends PaymentTestBase {
         sepay("902", TOTAL, "khong co ma", "FT66");
         long id = reported("FT66");
         record(id, "ft66", TOTAL).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TRANSACTION_EXISTS"));
-        call(accountant, "POST", "/admin/payment-reports/" + id + "/record", """
+        call(manager, "POST", "/admin/payment-reports/" + id + "/record", """
                 {"reference":"FT67","amount":1,"receivedOn":"2026-12-10"}""").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("INVALID_DATE"));
         pay(code(app), TOTAL); // arrives while the form is open
