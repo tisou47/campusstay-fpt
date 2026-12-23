@@ -91,8 +91,8 @@ const openReport = async () => {
   await act(async () => button('Báo hư hỏng')!.click())
   await vi.waitFor(() => expect(document.querySelector('input[value="ELECTRICAL"]')).toBeTruthy())
 }
+const pickCategory = (value: string) => act(async () => (document.querySelector(`input[value="${value}"]`) as HTMLInputElement).click())
 const sendReport = async () => {
-  await act(async () => (document.querySelector('input[value="ELECTRICAL"]') as HTMLInputElement).click())
   await setText(document.querySelector('textarea[aria-label="Mô tả hư hỏng"]') as HTMLTextAreaElement, 'Quạt không quay')
   await act(async () => button('Gửi phiếu')!.click())
   await vi.waitFor(() => expect(posts('/me/maintenance-requests')).toHaveLength(1))
@@ -103,12 +103,13 @@ const withAssets = (answer: () => unknown) => {
   vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => (path === '/me/assets' ? answer() : base(path, init)))
 }
 
-test('the student may name the broken thing of their bed or room', async () => {
+const pickFan = async () => {
   withAssets(() => [
-    { id: 12, code: 'TS-000012', name: 'Bàn học', scope: 'PERSONAL', condition: 'OK' },
-    { id: 13, code: 'TS-000013', name: 'Quạt', scope: 'SHARED', condition: 'OK' },
+    { id: 12, code: 'TS-000012', name: 'Bàn học', scope: 'PERSONAL', condition: 'OK', requestCategory: 'FURNITURE' },
+    { id: 13, code: 'TS-000013', name: 'Quạt', scope: 'SHARED', condition: 'OK', requestCategory: 'ELECTRICAL' },
   ])
   await openReport()
+  await pickCategory('PLUMBING')
   const select = await vi.waitFor(() => {
     const s = document.querySelector('[aria-label="Món bị hỏng"]')?.closest('.ant-select')
     expect(s).toBeTruthy()
@@ -121,13 +122,24 @@ test('the student may name the broken thing of their bed or room', async () => {
     return o!
   })
   await act(async () => option.click())
-  expect(await sendReport()).toMatchObject({ assetId: 13 })
+}
+
+test('naming the broken thing of their bed or room sets the type', async () => {
+  await pickFan()
+  expect(await sendReport()).toMatchObject({ assetId: 13, category: 'ELECTRICAL' })
+})
+
+test('the type set by the thing can still be changed', async () => {
+  await pickFan()
+  await pickCategory('OTHER')
+  expect(await sendReport()).toMatchObject({ assetId: 13, category: 'OTHER' })
 })
 
 test('without the list of things the report can still be sent', async () => {
   withAssets(() => { throw new ApiErrorResponse(500, 'INTERNAL', 'Lỗi', null) })
   await openReport()
   expect(document.querySelector('[aria-label="Món bị hỏng"]')).toBeNull()
+  await pickCategory('ELECTRICAL')
   expect(await sendReport()).not.toHaveProperty('assetId')
 })
 

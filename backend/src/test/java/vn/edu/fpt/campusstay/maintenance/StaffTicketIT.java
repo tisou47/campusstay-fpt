@@ -74,7 +74,7 @@ class StaffTicketIT extends MaintenanceTestBase {
     }
 
     @ParameterizedTest
-    @CsvSource({"WARDROBE,B2,FURNITURE", "AIR_CON,,ELECTRICAL", "CEILING_LIGHT,,ELECTRICAL", "FAUCET,,PLUMBING", "DOOR,,OTHER"})
+    @CsvSource({"WARDROBE,B2,FURNITURE", "AIR_CON,,ELECTRICAL", "CEILING_LIGHT,,ELECTRICAL", "FAUCET,,PLUMBING", "DOOR,,OTHER", "CURTAIN,,FURNITURE"})
     void categoryFollowsTheItem(String item, String bed, String category) {
         long id = service.openByStaff(room101, asset(room101, bed, item), run, null);
         assertThat(field(id, "category")).isEqualTo(category);

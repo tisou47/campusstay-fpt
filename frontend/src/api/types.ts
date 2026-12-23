@@ -730,6 +730,7 @@ export interface MyAsset {
   name: string
   scope: 'PERSONAL' | 'SHARED'
   condition: Condition
+  requestCategory: MaintenanceCategory
 }
 
 export interface AssetEvent {

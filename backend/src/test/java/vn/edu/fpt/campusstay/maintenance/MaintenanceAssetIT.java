@@ -123,7 +123,11 @@ class MaintenanceAssetIT extends MaintenanceTestBase {
         call(token(a), "GET", "/me/assets", null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(4 + shared)))
                 .andExpect(jsonPath("$[1].id").value(desk)).andExpect(jsonPath("$[1].name").value("Bàn học"))
                 .andExpect(jsonPath("$[1].code").value("TS-%06d".formatted(desk))).andExpect(jsonPath("$[1].scope").value("PERSONAL"))
-                .andExpect(jsonPath("$[1].condition").value("DAMAGED"));
+                .andExpect(jsonPath("$[1].condition").value("DAMAGED"))
+                .andExpect(jsonPath("$[1].requestCategory").value("FURNITURE"))
+                .andExpect(jsonPath("$[?(@.name == 'Rèm')].requestCategory").value("FURNITURE"))
+                .andExpect(jsonPath("$[?(@.name == 'Đèn trần')].requestCategory").value("ELECTRICAL"))
+                .andExpect(jsonPath("$[?(@.name == 'Vòi nước')].requestCategory").value("PLUMBING"));
         jdbc.sql("UPDATE bookings SET status = 'CHECKED_OUT'").update();
         call(token(a), "GET", "/me/assets", null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
         call(staff, "GET", "/me/assets", null).andExpect(status().isForbidden());

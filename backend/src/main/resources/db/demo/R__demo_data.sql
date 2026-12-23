@@ -588,7 +588,7 @@ curtain AS (
 ),
 ticket AS (
     INSERT INTO maintenance_requests (room_id, category, urgency, description, staff_may_enter, created_at, asset_id, check_run_id)
-    SELECT room_id, 'ELECTRICAL', 'NORMAL', 'KP-' || lpad(run_id::text, greatest(6, length(run_id::text)), '0') || ' · ' || name || ': Giả lập: rèm tuột móc, rách mép',
+    SELECT room_id, 'FURNITURE', 'NORMAL', 'KP-' || lpad(run_id::text, greatest(6, length(run_id::text)), '0') || ' · ' || name || ': Giả lập: rèm tuột móc, rách mép',
            FALSE, TIMESTAMPTZ '2026-11-02 14:20+07', asset_id, run_id
     FROM curtain RETURNING id, asset_id, created_at
 ),

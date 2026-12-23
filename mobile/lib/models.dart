@@ -576,11 +576,14 @@ class CatalogItem {
 
 /// What the student may report as broken: a thing of their bed, or one the room shares.
 class MyAsset {
-  MyAsset.fromJson(Json j) : id = j['id'], name = j['name'], scope = j['scope'];
+  MyAsset.fromJson(Json j) : id = j['id'], name = j['name'], scope = j['scope'], requestCategory = j['requestCategory'];
 
   final int id;
   final String name;
   final String scope;
+
+  /// The report type this thing suggests; null from an older server.
+  final String? requestCategory;
 }
 
 class InspectionRecord {

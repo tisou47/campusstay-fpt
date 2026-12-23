@@ -85,7 +85,12 @@ function ReportModal({ openTickets, onClose }: { openTickets: MaintenanceRequest
         {!!assets.data?.length && (
           <>
             <Typography.Text>Món bị hỏng (không bắt buộc)</Typography.Text>
-            <Select aria-label="Món bị hỏng" allowClear placeholder="Chọn món" style={{ width: '100%' }} value={assetId} onChange={setAssetId}
+            <Select aria-label="Món bị hỏng" allowClear placeholder="Chọn món" style={{ width: '100%' }} value={assetId}
+              onChange={(id: number | undefined) => {
+                setAssetId(id)
+                const asset = assets.data.find((a) => a.id === id)
+                if (asset) setCategory(asset.requestCategory)
+              }}
               options={assets.data.map((a) => ({ value: a.id, label: a.scope === 'SHARED' ? `${a.name} (đồ chung)` : a.name }))} />
           </>
         )}

@@ -119,7 +119,21 @@ public class MaintenanceService {
     @Transactional(readOnly = true)
     public List<MyAsset> assets(long studentId) {
         return living(studentId).map(l -> assets.ofBed(l.bedSpaceId())).orElse(List.of()).stream()
-                .map(a -> new MyAsset(a.id(), a.code(), a.itemName(), a.scope(), a.condition())).toList();
+                .map(a -> new MyAsset(a.id(), a.code(), a.itemName(), a.scope(), a.condition(), categoryOf(a.itemCode(), a.category())))
+                .toList();
+    }
+
+    /** The ticket type an item suggests, from its group in the catalog. */
+    private static String categoryOf(String itemCode, String itemCategory) {
+        if (itemCode.equals("CURTAIN")) { // the catalog groups it with the appliances
+            return "FURNITURE";
+        }
+        return switch (itemCategory) {
+            case "Nội thất" -> "FURNITURE";
+            case "Thiết bị", "Chiếu sáng" -> "ELECTRICAL";
+            case "Phòng tắm" -> "PLUMBING";
+            default -> "OTHER";
+        };
     }
 
     @Transactional(readOnly = true)
@@ -271,17 +285,18 @@ public class MaintenanceService {
                 .params(assetId, NOT_CLOSED.toArray(String[]::new)).query(Boolean.class).single()) {
             return null;
         }
+        String category = jdbc.sql("""
+                        SELECT i.code, i.category FROM room_assets a JOIN inspection_items i ON i.id = a.item_id WHERE a.id = ?""")
+                .param(assetId).query((rs, n) -> categoryOf(rs.getString("code"), rs.getString("category"))).single();
         long id = jdbc.sql("""
                         INSERT INTO maintenance_requests (room_id, category, urgency, description, staff_may_enter, created_at,
                                                           asset_id, check_run_id)
-                        SELECT :room, CASE i.category WHEN 'Nội thất' THEN 'FURNITURE' WHEN 'Thiết bị' THEN 'ELECTRICAL'
-                                   WHEN 'Chiếu sáng' THEN 'ELECTRICAL' WHEN 'Phòng tắm' THEN 'PLUMBING' ELSE 'OTHER' END,
-                               'NORMAL', 'KP-' || lpad(:run::text, greatest(6, length(:run::text)), '0') || ' · ' || i.name
+                        SELECT :room, :category, 'NORMAL', 'KP-' || lpad(:run::text, greatest(6, length(:run::text)), '0') || ' · ' || i.name
                                    || COALESCE(' (' || bs.label || ')', '') || COALESCE(': ' || CAST(:note AS text), ''),
                                FALSE, :now, a.id, :run
                         FROM room_assets a JOIN inspection_items i ON i.id = a.item_id LEFT JOIN bed_spaces bs ON bs.id = a.bed_space_id
                         WHERE a.id = :asset RETURNING id""")
-                .param("room", roomId).param("run", checkRunId).param("note", note).param("asset", assetId)
+                .param("room", roomId).param("category", category).param("run", checkRunId).param("note", note).param("asset", assetId)
                 .param("now", Timestamp.from(clock.instant())).query(Long.class).single();
         event(id, CurrentUser.id(), "CREATED", null);
         audit.record("MAINTENANCE_CREATED", AuditTarget.maintenance(id), null, Map.of("roomId", roomId, "checkRunId", checkRunId), null);

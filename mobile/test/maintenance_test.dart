@@ -127,10 +127,10 @@ void main() {
     });
   });
 
-  testWidgets('chọn món bị hỏng thì phiếu mang mã món; chi tiết phiếu ghi tên món', (tester) async {
+  testWidgets('chọn món bị hỏng thì phiếu mang mã món và loại của món; chi tiết phiếu ghi tên món', (tester) async {
     server.data['/me/assets'] = [
-      {'id': 12, 'code': 'TS-000012', 'name': 'Bàn học', 'scope': 'PERSONAL', 'condition': 'OK'},
-      {'id': 13, 'code': 'TS-000013', 'name': 'Quạt', 'scope': 'SHARED', 'condition': 'OK'},
+      {'id': 12, 'code': 'TS-000012', 'name': 'Bàn học', 'scope': 'PERSONAL', 'requestCategory': 'FURNITURE'},
+      {'id': 13, 'code': 'TS-000013', 'name': 'Quạt', 'scope': 'SHARED', 'requestCategory': 'ELECTRICAL'},
     ];
     (server.data['/me/maintenance-requests/1']['request'] as Map)
       ..['assetId'] = 13
@@ -138,14 +138,17 @@ void main() {
       ..['assetName'] = 'Quạt';
     await openList(tester);
     await tapText(tester, 'Báo hư hỏng');
-    await tapText(tester, 'Điện');
+    await tapText(tester, 'Nước / vệ sinh');
     await tester.enterText(find.byKey(const ValueKey('description')), 'Quạt không quay');
     await tester.tap(find.byKey(const ValueKey('asset')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quạt (đồ chung)').last);
     await tester.pumpAndSettle();
     await tapText(tester, 'Gửi phiếu');
-    expect(jsonDecode(reports().single.body), containsPair('assetId', 13));
+    expect(
+      jsonDecode(reports().single.body),
+      allOf(containsPair('assetId', 13), containsPair('category', 'ELECTRICAL')),
+    );
 
     await tapText(tester, 'SC-000001 · Nước / vệ sinh');
     expect(find.text('Quạt · TS-000013'), findsOneWidget);

@@ -34,6 +34,6 @@ public final class MaintenanceViews {
                                 @Size(max = 5) List<@NotNull UUID> photoIds,
                                 Long assetId) {}
 
-    /** A thing the student may report as broken: of their bed, or shared by the room. */
-    public record MyAsset(long id, String code, String name, String scope, String condition) {}
+    /** A thing the student may report as broken: of their bed, or shared by the room. {@code requestCategory}: the type it suggests. */
+    public record MyAsset(long id, String code, String name, String scope, String condition, String requestCategory) {}
 }
