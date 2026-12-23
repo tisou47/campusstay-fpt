@@ -81,6 +81,10 @@ public record AuditTarget(String type, String id) {
         return new AuditTarget("PAYMENT_REPORT", String.valueOf(id));
     }
 
+    public static AuditTarget reconciliation(long id) {
+        return new AuditTarget("RECONCILIATION", String.valueOf(id));
+    }
+
     public static AuditTarget lateCheckIn(long id) {
         return new AuditTarget("LATE_CHECKIN", String.valueOf(id));
     }
