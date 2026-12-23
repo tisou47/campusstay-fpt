@@ -15,7 +15,7 @@ export function forecastSteps(f: Forecast): string[] {
       steps.push(`Đợt gia hạn đã đóng: lấy đúng số đơn đã trả tiền, ${f.renewals} người.`)
     } else if (f.renewalRate !== null) {
       const usual = Math.round((now.residents * f.renewalRate) / 100)
-      steps.push(`Gia hạn: ${now.residents} người đang ở × ${percent(f.renewalRate)} gia hạn (${by(f.renewalRule)}) ≈ ${usual} người.${morePaid(f.renewals, usual)}`)
+      steps.push(`Gia hạn: ${now.residents} người ở ${now.name} × ${percent(f.renewalRate)} gia hạn (${by(f.renewalRule)}) ≈ ${usual} người.${morePaid(f.renewals, usual)}`)
     }
     if (f.newPhase === 'CLOSED') {
       steps.push(`Đợt đăng ký mới đã đóng: lấy đúng số đơn đã trả tiền, ${f.fresh} người.`)

@@ -79,7 +79,7 @@ async function open() {
 test('có đủ số, khoảng, cách tính và chỗ thiếu', async () => {
   await open()
   for (const s of ['Dự báo kỳ tới: Spring2027', 'Dựa trên 3 kỳ', 'Tin cậy: Trung bình', '32,5%', '28,1% đến 36,9%', '130.000.000',
-    '30 người đang ở × 70,8% gia hạn (theo Spring2026) ≈ 21 người', 'Người mới thường khoảng 9 (theo Spring2026)',
+    '30 người ở Fall2026 × 70,8% gia hạn (theo Spring2026) ≈ 21 người', 'Người mới thường khoảng 9 (theo Spring2026)',
     'tính 44 người', 'Thiếu 3 chỗ', 'Ước lượng thô', 'Giả lập', 'theo số giường hiện tại', 'không rõ']) expect(text()).toContain(s)
 })
 
