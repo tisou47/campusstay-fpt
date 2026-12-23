@@ -1,3 +1,4 @@
+// Chỉ chạy đúng với mã 54cd9bd và dữ liệu mẫu cũ (sv001 là AI180001). Kịch bản hiện tại: chay-thu-4-sinh-vien.mjs.
 // Chạy thử tự động docs/demo/kich-ban-bao-ve.md: mỗi sinh viên một tab như lúc trình bày, dừng ở chỗ đầu tiên sai chữ.
 // Cách chạy và biến môi trường: scripts/demo-video/README.md.
 import { execFileSync } from 'node:child_process'

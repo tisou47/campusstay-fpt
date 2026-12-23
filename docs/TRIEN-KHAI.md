@@ -373,7 +373,7 @@ unset K S
 - `550`/giới hạn: Gmail gửi tối đa khoảng 500 thư/ngày; chờ 24 giờ.
 - Thư vào Spam: lần đầu thường bị; đánh dấu "Không phải spam".
 - `MAIL_FROM` phải trùng `MAIL_USERNAME`, nếu không Gmail tự đổi người gửi.
-- Sinh viên dữ liệu mẫu có email `@demo.campusstay.local`, thư gửi tới họ không đến được: muốn thử OTP thì đổi email một sinh viên sang hộp thư thật.
+- Sinh viên dữ liệu mẫu có email `@sv.campusstay.test`, thư gửi tới họ không đến được: muốn thử OTP thì đổi email một sinh viên sang hộp thư thật.
 
 **Bị 429 khi đăng nhập.**
 Giới hạn theo IP ở `deploy/nginx/default.conf`: xin mã OTP và nhập mã mỗi loại 5 lần/phút, đăng nhập mật khẩu 10 lần/phút. Chờ một phút. Nếu mọi người cùng bị chặn: log nginx (`logs nginx`) phải ghi IP thật của người dùng; nếu chỉ thấy IP `172.30.0.x` thì `real_ip_header` không còn hoạt động.

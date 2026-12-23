@@ -1,3 +1,4 @@
+// Chỉ chạy đúng với mã 54cd9bd và dữ liệu mẫu cũ (sv001 là AI180001). Kịch bản hiện tại: chay-thu-4-sinh-vien.mjs.
 // Quay video demo dự phòng theo docs/demo/kich-ban-demo.md (12 bước), có chú thích chữ, không tiếng.
 // Cách chạy và chuẩn bị: scripts/demo-video/README.md.
 import { execFileSync } from 'node:child_process'

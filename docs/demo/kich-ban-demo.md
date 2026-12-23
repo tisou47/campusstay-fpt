@@ -1,5 +1,8 @@
 # Kịch bản demo CampusStay FPT (~19 phút)
 
+> **Các bước và mã sinh viên trong file này là của dữ liệu mẫu cũ** (trước 24/12/2026). Kịch bản đang dùng: [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md).
+> Phần câu hỏi phản biện kèm test vẫn dùng được.
+
 > **Buổi bảo vệ dùng [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md)**: 13 cảnh theo 8 luồng, vừa 40 phút cả slide. File này giữ số liệu
 > chi tiết, cách cứu khi lỗi và câu hỏi phản biện; `DemoScriptIT` dùng số bước ở đây.
 
