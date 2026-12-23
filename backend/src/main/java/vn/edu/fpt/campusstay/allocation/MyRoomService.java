@@ -48,8 +48,8 @@ public class MyRoomService {
         this.jdbc = jdbc;
     }
 
-    /** {@code termId} null: the latest term in which the student has a booking or a paid application. The
-     *  row mapper queries again: without one transaction that takes a second connection, and a full pool hangs. */
+    /** {@code termId} null: the term the student lives in now, else the latest one with a booking or a paid
+     *  application (a renewal books the next term while the student still lives in this one). The row mapper queries again: without one transaction that takes a second connection, and a full pool hangs. */
     @Transactional(readOnly = true)
     public MyRoom myRoom(long studentId, Long termId) {
         Long term = termId != null ? termId : jdbc.sql("""
@@ -59,7 +59,9 @@ public class MyRoomService {
                                           ))
                            OR EXISTS (SELECT 1 FROM room_applications a WHERE a.term_id = t.id AND a.student_id = :s
                                           AND a.status = 'PAID_WAITING_ALLOCATION')
-                        ORDER BY t.start_date DESC LIMIT 1""")
+                        ORDER BY EXISTS (SELECT 1 FROM bookings b WHERE b.term_id = t.id AND b.student_id = :s
+                                             AND b.status IN ('CHECKED_IN', 'OVERSTAY')) DESC, t.start_date DESC
+                        LIMIT 1""")
                 .param("s", studentId).query(Long.class).optional().orElse(null);
         if (term == null) {
             return new MyRoom(null, null, Status.NONE, null, null, null, null, null, List.of(), null, null, List.of());

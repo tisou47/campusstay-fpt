@@ -18,6 +18,7 @@ date: December 2026
 | 20/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set on 20/12/2026 on commit 85c5591 (section 7) |
 | 20/12/2026 | M | Lê Thành Minh Trung | Checked against the course guideline, Reports 2–6 and the code: short name of the context diagram; AI service in the scope, work package WP2 and section 9 (model claude-opus-5-5, about 0.02 USD a room, AI-01 met on 19/12/2026); AI use declared in section 2; app build number 1.3.0+5; "Leader decisions" in section 10 |
 | 21/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 set again on 21/12/2026 on the merge commit of PR #81, after the review of Reports 1–7 and the slides (section 7) |
+| 23/12/2026 | M | Lê Thành Minh Trung | Thirteen modules added on the main branch after tag v3.0.0: scope (section 5), external interfaces EI-11 to EI-13, work package WP7, second use of AI (section 9), register items now built (section 10). Tag v3.0.0 stays the defence version |
 
 ## 1. Project Information
 
@@ -27,7 +28,7 @@ date: December 2026
 | Project name (Vietnamese) | CampusStay FPT – Hệ thống quản lý đăng ký ký túc xá và sắp xếp phòng tại cơ sở Tân Uyên (Bình Dương) của Đại học FPT |
 | Project code | FA26SE260 |
 | Group name / Class / Semester | FA26SE260 / Software Engineering (SE) / Fall 2026, duration 09/2026 – 03/2027 as registered |
-| Software type (web, mobile, desktop, AI-enabled) | Web application for staff and students, AI-enabled (explains room matches to the manager); Android application for students |
+| Software type (web, mobile, desktop, AI-enabled) | Web application for staff and students, AI-enabled (explains room matches to the manager and comments on the forecast of the next term); Android application for students |
 | Repository link | https://github.com/tisou47/campusstay-fpt (public since 16/12/2026) |
 | Running system link | https://campusstay.bid (demonstration data); Android installer at https://campusstay.bid/app/campusstay.apk |
 | Document folder link | https://github.com/tisou47/campusstay-fpt/tree/main/docs/ho-so (sources and generated Word files of the seven reports) |
@@ -66,7 +67,7 @@ Table: Problems
 
 The context diagram shows what CampusStay exchanges with the people and systems around it. Each arrow is one row of the external interfaces in Report 3 section 6, named by its identifier. Screen-level data of each role (applications, decisions, settings) is specified by screen in Report 3 section 5.
 
-![Context diagram | CampusStay receives student lists, meter readings, photos and bank transfers, and sends mail, push notices, QR requests, CSV lists and anonymous survey answers, from which the AI service returns an explanation of each room match; each arrow belongs to one interface EI-01 to EI-10.](../diagrams/r1-context.png)
+![Context diagram | CampusStay receives student lists, meter readings, photos and bank transfers, and sends mail, push notices, QR requests, CSV lists, a file of personal data to its student, and anonymous figures to the AI service, which returns explanations and comments; each arrow belongs to one interface EI-01 to EI-13.](../diagrams/r1-context.png)
 
 ## 4. Proposed Solution
 
@@ -85,7 +86,7 @@ Table: Solution for each problem
 
 ### 5.1 Functional Scope
 
-All groups below are built; all but the AI explanation are part of the minimum viable product. The core workflows WF-01 to WF-04 are defined in Report 3 section 4.1 and are the steps of the demonstration.
+All groups below are built. Those marked MVP and the AI explanation are in the defence version, tag `v3.0.0`. Those marked "Extension, after `v3.0.0`" were added to the main branch on 22/12 and 23/12/2026; they are tested automatically but are not deployed on the running system and are not part of the demonstration script. The core workflows WF-01 to WF-04 are the steps of the demonstration; all workflows are defined in Report 3 section 4.1.
 
 | Feature group | Actor | Core workflow | MVP / Extension |
 |---|---|---|---|
@@ -95,6 +96,13 @@ All groups below are built; all but the AI explanation are part of the minimum v
 | Meter readings, term utility billing, debts and write-off | Dorm staff, Dorm manager, Accountant | WF-04 Bill utilities and track debt | MVP |
 | Buildings, rooms, terms and prices; student import; credit score; staff accounts; settings; audit log; dashboard | Dorm manager, System administrator | — | MVP |
 | AI explanation of roommate matching | Dorm manager, AI service (Claude API) | WF-02 Allocate rooms for a term | Extension |
+| Repair tickets, staff buildings and shifts, automatic assignment of tickets | Student, Dorm staff, Dorm manager | WF-05 Repair | Extension, after `v3.0.0` |
+| Asset register of each room, scheduled room checks | Dorm staff, Dorm manager | WF-06 Room check | Extension, after `v3.0.0` |
+| Bank transfer reported by the student, reconciliation with a bank statement | Student, Accountant, Dorm manager | WF-07 Report a transfer and reconcile | Extension, after `v3.0.0` |
+| Room change and bed swap requested by students, termination of a stay by the manager | Student, Dorm manager, Dorm staff | WF-08 Change during the term | Extension, after `v3.0.0` |
+| Second registration round and late check-in | Student, Dorm manager, Dorm staff | WF-01, WF-03 | Extension, after `v3.0.0` |
+| Announcements; privacy notice, own data file and erasure; family day with guest list | Student, Dorm manager, Dorm staff | — | Extension, after `v3.0.0` |
+| Forecast of the next term with an AI comment | Dorm manager, Accountant, AI service (Claude API) | — | Extension, after `v3.0.0` |
 
 Table: Functional scope
 
@@ -114,9 +122,10 @@ The thresholds and results are in Report 3 section 7.
 |---|---|
 | Choosing a specific room or bed, and room photos or floor plans for students | Beds are given by allocation so that groups and compatibility can be respected; students choose the room type |
 | Digital housing contract | The dormitory has no contract template; the rules are accepted by registering |
-| Maintenance requests from students | Outside the four core workflows; staff only get a room check task after each check-out |
 | SMS notices | Email and push notifications cover every notice without a paid SMS gateway |
-| Eligibility rules by year, programme or distance; occupancy forecasts; turnover reports | Eligibility follows the Handbook (studying status and credit score); the dashboard shows occupancy, revenue and debts of the current terms |
+| Eligibility rules by year, programme or distance; turnover reports | Eligibility follows the Handbook (studying status and credit score); the dashboard shows occupancy, revenue and debts of the current terms |
+| Daily visitors, curfew, absence and parking | Outside the scope; guests are handled only on a family day |
+| Automatic download of the bank statement | The accountant uploads the file, so that the comparison does not depend on SePay |
 | Live connection to the university's student information system | No access was available; students are imported from CSV or Excel files (EI-06) |
 | Card or cash payment, tuition fees | The dormitory takes bank transfers only (C-05); tuition is outside the dormitory |
 | iOS application | Android only (C-03) |
@@ -146,6 +155,7 @@ Table: Project objectives
 | Running system with demonstration data | Web site | https://campusstay.bid | Running since 11/12/2026 |
 | Android application for students | APK installer | https://campusstay.bid/app/campusstay.apk | Version 1.3.0 (build 5, `1.3.0+5`), built in slice 30 (14/12/2026) |
 | Deployment package | Docker Compose files and scripts | `docker-compose.prod.yml`, `deploy/` in the repository | With the source code |
+| Modules added after the defence version | Git repository | `main` branch, pull requests #83 to #95 | Merged on 22/12 and 23/12/2026; not tagged and not deployed |
 | Automated tests and load tests | JUnit, Vitest, Flutter tests; k6 scripts | `backend/src/test`, `frontend/src`, `mobile/test`, `loadtest/` | With the source code |
 | Reports 1 to 7 | Word (`.docx`) generated from Markdown | `docs/ho-so/xuat/` in the repository | Before the defence |
 | Defence slides | PowerPoint (`.pptx`) on the course template | `docs/ho-so/xuat/SEP490_Presentation.pptx` in the repository | Before the defence |
@@ -162,6 +172,7 @@ Table: Deliverables
 | WP4 Utilities and debt | Utilities are billed once per term and debts are followed (WF-04) | Meter readings, utility runs, debt list, reminders, write-off, dashboard | Lê Thành Minh Trung |
 | WP5 Platform and operation | The system is secure, observable and running | Sign-in, staff accounts, credit score, audit log, scheduled jobs, design system and screens, deployment on the server, backups, Android releases | Lê Thành Minh Trung |
 | WP6 Demonstration and reports | The committee can see and verify the work | Demonstration script, load test reports, Reports 1–7 | Lê Thành Minh Trung |
+| WP7 Modules after `v3.0.0` | The dormitory is run between check-in and check-out in the same system | Repair, room change, announcements, termination, asset register, room checks, second round and late check-in, transfer reports, privacy, family day, staff shifts, forecast, bank reconciliation | Lê Thành Minh Trung |
 
 Table: Work packages
 
@@ -173,6 +184,7 @@ Table: Work packages
 - Apply a rule-based allocation engine to room assignment: earlier payment first, roommate groups kept together, single students matched by a weighted compatibility score (BR-XP-01, BR-XP-02).
 - Apply VietQR codes and the SePay bank webhook to fee collection.
 - Apply a large language model, the Claude API with the model `claude-opus-5-5`, to a written explanation of each previewed room match, sending only anonymous survey answers, pair scores and whether a pair shares cohort and major; it costs about 0.02 USD a room and met its quality threshold on 10 of 10 rooms on 19/12/2026 (AI-01, EI-10).
+- Apply the same service to a short comment on the forecast of the next term. The figures come from a formula on past terms, not from the AI; only totals are sent, and a comment with a number that is not in the data is dropped (AI-02, EI-11). It has been tested with a stand-in, not yet with the real service.
 - Apply SMTP email and Firebase Cloud Messaging to resident communications.
 - Apply Docker Compose, nginx and a Cloudflare Tunnel to deployment, with nightly backups.
 - Apply Wiegers' requirements practice, ISO/IEC 25010 and UML to Reports 1–4, and ISTQB test levels to Report 5.
@@ -187,13 +199,14 @@ The register was approved before the requirements were analysed; the scope chang
 | 3.2 c) Student: browse rooms with photos or floor plans, select a room or bed | Students choose a room or bed | Students choose a room type; beds are given by allocation | Allocation keeps roommate groups together and matches compatibility |
 | 3.2 c) Student: request a roommate | Search for and request a roommate | Roommate group with a shared group code | Simpler and enforced in one room |
 | 3.2 c) Student: digital housing contract | Contract received with the assignment | Not built | No contract template from the dormitory |
-| 3.2 c) Student and staff: maintenance requests | Submit and track maintenance requests; schedule maintenance | Not built; room check task after each check-out; beds can be locked for maintenance | Outside the core workflows |
+| 3.2 c) Student and staff: maintenance requests | Submit and track maintenance requests; schedule maintenance | Built after `v3.0.0`: students report damage with photos and follow the ticket; staff take or are given it by building and shift; room checks are scheduled. Beds can be locked for maintenance | Left out of the defence version as outside the core workflows, then added (PR #83, #88, #93) |
 | 3.2 c) Staff: approve or reject applications | Review each application | No manual approval: eligibility, quota and payment decide | Rules of the Handbook are applied automatically |
 | 3.2 c) Staff: communicate by SMS | In-app, email or SMS | In-app list, email and push notifications | No SMS gateway |
 | 3.2 c) Administrator: eligibility by year, programme or distance | Configurable eligibility rules | Studying status and a credit score with a minimum to register | Follows the Handbook |
-| 3.2 c) Administrator: reports and forecasts | Occupancy, revenue and turnover reports; occupancy forecast | Dashboard with occupancy, revenue of the term and debts; CSV of debts and refunds | Forecasting needs history the new campus does not have |
+| 3.2 c) Administrator: reports and forecasts | Occupancy, revenue and turnover reports; occupancy forecast | Dashboard with occupancy, revenue of the term and debts; CSV of debts and refunds. After `v3.0.0`, a forecast of occupancy and room revenue of the next term; no turnover report | The new campus has no history, so the manager can enter totals of past terms by hand, with their source (PR #94) |
 | 3.2 c), d) Integration with the student information system | Live integration for enrollment | Import of CSV or Excel files behind an interface that a live connection can replace | No access to the central system |
 | 3.2 c) Billing | Dormitory fee invoice | Term fee with no deposit; damage, overstay, room price difference and utilities billed once per term | Leader decisions of 13/12/2026 following the Handbook (BR-TT-03, BR-DN-02) |
 | Added | — | Inspection records with photos, damage split and disputes, overstay, refund tracking, credit score, tamper-evident audit log, demonstration clock | Needed to apply the Handbook and to make charges traceable |
+| Added after `v3.0.0` | — | Room change and swap requests, announcements, termination, asset register, second round, late check-in, transfer reports, bank reconciliation, personal data requests, family day | Compared with the operation of a dormitory, these steps were still done outside the system |
 
 Table: Changes from the approved register

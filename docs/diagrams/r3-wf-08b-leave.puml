@@ -1,0 +1,22 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 100
+skinparam dpi 160
+skinparam conditionStyle InsideDiamond
+title WF-08 (2/2) A student must leave during the term
+|Dorm manager|
+start
+:Issue a leave decision: reason, note,\nleave-by day (BR-CD-01);
+|CampusStay|
+:Notify the student; cancel next-term applications,\nmoney to the refund queue (BR-CD-02);\nblock registration, room change and transfer (BR-CD-03);
+if (Checked out by the leave-by day?) then ([yes])
+else ([no])
+  |Scheduler|
+  :Remind the student every day;\nlist in forced check-outs (BR-CD-05);
+endif
+|Dorm staff|
+:Check the student out with\nthe reason of the decision (BR-CD-04);
+|CampusStay|
+:Settle the stay; refund by the percent\nof that reason (BR-HOAN-03 to BR-HOAN-05);
+stop
+@enduml

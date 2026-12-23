@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+skinparam rectangle {
+  RoundCorner 8
+}
+title Screen flow: staff web, screens added after v3.0.0
+rectangle "UI-03\nDashboard" as D
+rectangle "UI-41\nMaintenance" as MT
+rectangle "UI-48\nStaff and shifts" as SF
+rectangle "UI-46\nRoom checks" as RC
+rectangle "UI-47\nCheck run" as RUN
+rectangle "UI-42\nRoom changes" as CH
+rectangle "UI-44\nLeave decisions" as TE
+rectangle "UI-43\nAnnouncements" as AN
+rectangle "UI-49\nFamily days" as FD
+rectangle "UI-51\nErasure requests" as ER
+rectangle "UI-45\nRoom assets" as AS
+rectangle "UI-50\nForecast" as FC
+rectangle "UI-13\nPayments: reports,\nreconciliation" as PAY
+rectangle "UI-04\nFront desk: late check-in,\nfamily day guests" as FDK
+D --> MT : [DORM_STAFF, DORM_MANAGER,\nSUPER_ADMIN]
+D --> SF : [DORM_STAFF, DORM_MANAGER,\nSUPER_ADMIN]
+D --> RC : [DORM_STAFF,\nDORM_MANAGER]
+RC --> RUN : open a run
+D --> CH : [DORM_MANAGER]
+D --> TE : [DORM_STAFF,\nDORM_MANAGER]
+D --> AN : [DORM_MANAGER]
+D --> FD : [DORM_MANAGER]
+D --> ER : [DORM_MANAGER]
+D --> AS : [DORM_STAFF,\nDORM_MANAGER]
+D --> FC : [DORM_MANAGER,\nACCOUNTANT]
+D --> PAY : [every staff role]
+D --> FDK : [every staff role]
+SF --> MT : tickets of a person
+note right of D : An arrow from UI-03\nis a choice in the menu.
+@enduml

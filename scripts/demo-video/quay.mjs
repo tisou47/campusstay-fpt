@@ -13,6 +13,8 @@ const QL = process.env.WEB ?? 'http://localhost:5173' // tab quản lý
 const SV = process.env.WEB_SV ?? 'http://[::1]:5173' // tab sinh viên: địa chỉ khác để giữ hai phiên đăng nhập
 const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025'
 const PG = process.env.PG_CONTAINER ?? 'campusstayfpt-postgres-1'
+const DB = process.env.PG_DB ?? 'campusstay_fpt'
+const BAO_VE = process.env.KICH_BAN === 'bao-ve' // docs/demo/kich-ban-bao-ve.md: có các module mới, bước đánh số lại từ 1
 const EMAIL = 'manager.tanuyen@fpt.edu.vn'
 const PASSWORD = process.env.MANAGER_PASSWORD ?? 'Admin@123' // mật khẩu demo mà scripts/demo-reset.ps1 in ra
 const SPEED = Number(process.env.SPEED ?? 1.4) // hệ số nhịp dừng: 1.4 cho video ~16 phút, 0.15 để chạy thử nhanh
@@ -78,6 +80,7 @@ async function cap(text) {
 
 /** Thẻ tiêu đề giữa màn hình khi sang bước mới, rồi chú thích dưới. */
 async function buoc(so, tieuDe, moTa) {
+  if (BAO_VE) so = marks.length + 1
   marks.push({ buoc: so, tieuDe, giay: (Date.now() - t0) / 1000 })
   console.log(`[${((Date.now() - t0) / 60000).toFixed(1)} phút] Bước ${so}: ${tieuDe}`)
   await cap('')
@@ -188,7 +191,7 @@ async function dangNhapSinhVien(mssv, email) {
 }
 
 function psql(file) {
-  const out = execFileSync('docker', ['exec', '-i', PG, 'psql', '-U', 'campusstay', '-d', 'campusstay_fpt'],
+  const out = execFileSync('docker', ['exec', '-i', PG, 'psql', '-U', 'campusstay', '-d', DB],
     { input: readFileSync(join(REPO, 'docs/demo', file)) }).toString()
   console.log(`  ${file}: ${out.trim().split('\n').join(' | ')}`)
   if (!out.includes('UPDATE 1')) throw new Error(`${file} không in UPDATE 1`)
@@ -216,6 +219,7 @@ async function buoc1() {
   await page.mouse.wheel(0, 500)
   await beat(3)
   await page.mouse.wheel(0, -500)
+  if (BAO_VE) return
   await cap('Lướt nhóm menu <b>Phòng và kỳ</b>: Tòa nhà, Loại phòng, Kỳ học → Spring2027 → tab Giá.')
   await menu('Tòa nhà')
   await beat(2.5)
@@ -229,7 +233,7 @@ async function buoc1() {
 async function buoc2() {
   await buoc(2, 'Sinh viên A gia hạn giường cũ',
     'Tab sinh viên (địa chỉ khác để giữ phiên quản lý). Sinh viên A <b>AI180001</b> đăng nhập bằng mã OTP gửi qua email (Mailpit).')
-  await dangNhapSinhVien('AI180001', 'sv001@demo.campusstay.local')
+  if (!BAO_VE) await dangNhapSinhVien('AI180001', 'sv001@demo.campusstay.local') // kịch bản bảo vệ: đã đăng nhập ở cảnh báo hỏng
   await cap('Đợt gia hạn đóng <b>17:00 05/11</b>. A bấm <b>Gia hạn</b> giường đang ở.')
   await click(page.getByRole('menuitem', { name: 'Đăng ký phòng' }).or(page.getByRole('link', { name: 'Đăng ký phòng' })).first(), 3)
   await click(btn('Gia hạn'), 3)
@@ -282,9 +286,93 @@ async function buoc2b() {
   await beat(6)
 }
 
+// ---------- bước chỉ có trong kịch bản bảo vệ (module làm sau bản 3.0) ----------
+
+async function duBao() {
+  await buoc('1b', 'Dự báo kỳ tới từ các kỳ trước',
+    'Menu <b>Tiền → Dự báo kỳ tới</b>. Số do công thức tính từ các kỳ trước; AI chỉ viết nhận xét. Năm kỳ đầu là số giả lập.')
+  await menu('Dự báo kỳ tới')
+  await expectText('131.300.000')
+  await cap('Spring2027 dự kiến <b>65 người trên 200 giường (32,5%)</b>, tiền phòng <b>131.300.000 ₫</b>.')
+  await beat(6)
+  await page.getByText('Chấm lại các kỳ cũ').scrollIntoViewIfNeeded()
+  await cap('Hệ thống <b>tự chấm lại</b>: chạy công thức cho từng kỳ cũ rồi so với số thật, lệch trung bình 2,9 điểm phần trăm.')
+  await beat(6)
+}
+
+async function suaChua() {
+  await buoc('2b', 'Báo hỏng, tự giao người đang trực',
+    'Sinh viên A <b>AI180001</b> đăng nhập bằng mã OTP gửi qua email, mở <b>Phòng của tôi</b> → <b>Báo hư hỏng</b>.')
+  // Làm trước khi gia hạn: ở các bản trước 23/12, gia hạn xong thì Phòng của tôi chuyển sang kỳ sau và mất nút báo hỏng.
+  await dangNhapSinhVien('AI180001', 'sv001@demo.campusstay.local')
+  await click(page.getByRole('menuitem', { name: 'Phòng của tôi' }).or(page.getByRole('link', { name: 'Phòng của tôi' })).first(), 2)
+  await click(btn('Báo hư hỏng'), 1.5)
+  const d = dialog('Báo hư hỏng')
+  await click(d.getByText('Điện', { exact: true }), 0.5)
+  await type(d.getByLabel('Mô tả hư hỏng'), 'Quạt trần kêu to khi bật số cao')
+  await click(d.getByText('Cho phép cán bộ vào phòng'), 0.5)
+  await click(btn('Gửi phiếu', d), 2)
+  const card = page.locator('.ant-card').filter({ hasText: 'Sửa chữa' }).first()
+  const ma = (await card.locator('[data-testid^=ticket-]').first().innerText()).match(/^\S+/)[0]
+  await cap(`Phiếu <b>${ma}</b> đã gửi. Tab quản lý: <b>Vận hành → Sửa chữa</b>.`)
+  await beat(3)
+  await go(`${QL}/`)
+  await menu('Sửa chữa')
+  await click(page.getByRole('button', { name: ma, exact: true }), 2)
+  await expectText('quay@campusstay.test')
+  await cap('Phiếu <b>tự giao</b> cho nhân viên phụ trách tòa A <b>đang trong ca trực</b> và ít việc nhất.')
+  await beat(5)
+  await click(btn('Nhận việc'), 1.5) // tài khoản quản lý nhận thay để không phải đăng nhập thêm một vai
+  await click(btn('Đã sửa xong'), 1)
+  const x = dialog('Kết quả sửa chữa')
+  await type(x.getByRole('textbox').first(), 'Đã siết lại cánh quạt, chạy êm')
+  await click(btn('Lưu', x), 2)
+  await cap('Báo sửa xong. Sinh viên <b>xác nhận</b> thì phiếu mới đóng; quá 3 ngày không trả lời thì hệ thống tự đóng.')
+  await beat(3)
+  await go(`${SV}/student/room`)
+  await click(page.getByText(ma).first(), 1.5)
+  await click(btn('Đã sửa xong'), 2)
+  await expectText('Sinh viên xác nhận đã sửa')
+  await beat(4)
+  await page.keyboard.press('Escape')
+  await beat(0.8)
+}
+
+async function diemThap() {
+  await buoc('2c', 'Ngoại lệ: điểm uy tín thấp thì không đăng ký được',
+    'Sinh viên D <b>IA170012</b> có 45 điểm vì hai vi phạm, dưới mức tối thiểu 50.')
+  await click(btn('Đăng xuất'), 1.5)
+  await dangNhapSinhVien('IA170012', 'sv012@demo.campusstay.local')
+  await go(`${SV}/student/registration`)
+  await expectText('dưới mức tối thiểu 50')
+  await cap('Dải đỏ nêu lý do, nút <b>Gia hạn</b> bị mờ. Quy tắc nằm ở máy chủ nên không lách bằng cách gọi API được.')
+  await beat(6)
+}
+
+async function doiSoat() {
+  await buoc('2d', 'Đối soát với sao kê ngân hàng',
+    'Tab quản lý: <b>Tiền → Thanh toán</b> → tab <b>Đối soát</b>. Sao kê là tệp giả lập.')
+  await go(`${QL}/`)
+  await menu('Thanh toán')
+  await click(page.getByRole('tab', { name: 'Đối soát' }), 1.5)
+  for (const [ten, ngay] of [['Từ ngày', '31/10/2026'], ['Đến ngày', '02/11/2026']]) {
+    const o = page.getByLabel(ten)
+    await click(o, 0.3)
+    await o.fill(ngay)
+    await page.keyboard.press('Enter')
+    await beat(0.5)
+  }
+  await page.locator('input[type=file]').first().setInputFiles(join(REPO, 'docs/demo/sao-ke-gia-lap.csv'))
+  await beat(1)
+  await click(btn('Đối soát'), 2)
+  await expectText('Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1')
+  await cap('<b>Khớp 39</b>, còn ba chỗ lệch: một khoản hệ thống <b>chưa ghi</b>, một khoản ghi tay <b>không có ở ngân hàng</b>, một khoản <b>lệch tiền</b>.')
+  await beat(8)
+}
+
 async function buoc3() {
   await buoc(3, 'Sinh viên B đăng ký mới, giữ chỗ, chuyển khoản',
-    'Tab quản lý: tua <b>3 ngày</b> sang đợt đăng ký mới. Báo cáo tua: "Không có thay đổi nào".')
+    'Tab quản lý: tua <b>3 ngày</b> sang đợt đăng ký mới. Báo cáo tua: các việc hệ thống tự làm khi tới hạn.')
   await go(`${QL}/`)
   await tua(3, 4)
   await expectText('Giờ demo: 06/11/2026')
@@ -363,7 +451,7 @@ async function nhapCsv(thang, file) {
 
 async function buoc9() {
   await buoc(9, 'Nhập chỉ số điện nước tháng 11',
-    'Làm trước bước 6 vì sinh viên kỳ Fall vẫn đang ở. Tua <b>25 ngày</b> tới 01/12.')
+    'Làm trước khi hết kỳ vì sinh viên kỳ Fall vẫn đang ở. Tua <b>25 ngày</b> tới 01/12.')
   await tua(25, 4)
   await expectText('Giờ demo: 01/12/2026')
   await cap('<b>Chốt điện nước</b> → thẻ "Tháng nhập chỉ số" → tháng <b>11/2026</b> → <b>Mở tháng</b>.')
@@ -373,7 +461,7 @@ async function buoc9() {
   await menu('Chỉ số điện nước')
   await nhapCsv('11/2026', 'chi-so-dien-nuoc-thang-11-2026.csv')
   await expectText('8/8')
-  await cap('"Đã ghi <b>8/8</b> phòng"; mỗi tòa "Đã nhập 4/4 phòng có người ở". Chưa tính tiền: điện nước tính một lần khi hết kỳ (bước 6b).')
+  await cap('"Đã ghi <b>8/8</b> phòng"; mỗi tòa "Đã nhập 4/4 phòng có người ở". Chưa tính tiền: điện nước tính một lần khi hết kỳ.')
   await beat(6)
   await click(btn('Đóng', dialog('Kết quả tải file CSV')), 2.5)
   await selectOption(page.getByRole('combobox', { name: 'Tòa' }), 'Tòa B')
@@ -549,7 +637,7 @@ async function buoc12() {
   await beat(3)
   await click(btn('Kiểm tra toàn vẹn'), 3)
   await expectText('bị sửa')
-  await cap('Dải đỏ: <b>"nội dung bị sửa ở dòng …"</b>, chỉ đúng dòng "Tải ảnh lên" của ảnh nhận phòng ở bước 6.')
+  await cap('Dải đỏ: <b>"nội dung bị sửa ở dòng …"</b>, chỉ đúng dòng "Tải ảnh lên" của ảnh nhận phòng lúc check-in.')
   await beat(5)
   await click(page.getByRole('link', { name: /Xem dòng/ }).first(), 3)
   await beat(4)
@@ -571,7 +659,9 @@ async function buoc12() {
 // ---------- chạy ----------
 
 const PHOTO = join(OUT, 'anh-bien-ban.jpg')
-const STEPS = [buoc1, buoc2, buoc2b, buoc3, buoc4, buoc5, buoc9, buoc6, buoc6b, buoc7, buoc8, buoc10, buoc11, buoc12]
+const STEPS = BAO_VE
+  ? [buoc1, duBao, suaChua, buoc2, diemThap, doiSoat, buoc3, buoc5, buoc9, buoc6, buoc6b, buoc7, buoc8, buoc10, buoc11, buoc12]
+  : [buoc1, buoc2, buoc2b, buoc3, buoc4, buoc5, buoc9, buoc6, buoc6b, buoc7, buoc8, buoc10, buoc11, buoc12]
 
 mkdirSync(OUT, { recursive: true })
 const RAW = join(OUT, 'raw')

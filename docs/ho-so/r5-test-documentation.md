@@ -20,6 +20,7 @@ date: December 2026
 | 20/12/2026 | M | Lê Thành Minh Trung | Review for version 3: CI run of main at be8375c (RUN-20); AI-01 measured on the production server with the real Claude service (RUN-21, section 5), model claude-opus-5-5 meets the threshold; the "not tested" row of AI-01 replaced; new test case TC-227 for AI-01; the eleven business rules that had no test case now have one (TC-228 to TC-237, TC-130, TC-131; 237 test cases); Record of Changes made wider in the date column |
 
 Two workbooks are delivered with this report and kept in the repository: SEP490_Report5_Test_Cases.xlsx, the register of every committed test case with its results, and SEP490_Report5_Unit_Test.xlsx, the component test design of the functions that implement business rules. Both are generated from the data files of the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line // R5: TC-xxx above the test, except TC-228 to TC-237, which name the existing tests by class and method in the Procedure column.
+| 23/12/2026 | M | Lê Thành Minh Trung | Modules added after tag v3.0.0: 33 test cases (TC-238 to TC-270), runs RUN-22 and RUN-23, 63 new business rules and 30 Should requirements in section 7; the 98 committed items are unchanged |
 
 ## 1. Test Environment & Test Data
 
@@ -43,14 +44,14 @@ The automated runs RUN-01 to RUN-18 were made on a Windows 11 development machin
 
 | Level | What it tests | Where | Count |
 |---|---|---|---|
-| Component | One pure function: money rules, utility and damage splits, dates, codes, allocation score | Backend unit tests; the Unit Test workbook | 21 |
-| Integration | One API endpoint with the database: data rules, wrong input, permissions, state transitions, the end-to-end API script of the demonstration | Backend integration tests on PostgreSQL in Testcontainers; web and app widget tests with a fake API | 169 |
+| Component | One pure function: money rules, utility and damage splits, dates, codes, allocation score | Backend unit tests; the Unit Test workbook | 23 |
+| Integration | One API endpoint with the database: data rules, wrong input, permissions, state transitions, the end-to-end API script of the demonstration | Backend integration tests on PostgreSQL in Testcontainers; web and app widget tests with a fake API | 200 |
 | System | A use case through the user interface, an end-to-end workflow, a non-functional requirement | Manual tests in the browser (34), the load and security tests (5), the AI-01 check by hand on the production server (1), automated end-to-end and NFR tests (7) | 47 |
 | Acceptance | Demonstration scenarios of each workflow, main and exception; not counted as test cases | Manual, on the local stack with demonstration data | 8 scenarios |
 
 Table: Test levels applied
 
-The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (35), equivalence partitioning (42), boundary value analysis (45), decision table (17), state transition testing (68), error guessing (25), and load or security test for the measured non-functional requirements (5).
+The types of testing are functional testing of each mandatory feature, state transition testing of every transition and forbidden transition in Report 3 section 4.4, end-to-end workflow testing, load testing and security testing. Each test case names one design technique: use case testing (50), equivalence partitioning (56), boundary value analysis (45), decision table (17), state transition testing (68), error guessing (29), and load or security test for the measured non-functional requirements (5).
 
 ### 1.3 Test data
 
@@ -68,6 +69,9 @@ The types of testing are functional testing of each mandatory feature, state tra
 | Registration peak of 1,000 students (NFR-01, NFR-02) on the current version | Measured on 11/12/2026 on an earlier version. Four new runs on 15/12/2026 stopped at 600 students or fewer because of connection errors outside the application (RUN-15) |
 | Check-in at the front desk under load | Only a few staff work there at the same time; NFR-08 covers check-in in the app |
 | The real Claude service in the automated runs | The automated tests use a local stand-in, so that they need no paid key and no network. The quality and speed of the AI explanation (AI-01, Report 3 section 4.6) were measured by hand on the production server on 19/12/2026 (section 5) and are not repeated in CI |
+| The AI comment on the forecast (AI-02) with the real Claude service | Added after `v3.0.0`; tested with the local stand-in only |
+| A bank statement from a real bank | No real file was available; reconciliation is tested with files made by the tests and with the template of the system |
+| The modules added after `v3.0.0` on the production server, under load and in the demonstration scenarios | They are not deployed; the defence uses `v3.0.0` |
 | User acceptance with real students and dormitory staff | The project has no customer site; see section 6 |
 
 Table: Areas not tested
@@ -76,7 +80,7 @@ Table: Areas not tested
 
 ### 2.1 Committed items
 
-The Commitment sheet lists 98 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 8 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 8 = 218 committed test cases; the register holds 237, because two features got four system tests in a second round (below) and room allocation got four tests of the AI explanation in slice 32 and one of its quality (TC-227), and ten tests of business rules that belong to no mandatory feature were registered under the nearest feature (TC-228 to TC-237, section 7).
+The Commitment sheet lists 98 committed items, built from Report 3 with the formula of the course: 20 mandatory features (every use case that carries a Must functional requirement) × 7 test cases, 4 main workflows (WF-01 to WF-04), 66 state transitions (every row of the transition tables in Report 3 section 4.4, forbidden transitions included) and 8 non-functional requirements (those of Report 3 section 7 that have a result). This gives 140 + 4 + 66 + 8 = 218 committed test cases; the register holds 270. The defence version `v3.0.0` has 237 of them, more than the committed number because two features got four system tests in a second round (below) and room allocation got four tests of the AI explanation in slice 32 and one of its quality (TC-227), and ten tests of business rules that belong to no mandatory feature were registered under the nearest feature (TC-228 to TC-237, section 7). The other 33 (TC-238 to TC-270) belong to the modules added after `v3.0.0`; their requirements are Should, so they are not committed items.
 
 | Kind | Items | Test cases required | Test cases written | Passed |
 |---|---|---|---|---|
@@ -84,7 +88,8 @@ The Commitment sheet lists 98 committed items, built from Report 3 with the form
 | Main workflow (WF-01 to WF-04) | 4 | 4 | 4 | 4 |
 | State transition (TR-01 to TR-66) | 66 | 66 | 66 | 66 |
 | Non-functional requirement (NFR-01 to NFR-08) | 8 | 8 | 8 | 7 |
-| Total | 98 | 218 | 237 | 236 |
+| Modules after `v3.0.0`, not committed | — | 0 | 33 | 33 |
+| Total | 98 | 218 | 270 | 269 |
 
 Table: Committed items and their test cases
 
@@ -94,7 +99,7 @@ Two state transitions had no test before this report and got one in `TermIT`: TR
 
 ### 2.2 Key test cases
 
-The register has one row for each of the 237 test cases. The tables below show the test cases of one mandatory feature, room allocation (F-09, UC-14), with the four of the AI explanation added in slice 32 and the quality check of the AI explanation, and the seven of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
+The register has one row for each of the 270 test cases. The tables below show the test cases of one mandatory feature, room allocation (F-09, UC-14), with the four of the AI explanation added in slice 32 and the quality check of the AI explanation, and the seven of the checkout with an overstay (F-12, UC-18), as examples of how the seven are chosen.
 
 | TC ID | Description | Type | Level | Technique | Auto | Result |
 |---|---|---|---|---|---|---|
@@ -158,6 +163,8 @@ The Unit Test workbook has one sheet for each of 10 functions that implement a b
 | RUN-19 | 16/12/2026 | `main` `97ec5fe`, same product code as RUN-16 to RUN-18 | CI: backend, web and Android app tests | 1,402 | 1,402 | 0 | 0 |
 | RUN-20 | 19/12/2026 | `main` `be8375c`, with the AI-01 changes | CI: backend, web and Android app tests | 1,403 | 1,403 | 0 | 0 |
 | RUN-21 | 19/12/2026 | Production server, real Claude service | AI-01 threshold check on 10 rooms, by hand | 1 | 1 | 0 | 0 |
+| RUN-22 | 23/12/2026 | `dd77a68`, the thirteen modules after `v3.0.0` | CI: backend, web and Android app tests | 2,192 | 2,192 | 0 | 0 |
+| RUN-23 | 23/12/2026 | RUN-22 with the warning of BR-TT-19 | Backend and web tests | 1,817 | 1,817 | 0 | 0 |
 
 Table: Test runs
 
@@ -165,29 +172,29 @@ The commands were `cd backend; ./mvnw -B verify` (07:32 to 07:38, BUILD SUCCESS,
 
 RUN-15 is four attempts to repeat the registration load test on the current version. Each stopped at 100, 300 or 600 students because one or two requests failed on the network path before they reached the web server; the exact cause was not found. None reached the 1,000 students of the threshold, so both test cases count as skipped in that run and keep the result of RUN-06. After the second attempt the stop rule was changed once: a request that cannot open a connection is counted and the run goes on, up to 1% of failed requests. The thresholds of NFR-01 and NFR-02 were not changed.
 
-RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code of `main` `8a9b986` (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps. RUN-20 is the same workflow on `main` after the AI-01 changes: 918 backend tests (116 unit and 802 integration; one new unit test, `ExplanationPromptTest.answerCarriesItsLabel`), 180 web and 305 app tests. RUN-21 is not an automated run: the explanations were produced by the real service and read by hand (section 5).
+RUN-16 to RUN-18 repeat the three commands, one after the other, on the product code of `main` `8a9b986` (115 unit and 802 integration tests; 49 web test files). All passed; the web suite passed this time with the default limit of 5 seconds. RUN-19 is the same three suites in GitHub Actions (917 backend, 180 web and 305 app tests), together with the lint, analysis and build steps. RUN-20 is the same workflow on `main` after the AI-01 changes: 918 backend tests (116 unit and 802 integration; one new unit test, `ExplanationPromptTest.answerCarriesItsLabel`), 180 web and 305 app tests. RUN-21 is not an automated run: the explanations were produced by the real service and read by hand (section 5). RUN-22 is the CI run of the last pull request of the thirteen modules (PR #95): 1,439 backend tests (198 unit and 1,241 integration), 377 web and 376 app tests. RUN-23 is a run on the development machine after one more change: 1,440 backend and 377 web tests. The first web run of that day failed one older test on a time limit while the backend suite ran on the same machine; it passed alone and in the full web run counted here.
 
 ### 3.2 Thresholds of Review 1.1
 
 | Criterion | Threshold | Result | Met |
 |---|---|---|---|
-| Use cases completed, share of those in Report 3 | ≥ 75% | 100% (31 of 31) | Yes |
-| Use cases completed, number | ≥ 20 | 31 | Yes |
+| Use cases completed, share of those in Report 3 | ≥ 75% | 100% (59 of 59; 31 of 31 in `v3.0.0`) | Yes |
+| Use cases completed, number | ≥ 20 | 59 (31 in `v3.0.0`) | Yes |
 | Open Critical defects | ≤ 1 | 0 | Yes |
 | Open Major defects | ≤ 3 | 1 | Yes |
-| Number of test cases | ≥ 218 committed | 237 | Yes |
-| Test cases passed | ≥ 75% | 99.6% (236 of 237; the sheet rounds to 100%) | Yes |
+| Number of test cases | ≥ 218 committed | 237 for the committed items, 270 in the register | Yes |
+| Test cases passed | ≥ 75% | 99.6% (269 of 270; the sheet rounds to 100%) | Yes |
 | Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
-| Test cases automated in CI | ≥ 50% | 83.1% (197 of 237; the sheet rounds to 83%) | Yes (RUN-19, RUN-20) |
+| Test cases automated in CI | ≥ 50% | 85.2% (230 of 270; the sheet rounds to 85%) | Yes (RUN-20, RUN-22) |
 | Main demonstration scenarios passed | ≥ 75% | 100% (4 of 4) | Yes |
 | Exception demonstration scenarios passed | ≥ 50% | 100% (4 of 4) | Yes |
 | Committed items covered | ≥ 75% | 100% (98 of 98) | Yes |
-| Component and API tests, combined minimum | 60 + 106 = 166 | 21 + 169 = 190 | Yes |
+| Component and API tests, combined minimum | 60 + 106 = 166 | 23 + 200 = 223 | Yes |
 | System tests, minimum | 2 per feature, 1 per NFR, 1 per workflow: 52 | 47 | No: F-05 and F-06 need an Android phone (section 2.1) |
 
 Table: Thresholds of Review 1.1, from the Test Statistics sheet
 
-All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The 197 automated test cases are part of the commands that the CI workflow runs; they passed in CI on the final product code (RUN-20).
+All use cases of Report 3 are counted as completed because Report 3 describes the system as built: each of the 31 use cases of `v3.0.0` runs in the delivered version, and the 20 that carry a Must requirement pass their main-path test. The other 28 (UC-32 to UC-59) run on the main branch; they are checked by automated tests, not by manual system tests in the register. The 230 automated test cases are part of the commands that the CI workflow runs. They passed in CI (RUN-20, RUN-22), except TC-244, whose rule was added after RUN-22 and which passed in RUN-23.
 
 ### 3.3 Remaining failure and conclusion
 
@@ -295,8 +302,9 @@ Coverage is counted by conditions, not by tests: every Must functional requireme
 | Condition | Total | Covered by the register | Covered by other tests | Not covered |
 |---|---|---|---|---|
 | Must functional requirements (Report 3 section 4.3) | 28 | 28 | 0 | 0 |
-| Business rules in force (Report 3 section 3 lists 86, three of them withdrawn) | 83 | 83 | 0 | 0 |
-| State transitions (Report 3 section 4.4) | 66 | 66 | 0 | 0 |
+| Business rules in force (Report 3 section 3 lists 149, three of them withdrawn) | 146 | 114 | 32 | 0 |
+| State transitions of the defence version (Report 3 section 4.4, TR-01 to TR-66) | 66 | 66 | 0 | 0 |
+| State transitions added after `v3.0.0` (TR-67 to TR-101) | 35 | 9 | 26 | 0 |
 | Non-functional requirements with a threshold | 8 | 8 (7 met) | 0 | 0 |
 | Conditions of the component test design | 10 functions | 45 cases | 0 | 0 |
 
@@ -428,4 +436,116 @@ Table: Must functional requirements and their test cases
 | BR-NK-03 | FR-42, FR-44 | TC-120, TC-121, TC-122 and 8 more | Passed |
 | BR-NK-04 | FR-20, FR-27 | TC-029, TC-031, TC-032 and 7 more | Passed |
 
-Table: Business rules and their test cases
+Table: Business rules of the defence version and their test cases
+
+The modules added after `v3.0.0` bring 63 business rules and the Should requirements FR-50 to FR-79. The register has room for 300 rows, headings included, so 31 of these rules have a test case there and the other 32 name the automated test that checks them. Each requirement has at least one test case. Two of the 33 new test cases check a requirement directly: FR-50 (TC-269) and FR-51 (TC-270). Most rules have more tests than the one named.
+
+| BR | FR | Test | Result |
+|---|---|---|---|
+| BR-DK-09 | FR-62 | `Round2TermIT.checksTheOrder` | Passed |
+| BR-DK-10 | FR-62 | TC-238: `Round2RegistrationIT.reapplyAfterLosingTheBed` | Passed |
+| BR-TT-11 | FR-64 | `PaymentReportIT.threeRejections_sendTheStudentToTheOffice` | Passed |
+| BR-TT-12 | FR-64 | TC-239: `PaymentReportIT.report_paysNothing_keepsThePlaceLonger_once` | Passed |
+| BR-TT-13 | FR-65 | `PaymentReportIT.sepayLate_orMatchedByHand_closesTheReport` | Passed |
+| BR-TT-14 | FR-65 | TC-240: `PaymentReportIT.recordByHand_paysTheInvoice_andTheSameTransferFromSepayAddsNothing` | Passed |
+| BR-TT-15 | FR-78 | TC-241: `BankStatementTest.unreadableAmount_refusesTheWholeFile_withTheRow` | Passed |
+| BR-TT-16 | FR-78 | TC-242: `ReconciliationIT.comparesAndKeepsOnlyTheDifferences` | Passed |
+| BR-TT-17 | FR-79 | TC-243: `ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` | Passed |
+| BR-TT-18 | FR-78 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` | Passed |
+| BR-TT-19 | FR-78 | TC-244: `ReconciliationIT.whoComparesTheTransfersTheyRecorded_isPointedOut` | Passed |
+| BR-XP-09 | FR-52 | TC-245: `AdminRoomChangeIT.approvesMove` | Passed |
+| BR-XP-10 | FR-53 | TC-246: `AdminRoomChangeIT.approvesSwap` | Passed |
+| BR-NP-13 | FR-63 | TC-247: `LateCheckInIT.approvedHoldsUntilTheDay` | Passed |
+| BR-RT-01 | FR-66 | `PrivacyIT.notice_isRememberedPerVersion_andBlocksNothing` | Passed |
+| BR-RT-02 | FR-66 | TC-248: `PrivacyIT.export_hasEverythingOfTheStudent_andNothingOfOthers` | Passed |
+| BR-RT-03 | FR-67 | `ErasureIT.onlyTheManagerDecides_rejectNeedsAReason_andTheStudentMayAskAgain` | Passed |
+| BR-RT-04 | FR-67 | `ErasureIT.everythingUnfinished_blocks_withItsReason` | Passed |
+| BR-RT-05 | FR-67 | TC-249: `ErasureIT.approve_anonymises_andKeepsTheBooks` | Passed |
+| BR-RT-06 | FR-67 | `ErasureIT.afterErasure_nothingWritesThePersonBack` | Passed |
+| BR-RT-07 | FR-68 | TC-250: `RefundAccountPurgeIT.goesTheDayAfterTheLastDay_countedFromTheLastRefund` | Passed |
+| BR-TB-01 | FR-54 | TC-251: `AnnouncementIT.managerPosts` | Passed |
+| BR-TB-02 | FR-55 | TC-252: `AnnouncementIT.audienceDecidesWhoSees` | Passed |
+| BR-TB-03 | FR-54, FR-55 | `AnnouncementPushIT.eachPhoneOnce` | Passed |
+| BR-CD-01 | FR-56 | TC-253: `TerminationIT.managerDecides` | Passed |
+| BR-CD-02 | FR-56 | TC-254: `TerminationNextTermIT.paidApplicationIsCancelled_allMoneyGoesBack` | Passed |
+| BR-CD-03 | FR-52, FR-53, FR-56 | `TerminationBlocksIT.registrationAndRenewal` | Passed |
+| BR-CD-04 | FR-57 | `TerminationCheckOutIT.staffCheckOutUsesTheDecisionsReason` | Passed |
+| BR-CD-05 | FR-57 | TC-255: `TerminationOverdueIT.remindsOncePerDayUntilTheyLeave` | Passed |
+| BR-TS-01 | FR-58 | TC-256: `RoomTypeItemsIT.applyAddsOnlyWhatIsMissing_andTwiceAddsNothing` | Passed |
+| BR-TS-02 | FR-58 | `RoomAssetIT.conditionNeedsAReason` | Passed |
+| BR-TS-03 | FR-59 | `RecordFromRegisterIT.eachBedSeesItsOwnThings` | Passed |
+| BR-TS-04 | FR-59 | TC-257: `RecordFromRegisterIT.studentCheckInOnlyMakesThingsWorse` | Passed |
+| BR-TS-05 | FR-50, FR-51 | `MaintenanceAssetIT.resolvedMakesItGood_reopenedMakesItDamaged` | Passed |
+| BR-KT-01 | FR-60 | TC-258: `RoomCheckJobIT.opensOnTheDay` | Passed |
+| BR-KT-02 | FR-60 | `RoomCheckJobIT.noticeTheDayBefore` | Passed |
+| BR-KT-03 | FR-61 | `CheckRunIT.noteRequiredForNewDamage` | Passed |
+| BR-KT-04 | FR-51, FR-61 | TC-259: `CheckRunIT.savingTellsTheRegister` | Passed |
+| BR-KT-05 | FR-61 | `CheckRunIT.submitAsksFirst` | Passed |
+| BR-GD-01 | FR-69 | TC-260: `FamilyDayIT.managerPublishes_slotsInOrder` | Passed |
+| BR-GD-02 | FR-70 | TC-261: `FamilyDayRaceIT.theLastPlaces_goToOne` | Passed |
+| BR-GD-03 | FR-71 | TC-262: `GuestDeskIT.inAndOut_onceEach_withThePaperChecked` | Passed |
+| BR-GD-04 | FR-71 | `GuestJobsIT.remindsOnce_15MinutesAfter_onlyWhoseGuestsAreInside` | Passed |
+| BR-GD-05 | FR-71 | `GuestJobsIT.namesGo_90DaysAfterTheDay_figuresStay` | Passed |
+| BR-NV-01 | FR-72 | TC-263: `StaffingIT.theBoard_listsStaffAndManagers_withBuildingsShiftsAndWhoIsOnDutyNow` | Passed |
+| BR-NV-02 | FR-72 | `StaffingIT.aWeekOfItsOwn_overridesTheTemplate_emptyMeansOff_andGoesBack` | Passed |
+| BR-NV-03 | FR-72 | `ShiftsTest.aTemplateWrapsAround_sundayNightMeetsMondayMorning` | Passed |
+| BR-NV-04 | FR-72 | `ShiftsTest.onDuty_fromTheStartMinute_untilTheEnd` | Passed |
+| BR-NV-05 | FR-73 | TC-264: `TicketQueueIT.urgentFirst_thenOldest_eachToWhoeverHoldsFewest_thenTheLowestId` | Passed |
+| BR-NV-06 | FR-74 | `TicketQueueIT.lockingAnAccount_sendsItsUnfinishedTicketsBackToTheQueue` | Passed |
+| BR-NV-07 | FR-74 | TC-265: `TicketQueueIT.transferring_movesEveryUnfinishedTicket_keepingItsStatus_orSendsThemAllBack` | Passed |
+| BR-NV-08 | FR-51, FR-74 | `TicketQueueIT.notFixedAfterAll_goesBackToTheHolder_onlyIfTheyStillWork` | Passed |
+| BR-NV-09 | FR-72, FR-73, FR-74 | `StaffingIT.everyChange_isAudited` | Passed |
+| BR-DB-01 | FR-75 | `TermHistoryIT.closedTerm_everyoneCheckedOut_stillHasItsResidents_andOnlyThoseWhoCheckedIn` | Passed |
+| BR-DB-02 | FR-75 | `TermHistoryIT.closingTheTerm_snapshotsBeds_laterBedsDoNotChangeHistory` | Passed |
+| BR-DB-03 | FR-76 | TC-266: `PastTermIT.create_list_update_delete_eachLogged` | Passed |
+| BR-DB-04 | FR-75 | `ForecastIT.theNearestTermNotStartedYet_draftOrOpen` | Passed |
+| BR-DB-05 | FR-75 | `ForecasterTest.q_sameSeasonLastYear_onlyOnceThereAreThreeValues` | Passed |
+| BR-DB-06 | FR-75 | TC-267: `ForecasterTest.sixTerms_theDemoNumbers_sameSeasonForBoth` | Passed |
+| BR-DB-07 | FR-75 | `ForecasterTest.check_eachTermFromTheTermsBeforeIt` | Passed |
+| BR-DB-08 | FR-75 | `ForecastIT.paidApplicationsCount_holdsDoNot_andAMissingPriceIsNamed` | Passed |
+| BR-DB-09 | FR-77 | TC-268: `ForecastCommentIT.madeUpNumber_showsAndSavesNothing_thenAskingAgainWorks` | Passed |
+| BR-DB-10 | FR-75, FR-76 | `PastTermIT.roles_managerWrites_accountantReads_othersNot` | Passed |
+
+Table: Business rules added after v3.0.0 and their tests
+
+The added modules also bring four life cycles (repair ticket, room change request, room check, difference of a reconciliation) with 35 transitions. They are not committed items. Each is checked by an automated test that passed in RUN-22 and RUN-23.
+
+| TR | Test |
+|---|---|
+| TR-67 | `StudentMaintenanceIT.createsOpenTicketForOwnRoom` |
+| TR-68 | `StaffTicketIT.opensOncePerAsset`, `CheckRunIT.savingTellsTheRegister` |
+| TR-69 | `TicketQueueIT.aWaitingTicket_goesToWhoeverIsOnDutyInItsBuilding_butStaysOpen_andTheStudentSeesNothingOfIt` |
+| TR-70 | `AdminMaintenanceIT.staffTakesOpen` |
+| TR-71 | `AdminMaintenanceIT.managerAssignsAndReassigns` |
+| TR-72 | `AdminMaintenanceIT.onlyHolderOrManagerResolves` |
+| TR-73 | `StaffTicketIT.resolvingClosesAtOnce` |
+| TR-74 | `MaintenanceConfirmIT.reporterConfirms` |
+| TR-75 | `MaintenanceConfirmIT.autoCloseIsIdempotent` |
+| TR-76 | `MaintenanceConfirmIT.reopenClearsDeadline` |
+| TR-77 | `CheckRunIT.ticketWaitingForTheStudentIsReopened` |
+| TR-78 | `TicketQueueIT.lockingAnAccount_sendsItsUnfinishedTicketsBackToTheQueue` |
+| TR-79 | `StudentMaintenanceIT.cancelOnlyWhileOpen` |
+| TR-80 | `AdminMaintenanceIT.managerCancelsWithReason` |
+| TR-81 | `StudentRoomChangeIT.sendsMoveRequest` |
+| TR-82 | `StudentRoomChangeIT.inviteAndAccept` |
+| TR-83 | `StudentRoomChangeIT.inviteAndAccept` |
+| TR-84 | `StudentRoomChangeIT.declineAndCancel` |
+| TR-85 | `StudentRoomChangeIT.declineAndCancel` |
+| TR-86 | `RoomChangeExpireIT.expiresUnansweredInvite` |
+| TR-87 | `RoomChangeExpireIT.staleRequestClosesAndFreesStudent` |
+| TR-88 | `AdminRoomChangeIT.approvesMove` |
+| TR-89 | `AdminRoomChangeIT.approvesSwap` |
+| TR-90 | `AdminRoomChangeIT.rejectNeedsNote` |
+| TR-91 | `RoomCheckJobIT.opensOnTheDay` |
+| TR-92 | `CheckRunIT.savingTellsTheRegister` |
+| TR-93 | `CheckRunIT.unreachableThenDone` |
+| TR-94 | `CheckRunIT.everythingChecked_noFollowUp` |
+| TR-95 | `CheckRunIT.submitAsksFirst` |
+| TR-96 | `CheckRunIT.followUpHasNoFollowUp` |
+| TR-97 | `ReconciliationIT.comparesAndKeepsOnlyTheDifferences` |
+| TR-98 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` |
+| TR-99 | `ReconciliationIT.recordingAMissingTransfer_paysTheInvoice_andSepayLaterAddsNothing` |
+| TR-100 | `ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` |
+| TR-101 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` |
+
+Table: State transitions added after v3.0.0 and their tests

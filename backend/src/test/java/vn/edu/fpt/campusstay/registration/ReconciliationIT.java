@@ -213,6 +213,18 @@ class ReconciliationIT extends PaymentTestBase {
         assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'RECONCILIATION_CLOSE'").query(Long.class).single()).isPositive();
     }
 
+    /** The file is then this person's word against their own record, so the comparison says so to every reader. */
+    @Test
+    void whoComparesTheTransfersTheyRecorded_isPointedOut() throws Exception {
+        byHand(accountant, "FT4");
+        sepay("5", "FT5", 100, "x", "2026-12-08T02:00:00Z");
+        String rows = "08/12/2026;FT4;;3.000.000;SEVQR " + code + "\n08/12/2026;FT5;;100;x\n";
+        upload(rows).andExpect(jsonPath("$.run.matched").value(2)).andExpect(jsonPath("$.run.ownMatched").value(1));
+        call(manager, "GET", RUNS, null).andExpect(jsonPath("$[0].ownMatched").value(1));
+        upload(manager, rows, "2026-12-01", "2026-12-09").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.run.matched").value(2)).andExpect(jsonPath("$.run.ownMatched").value(0));
+    }
+
     @Test
     void comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes() throws Exception {
         String two = "07/12/2026;FT8;;800;van phong\n07/12/2026;FT9;;900;khac\n";

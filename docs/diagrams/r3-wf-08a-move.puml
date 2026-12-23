@@ -1,0 +1,27 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 100
+skinparam dpi 160
+skinparam conditionStyle InsideDiamond
+title WF-08 (1/2) Move or swap a bed during the term
+|Student|
+start
+if (Move or swap?) then ([move])
+  :Ask to move, with a reason\nand a wanted room type (BR-XP-09);
+else ([swap])
+  :Invite another student;
+  |Student|
+  :Invited student accepts\nwithin ROOM_SWAP_INVITE_DAYS (BR-XP-10);
+endif
+|Dorm manager|
+if (Approve?) then ([yes])
+  :Choose a bed no dearer than asked,\nor approve the swap;
+  |CampusStay|
+  :Move the stay (price difference charged or refunded)\nor swap both stays (no money);
+  stop
+else ([no])
+  |Dorm manager|
+  :Refuse with a note;
+  stop
+endif
+@enduml

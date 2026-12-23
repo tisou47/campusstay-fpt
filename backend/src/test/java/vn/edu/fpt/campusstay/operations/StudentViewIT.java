@@ -1,6 +1,8 @@
 package vn.edu.fpt.campusstay.operations;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import java.time.Instant;
@@ -51,6 +53,35 @@ class StudentViewIT extends OperationsTestBase {
                 .andExpect(jsonPath("$.history[1].note").value("Phòng cũ ồn"));
         // staff cannot use the student endpoints
         call(staff, "GET", "/me/inspections", null).andExpect(status().isForbidden());
+    }
+
+    /** Renewing in November must not hide the room the student still lives in: reporting a repair needs it. */
+    @ParameterizedTest
+    @ValueSource(strings = {"CHECKED_IN", "OVERSTAY"})
+    void renewed_stillSeesTheRoomLivedInNow(String living) throws Exception {
+        long me = student("SE180001", Gender.MALE);
+        long bed = bed(room(r4, "101", Gender.MALE), "B1");
+        booking(me, bed, fall, living);
+        long next = booking(me, bed, spring, "ASSIGNED");
+        String token = token(me);
+
+        call(token, "GET", "/me/room", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.termId").value(fall)).andExpect(jsonPath("$.bookingStatus").value(living));
+
+        jdbc.sql("UPDATE bookings SET status = 'CHECKED_IN' WHERE id = ?").param(next).update();
+        call(token, "GET", "/me/room", null).andExpect(jsonPath("$.termId").value(spring));
+    }
+
+    @Test
+    void leftTheOldRoom_seesTheNextOne() throws Exception {
+        long me = student("SE180001", Gender.MALE);
+        long bed = bed(room(r4, "101", Gender.MALE), "B1");
+        long old = booking(me, bed, fall, "CHECKED_IN");
+        jdbc.sql("UPDATE bookings SET status = 'CHECKOUT_PENDING' WHERE id = ?").param(old).update();
+        booking(me, bed, spring, "ASSIGNED");
+
+        call(token(me), "GET", "/me/room", null).andExpect(jsonPath("$.termId").value(spring))
+                .andExpect(jsonPath("$.bookingStatus").value("ASSIGNED"));
     }
 
     @Test

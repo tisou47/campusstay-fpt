@@ -1,0 +1,33 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 100
+skinparam dpi 160
+skinparam conditionStyle InsideDiamond
+title WF-06 Check rooms on a schedule
+|Dorm manager|
+start
+:Schedule checks: building, room group,\nonce or weekly, monthly, each term;
+|Scheduler|
+:Tell the students of the rooms\none day before (BR-KT-02);
+if (Previous run of the schedule submitted? (BR-KT-01)) then ([yes])
+  :Open the run on its day\nwith a fixed list of rooms;
+else ([no])
+  :Skip this turn;
+  stop
+endif
+|Dorm staff|
+:Check each room against the asset register,\nchange only the items that differ;
+|CampusStay|
+:Write conditions to the register;\nopen a ticket for new damage (BR-KT-04);
+|Dorm staff|
+if (Every room checked?) then ([yes])
+  :Submit the run;
+  stop
+else ([no])
+  |Dorm staff|
+  :Confirm and submit (BR-KT-05);
+  |CampusStay|
+  :Rooms left go to a 3-day make-up run;
+  stop
+endif
+@enduml

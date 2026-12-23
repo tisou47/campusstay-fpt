@@ -18,12 +18,12 @@ vi.mock('../auth/AuthContext', () => ({ useAuth: vi.fn() }))
 
 const RUN: ReconciliationRun = {
   id: 12, fromDay: '2026-11-01', toDay: '2026-11-30', fileName: 'sao-ke-thang-11.xlsx', firstDay: '2026-11-02', lastDay: '2026-11-20',
-  matched: 42, outgoing: 5, outside: 3, missing: 2, notInBank: 1, amountDiffers: 1, open: 3, createdBy: 'ketoan@campusstay.test',
+  matched: 42, ownMatched: 2, outgoing: 5, outside: 3, missing: 2, notInBank: 1, amountDiffers: 1, open: 3, createdBy: 'ketoan@campusstay.test',
   createdAt: '2026-12-01T02:00:00Z',
 }
 const OLDER: ReconciliationRun = {
   ...RUN, id: 11, fromDay: '2026-10-01', toDay: '2026-10-31', fileName: 'sao-ke-thang-10.csv', firstDay: '2026-10-01', lastDay: '2026-10-31',
-  matched: 30, outgoing: 0, outside: 0, missing: 0, notInBank: 0, amountDiffers: 0, open: 0,
+  matched: 30, ownMatched: 0, outgoing: 0, outside: 0, missing: 0, notInBank: 0, amountDiffers: 0, open: 0,
 }
 const TX: PaymentTransaction = {
   id: 90, gateway: 'MANUAL', gatewayTxId: 'ABC123', amount: 1200000, content: 'CS00000119 SE180001', receivedAt: '2026-11-13T02:00:00Z',
@@ -109,6 +109,8 @@ test('mở lần mới nhất: số từng nhóm, dòng bỏ qua, và cảnh bá
   expect(warning).toContain('02/11/2026')
   expect(warning).toContain('20/11/2026')
   expect(warning).toContain('có thể')
+  // The one who compared had typed in two of the matched transfers.
+  expect(text).toContain('2 khoản khớp do chính ketoan@campusstay.test ghi tay')
 
   expect(row(101)!.textContent).toContain('FT2631')
   expect(row(101)!.textContent).toContain('2.500.000')

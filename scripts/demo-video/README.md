@@ -45,6 +45,8 @@ Biến môi trường, khi máy khác mặc định:
 | `MAILPIT` | `http://localhost:8025` | Mailpit |
 | `PG_CONTAINER` | `campusstayfpt-postgres-1` | Container Postgres để chạy hai file SQL của bước 12 |
 | `MANAGER_PASSWORD` | `Admin@123` | Mật khẩu `manager.tanuyen@fpt.edu.vn` |
+| `KICH_BAN` | (trống) | Đặt `bao-ve` để chạy 16 bước của `docs/demo/kich-ban-bao-ve.md` |
+| `PG_DB` | `campusstay_fpt` | Cơ sở dữ liệu mà backend đang dùng (`campusstay_baove` cho kịch bản bảo vệ) |
 | `SPEED` | `1.4` | Hệ số nhịp dừng (video ~16 phút); `0.15` để chạy thử nhanh (~3 phút) |
 | `OUT` | `docs/demo/video` | Thư mục kết quả |
 | `HEADED` | (trống) | Đặt `1` để xem trình duyệt trong lúc quay |

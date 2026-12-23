@@ -1,0 +1,105 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (10/12): Stay changes, announcements, privacy\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity room_change_requests {
+  * id : bigint <<PK>>
+  --
+  * kind : varchar
+  * term_id : bigint <<FK>> academic_terms
+  * student_id : bigint <<FK>> students
+  * booking_id : bigint <<FK>> bookings
+  * bed_space_id : bigint <<FK>> bed_spaces
+  partner_student_id : bigint <<FK>> students
+  partner_booking_id : bigint <<FK>> bookings
+  partner_bed_space_id : bigint <<FK>> bed_spaces
+  wanted_room_type_id : bigint <<FK>> room_types
+  * reason : varchar
+  * status : varchar
+  respond_by : timestamptz
+  decided_by : bigint <<FK>> users
+  decided_at : timestamptz
+  decision_note : varchar
+  new_booking_id : bigint <<FK>> bookings
+  partner_new_booking_id : bigint <<FK>> bookings
+}
+entity terminations {
+  * id : bigint <<PK>>
+  --
+  * booking_id : bigint <<FK>> bookings
+  * reason : varchar
+  * note : varchar
+  * leave_by : date
+  * created_by : bigint <<FK>> users
+  cancelled_by : bigint <<FK>> users
+  cancelled_at : timestamptz
+  cancel_reason : varchar
+}
+entity late_checkin_requests {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<UK>> <<FK>> students
+  * term_id : bigint <<UK>> <<FK>> academic_terms
+  * reason : varchar
+  * requested_on : date
+  * status : varchar
+  approved_on : date
+  decision_note : varchar
+  created_by : bigint <<FK>> users
+  decided_by : bigint <<FK>> users
+  decided_at : timestamptz
+}
+entity announcements {
+  * id : bigint <<PK>>
+  --
+  * category : varchar
+  * audience : varchar
+  * title : varchar
+  * body : varchar
+  * pinned : boolean
+  expires_on : date
+  * created_by : bigint <<FK>> users
+  removed_by : bigint <<FK>> users
+  removed_at : timestamptz
+}
+entity announcement_buildings {
+  * announcement_id : bigint <<PK>> <<FK>>
+  * building_id : bigint <<PK>> <<FK>> buildings
+  --
+}
+entity announcement_reads {
+  * announcement_id : bigint <<PK>> <<FK>>
+  * student_id : bigint <<PK>> <<FK>> students
+  --
+  * read_at : timestamptz
+}
+entity erasure_requests {
+  * id : bigint <<PK>>
+  --
+  * student_id : bigint <<FK>> students
+  reason : varchar
+  * status : varchar
+  * requested_at : timestamptz
+  decided_by : bigint <<FK>> users
+  decided_at : timestamptz
+  note : varchar
+}
+entity privacy_notice_reads {
+  * student_id : bigint <<PK>> <<FK>> students
+  * version : varchar <<PK>>
+  --
+  * read_at : timestamptz
+}
+
+announcements ||--o{ announcement_buildings : announcement_id
+announcements ||--o{ announcement_reads : announcement_id
+@enduml
