@@ -48,3 +48,24 @@ test('dòng 20: ngăn chi tiết theo dữ liệu mới sau khi danh sách tải
   await vi.waitFor(() => expect(drawer()).toContain('Sinh viên xin rút'))
   expect(drawer()).not.toContain('chờ thanh toán')
 })
+
+test('đơn đã trả tiền, đang chờ xếp thì xếp tay được; đơn chờ thanh toán thì không', async () => {
+  let app = APP
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path.includes('/assignable-beds')) return [{ bedSpaceId: 9, label: 'DOM_B-102 / B2', occupants: 2 }]
+    return path.includes('/applications?') ? { items: [app], total: 1 } : []
+  })
+  const client = new QueryClient()
+  await act(async () => root.render(
+    <QueryClientProvider client={client}><App><ApplicationsTab termId={2} /></App></QueryClientProvider>))
+  const button = () => [...document.querySelectorAll('.ant-table-row button')].find((b) => b.textContent === 'Xếp tay') as HTMLElement | undefined
+  await vi.waitFor(() => expect(document.querySelector('.ant-table-row')).not.toBeNull())
+  expect(button()).toBeUndefined()
+
+  app = { ...APP, status: 'PAID_WAITING_ALLOCATION' } as Application
+  await act(async () => client.invalidateQueries({ queryKey: ['terms', 2] }))
+  await vi.waitFor(() => expect(button()).toBeDefined())
+  await act(async () => button()!.click())
+  await vi.waitFor(() => expect(document.querySelector('.ant-modal')?.textContent).toContain('Xếp tay: Phạm Minh Đức (SE200035)'))
+  expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/applications/1/assignable-beds')
+})

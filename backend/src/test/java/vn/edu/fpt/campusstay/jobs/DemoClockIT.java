@@ -90,7 +90,7 @@ class DemoClockIT extends IntegrationTest {
     void tokenAndOtpSurviveAdvance() throws Exception {
         String staff = bearer(Role.DORM_MANAGER);
         mvc.perform(post("/api/v1/auth/otp/request").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"studentCode\":\"SE180005\"}")).andExpect(status().isAccepted());
+                .content("{\"studentCode\":\"SE200005\"}")).andExpect(status().isAccepted());
         ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender, atLeastOnce()).send(mail.capture());
         Matcher code = Pattern.compile("(\\d{6})").matcher(mail.getValue().getSubject());
@@ -100,7 +100,7 @@ class DemoClockIT extends IntegrationTest {
 
         mvc.perform(get("/api/v1/admin/terms").header("Authorization", staff)).andExpect(status().isOk());
         mvc.perform(post("/api/v1/auth/otp/verify").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentCode\":\"SE180005\",\"code\":\"" + code.group(1) + "\"}"))
+                        .content("{\"studentCode\":\"SE200005\",\"code\":\"" + code.group(1) + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").exists());
     }
 

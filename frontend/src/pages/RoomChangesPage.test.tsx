@@ -33,6 +33,9 @@ beforeEach(() => {
   requests = [move, swap]
   vi.mocked(api).mockImplementation(async (path: string) => {
     if (path.startsWith('/admin/room-changes?')) return { items: requests, total: requests.length, page: 0, size: 20 }
+    if (path === '/admin/bookings/41/inspection-items') {
+      return [{ assetId: 1, code: 'WARDROBE', name: 'Tủ', category: 'Nội thất', scope: 'PERSONAL', condition: 'OK', damagePrice: 1200000 }]
+    }
     const id = /^\/admin\/room-changes\/(\d+)/.exec(path)?.[1]
     if (id) {
       const request = requests.find((r) => r.id === Number(id))!
@@ -88,7 +91,7 @@ test('filters go to the server', async () => {
     String(p).includes('status=REJECTED') && String(p).includes('kind=SWAP'))).toBe(true))
 })
 
-test('approving a move needs a bed and posts it', async () => {
+test('approving a move needs a bed and the old room record, and posts both', async () => {
   await render()
   await open(1)
   await act(async () => button('Duyệt')!.click())
@@ -96,9 +99,18 @@ test('approving a move needs a bed and posts it', async () => {
   expect(button('Duyệt và chuyển')!.disabled).toBe(true)
   await choose('Giường mới', 'DOM_A-201 / B1')
   expect(document.body.textContent).toContain('Thu thêm')
+  expect(button('Duyệt và chuyển')!.disabled).toBe(true)
+  const broken = await vi.waitFor(() => {
+    const r = [...document.querySelectorAll('.ant-modal .ant-radio-button-wrapper')].find((e) => e.textContent === 'Hỏng') as HTMLElement
+    expect(r).toBeTruthy()
+    return r
+  })
+  await act(async () => broken.click())
   await act(async () => button('Duyệt và chuyển')!.click())
   await vi.waitFor(() => expect(posts('/1/approve')).toHaveLength(1))
-  expect(JSON.parse(posts('/1/approve')[0][1]!.body as string)).toEqual({ bedSpaceId: 11 })
+  expect(JSON.parse(posts('/1/approve')[0][1]!.body as string)).toEqual({
+    bedSpaceId: 11, oldRoom: { items: [{ code: 'WARDROBE', condition: 'DAMAGED' }], photoIds: [] },
+  })
 })
 
 test('the record at the new bed asks about the things of that bed', async () => {

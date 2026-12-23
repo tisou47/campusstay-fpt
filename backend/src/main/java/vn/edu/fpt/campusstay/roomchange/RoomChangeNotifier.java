@@ -67,16 +67,16 @@ public class RoomChangeNotifier {
         both(r, "bị từ chối", "Quản lý KTX từ chối đơn đổi phòng. Lý do: " + r.decisionNote());
     }
 
-    /** {@code diff} as in {@code StayService.TransferResult}; zero for a swap. */
-    public void approved(long id, BigDecimal diff) {
+    /** {@code diff} as in {@code StayService.TransferResult}; {@code damage}: billed for the old room. Both zero for a swap. */
+    public void approved(long id, BigDecimal diff, BigDecimal damage) {
         Request r = request(id);
-        moved(r, r.studentId(), r.newBookingId(), diff);
+        moved(r, r.studentId(), r.newBookingId(), diff, damage);
         if (r.partnerStudentId() != null) {
-            moved(r, r.partnerStudentId(), r.partnerNewBookingId(), BigDecimal.ZERO);
+            moved(r, r.partnerStudentId(), r.partnerNewBookingId(), BigDecimal.ZERO, BigDecimal.ZERO);
         }
     }
 
-    private void moved(Request r, long studentId, long bookingId, BigDecimal diff) {
+    private void moved(Request r, long studentId, long bookingId, BigDecimal diff, BigDecimal damage) {
         NewBed bed = jdbc.sql("""
                         SELECT bu.code || '-' || r.room_number || ' / ' || bs.label AS label,
                                CASE WHEN NOT EXISTS (SELECT 1 FROM inspection_records i WHERE i.booking_id = b.id AND i.kind = 'CHECK_IN')
@@ -89,9 +89,10 @@ public class RoomChangeNotifier {
             case -1 -> " Bạn được hoàn " + vnd(diff.negate()) + " (trừ trước vào hóa đơn chênh lệch còn nợ, nếu có).";
             default -> "";
         };
+        String broken = damage.signum() == 0 ? "" : " Hóa đơn bồi thường hư hỏng phòng cũ: " + vnd(damage) + ", hạn 14 ngày.";
         String report = bed.reportDueAt() == null ? ""
                 : " Hãy khai biên bản nhận phòng mới trước " + TIME.format(bed.reportDueAt()) + ".";
-        notifications.notify(studentId, "Đơn " + r.code() + " đã được duyệt", "Giường mới của bạn: " + bed.label() + "." + money + report);
+        notifications.notify(studentId, "Đơn " + r.code() + " đã được duyệt", "Giường mới của bạn: " + bed.label() + "." + money + broken + report);
     }
 
     private void both(Request r, String title, String body) {

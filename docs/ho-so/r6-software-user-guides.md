@@ -19,6 +19,7 @@ date: December 2026
 | 21/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 of the defence version set on 21/12/2026 (section 1) |
 | 23/12/2026 | M | Lê Thành Minh Trung | Functions added on the main branch after tag v3.0.0 (section 3.6), their settings and problems; migrations and the second use of the AI key |
 | 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions; the demonstration data has a second manager account |
+| 24/12/2026 | M | Lê Thành Minh Trung | New demonstration data and accounts (section 2.3); assignment by hand from the application list; the old room is checked when a move is approved |
 
 ## 1. Deliverable Package
 
@@ -123,7 +124,7 @@ Table: Environment variables
 
 The backend reads `.env` only when its container starts. After changing a value, run `docker compose -f docker-compose.prod.yml up -d` (locally with the `-p cs-local` and `-f` options of step 5), which recreates the containers whose settings changed.
 
-**Demonstration data.** With the `demo` profile the backend loads, on an empty database, made-up data that is not the dormitory's: 2 buildings, 3 room types, 36 rooms, the terms Fall2026 (running, 30 students staying) and Spring2027 (renewal open), 100 students, 40 of them paid and waiting for allocation, and the demonstration clock set to 08:00 on 03/11/2026.
+**Demonstration data.** With the `demo` profile the backend loads, on an empty database, made-up data that is not the dormitory's: 2 buildings, 3 room types, 36 rooms, the terms Fall2026 (running, 120 students staying) and Spring2027 (renewal open), 190 students, 40 of whom register, pay and wait for allocation once the clock passes 05/11/2026, and the demonstration clock set to 08:00 on 03/11/2026.
 
 | Actor | Username | Password | Purpose in demo |
 |---|---|---|---|
@@ -131,10 +132,10 @@ The backend reads `.env` only when its container starts. After changing a value,
 | Dorm manager | `quanly@campusstay.test` | None at first: the administrator resets it and the temporary password arrives by email | Shows the permissions of one role |
 | Dorm staff | `quay@campusstay.test` | Same as above | Shows that front-desk staff see no revenue or debts and cannot match, refund or write off payments; they can only read **Thanh toán** |
 | Second dorm manager | `quanly2@campusstay.test` | Same as above | Closes a reconciliation difference of a transaction the first manager recorded by hand |
-| Student A (renews) | `AI180001` | One-time code by email (`sv001@demo.campusstay.local`, read in Mailpit) | WF-01 renewal |
-| Student B (new) | `SE200035` | One-time code (`sv035@…`) | WF-01 new registration, WF-03 check-in and transfer |
-| Student C (overstay) | `MC170004` | One-time code (`sv004@…`) | WF-03 check-out, WF-04 debt |
-| Student D (low credit) | `IA170012` | One-time code (`sv012@…`) | Registration refused below the minimum credit score |
+| Student A (renews, leaves early) | `AI200001` | One-time code by email (`sv001@sv.campusstay.test`, read in Mailpit) | WF-01 renewal, WF-03 check-out during the term |
+| Student B (overstays, low credit) | `IA190012` | One-time code (`sv012@…`) | Registration refused below the minimum credit score; WF-03 check-out at the desk; WF-04 debt |
+| Student C (changes room) | `IA200017` | One-time code (`sv017@…`) | WF-08 room change, WF-01 renewal, WF-03 dispute |
+| Student D (new) | `AI190036` | One-time code (`sv036@…`) | WF-01 new registration, WF-03 check-in, WF-05 repair |
 
 Table: Demonstration accounts
 
@@ -145,7 +146,7 @@ Table: Demonstration accounts
 1. `docker compose -p cs-local -f docker-compose.prod.yml -f deploy/docker-compose.local.yml ps` lists `postgres` (healthy), `backend` and `nginx`, all up.
 2. `docker compose -p cs-local -f docker-compose.prod.yml -f deploy/docker-compose.local.yml logs backend | grep Started` shows `Started CampusstayApplication`.
 3. `http://localhost:8088` shows the sign-in page; signing in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` opens the dashboard, and the top bar reads "Giờ demo: 03/11/2026 08:0x".
-4. On the student tab of the sign-in page, the code `AI180001` sends a one-time code that appears in Mailpit at `http://localhost:8025`, and the code signs the student in.
+4. On the student tab of the sign-in page, the code `AI200001` sends a one-time code that appears in Mailpit at `http://localhost:8025`, and the code signs the student in.
 
 ### 2.4 Clean-machine Test
 
@@ -214,7 +215,7 @@ Table: Common problems in WF-01
 4. If a roommate group is larger than any room, it appears as an exception. Either press **Bỏ bản này** (Discard), turn on **Cho phép tách nhóm quá lớn** (Allow splitting groups that are too large) and preview again, or place the students by hand afterwards.
 5. Press **Xác nhận xếp phòng** (Confirm allocation) and **Xác nhận**.
 
-**Result.** Each placed student gets a bed and an email; students see their room, bed and roommates under **Phòng của tôi** (My room). Remaining exceptions are placed with **Xếp tay** (Assign by hand) on a free bed.
+**Result.** Each placed student gets a bed and an email; students see their room, bed and roommates under **Phòng của tôi** (My room). Remaining exceptions are placed with **Xếp tay** (Assign by hand) on a free bed. The same button is on tab **Đơn đăng ký** (Applications), on every row that is paid and waiting, so one student can be placed without a preview.
 
 ![Allocation preview | The allocation preview shows, before any student gets a bed, how many will be placed, the exceptions and the score of each room.](../thiet-ke/chup/lat-20d/xep-phong-1366.png){width=15cm}
 
@@ -326,7 +327,7 @@ Table: Added functions for students
 |---|---|---|---|
 | Repair tickets | Dorm staff, dorm manager | **Sửa chữa** | Open a ticket and take it; add notes; **Đã sửa xong** (Fixed) with the result. The manager uses **Giao việc** (Assign) or **Hủy phiếu** (Cancel) |
 | Staff buildings and shifts | Dorm manager edits; staff read | **Nhân viên và lịch trực** | Press a person, set **Tòa phụ trách** (Buildings) and the shifts of the week. New tickets then go by themselves to the person on duty in the building; **Chuyển cho** (Hand over to) moves all unfinished tickets of one person |
-| Room changes | Dorm manager | **Đổi phòng** | Open a request, choose **Giường mới** (New bed) for a move, **Duyệt** (Approve) or **Từ chối** (Refuse) with a reason |
+| Room changes | Dorm manager | **Đổi phòng** | Open a request, then **Duyệt** (Approve) or **Từ chối** (Refuse) with a reason. To approve a move, choose **Giường mới** (New bed) and record the state of every item of the old room; an item that was good at check-in and is now broken or missing is invoiced |
 | Termination | Dorm manager decides; staff read | **Buộc rời** | **Ra quyết định**: student, reason, note, last day. The student is told; applications for the next term are cancelled. At check-out the leave reason comes from the decision |
 | Announcements | Dorm manager | **Bảng tin** | **Đăng tin**: type, audience, title, text, last day. A published text cannot be edited: remove it and publish again |
 | Family day | Dorm manager publishes; staff at the desk | **Ngày gia đình**; **Quầy KTX**, tab **Ngày gia đình** | **Công bố ngày mới** with buildings, time slots and places. At the desk: find the guest, check an identity paper, **Ghi vào** (In), later **Ghi ra** (Out) |

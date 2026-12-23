@@ -250,7 +250,7 @@ Lát 24 thêm V21 (đợt tính điện nước theo kỳ). **Sao lưu trước 
 Lát 25 thêm V22 (bảng `credit_violations` cho điểm uy tín). V22 chỉ thêm bảng, không đổi dữ liệu cũ.
 
 - Màn **Cấu hình**, nhóm Đăng ký, có hai khóa mới: `CREDIT_START` = 100 (điểm ban đầu) và `CREDIT_MIN_TO_REGISTER` = 50 (dưới mức này thì không tạo được đơn gia hạn hay đơn mới). Mọi sinh viên bắt đầu ở 100.
-- Máy chạy profile `demo`: dữ liệu mẫu tự chạy lại khi cập nhật và thêm 2 vi phạm cho `IA170012` (điểm 45, dùng ở bước demo 2b) nếu bạn này chưa có vi phạm nào. Các bước demo khác chỉ đúng số trên dữ liệu vừa đặt lại; **hỏi BA trước khi đặt lại**.
+- Máy chạy profile `demo`: dữ liệu mẫu tự chạy lại khi cập nhật và thêm 2 vi phạm cho sinh viên điểm thấp (điểm 45) nếu bạn này chưa có vi phạm nào. Bạn này là `IA190012` từ bộ dữ liệu 24/12/2026, trước đó là `IA170012`. Lên bộ 24/12/2026 thì **phải** đặt lại, nếu không dữ liệu cũ và mới bị trộn: xem [dua-len-production.md](demo/dua-len-production.md). Các bước demo khác chỉ đúng số trên dữ liệu vừa đặt lại; **hỏi BA trước khi đặt lại**.
 
 Lát 26 (PR 1) thêm V23, V24, V25, V26. Không có khóa cấu hình mới.
 
@@ -373,7 +373,7 @@ unset K S
 - `550`/giới hạn: Gmail gửi tối đa khoảng 500 thư/ngày; chờ 24 giờ.
 - Thư vào Spam: lần đầu thường bị; đánh dấu "Không phải spam".
 - `MAIL_FROM` phải trùng `MAIL_USERNAME`, nếu không Gmail tự đổi người gửi.
-- Sinh viên dữ liệu mẫu có email `@demo.campusstay.local`, thư gửi tới họ không đến được: muốn thử OTP thì đổi email một sinh viên sang hộp thư thật.
+- Sinh viên dữ liệu mẫu có email `@sv.campusstay.test`, thư gửi tới họ không đến được: muốn thử OTP thì đổi email một sinh viên sang hộp thư thật.
 
 **Bị 429 khi đăng nhập.**
 Giới hạn theo IP ở `deploy/nginx/default.conf`: xin mã OTP và nhập mã mỗi loại 5 lần/phút, đăng nhập mật khẩu 10 lần/phút. Chờ một phút. Nếu mọi người cùng bị chặn: log nginx (`logs nginx`) phải ghi IP thật của người dùng; nếu chỉ thấy IP `172.30.0.x` thì `real_ip_header` không còn hoạt động.

@@ -46,17 +46,19 @@ dữ liệu **giả lập** (2 tòa, 3 loại phòng, 36 phòng, kỳ Fall2026 v
 ```
 
 Dữ liệu mẫu nằm ở `backend/src/main/resources/db/demo/` và không phải số liệu thật của KTX.
-Profile `demo` còn có 100 sinh viên **giả lập** (`sv001`…`sv100@demo.campusstay.local`, MSSV dạng `SE180005`).
+Profile `demo` còn có 190 sinh viên **giả lập** (`sv001`…`sv190@sv.campusstay.test`, MSSV dạng `SE200005`, khóa K19–K22).
 Đăng nhập sinh viên: tab **Sinh viên** → nhập MSSV → mở Mailpit (http://localhost:8025) lấy mã 6 số.
-Kỳ Fall2026 đang diễn ra với 30 sinh viên giả lập đang ở (`sv001`…`sv030`), kỳ Spring2027 mở đăng ký. Dữ liệu mẫu
+Kỳ Fall2026 đang diễn ra với 120 sinh viên giả lập đang ở (`sv001`…`sv030`, `sv101`…`sv190`), 96 người đã gia hạn; kỳ Spring2027 mở đăng ký. Dữ liệu mẫu
 **đặt giờ demo cố định là 08:00 ngày 03/11/2026**, bất kể hôm nay là ngày nào: lúc đó **đợt gia hạn** Spring2027 đang
-mở (đến 17:00 05/11), **đợt đăng ký mới** mở từ 18:00 05/11. Ví dụ `AI180001` (sv001) gia hạn được giường cũ; tua
-3 ngày là sinh viên mới (vd. `SE200035`, sv035) đăng ký được. Kịch bản demo từng bước: [docs/demo/kich-ban-demo.md](docs/demo/kich-ban-demo.md).
+mở (đến 17:00 05/11), **đợt đăng ký mới** mở từ 18:00 05/11. Ví dụ `AI200001` (sv001) gia hạn được giường cũ; tua
+3 ngày là sinh viên mới (vd. `AI190036`, sv036) đăng ký được. Kịch bản demo từng bước: [docs/demo/kich-ban-bao-ve.md](docs/demo/kich-ban-bao-ve.md).
+Bấm **Tua** qua 05/11 thì 40 sinh viên khác đăng ký xong; qua 30/12 thì người không gia hạn trả phòng (trừ `sv012`) và có chỉ số điện nước
+tháng 11, 12; qua 04/01 thì sinh viên mới nhận phòng. Các việc này nằm trong `R__demo_data.sql`, chỉ chạy khi có người bấm Tua.
 
-**Xếp phòng (lát 6):** `sv061`…`sv100` (40 sinh viên giả lập) đã thanh toán Spring2027 và đang chờ xếp, gồm 4 nhóm
+**Xếp phòng (lát 6):** `sv061`…`sv100` (40 sinh viên giả lập) thanh toán Spring2027 và chờ xếp sau khi tua qua 05/11, gồm 4 nhóm
 bạn cùng phòng; nhóm `GRP7MX` có 7 nam ở loại R8_FAN, cố ý quá lớn (giường B7, B8 của phòng R8_FAN nam bị khóa bảo trì)
 để demo ngoại lệ. Quản lý vào **Kỳ → Spring2027 → tab Xếp phòng** → **Xem trước** → **Xác nhận xếp phòng**; ngoại lệ
-được **Xếp tay** hoặc chạy lại với "Cho phép tách nhóm quá lớn". Sinh viên xem ở mục **Phòng của tôi**, email ở Mailpit.
+được **Xếp tay** (cả ở tab **Đơn đăng ký**, cho mọi đơn đang chờ xếp) hoặc chạy lại với "Cho phép tách nhóm quá lớn". Sinh viên xem ở mục **Phòng của tôi**, email ở Mailpit.
 Xếp phòng bị chặn khi đợt gia hạn chưa đóng (mã `RENEWAL_WINDOW_OPEN`), nên trước khi xem trước, quản lý **tua thời gian
 qua mốc đóng gia hạn** của Spring2027 (khoảng 5–6 ngày, xem mục bên dưới). Xếp tay một sinh viên vẫn làm được bất cứ lúc nào.
 
@@ -102,15 +104,15 @@ không vào được, một rèm hỏng kèm phiếu sửa chữa do cán bộ m
 
 **Đăng ký đợt 2, nhận phòng muộn:** Spring2027 có sẵn đợt 2, mở 06/01 đến 20/01/2027, vào ở từ 25/01, tiền phòng chỉ tính từ ngày đó; xem và
 sửa ở **Kỳ học → Spring2027 → Thông tin**. Tua giờ demo tới 10/01/2027: sinh viên chưa có chỗ (vd. `sv036`) đăng ký được đợt 2;
-`sv031` bấm **Xin nhận phòng muộn** ở **Phòng của tôi**, quản lý duyệt ở **Quầy KTX → Nhận phòng muộn**. Tua qua 18/01 thì `sv032`, `sv033`,
-`sv034` mất giường, còn `sv031` giữ giường tới ngày được duyệt.
+`sv099` (đã được xếp giường ở bước trên) bấm **Xin nhận phòng muộn** ở **Phòng của tôi**, quản lý duyệt ở **Quầy KTX → Nhận phòng muộn**. Tua qua 18/01 thì `sv100`
+mất giường, còn `sv099` giữ giường tới ngày được duyệt.
 
 **Báo đã chuyển khoản:** từ 05/11/2026 18:00, `sv036` đăng ký Spring2027 rồi bấm **Tôi đã chuyển khoản** dưới mã QR: hóa đơn chưa thành đã trả,
 nhưng suất được giữ ít nhất 24 giờ kể từ lúc báo. Quản lý (`quanly@campusstay.test`) mở **Thanh toán → Sinh viên báo đã chuyển** để ghép,
 ghi giao dịch thấy trên sao kê, hoặc từ chối kèm lý do.
 
 **Đối soát ngân hàng:** quản lý mở **Thanh toán → Đối soát**, chọn 31/10/2026 đến 03/11/2026 và tệp **giả lập** `docs/demo/sao-ke-gia-lap.csv`:
-39 khoản khớp và ba chỗ lệch, mỗi nhóm một chỗ. Bấm **Ghi vào hóa đơn** ở khoản thiếu, hoặc **Đóng** kèm ghi chú. Không ai đóng được chỗ lệch của khoản mình ghi tay: đăng nhập quản lý thứ hai (`quanly2@campusstay.test`).
+95 khoản khớp và ba chỗ lệch, mỗi nhóm một chỗ. Bấm **Ghi vào hóa đơn** ở khoản thiếu, hoặc **Đóng** kèm ghi chú. Không ai đóng được chỗ lệch của khoản mình ghi tay: đăng nhập quản lý thứ hai (`quanly2@campusstay.test`).
 
 **Quyền riêng tư:** `sv036` mở **Hồ sơ → Dữ liệu của tôi** để đọc thông báo, tải dữ liệu của mình và gửi yêu cầu xóa. Quản lý duyệt ở
 **Vận hành → Yêu cầu xóa dữ liệu**: tên, email, khảo sát, số tài khoản bị xóa, tài khoản đóng và **không khôi phục được**, nên dùng một sinh viên

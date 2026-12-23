@@ -339,7 +339,7 @@ function RoomDrawer({ batchId, canExplain, cluster: c, room, name, onClose }: { 
   )
 }
 
-function AssignModal({ target, name, onClose, onDone }: { target: Unplaced | null; name: string; onClose: () => void; onDone: (applicationId: number) => void }) {
+export function AssignModal({ target, name, onClose, onDone }: { target: Pick<Unplaced, 'applicationId'> | null; name: string; onClose: () => void; onDone: (applicationId: number) => void }) {
   const onError = useApiError()
   const { message } = App.useApp()
   const [bed, setBed] = useState<number>()
