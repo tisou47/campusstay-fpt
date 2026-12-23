@@ -72,6 +72,10 @@ tòa B, trực ca chiều 14:00–22:00; cả bảy ngày, theo mẫu từ 05/01
 lịch trực**. Mỗi phút, phiếu Mới chưa ai giữ được tự giao cho người của tòa đó đang trực; phiếu vẫn ở Mới cho tới khi người
 đó bấm **Nhận việc**, sinh viên chưa thấy tên người giữ. Nạp lại dữ liệu mẫu không ghi đè tòa và ca đã sửa trên màn hình.
 
+**Dự báo kỳ tới:** quản lý và kế toán xem ở **Tiền → Dự báo kỳ tới**: số người ở, tỉ lệ lấp đầy, tiền phòng dự kiến, cách tính và
+độ lệch khi chấm lại các kỳ cũ. Năm kỳ Spring 2025 đến Summer 2026 là số **giả lập** nhập tay, sửa được ngay trên trang. Nút
+**Nhận xét bằng AI** cần `ANTHROPIC_API_KEY`; không có khóa thì trang vẫn đủ số.
+
 **Đổi phòng:** có 3 đơn **giả lập**. `sv018` xin chuyển sang phòng 4 người có điều hòa, đang chờ duyệt. `sv015` mời `sv027`
 hoán đổi giường: đăng nhập `sv027` để đồng ý hoặc từ chối trong **Phòng của tôi**; tua giờ demo qua 20:00 ngày 05/11/2026 thì
 lời mời tự hết hạn. `sv020` và `sv030` đã đồng ý hoán đổi, chờ duyệt. Quản lý duyệt hoặc từ chối ở **Vận hành → Đổi phòng**.

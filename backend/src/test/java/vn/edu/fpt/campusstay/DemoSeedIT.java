@@ -557,4 +557,70 @@ class DemoSeedIT extends IntegrationTest {
                 SELECT s.email FROM terminations d JOIN bookings b ON b.id = d.booking_id JOIN students s ON s.id = b.student_id""")
                 .query(String.class).list()).containsExactly("sv024@demo.campusstay.local");
     }
+
+    /** Dự báo kỳ tới: five hand-entered terms before Fall2026; a rerun adds none twice and keeps a manager's edit. */
+    @Test
+    void demoForecast_sixTermsForSpring_neverBelowWhatIsPaid_andReseedKeepsChanges() throws Exception {
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                        SELECT p.season || p.year || ' ' || sum(r.residents) || ' ' || coalesce(sum(r.renewals)::text, '-') || ' '
+                            || coalesce(p.late_percent::text, '-') || ' ' || sum(r.beds) || ' ' || p.source
+                        FROM past_terms p JOIN past_term_rooms r ON r.past_term_id = p.id
+                        GROUP BY p.id ORDER BY p.year, array_position(ARRAY['SPRING', 'SUMMER', 'FALL'], p.season::text)""")
+                .query(String.class).list()).containsExactly(
+                "SPRING2025 20 - 10.0 216 Giả lập",
+                "SUMMER2025 12 9 8.3 216 Giả lập",
+                "FALL2025 24 8 12.5 216 Giả lập",
+                "SPRING2026 26 17 7.7 216 Giả lập",
+                "SUMMER2026 16 12 6.3 216 Giả lập");
+
+        // At the demo anchor (03/11/2026) the renewal round is open and 44 new students already paid for Spring2027.
+        long paid = jdbc.sql("""
+                SELECT count(*) FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
+                WHERE t.code = 'SPRING_2027' AND a.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')""").query(Long.class).single();
+        String quanly = "Bearer " + jwtService.issue(users.findByEmail("quanly@campusstay.test").orElseThrow()).token();
+        String body = mvc.perform(get("/api/v1/forecast").header("Authorization", quanly)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.term.name").value("Spring2027"))
+                .andExpect(jsonPath("$.termsUsed").value(6))
+                .andExpect(jsonPath("$.confidence").value("MEDIUM"))
+                .andExpect(jsonPath("$.renewalRule.kind").value("SAME_SEASON"))
+                .andExpect(jsonPath("$.renewalRule.terms[0]").value("Spring2026"))
+                .andExpect(jsonPath("$.renewalRate").value(70.8))
+                .andExpect(jsonPath("$.renewalPhase").value("OPEN"))
+                .andExpect(jsonPath("$.history[0].manual").value(true))
+                .andExpect(jsonPath("$.history[5].name").value("Fall2026"))
+                .andExpect(jsonPath("$.history[5].residents").value(30))
+                .andExpect(jsonPath("$.rateLow").isNumber())
+                .andReturn().getResponse().getContentAsString();
+        int fresh = JsonPath.read(body, "$.fresh");
+        int renewals = JsonPath.read(body, "$.renewals");
+        List<Integer> roomPaid = JsonPath.read(body, "$.rooms[*].paid");
+        List<Integer> wanted = JsonPath.read(body, "$.rooms[*].residents");
+        List<Integer> shortBy = JsonPath.read(body, "$.rooms[*].shortBy");
+        org.assertj.core.api.Assertions.assertThat(roomPaid.stream().mapToInt(Integer::intValue).sum()).isEqualTo((int) paid);
+        org.assertj.core.api.Assertions.assertThat(paid).isGreaterThanOrEqualTo(44);
+        org.assertj.core.api.Assertions.assertThat(renewals).isEqualTo(21);
+        org.assertj.core.api.Assertions.assertThat(renewals + fresh).isGreaterThanOrEqualTo((int) paid);
+        for (int i = 0; i < roomPaid.size(); i++) {
+            org.assertj.core.api.Assertions.assertThat(wanted.get(i) + shortBy.get(i)).isGreaterThanOrEqualTo(roomPaid.get(i));
+        }
+
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_data.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        int start = seed.indexOf("WITH past_plan");
+        String pastTerms = seed.substring(start, seed.indexOf(";", start));
+        String edited = """
+                SELECT r.residents FROM past_term_rooms r JOIN past_terms p ON p.id = r.past_term_id JOIN room_types rt ON rt.id = r.room_type_id
+                WHERE p.season = 'SUMMER' AND p.year = 2026 AND rt.code = 'R4_AC' AND r.gender = 'MALE'""";
+        try {
+            jdbc.sql("UPDATE past_term_rooms SET residents = 3 WHERE (past_term_id, room_type_id, gender) = (SELECT r.past_term_id, r.room_type_id, r.gender "
+                    + edited.substring(edited.indexOf("FROM")) + ")").update();
+            jdbc.sql(pastTerms).update();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(edited).query(Integer.class).single()).isEqualTo(3);
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM past_terms").query(Long.class).single()).isEqualTo(5);
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM past_term_rooms").query(Long.class).single()).isEqualTo(30);
+        } finally {
+            jdbc.sql("UPDATE past_term_rooms SET residents = 4 WHERE (past_term_id, room_type_id, gender) = (SELECT r.past_term_id, r.room_type_id, r.gender "
+                    + edited.substring(edited.indexOf("FROM")) + ")").update();
+        }
+    }
 }

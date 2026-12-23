@@ -7,6 +7,7 @@ import vn.edu.fpt.campusstay.audit.AuditService;
 import vn.edu.fpt.campusstay.audit.AuditTarget;
 import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.common.ClockConfig;
+import vn.edu.fpt.campusstay.forecast.TermHistory;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -39,9 +40,11 @@ public class TermService {
     private final InventoryUsage usage;
     private final AuditService audit;
     private final Clock clock;
+    private final TermHistory history;
 
     public TermService(AcademicTermRepository terms, TermPriceService prices, InventoryUsage usage,
-                       AuditService audit, Clock clock) {
+                       AuditService audit, Clock clock, TermHistory history) {
+        this.history = history;
         this.terms = terms;
         this.prices = prices;
         this.usage = usage;
@@ -121,6 +124,9 @@ public class TermService {
             }
         }
         t.setStatus(target);
+        if (target == TermStatus.CLOSED) {
+            history.snapshotBeds(id);
+        }
         return TermView.of(terms.saveAndFlush(t));
     }
 

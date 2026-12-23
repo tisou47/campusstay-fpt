@@ -51,6 +51,7 @@ const NAV: NavGroup[] = [
     items: [
       { key: '/payments', label: 'Thanh toán', roles: [] },
       { key: '/debts', label: 'Công nợ', roles: ['DORM_MANAGER', 'ACCOUNTANT'] },
+      { key: '/forecast', label: 'Dự báo kỳ tới', roles: ['DORM_MANAGER', 'ACCOUNTANT'] },
       { key: '/utility-readings', label: 'Chỉ số điện nước', roles: [] },
       { key: '/utility-periods', label: 'Chốt điện nước', roles: [] },
     ],

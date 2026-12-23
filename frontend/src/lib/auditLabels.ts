@@ -60,6 +60,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   GUEST_PURGE: 'Tự xóa tên người thân hết hạn giữ',
   TERM_ROUND2_SET: 'Đặt đợt đăng ký 2',
   TERM_ROUND2_CLEAR: 'Bỏ đợt đăng ký 2',
+  PAST_TERM_CREATE: 'Nhập số liệu kỳ cũ',
+  PAST_TERM_UPDATE: 'Sửa số liệu kỳ cũ',
+  PAST_TERM_DELETE: 'Xóa số liệu kỳ cũ',
   LATE_CHECKIN_REQUEST: 'Xin nhận phòng muộn',
   LATE_CHECKIN_DECIDE: 'Quyết định đơn xin nhận phòng muộn',
   INVOICE_WRITE_OFF: 'Xóa nợ hóa đơn',
@@ -119,6 +122,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   CHECK_RUN: 'Đợt kiểm tra phòng',
   PAYMENT_REPORT: 'Báo cáo đã chuyển khoản',
   LATE_CHECKIN: 'Đơn xin nhận phòng muộn',
+  PAST_TERM: 'Số liệu kỳ cũ',
 }
 
 export const ROLE_LABELS: Record<string, string> = {

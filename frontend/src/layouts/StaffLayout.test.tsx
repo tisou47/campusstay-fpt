@@ -77,7 +77,7 @@ test('menu chia nhóm, đúng thứ tự, giữ tên mục', async () => {
     'Tổng quan',
     'Quầy KTX', 'Việc cần làm', 'Sửa chữa', 'Nhân viên và lịch trực', 'Kiểm tra phòng', 'Đổi phòng', 'Buộc rời', 'Bảng tin', 'Ngày gia đình', 'Sinh viên', 'Yêu cầu xóa dữ liệu',
     'Tòa nhà', 'Loại phòng', 'Phòng', 'Tài sản phòng', 'Kỳ học',
-    'Thanh toán', 'Công nợ', 'Chỉ số điện nước', 'Chốt điện nước',
+    'Thanh toán', 'Công nợ', 'Dự báo kỳ tới', 'Chỉ số điện nước', 'Chốt điện nước',
     'Câu hỏi khảo sát', 'Danh mục tài sản', 'Cấu hình', 'Nhật ký kiểm toán', 'Tài khoản',
   ])
 })

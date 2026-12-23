@@ -3,7 +3,8 @@ package vn.edu.fpt.campusstay.allocation;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.json.JsonMapper;
+import vn.edu.fpt.campusstay.ai.ClaudeClient.Reply;
+import vn.edu.fpt.campusstay.ai.SavedAnswers;
 import vn.edu.fpt.campusstay.allocation.AllocationService.ClusterView;
 import vn.edu.fpt.campusstay.allocation.AllocationService.RoomView;
 import vn.edu.fpt.campusstay.allocation.ExplanationClient.Explanation;
@@ -15,11 +16,7 @@ import vn.edu.fpt.campusstay.common.BusinessException;
 import vn.edu.fpt.campusstay.settings.SettingKey;
 import vn.edu.fpt.campusstay.settings.SettingsService;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,40 +38,24 @@ public class ExplanationService {
     private final ExplanationClient claude;
     private final SettingsService settings;
     private final JdbcClient jdbc;
-    private final JsonMapper json;
+    private final SavedAnswers answers;
 
     public ExplanationService(AllocationService allocation, AllocationLoader loader, ExplanationClient claude,
-                              SettingsService settings, JdbcClient jdbc, JsonMapper json) {
+                              SettingsService settings, JdbcClient jdbc, SavedAnswers answers) {
         this.allocation = allocation;
         this.loader = loader;
         this.claude = claude;
         this.settings = settings;
         this.jdbc = jdbc;
-        this.json = json;
+        this.answers = answers;
     }
 
     public View explain(long batchId, long roomId) {
         Built room = describe(batchId, roomId);
-        String hash = sha256(claude.model() + "\n" + ExplanationPrompt.SYSTEM + "\n" + room.data());
-        Optional<Explanation> saved = find(hash);
-        if (saved.isEmpty()) {
-            Optional<ExplanationClient.Reply> reply = claude.ask(ExplanationPrompt.SYSTEM, room.data(), room.order().size());
-            if (reply.isPresent()) {
-                // Two clicks at once: both end up with the answer written first.
-                jdbc.sql("""
-                                INSERT INTO ai_explanations (hash, model, result, input_tokens, output_tokens)
-                                VALUES (?, ?, CAST(? AS jsonb), ?, ?) ON CONFLICT (hash) DO NOTHING""")
-                        .params(hash, claude.model(), json.writeValueAsString(reply.get().explanation()),
-                                reply.get().inputTokens(), reply.get().outputTokens()).update();
-                saved = find(hash);
-            }
-        }
+        Optional<Explanation> saved = answers.get(Explanation.class, claude.model(), ExplanationPrompt.SYSTEM, room.data(),
+                () -> claude.ask(ExplanationPrompt.SYSTEM, room.data(), room.order().size())
+                        .map(r -> new Reply<>(r.explanation(), r.inputTokens(), r.outputTokens())));
         return new View(room.order(), saved.orElse(null));
-    }
-
-    private Optional<Explanation> find(String hash) {
-        return jdbc.sql("SELECT result::text FROM ai_explanations WHERE hash = ?").param(hash).query(String.class).optional()
-                .map(r -> json.readValue(r, Explanation.class));
     }
 
     /** Pair scores as the preview shows them, survey answers as they are now. */
@@ -112,13 +93,5 @@ public class ExplanationService {
                 .toList();
         return ExplanationPrompt.build(questions, settings.getInt(SettingKey.MATCH_WEIGHT_LIFESTYLE),
                 settings.getInt(SettingKey.MATCH_WEIGHT_COHORT), settings.getInt(SettingKey.MATCH_WEIGHT_MAJOR), people, pairs);
-    }
-
-    private static String sha256(String s) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

@@ -1560,3 +1560,77 @@ export interface StaffingBoard {
   people: StaffPerson[]
   gaps: { buildingId: number; buildingCode: string; kind: 'NO_STAFF' | 'NO_SHIFT' }[]
 }
+
+/** Dự báo kỳ tới (đặc tả 23/12/2026). Every rate is a percent, 0–100; null means "not known", never 0. */
+export interface ForecastRule {
+  kind: 'SAME_SEASON' | 'AVERAGE' | 'TOTAL_ONLY'
+  terms: string[]
+}
+export type ForecastPhase = 'BEFORE' | 'OPEN' | 'CLOSED'
+export interface ForecastRoom {
+  roomTypeId: number
+  roomTypeName: string
+  gender: Gender
+  beds: number
+  residents: number
+  shortBy: number
+  paid: number
+  price: number | null
+}
+export interface ForecastHistory {
+  name: string
+  manual: boolean
+  source: string | null
+  bedsKnown: boolean
+  beds: number
+  residents: number
+  renewals: number | null
+  rate: number | null
+  renewalRate: number | null
+  latePercent: number | null
+}
+export interface Forecast {
+  term: { id: number; name: string; startDate: string } | null
+  termsUsed: number
+  confidence: 'LOW' | 'MEDIUM' | null
+  residents: number | null
+  beds: number | null
+  rate: number | null
+  rateLow: number | null
+  rateHigh: number | null
+  renewalRate: number | null
+  renewals: number | null
+  fresh: number | null
+  latePercent: number | null
+  roomFee: number | null
+  missingPrices: string[]
+  renewalPhase: ForecastPhase | null
+  newPhase: ForecastPhase | null
+  renewalRule: ForecastRule | null
+  freshRule: ForecastRule | null
+  rooms: ForecastRoom[]
+  /** Oldest first. */
+  history: ForecastHistory[]
+  checks: { term: string; predicted: number; actual: number; diff: number }[]
+  averageError: number | null
+}
+export interface ForecastCommentView {
+  comment: { tomTat: string; dangChuY: string[]; nenChuanBi: string[] } | null
+}
+export interface PastTermRoom {
+  roomTypeId: number
+  roomTypeName: string
+  gender: Gender
+  beds: number
+  residents: number
+  renewals: number | null
+}
+export interface PastTermView {
+  id: number
+  season: Season
+  year: number
+  name: string
+  latePercent: number | null
+  source: string
+  rooms: PastTermRoom[]
+}

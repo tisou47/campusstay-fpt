@@ -32,6 +32,9 @@ public class GlobalExceptionHandler {
 
     private static final ApiError DUPLICATE_CODE = ApiError.of("DUPLICATE_CODE", "Mã này đã được dùng");
 
+    private static final ApiError PAST_FIGURES_IN_USE = ApiError.of("IN_USE",
+            "Loại phòng có trong số liệu kỳ cũ nên không xóa được; hãy chuyển sang vô hiệu hóa");
+
     // Same codes as the services' own sequential checks, for the loser of a race that slipped past them.
     private static final Map<String, ApiError> CONSTRAINT_ERRORS = Map.ofEntries(
             Map.entry("ux_applications_student_term", ApiError.of("ALREADY_APPLIED", "Bạn đã có đơn đăng ký đang hoạt động trong kỳ này")),
@@ -46,7 +49,10 @@ public class GlobalExceptionHandler {
             Map.entry("maintenance_requests_room_id_fkey", ApiError.of("IN_USE", "Phòng có phiếu sửa chữa nên không xóa được; hãy chuyển phòng sang ngừng hoạt động")),
             Map.entry("check_schedules_building_id_fkey", ApiError.of("IN_USE", "Tòa nhà có lịch kiểm tra phòng nên không xóa được; hãy chuyển sang vô hiệu hóa")),
             Map.entry("uq_users_email", ApiError.of("DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác")),
-            Map.entry("students_student_code_key", ApiError.of("DUPLICATE_STUDENT_CODE", "MSSV này đã tồn tại")));
+            Map.entry("students_student_code_key", ApiError.of("DUPLICATE_STUDENT_CODE", "MSSV này đã tồn tại")),
+            Map.entry("past_term_rooms_room_type_id_fkey", PAST_FIGURES_IN_USE),
+            Map.entry("term_beds_room_type_id_fkey", PAST_FIGURES_IN_USE),
+            Map.entry("past_terms_season_year_key", ApiError.of("PAST_TERM_EXISTS", "Kỳ này đã được nhập")));
 
     /**
      * The database's last line of defence (partial unique indexes, foreign keys) caught a race the service checks

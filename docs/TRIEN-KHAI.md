@@ -531,6 +531,8 @@ Không nhận được thông báo thì xem theo thứ tự: quyền thông báo
 
 Ở màn xếp phòng, quản lý bấm **Giải thích bằng AI** để biết vì sao những người trong một phòng hợp nhau. Backend hỏi Claude của Anthropic. Dữ liệu gửi đi chỉ có câu hỏi khảo sát, câu trả lời và điểm của "Bạn 1", "Bạn 2"…, không có tên, MSSV, email, khóa, ngành hay số phòng. Không cấu hình khóa thì phần này tắt, xếp phòng vẫn chạy như cũ.
 
+Trang **Dự báo kỳ tới** dùng chung khóa và model này cho nút **Nhận xét bằng AI**. Dữ liệu gửi đi chỉ có số tổng hợp theo kỳ và theo loại phòng. Log ghi `AI comment` thay cho `AI explanation`; bảng mã lỗi ở cuối mục dùng cho cả hai.
+
 Việc của BA, làm một lần:
 
 1. Mở [Claude Console](https://platform.claude.com/), tạo tài khoản và nạp tiền ở phần thanh toán. Mỗi phòng tốn khoảng 0,02 USD với model mặc định `claude-opus-5-5` (đo ngày 19/12/2026).
