@@ -134,9 +134,11 @@ phải bấm ở **cả ba nhóm** Nội thất, Thiết bị, Chiếu sáng. B�
 
 | # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
 |---|---|---|---|---|---|---|
-| 11 (thay 11a, 11b) | Web, tab 1 | QL | **Quầy KTX** → `AI200001` → **Check-out** → **Tất cả Tốt** → **Rèm** chọn **Hỏng** → thêm ảnh → lý do rời **Tự xin rời, bảo lưu, thôi học** → **Tính quyết toán** → **Lập biên bản và gửi bảng kê** | Hoàn tiền phòng **0 ₫**. Rèm 500.000 ₫ chia 3 người | "Sinh viên tự trả phòng trên app được, hoặc ra quầy nhờ nhân viên lập biên bản. Bạn A chọn ra quầy." | 1,3 |
+| 11 (thay 11a, 11b) | Web, tab 1 | QL | **Quầy KTX** → `AI200001` → **Check-out** → **Tất cả Tốt** → **Rèm** chọn **Hỏng** → thêm ảnh → lý do rời **Tự xin rời, bảo lưu, thôi học** → **Tính quyết toán** → **Lập biên bản và gửi bảng kê** | Hoàn tiền phòng **0 ₫**. A chịu **166.000 ₫**, một phần ba của Rèm 500.000 ₫ | "Sinh viên tự trả phòng trên app được, hoặc ra quầy nhờ nhân viên lập biên bản. Bạn A chọn ra quầy." | 1,3 |
 | 11c | | | **Bỏ** | | "C có 72 giờ để khiếu nại trên app." C không khiếu nại thì bảng kê của A tự chốt ở lần tua 60 | 0 |
 | 12, ngay sau **Tua 60** | Web, tab 4 | C | F5 → **Hóa đơn** | Hóa đơn bồi thường **167.000 ₫** | Đồ dùng chung thì cả phòng chịu | 0,3 |
+
+Ở biên bản của A có khung xanh "Không có biên bản nhận phòng: hệ thống không tự tính hư hỏng…", vì A gia hạn nên không nhận phòng lại. **Để trống ô tiền hư hỏng**: Rèm là đồ dùng chung nên hệ thống vẫn tự chia.
 
 Muốn giữ cảnh khiếu nại: sau cảnh 11, đăng xuất D trên điện thoại, đăng nhập C bằng mã ở tab 6, khiếu nại, rồi đăng nhập lại D. Mất thêm khoảng 1,5 phút đổi tài khoản, nên chỉ làm khi còn dư giờ.
 
