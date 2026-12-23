@@ -6,7 +6,6 @@ import { useSearchParams } from 'react-router-dom'
 import { api, download } from '../api/client'
 import {
   INVOICE_STATUS,
-  invoiceStatusLabel,
   REFUND_KIND,
   TRANSACTION_RESULT,
   json,
@@ -19,6 +18,7 @@ import {
 } from '../api/types'
 import { useHasRole } from '../auth/useHasRole'
 import { InvoiceDetail, InvoiceStatusTag } from '../components/InvoiceDetail'
+import { InvoiceSearchSelect } from '../components/InvoiceSearchSelect'
 import { businessDay, formatVnd, moneyInput } from '../lib/format'
 import { canWriteOff } from '../lib/invoice'
 import { useApiError } from '../lib/useApiError'
@@ -27,6 +27,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatusTag, type Tone } from '../components/ui/StatusTag'
 import { PaymentReportsTab } from './PaymentReportsTab'
+import { ReconciliationTab } from './ReconciliationTab'
 import { fmtDateTime } from './TermsPage'
 
 const RESULT_TONE: Record<PaymentTransaction['result'], Tone> = { MATCHED: 'success', UNDERPAID: 'warning', OVERPAID: 'info', LATE: 'warning', UNMATCHED: 'error' }
@@ -37,6 +38,8 @@ const invoiceStatusOptions = Object.entries(INVOICE_STATUS).map(([value, s]) => 
 export function PaymentsPage() {
   const [invoiceId, setInvoiceId] = useState<number | null>(null)
   const [params] = useSearchParams()
+  // The API answers 403 to the other roles.
+  const reconciles = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <PageHeader title="Thanh toán" />
@@ -47,6 +50,7 @@ export function PaymentsPage() {
           { key: 'reports', label: 'Sinh viên báo đã chuyển', children: <PaymentReportsTab onInvoice={setInvoiceId} /> },
           { key: 'refund', label: 'Cần hoàn', children: <RefundQueueTab /> },
           { key: 'invoices', label: 'Hóa đơn', children: <InvoicesTab onInvoice={setInvoiceId} /> },
+          ...(reconciles ? [{ key: 'reconciliation', label: 'Đối soát', children: <ReconciliationTab /> }] : []),
         ]}
       />
       <InvoiceDrawer id={invoiceId} onClose={() => setInvoiceId(null)} />
@@ -137,15 +141,8 @@ function MatchModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: (
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
-  const [q, setQ] = useState('')
   const [invoiceId, setInvoiceId] = useState<number | null>(null)
-  const { data: found, isFetching } = useQuery({
-    queryKey: ['payments', 'invoice-search', q],
-    queryFn: () => api<PageResult<Invoice>>(`/admin/invoices?size=20&q=${encodeURIComponent(q)}`),
-    enabled: tx !== null && q.trim().length >= 2,
-  })
   const close = () => {
-    setQ('')
     setInvoiceId(null)
     onClose()
   }
@@ -174,19 +171,7 @@ function MatchModal({ tx, onClose }: { tx: PaymentTransaction | null; onClose: (
           {formatVnd(tx.amount)} lúc {fmtDateTime(tx.receivedAt)} — nội dung “{tx.content}”
         </Typography.Paragraph>
       )}
-      <Select
-        showSearch={{ filterOption: false, onSearch: setQ }}
-        style={{ width: '100%' }}
-        placeholder="Tìm hóa đơn theo mã, MSSV hoặc họ tên"
-        loading={isFetching}
-        value={invoiceId}
-        onChange={setInvoiceId}
-        notFoundContent={q.trim().length < 2 ? 'Nhập ít nhất 2 ký tự' : 'Không có hóa đơn'}
-        options={(found?.items ?? []).map((i) => ({
-          value: i.id,
-          label: `${i.code} — ${i.studentCode} ${i.fullName} — kỳ ${i.termName} — còn ${formatVnd(i.remaining)} (${invoiceStatusLabel(i.status, i.paidAmount)})`,
-        }))}
-      />
+      <InvoiceSearchSelect value={invoiceId} onChange={setInvoiceId} />
     </Modal>
   )
 }
