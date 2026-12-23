@@ -1,7 +1,7 @@
 // Chạy thử tự động câu chuyện bốn sinh viên (03/11/2026 → 30/04/2027). Dừng ở chỗ đầu tiên sai kết quả, lưu loi.png.
 // Bước làm trên web thì bấm giao diện; bước chỉ có trên app điện thoại thì gọi đúng API mà app gọi.
 // Cần dữ liệu demo vừa tạo. Biến môi trường: WEB, MAILPIT, OUT, HEADED, CHANNEL, TU_CANH, DEN_CANH như chay-thu-bao-ve.mjs;
-// ADMIN_EMAIL, ADMIN_PASSWORD: tài khoản quản trị; NV_PASSWORD: mật khẩu đặt cho các nhân viên chưa có mật khẩu.
+// ADMIN_EMAIL, ADMIN_PASSWORD: tài khoản quản trị; NV_PASSWORD: mật khẩu đặt cho quanly@ nếu chưa có; BO: đường cắt giờ (5bc, 11c).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -16,13 +16,15 @@ const NV_PASSWORD = process.env.NV_PASSWORD ?? 'Demo-KTX-2026'
 const OUT = resolve(process.env.OUT ?? join(REPO, 'docs/demo/video/4-sinh-vien'))
 const TU = Number(process.env.TU_CANH ?? 1) // chạy tiếp từ cảnh này trên dữ liệu của lần chạy trước
 const DEN = Number(process.env.DEN_CANH ?? 99)
+const BO = process.env.BO // đường cắt giờ của kịch bản: "5bc" bỏ máy xếp phòng, "11c" bỏ khiếu nại
+if (BO && !['5bc', '11c'].includes(BO)) throw new Error('BO chỉ nhận 5bc hoặc 11c')
 const PHIEN = join(OUT, 'phien.json')
 const ANH = join(OUT, 'anh-bien-ban.png')
 
 const SINH_VIEN = {
   A: ['AI200001', 'sv001'], B: ['IA190012', 'sv012'], C: ['IA200017', 'sv017'], D: ['AI190036', 'sv036'],
 }
-const NHAN_VIEN = { QL: 'quanly@campusstay.test', NV: 'quay@campusstay.test', NV2: 'quay2@campusstay.test', QL2: 'quanly2@campusstay.test' }
+const NHAN_VIEN = { QL: 'quanly@campusstay.test' } // kịch bản dùng một tài khoản quản lý cho mọi việc nhân viên
 const TU_GIA = 1_200_000
 const REM_GIA = 500_000
 const PHI_SUA = 150_000
@@ -265,8 +267,8 @@ async function viec(loai, mssv) {
 }
 
 /** Nhân viên xem biên bản trả phòng của sinh viên và gửi bảng kê. */
-async function kiemTraPhong(nv, mssv, { lyDo, phi, lyDoPhi } = {}) {
-  await tab(nv) // mỗi người chỉ thấy việc của tòa mình: quay@ tòa A, quay2@ tòa B
+async function kiemTraPhong(mssv, { lyDo, phi, lyDoPhi } = {}) {
+  await tab('QL')
   await viec('Kiểm tra phòng và đổi mã cửa', mssv)
   const d = nganKeo('Kiểm tra trả phòng')
   await btn('Tính bảng kê', d).waitFor()
@@ -287,6 +289,14 @@ async function kiemTraPhong(nv, mssv, { lyDo, phi, lyDoPhi } = {}) {
 const CANH = {
   async '03/11 C chuyển phòng, có kiểm phòng cũ'() {
     dung(await homNay() === '2026-11-03', 'dữ liệu mới, giờ demo 03/11/2026')
+    await tab('QL')
+    await menu('Tổng quan')
+    await chon(page.getByRole('combobox', { name: 'Kỳ', exact: true }), 'Fall2026')
+    const lapDay = page.locator('.ant-card').filter({ hasText: 'Tỷ lệ lấp đầy' }).first()
+    await lapDay.getByText('120 đang ở').waitFor()
+    const so = (await lapDay.innerText()).replaceAll('\n', ' | ')
+    await anhMan('tong-quan')
+    dung(/\b60([.,]0)?\s?%/.test(so), `Tổng quan Fall2026: ${so}`)
     const cu = await dangO('C')
     dung(laGiuong(cu, 'DOM_A-103', ''), `C đang ở ${oDau(cu)}`)
     await tab('C', '/student/room')
@@ -322,6 +332,17 @@ const CANH = {
   async '03/11 A và C gia hạn, B bị chặn'() {
     await giaHan('C', 'DOM_A-101 / B3')
     await giaHan('A', 'DOM_A-101 / B2')
+    await tab('QL')
+    await menu('Sinh viên')
+    await go(page.getByPlaceholder('MSSV, họ tên, email'), 'IA190012')
+    await page.keyboard.press('Enter')
+    await bam(page.getByRole('link', { name: 'IA190012' }))
+    const diem = page.locator('.ant-card').filter({ hasText: 'Điểm uy tín' }).last()
+    await diem.getByText('45 / 100').waitFor()
+    const viPham = await diem.locator('tbody tr.ant-table-row').allInnerTexts()
+    await diem.scrollIntoViewIfNeeded()
+    await anhMan('vi-pham-B')
+    dung(viPham.length === 2, `B còn 45 / 100 điểm, vi phạm: ${viPham.map((v) => v.replace(/\s+/g, ' ')).join(' || ')}`)
     await tab('B', '/student/registration')
     await thay('dưới mức tối thiểu 50')
     await anhMan('chan-gia-han-B')
@@ -360,6 +381,7 @@ const CANH = {
     const s = (await luotO('D')).find((x) => x.status === 'ASSIGNED')
     dung(laGiuong(s, 'DOM_B-102', 'B2'), `D được xếp ${oDau(s)}`)
 
+    if (BO === '5bc') return ghi('bỏ 5b, 5c: không cho máy xếp phòng')
     await bam(page.getByRole('tab', { name: 'Xếp phòng' }))
     await bam(btn('Xem trước'))
     await thay(/· 7 ngoại lệ/)
@@ -381,7 +403,7 @@ const CANH = {
     const d = (await luotO('D')).find((x) => x.status === 'ASSIGNED')
     await biTuChoi('D', 'POST', `/me/bookings/${d.bookingId}/check-in`, null, 409, 'BED_STILL_OCCUPIED')
 
-    await tab('NV')
+    await tab('QL')
     await menu('Quầy KTX')
     await go(page.getByPlaceholder('MSSV hoặc họ tên'), 'IA190012')
     await page.keyboard.press('Enter')
@@ -464,7 +486,7 @@ const CANH = {
     const a = await dangO('A')
     const c = await dangO('C')
     await api('A', 'POST', `/me/bookings/${a.bookingId}/check-out`, await bienBan('A', a.bookingId, 'CHECK_OUT', { CURTAIN: 'Rèm rách một mảng' }))
-    await kiemTraPhong('NV', 'AI200001', { lyDo: 'Tự xin rời, bảo lưu, thôi học' })
+    await kiemTraPhong('AI200001', { lyDo: 'Tự xin rời, bảo lưu, thôi học' })
     const s = await api('A', 'GET', `/me/bookings/${a.bookingId}/settlement`)
     dung(Number(s.statement.roomRefundAmount) === 0, 'A tự xin rời: hoàn tiền phòng 0 đ')
     const [rem] = await api('QL', 'GET', `/admin/bookings/${a.bookingId}/damage-charges`)
@@ -474,6 +496,7 @@ const CANH = {
     const cuaC = rem.shares.find((x) => x.studentCode === 'IA200017')
     dung(cuaC, 'C có phần trong tiền Rèm')
 
+    if (BO === '11c') return ghi('bỏ 11c: C không khiếu nại, bảng kê của A tự chốt ở lần tua 60')
     await api('C', 'POST', `/me/bookings/${c.bookingId}/settlement/dispute`, { reason: 'Rèm rách do bạn A kéo mạnh, em không dùng rèm đó' })
     await tab('QL')
     await viec('Khiếu nại bảng kê', 'AI200001')
@@ -490,9 +513,14 @@ const CANH = {
 
   async '30/04 D trả phòng, tính phí sửa Bàn học, tất toán'() {
     await tuaToi('2027-04-30')
+    if (BO === '11c') {
+      dung((await luotO('A')).find((x) => x.termName === 'Spring2027').status === 'CHECKED_OUT', 'A được tự quyết toán khi tua 60')
+      const [hd] = await hoaDon('C', 'DAMAGE')
+      dung(Number(hd?.amount) === 167_000, `C vẫn nhận hóa đơn Rèm ${tien(hd?.amount)}`)
+    }
     const d = await dangO('D')
     await api('D', 'POST', `/me/bookings/${d.bookingId}/check-out`, await bienBan('D', d.bookingId, 'CHECK_OUT', { WARDROBE: 'Tủ hỏng từ trước khi em vào ở' }))
-    await kiemTraPhong('NV2', 'AI190036', { phi: PHI_SUA, lyDoPhi: 'Phí sửa bàn học ngày 01/03/2027' })
+    await kiemTraPhong('AI190036', { phi: PHI_SUA, lyDoPhi: 'Phí sửa bàn học ngày 01/03/2027' })
     const s = await api('D', 'GET', `/me/bookings/${d.bookingId}/settlement`)
     dung(Number(s.statement.defaultDamage) === 0 && Number(s.statement.damageAmount) === PHI_SUA,
       `hệ thống tính 0 đ (Tủ hỏng từ trước), nhân viên nhập ${tien(s.statement.damageAmount)}`)
