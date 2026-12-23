@@ -18,6 +18,7 @@ date: December 2026
 | 16/12/2026 | M | Lê Thành Minh Trung | Context of ADR-01 reworded |
 | 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2), a column linking each conceptual entity to its tables (2.1), and input and output boxes on the allocation flowcharts (3.3), after comparing the report with the guideline page of the course; after the second review: pseudocode and folder tree set in a code font aligned left, conceptual model 2/2, the component diagram and logical model 7/8 redrawn without overlapping lines; sequence 5 shows the 404 and 422 answers and the second read after saving, and a few sentences were made more exact |
 | 23/12/2026 | A | Lê Thành Minh Trung | This version describes the main branch after v3.0.0: the thirteen modules added after the submission (11 new packages, migrations V28 to V41, 32 new tables, logical model parts 9 to 12, conceptual model part 3, sequences 6 and 7, the algorithms of the forecast, the statement matching and the ticket assignment, the new endpoints, the AI comment on the forecast and the traceability of FR-50 to FR-79); schema and API description generated again. The submitted v3.0.0 stays unchanged at its tag |
+| 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions (section 3.4 and 3.6, sequence 6); migration V42 turns existing accountant accounts into manager accounts |
 
 ## 1. Architecture Design
 
@@ -116,7 +117,7 @@ backend/src/main/java/vn/edu/fpt/campusstay/   249 Java files
   familyday  forecast  inventory  jobs  maintenance  operations  payment  privacy
   refund  registration  roomchange  roomcheck  selfservice  settings  staffing
   student  termination  utility
-backend/src/main/resources/db/migration/       41 Flyway migrations
+backend/src/main/resources/db/migration/       42 Flyway migrations
 frontend/src/    pages (77)  components  layouts  api  auth  lib  theme.ts
 mobile/lib/      screens (20)  widgets.dart  theme.dart  api_client.dart  push.dart ...
 ```
@@ -152,7 +153,7 @@ mobile/lib/      screens (20)  widgets.dart  theme.dart  api_client.dart  push.d
 | `termination` (3) | Leave decisions during the term and their reminder job |
 | `frontend/src` | `pages` (77 files, one per screen or tab), `components` and `components/ui` (shared parts of DESIGN.md), `layouts` (staff and student menus), `api`, `auth`, `lib` |
 | `mobile/lib` | `screens` (20 screens), `widgets.dart` (shared states), `theme.dart`, `api_client.dart`, `student_store.dart`, `push.dart` |
-| `.../db/migration` | 41 Flyway migrations, `V1__init.sql` to `V41__reconciliation_own_matched.sql` |
+| `.../db/migration` | 42 Flyway migrations, `V1__init.sql` to `V42__money_role_to_manager.sql` |
 
 Table: Packages and modules
 
@@ -208,7 +209,7 @@ Table: Conceptual entities
 
 ### 2.2 Logical Data Model
 
-The logical model is the schema built by the 41 Flyway migrations: 77 business tables, 32 of them added after v3.0.0 by migrations V28 to V41. It is drawn in twelve parts, parts 9 to 12 for the added tables; a foreign key to a table drawn in another part is written as «FK» with that table's name. To fit the page, the columns `created_at`, `updated_at` and `updated_by`, which most tables have, are left out.
+The logical model is the schema built by the 42 Flyway migrations (V42 only changes data): 77 business tables, 32 of them added after v3.0.0 by migrations V28 to V41. It is drawn in twelve parts, parts 9 to 12 for the added tables; a foreign key to a table drawn in another part is written as «FK» with that table's name. To fit the page, the columns `created_at`, `updated_at` and `updated_by`, which most tables have, are left out.
 
 <!-- src: ls backend/src/main/resources/db/migration | wc -l → 41; grep -c "^CREATE TABLE" docs/ho-so/r4-sinh/schema.sql → 78 (77 bảng nghiệp vụ + flyway_schema_history); phần 9–12 sinh ngày 23/12/2026 bằng script đọc pg_attribute và pg_constraint của database r4gen; trước đó: 27 migration, 46 bảng. Sơ đồ sinh bằng script đọc information_schema.columns, pg_constraint và pg_indexes của database dựng từ 26 migration; bảng ai_explanations (V27) thêm tay theo schema.sql. -->
 
@@ -407,7 +408,7 @@ Applying is the busiest moment of the term: hundreds of students try the same ro
 
 ![Sequence 2: bank transfer webhook | Sequence 2: a transfer is recorded once; the invoice and the application decide whether it is applied or refunded.](../diagrams/r4-seq-2-webhook.png)
 
-The bank may report a transfer twice, with no invoice code, after the hold, or for an invoice already paid. The unique key on (gateway, gateway transaction id) makes the webhook idempotent, and every branch ends in a known result that the accountant sees in the transaction list.
+The bank may report a transfer twice, with no invoice code, after the hold, or for an invoice already paid. The unique key on (gateway, gateway transaction id) makes the webhook idempotent, and every branch ends in a known result that the manager sees in the transaction list.
 
 ![Sequence 3: allocation commit | Sequence 3: commit recomputes the snapshot under the locks; any change since the preview makes the run STALE.](../diagrams/r4-seq-3-allocation.png)
 
@@ -529,7 +530,7 @@ The full contract is generated from the code by springdoc-openapi: on a developm
 
 <!-- src: grep -rhoE "@(Get|Post|Put|Patch|Delete)Mapping" backend/src/main/java | wc -l → 270 (ngày 23/12/2026; bản 15/12/2026: 165); node -e "const o=require('./docs/ho-so/r4-sinh/openapi.json');let n=0;for(const p in o.paths)n+=Object.keys(o.paths[p]).length;console.log(Object.keys(o.paths).length,n)" → 218 267 (bản 15/12/2026: 129 162); 3 endpoint demo: DemoController.advance, DemoController.run, DemoPaymentController.simulate (@Profile("demo")) -->
 
-Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**` for students, `/api/v1/admin/**` for the four staff roles, sign-in, OTP and the webhook open to all) and `@PreAuthorize` on each method that only some staff roles may call. All paths start with `/api/v1`. The table lists the endpoints of the core workflows; the role column names who may call it.
+Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**` for students, `/api/v1/admin/**` for the three staff roles, sign-in, OTP and the webhook open to all) and `@PreAuthorize` on each method that only some staff roles may call. All paths start with `/api/v1`. The table lists the endpoints of the core workflows; the role column names who may call it.
 
 | Method | Path | Purpose | FR | Role |
 |---|---|---|---|---|
@@ -554,17 +555,17 @@ Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**`
 | POST | /me/bookings/{id}/settlement/accept, /settlement/dispute | Accept or dispute the statement | FR-23 | Student |
 | POST | /admin/bookings/{id}/dispute/decision | Decide a dispute | FR-25 | Dorm manager |
 | PUT | /me/refund-account | Refund bank account | FR-27 | Student |
-| GET | /admin/refund-queue.csv | Export the refund queue | FR-29 | Accountant |
-| POST | /admin/refunds/{id}/refund | Mark a refund item paid | FR-29 | Accountant, Dorm manager |
-| POST | /admin/payments/transactions/{id}/match | Match a transfer to an invoice | FR-30 | Accountant, Dorm manager |
+| GET | /admin/refund-queue.csv | Export the refund queue | FR-29 | Dorm manager |
+| POST | /admin/refunds/{id}/refund | Mark a refund item paid | FR-29 | Dorm manager |
+| POST | /admin/payments/transactions/{id}/match | Match a transfer to an invoice | FR-30 | Dorm manager |
 | POST | /admin/utility-periods/{id}/readings/import | Import meter readings | FR-31 | Dorm staff, Dorm manager |
-| POST | /admin/utility-runs/{id}/issue | Issue utility invoices | FR-32 | Accountant |
-| POST | /admin/invoices/{id}/write-off | Write off a debt | FR-34 | Accountant, System administrator |
+| POST | /admin/utility-runs/{id}/issue | Issue utility invoices | FR-32 | Dorm manager |
+| POST | /admin/invoices/{id}/write-off | Write off a debt | FR-34 | Dorm manager, System administrator |
 | POST | /admin/students/{id}/violations | Record a violation | FR-35 | Dorm manager |
 | POST | /admin/terms/{id}/status | Move a term forward | FR-38 | Dorm manager |
 | POST | /admin/students/import | Import students | FR-39 | Dorm manager, System administrator |
 | POST | /admin/accounts | Create a staff account | FR-40 | System administrator |
-| PUT | /admin/settings | Change business settings | FR-41 | Dorm manager, Accountant |
+| PUT | /admin/settings | Change business settings | FR-41 | Dorm manager |
 | POST | /admin/audit-log/check | Check the audit log | FR-42 | Dorm manager, System administrator |
 | POST | /demo/clock/advance | Move business time (demo build) | FR-47 | Dorm manager, System administrator |
 | POST | /demo/payments/simulate | Simulate a transfer (demo build) | FR-47 | Staff for any invoice, Student for their own |
@@ -580,16 +581,16 @@ Access is decided in two places: path rules in `SecurityConfig` (`/api/v1/me/**`
 | PUT, DELETE | /admin/terms/{id}/round2 | Set or remove the second round | FR-62 | Dorm manager |
 | POST | /me/late-checkin; /admin/late-checkins; /admin/late-checkins/{id}/approve, /reject | Late check-in request and decision | FR-63 | Student; Dorm staff; Dorm manager decides |
 | POST | /me/invoices/{id}/payment-report | Report a transfer | FR-64 | Student |
-| POST | /admin/payment-reports/{id}/record, /reject | Record or refuse a report | FR-65 | Accountant (refuse: also Dorm manager) |
+| POST | /admin/payment-reports/{id}/record, /reject | Record or refuse a report | FR-65 | Dorm manager |
 | GET, POST | /me/privacy; /me/privacy/notice; /me/privacy/export; /me/privacy/erasure | Notice, own data file, erasure request | FR-66, FR-67 | Student |
 | POST | /admin/erasure-requests/{id}/approve, /reject | Decide an erasure request | FR-67 | Dorm manager |
 | POST | /admin/family-days; /me/family-days/{id}/registration; /admin/family-day-guests/{id}/check-in, /check-out | Family day, registration, guest desk | FR-69, FR-70, FR-71 | Dorm manager; Student; Dorm staff |
 | PUT, POST | /admin/staffing/{userId}/buildings, /template, /weeks/{monday}, /tickets/transfer | Buildings, shifts, hand-over of tickets | FR-72, FR-74 | Dorm manager, System administrator |
-| GET | /forecast | Next-term forecast | FR-75 | Dorm manager, Accountant |
+| GET | /forecast | Next-term forecast | FR-75 | Dorm manager |
 | POST, PUT, DELETE | /admin/past-terms | Past-term figures | FR-76 | Dorm manager |
-| POST | /forecast/comment | AI comment on the forecast | FR-77 | Dorm manager, Accountant |
-| POST, GET | /admin/reconciliations; /admin/reconciliations/template | Compare a statement; download the template | FR-78 | Accountant, Dorm manager |
-| POST | /admin/reconciliations/items/{id}/record, /close | Record or close a difference | FR-79 | Accountant (close: also Dorm manager) |
+| POST | /forecast/comment | AI comment on the forecast | FR-77 | Dorm manager |
+| POST, GET | /admin/reconciliations; /admin/reconciliations/template | Compare a statement; download the template | FR-78 | Dorm manager |
+| POST | /admin/reconciliations/items/{id}/record, /close | Record or close a difference | FR-79 | Dorm manager |
 
 Table: Main API endpoints
 
@@ -665,7 +666,7 @@ The automated tests use a local stand-in for the service (`FakeClaude`), so they
 
 <!-- src: từ 23/12/2026 TIMEOUT, MAX_TOKENS, maxRetries, Effort và lưu câu trả lời nằm ở ai/ClaudeClient.java, ai/SavedAnswers.java (dùng chung cho AI-01 và AI-02); forecast/ForecastComment.java (MAX_SUMMARY 400, MAX_POINTS 3, MAX_POINT 200). Bản trước: allocation/ExplanationClient.java (TIMEOUT 20 s, MAX_TOKENS 4000, MAX_SUMMARY 400, MAX_POINTS 3, MAX_POINT 160, maxRetries 0, Effort.LOW); ExplanationPrompt.java; ExplanationService.java; V27__ai_explanations.sql; application.yml app.ai; chi phí: đặc tả lát 32 mục 4.3 -->
 
-**AI comment on the forecast (AI-02, added after v3.0.0).** The manager or the accountant presses "Nhận xét bằng AI" on the forecast page. `ForecastComment` builds the data from the forecast figures only and asks Claude through the shared `ClaudeClient`; `SavedAnswers` keeps the answer in `ai_explanations` under the SHA-256 of the model, the instructions and the data, so the same figures never call the AI twice. The comment never changes a figure: every number on the page comes from `Forecaster` (section 3.3).
+**AI comment on the forecast (AI-02, added after v3.0.0).** The manager presses "Nhận xét bằng AI" on the forecast page. `ForecastComment` builds the data from the forecast figures only and asks Claude through the shared `ClaudeClient`; `SavedAnswers` keeps the answer in `ai_explanations` under the SHA-256 of the model, the instructions and the data, so the same figures never call the AI twice. The comment never changes a figure: every number on the page comes from `Forecaster` (section 3.3).
 
 | Item | Design |
 |---|---|
@@ -676,7 +677,7 @@ The automated tests use a local stand-in for the service (`FakeClaude`), so they
 | Answer format | Structured output: `tomTat` (summary), `dangChuY` (points that stand out), `nenChuanBi` (things to prepare) |
 | Guardrails | The comment is dropped when a number in it is not one of the numbers sent, written the same way, when the summary is empty or over 400 characters, or when a list has more than 3 points or a point over 200 characters |
 | Fallback | Without a key, on an error, a timeout or a dropped comment, the page says "Chưa có nhận xét của AI"; the figures are not affected |
-| Access | Dorm manager and accountant |
+| Access | Dorm manager |
 | Tests | `ForecastCommentTest` (the number check and the limits) and `ForecastCommentIT` (saved answer, fallback) with the local stand-in; not measured on the production server |
 
 Table: Design of the AI comment on the forecast

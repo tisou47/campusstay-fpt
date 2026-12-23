@@ -18,6 +18,7 @@ date: December 2026
 | 20/12/2026 | M | Lê Thành Minh Trung | Review for version 3 against the code: AI model claude-opus-5-5 (the only model that met AI-01); .env read only at start-up; demonstration reset command; leave reason at check-out and the school reason refunding 100%; where a student sees each refund; check-in and check-out in the app; who opens a reading month; changing the AI model in section 4; clean-machine test repeated on 20/12/2026 at 4bbba65; menus, tabs and roles corrected; figure names shortened |
 | 21/12/2026 | M | Lê Thành Minh Trung | Tag v3.0.0 of the defence version set on 21/12/2026 (section 1) |
 | 23/12/2026 | M | Lê Thành Minh Trung | Functions added on the main branch after tag v3.0.0 (section 3.6), their settings and problems; migrations and the second use of the AI key |
+| 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions; the demonstration data has a second manager account |
 
 ## 1. Deliverable Package
 
@@ -129,7 +130,7 @@ The backend reads `.env` only when its container starts. After changing a value,
 | All staff roles | `manager.tanuyen@fpt.edu.vn` (the value of `ADMIN_EMAIL`) | The value of `ADMIN_PASSWORD` in `.env` | Runs the whole demonstration script |
 | Dorm manager | `quanly@campusstay.test` | None at first: the administrator resets it and the temporary password arrives by email | Shows the permissions of one role |
 | Dorm staff | `quay@campusstay.test` | Same as above | Shows that front-desk staff see no revenue or debts and cannot match, refund or write off payments; they can only read **Thanh toán** |
-| Accountant | `ketoan@campusstay.test` | Same as above | Payments, refunds, debts |
+| Second dorm manager | `quanly2@campusstay.test` | Same as above | Closes a reconciliation difference of a transaction the first manager recorded by hand |
 | Student A (renews) | `AI180001` | One-time code by email (`sv001@demo.campusstay.local`, read in Mailpit) | WF-01 renewal |
 | Student B (new) | `SE200035` | One-time code (`sv035@…`) | WF-01 new registration, WF-03 check-in and transfer |
 | Student C (overstay) | `MC170004` | One-time code (`sv004@…`) | WF-03 check-out, WF-04 debt |
@@ -196,8 +197,8 @@ The steps use the words shown on screen, in Vietnamese, with their meaning in br
 | The code does not arrive | Wait 60 seconds and press **Gửi lại** (Send again); at most 5 codes an hour, each valid for 5 minutes. Check the spam folder |
 | "Điểm uy tín … dưới mức tối thiểu" (credit score below the minimum) | Registration is closed for this student; ask the dorm manager about the recorded violations |
 | No place left for the room type | Choose another room type or wait: places come back when unpaid holds expire |
-| The hold ended before paying | The application expires and the place returns to the quota; register again. A transfer made after the hold keeps the place only if places remain; otherwise the accountant sends the money back. This amount is shown on the invoice, in its table of transactions, in the column **Cần hoàn** (To refund), followed by "(đã hoàn)" (refunded) once sent; it is not in the refund list of **Phòng của tôi** |
-| The transfer content was typed by hand | It must start with `SEVQR` followed by the invoice code; otherwise the accountant matches it by hand on **Thanh toán** (Payments) |
+| The hold ended before paying | The application expires and the place returns to the quota; register again. A transfer made after the hold keeps the place only if places remain; otherwise the manager sends the money back. This amount is shown on the invoice, in its table of transactions, in the column **Cần hoàn** (To refund), followed by "(đã hoàn)" (refunded) once sent; it is not in the refund list of **Phòng của tôi** |
+| The transfer content was typed by hand | It must start with `SEVQR` followed by the invoice code; otherwise the manager matches it by hand on **Thanh toán** (Payments) |
 
 Table: Common problems in WF-01
 
@@ -246,7 +247,7 @@ Table: Common problems in WF-02
 2. Press **Tính quyết toán** (Calculate settlement), check the amounts, and press **Lập biên bản và gửi bảng kê** (Make the record and send the statement).
 3. The student opens the statement in the app and presses **Đồng ý** (Accept) or **Khiếu nại** (Dispute) with a reason before the deadline. The manager decides each disputed charge.
 
-**Result.** The booking is checked out; damage, overstay and unpaid amounts become invoices, and money owed to the student goes to the accountant's list **Thanh toán**, **Cần hoàn** (Payments, To refund). On the web the student follows it under **Khoản được hoàn** (Refunds) on **Phòng của tôi**; in the app under **Tiến độ hoàn tiền** (Refund progress); and enters the bank account for it in the app under **Hồ sơ**, **Số tài khoản nhận tiền hoàn** (Profile, Refund account). A student who does not answer by the deadline is settled automatically.
+**Result.** The booking is checked out; damage, overstay and unpaid amounts become invoices, and money owed to the student goes to the manager's list **Thanh toán**, **Cần hoàn** (Payments, To refund). On the web the student follows it under **Khoản được hoàn** (Refunds) on **Phòng của tôi**; in the app under **Tiến độ hoàn tiền** (Refund progress); and enters the bank account for it in the app under **Hồ sơ**, **Số tài khoản nhận tiền hoàn** (Profile, Refund account). A student who does not answer by the deadline is settled automatically.
 
 ![Front desk | At the front desk, staff find a student and start check-in or check-out from one list.](../thiet-ke/chup/lat-28/quay-ktx-1366.png){width=15cm}
 
@@ -263,7 +264,7 @@ Table: Common problems in WF-03
 
 ### 3.4 WF-04 Bill utilities and track debt
 
-**Who:** the accountant or the dorm manager opens a reading month; dorm staff or the dorm manager enter readings; the accountant previews and issues the bill and follows debts. **When:** readings at the end of each month; billing once after the term ends; debts any time.
+**Who:** the dorm manager opens a reading month, previews and issues the bill and follows debts; dorm staff or the dorm manager enter readings. **When:** readings at the end of each month; billing once after the term ends; debts any time.
 
 **Steps.**
 
@@ -293,7 +294,7 @@ Table: Common problems in WF-04
 | Credit score and violations | Student; dorm manager records or cancels violations | Student home page; **Sinh viên** (Students), a student, **Điểm uy tín** |
 | Import students from CSV or Excel | Dorm manager, system administrator | **Sinh viên**, **Nhập từ file** (Import from file); errors are listed per row |
 | Staff accounts: create, roles, lock, reset password | System administrator | **Hệ thống** (System), **Tài khoản** (Accounts) |
-| Business settings, including the refund share of each leave reason | Dorm manager, accountant; other staff can only read | **Cấu hình** (Settings) |
+| Business settings, including the refund share of each leave reason | Dorm manager; other staff can only read | **Cấu hình** (Settings) |
 | Change one's own password | Any staff account | Press the account's email at the top right, then **Đổi mật khẩu** (Change password) |
 | Audit log and integrity check | Dorm manager, system administrator | **Nhật ký kiểm toán** (Audit log), **Kiểm tra toàn vẹn** (Check integrity) |
 | Demonstration clock | Dorm manager, system administrator (demo profile only) | Top bar: **+1 giờ**, **+1 ngày**, **+7 ngày**, **Tùy chọn…**, **Chạy tác vụ** |
@@ -312,7 +313,7 @@ These functions are on the `main` branch of 23/12/2026. They are not in tag `v3.
 | Change room or swap beds | **Phòng của tôi**, **Đổi phòng** (Change room) | Press **Xin đổi phòng**, give a reason and, if wanted, a room type; or enter the student code of a friend to swap with, who must press **Đồng ý hoán đổi** (Agree) within 3 days. The manager decides |
 | Late check-in | **Phòng của tôi**, **Xin nhận phòng muộn** | Give the reason and the day of arrival, **Gửi đơn**. The bed is kept while the request waits, and until the approved day |
 | Second registration round | **Đăng ký phòng** (Register) | As in WF-01 while the round is open; the fee counts from the move-in day of the round |
-| Report a transfer | The unpaid invoice, **Tôi đã chuyển khoản** (I have transferred) | Enter the day, the amount and the bank reference if known, **Gửi báo cáo**. The invoice stays unpaid until the accountant finds the money; the first report keeps the place for at least 24 hours |
+| Report a transfer | The unpaid invoice, **Tôi đã chuyển khoản** (I have transferred) | Enter the day, the amount and the bank reference if known, **Gửi báo cáo**. The invoice stays unpaid until the manager finds the money; the first report keeps the place for at least 24 hours |
 | Announcements | **Thông báo** (Notifications), **Bảng tin** (Board) | Open an announcement to read it |
 | Family day | **Phòng của tôi**, **Ngày gia đình** | Press **Đăng ký người thân**, choose a time slot, enter name, relation and year of birth of each guest; at least one must be 18 or older |
 | Personal data | **Hồ sơ** (Profile), **Dữ liệu của tôi** (My data) | Read the notice; **Tải dữ liệu của tôi** (Download, web only); **Yêu cầu xóa dữ liệu** (Request erasure), which the manager decides and which is refused while money, a stay or a request is open |
@@ -332,10 +333,10 @@ Table: Added functions for students
 | Asset register | Dorm manager adds and removes; staff change condition | **Tài sản phòng**; **Loại phòng** for the standard items | Press an item, **Đổi tình trạng** (Change condition) with a reason. Check-in and check-out records list the items of that bed and room |
 | Room checks | Dorm manager schedules; staff check | **Kiểm tra phòng** | **Tạo lịch** (New schedule); on the day the run opens. Staff open each room, change only what differs, **Lưu phòng** (Save); damaged items get a repair ticket; **Gửi kết quả** (Submit). Rooms left go to a make-up run of 3 days |
 | Second round, late check-in | Dorm manager; staff can write a late request for a student | **Kỳ học**, the term, **Đặt đợt 2**; **Quầy KTX**, tab **Nhận phòng muộn** | Set opening, closing and move-in day; approve a late check-in until a day or refuse it with a reason |
-| Reported transfers | Accountant; the manager can match or refuse | **Thanh toán**, tab **Sinh viên báo đã chuyển** | **Ghép** (Match) a transfer already received, **Ghi giao dịch** (Record, accountant only) one seen on the statement, or **Từ chối** with a reason |
-| Bank reconciliation | Accountant, dorm manager | **Thanh toán**, tab **Đối soát** | Choose the days, **Chọn tệp sao kê** (statement as CSV or Excel), **Đối soát**. Then **Ghi vào hóa đơn** (accountant only) for a transfer missing in the system, or **Đóng** (Close) with a note |
+| Reported transfers | Dorm manager | **Thanh toán**, tab **Sinh viên báo đã chuyển** | **Ghép** (Match) a transfer already received, **Ghi giao dịch** (Record) one seen on the statement, or **Từ chối** with a reason |
+| Bank reconciliation | Dorm manager | **Thanh toán**, tab **Đối soát** | Choose the days, **Chọn tệp sao kê** (statement as CSV or Excel), **Đối soát**. Then **Ghi vào hóa đơn** for a transfer missing in the system, or **Đóng** (Close) with a note |
 | Erasure requests | Dorm manager | **Yêu cầu xóa dữ liệu** | **Duyệt** makes the student anonymous and cannot be undone; **Từ chối** needs a reason |
-| Forecast | Dorm manager, accountant | **Dự báo kỳ tới** | Read the figures and how they are computed; the manager adds past terms with **Thêm kỳ cũ**; the AI writes a comment on request |
+| Forecast | Dorm manager | **Dự báo kỳ tới** | Read the figures and how they are computed; the manager adds past terms with **Thêm kỳ cũ**; the AI writes a comment on request |
 
 Table: Added functions for staff
 
@@ -349,14 +350,14 @@ Table: Added functions for staff
 |---|---|
 | A bank statement is refused | One line with money could not be read, or a column is missing; the message names the row or the column. Download **Tải tệp mẫu** (Template) and copy the lines into it |
 | "Tệp chỉ có tiền vào từ …" (the file covers fewer days) | The file does not cover all the chosen days; export it again, or ignore the warning if nobody paid on those days |
-| "… khoản khớp do chính … ghi tay" (matches recorded by the person who uploaded) | A warning only: ask another accountant or the manager to run the same days again |
+| "… khoản khớp do chính … ghi tay" (matches recorded by the person who uploaded) | A warning only: ask another manager to run the same days again |
 | **Đóng** cannot be used on a difference | The person who recorded a transfer by hand cannot close its difference; another person must do it |
 | A repair ticket has no holder | Nobody of that building is on duty now; take it by hand, or set the shifts |
 | No AI comment on the forecast | The AI service is off or slow, or its comment held a number that is not in the data and was dropped; the figures do not depend on it |
 
 Table: Common problems of the added functions
 
-The dorm manager and the accountant can change these settings in **Cấu hình**:
+The dorm manager can change these settings in **Cấu hình**:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -410,7 +411,7 @@ The problems below were met while installing, operating and demonstrating the sy
 | The backend restarts again and again | Out of memory, usually while building on the server | Check `free -h`, swap and `docker stats`; stop the backend while building |
 | One-time codes do not arrive on the server | Gmail refused the App Password (535) or hit its daily limit (550); demonstration students have made-up addresses | Create a new App Password or wait 24 hours; change a demonstration student's email to a real mailbox |
 | HTTP 429 when signing in | Rate limit per address in nginx (5 code requests a minute) | Wait one minute |
-| A bank transfer does not settle the invoice | SePay only reports transfers to a personal VietinBank account whose content starts with `SEVQR`; Cloudflare Bot Fight Mode blocks the webhook | Keep the QR content unchanged; keep Bot Fight Mode off; the accountant matches the transfer by hand |
+| A bank transfer does not settle the invoice | SePay only reports transfers to a personal VietinBank account whose content starts with `SEVQR`; Cloudflare Bot Fight Mode blocks the webhook | Keep the QR content unchanged; keep Bot Fight Mode off; the manager matches the transfer by hand |
 | Upload to R2 fails with error 501 | The `rclone` 1.60 package of Ubuntu 24.04 | Install the official `rclone` release |
 | Every request fails for 30 seconds when many students open their room at once | A request held two database connections at once (found in slice 19) | Fixed in version 2; keep the backend up to date |
 | The demonstration bar does not show 03/11/2026 08:00 | The data was reset a day or more before; the clock moves with real time | `deploy/demo-mark.sh`, or reset the demonstration within two days before |

@@ -245,7 +245,7 @@ Lát 24 thêm V21 (đợt tính điện nước theo kỳ). **Sao lưu trước 
 - Đơn giá đổi sang 2.500 ₫ một số điện và 10.000 ₫ một khối nước **chỉ khi đang là mặc định cũ** (3.500 và 15.000); đã chỉnh tay thì giữ. Kiểm ở **Cấu hình**. Có thêm khóa `UTILITY_SPLIT_MODE` (mặc định `NIGHTS`: chia theo đêm ở; `EQUAL`: chia đều).
 - Tháng đang "Đã xem trước" về "Đang nhập", kết quả xem trước bị xóa; chỉ số giữ nguyên.
 - Hóa đơn điện nước theo tháng đã phát hành giữ nguyên, và **không bị trừ** khỏi đợt tính của kỳ. Máy nào đã phát hành điện nước theo tháng của kỳ đang chạy (ví dụ VPS từng chạy thử demo) thì nên đặt lại demo; **hỏi BA trước khi đặt lại**.
-- Sau khi cập nhật: khi tháng cuối của kỳ kết thúc, Việc hôm nay nhắc "Điện nước kỳ … chưa phát hành"; kế toán mở đợt tính ở **Chốt điện nước → Điện nước theo kỳ**.
+- Sau khi cập nhật: khi tháng cuối của kỳ kết thúc, Việc hôm nay nhắc "Điện nước kỳ … chưa phát hành"; quản lý KTX mở đợt tính ở **Chốt điện nước → Điện nước theo kỳ**.
 
 Lát 25 thêm V22 (bảng `credit_violations` cho điểm uy tín). V22 chỉ thêm bảng, không đổi dữ liệu cũ.
 
@@ -257,7 +257,8 @@ Lát 26 (PR 1) thêm V23, V24, V25, V26. Không có khóa cấu hình mới.
 - **V23** cấm hai phòng cùng tòa có số chỉ khác hoa thường (`a101` và `A101`). Nếu dữ liệu đang có cặp như vậy, V23 dừng, backend không khởi động, log ghi "Số phòng trùng khi bỏ qua hoa thường: …" kèm mã tòa và các số phòng. Cách xử lý: đổi tên một trong hai phòng bằng SQL (`UPDATE rooms SET room_number = '…' WHERE id = …`), rồi khởi động lại backend. PostgreSQL hoàn tác toàn bộ V23 khi lỗi nên không cần sửa gì thêm. Kiểm trước khi cập nhật: `SELECT building_id, lower(room_number), count(*) FROM rooms GROUP BY 1, 2 HAVING count(*) > 1;` phải không ra dòng nào.
 - **V24** đổi chỉ mục duy nhất của đơn: đơn trả trễ (`LATE_PAYMENT_HOLD`) không còn chặn sinh viên đăng ký lại trong kỳ.
 - **V25** thêm cột ảnh cho từng món hỏng trong biên bản kiểm phòng (`checkout_reviews.item_photos`). Biên bản cũ có giá trị rỗng, vẫn quyết toán như trước.
-- **V26** thêm cột `refunds.bounced_at`: khoản kế toán ghi "Ngân hàng trả lại" không vào file CSV lần sau cho đến khi sinh viên lưu lại số tài khoản. Chỉ thêm cột, không đổi dữ liệu cũ.
+- **V26** thêm cột `refunds.bounced_at`: khoản quản lý KTX ghi "Ngân hàng trả lại" không vào file CSV lần sau cho đến khi sinh viên lưu lại số tài khoản. Chỉ thêm cột, không đổi dữ liệu cũ.
+- **V42** bỏ vai trò kế toán: tài khoản kế toán cũ thành quản lý KTX, bị đăng xuất một lần, có dòng nhật ký. Nhật ký cũ giữ nguyên.
 
 ### Mốc ngày khi tạo kỳ mới
 

@@ -18,9 +18,9 @@ nhất trên màn hình thật: `docs/demo/chay-thu-lat-31.md` (lát 31, 15/12/2
    thứ hai; mã OTP đi qua email thật, nên đổi email của các sinh viên dưới đây sang hộp thư thật trước (`dien-tap-vps.md`
    việc 5).
 4. Đăng nhập quản lý: `manager.tanuyen@fpt.edu.vn` / mật khẩu đã đặt khi chạy backend. Tài khoản này có đủ vai trò
-   quản trị, quản lý, nhân viên quầy và kế toán, nên một người demo được cả kịch bản. Dữ liệu mẫu còn ba tài khoản
-   **theo vai trò**: `quanly@campusstay.test` (Quản lý KTX), `quay@campusstay.test` và `quay2@campusstay.test` (Nhân viên KTX, trực ca sáng tòa A và ca chiều tòa B, xem
-   **Vận hành → Nhân viên và lịch trực**), `ketoan@campusstay.test` (Kế toán), chưa có mật khẩu. Muốn cho hội đồng thấy phân quyền: menu **Hệ thống → Tài khoản** → dòng tài khoản →
+   quản trị, quản lý và nhân viên quầy, nên một người demo được cả kịch bản. Dữ liệu mẫu còn bốn tài khoản
+   **theo vai trò**: `quanly@campusstay.test` và `quanly2@campusstay.test` (Quản lý KTX), `quay@campusstay.test` và `quay2@campusstay.test` (Nhân viên KTX, trực ca sáng tòa A và ca chiều tòa B, xem
+   **Vận hành → Nhân viên và lịch trực**), chưa có mật khẩu. Muốn cho hội đồng thấy phân quyền: menu **Hệ thống → Tài khoản** → dòng tài khoản →
    **Đặt lại mật khẩu** → **Đồng ý** → lấy mật khẩu tạm trong email "Tài khoản CampusStay của bạn" ở Mailpit → đăng nhập
    ở một trình duyệt khác (lần đầu phải đổi mật khẩu). Nhân viên KTX vẫn mở được trang Thanh toán nhưng không thấy doanh thu, công nợ và không thao tác được với tiền. Trên VPS email `.test` không tới
    được: tạo tài khoản bằng email thật ở **Tạo tài khoản**.
@@ -169,8 +169,8 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | Nhiều người cùng bấm giữ chỗ thì có bán vượt suất không? | Không: 20 người giành 5 suất, đúng 5 người được; cùng người bấm 5 lần chỉ có 1 đơn | `registration/ConcurrencyIT` |
 | Hai nhân viên cùng bấm xếp phòng hay check-in một lúc? | Chỉ một lần có hiệu lực, không lỗi 500 | `allocation/AllocationRaceIT`, `operations/CheckInIT.twoClerksAtOnce_oneRecord_no500` |
 | Chuyển khoản thiếu, thừa, trễ, trùng thì sao? | Ghi nhận đúng trạng thái, không trừ suất hai lần; webhook gửi lại không cộng tiền hai lần | `registration/PaymentIT`, `registration/WebhookIT` |
-| Sinh viên bấm "Tôi đã chuyển khoản" mà không chuyển thì sao? | Hóa đơn không đổi; chỉ giao dịch thật mới làm hóa đơn thành đã trả. Suất được giữ thêm một lần, kế toán từ chối thì về hạn cũ, ít nhất 2 giờ | `registration/PaymentReportIT` |
-| Kế toán ghi tay rồi SePay mới báo, có cộng hai lần không? | Không: cùng mã giao dịch và số tiền thì chỉ là một giao dịch, kể cả khi hai bên tới cùng lúc | `registration/PaymentReportConcurrencyIT` |
+| Sinh viên bấm "Tôi đã chuyển khoản" mà không chuyển thì sao? | Hóa đơn không đổi; chỉ giao dịch thật mới làm hóa đơn thành đã trả. Suất được giữ thêm một lần, quản lý từ chối thì về hạn cũ, ít nhất 2 giờ | `registration/PaymentReportIT` |
+| Quản lý ghi tay rồi SePay mới báo, có cộng hai lần không? | Không: cùng mã giao dịch và số tiền thì chỉ là một giao dịch, kể cả khi hai bên tới cùng lúc | `registration/PaymentReportConcurrencyIT` |
 | Xếp phòng dựa vào đâu, có tách nhóm bạn không? | Điểm hợp nhau từ khảo sát; nhóm được giữ nguyên, quá lớn thì báo ngoại lệ hoặc tách khi được cho phép | `allocation/AllocatorTest`, `allocation/AllocationIT` |
 | AI có quyết định ai ở phòng nào không? | Không. Thuật toán xếp phòng chạy xong rồi AI mới viết lời giải thích cho quản lý đọc; AI hỏng thì vẫn xác nhận xếp phòng được | `allocation/ExplanationIT.failures_saveNothing_andCommitStillWorks` |
 | Dữ liệu gì của sinh viên được gửi cho AI? | Câu trả lời khảo sát và điểm từng cặp của "Bạn 1", "Bạn 2"…, kèm cùng khóa / cùng ngành có hay không. Không gửi tên, MSSV, email, tên khóa, tên ngành, số phòng | `allocation/ExplanationIT.nothingIdentifiable_isSent` |
@@ -189,7 +189,7 @@ cũ. Gửi mã băm ra ngoài hệ thống là hướng phát triển.
 | File CSV công nợ có an toàn khi mở bằng Excel? | Có BOM để Excel đọc đúng tiếng Việt; ô bắt đầu bằng `= + - @` được chặn thành chữ | `operations/DashboardMoneyIT.csv_bomHeaderVietnameseAndFormulaGuard`, `common/CsvCellsTest` |
 | Tổng quan có chậm khi dữ liệu lớn? | 2.000 sinh viên, 5.000 hóa đơn: mỗi API dưới 1 giây | `operations/DashboardPerfIT` |
 | Sinh viên giữ chỗ mà chưa trả có tính là nợ không? | Không. Chưa trả chỉ mất chỗ giữ; hóa đơn đăng ký chỉ tính là nợ khi đơn đã được nhận (chờ xếp phòng hoặc đã xếp) | `operations/DashboardMoneyIT.debts_registrationHolds_notDebt` |
-| Ai xem được tiền? | Quản lý và kế toán; nhân viên quầy chỉ xem lấp đầy, đơn và việc hôm nay | `operations/DashboardPermissionIT` |
+| Ai xem được tiền? | Quản lý; nhân viên quầy chỉ xem lấp đầy, đơn và việc hôm nay | `operations/DashboardPermissionIT` |
 | Nhật ký có chống được người sửa thẳng database không? | Phát hiện được việc sửa, xóa, chèn dòng và sửa file ảnh, chỉ đúng chỗ hỏng. Không chống được người có quyền quản trị tính lại cả chuỗi và sửa cả kết quả kiểm tra cũ | `audit/AuditCheckIT`, `audit/AuditChainIT`, `audit/AuditDemoSqlIT` |
 | Nhiều người thao tác cùng lúc thì chuỗi có bị rẽ nhánh? | Không: 20 giao dịch ghi cùng lúc cho một chuỗi thẳng, không khóa chết | `audit/AuditChainIT.twentyWritersOneChain`, `auditThenRowLockDoesNotDeadlock` |
 | Tua giờ có làm sai hạn đăng nhập/OTP? | Không, hạn đăng nhập và OTP theo giờ thật | `jobs/DemoClockIT`, `common/RealTimeGuardTest` |

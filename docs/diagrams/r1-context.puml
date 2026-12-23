@@ -12,7 +12,6 @@ rectangle "Dorm manager" as MGR
 rectangle "System administrator" as ADM
 rectangle "SePay\n(bank transfer service)" as SEPAY
 usecase "**CampusStay**\nDormitory management\nsystem" as S
-rectangle "Accountant" as ACC
 rectangle "Email service\n(SMTP)" as MAIL
 rectangle "Firebase Cloud\nMessaging" as FCM
 rectangle "VietQR image\nservice" as QR
@@ -25,10 +24,9 @@ MGR --> S : EI-06 student list (CSV, Excel)
 ADM --> S : EI-06 student list (CSV, Excel)
 SEPAY --> S : EI-03 bank transfer records
 S --> MGR : EI-09 debt list (CSV)
-ACC --> S : EI-12 bank statement (CSV, Excel)
+MGR --> S : EI-12 bank statement (CSV, Excel)
 S --> STU : EI-13 own personal data (file)
-S --> ACC : EI-09 debt list (CSV)
-S --> ACC : EI-08 refund list (CSV)
+S --> MGR : EI-08 refund list (CSV)
 S --> MAIL : EI-01 OTP codes, passwords, notices
 S --> FCM : EI-02 push notices
 S --> QR : EI-04 bank account, amount, transfer content

@@ -18,6 +18,7 @@ date: December 2026
 | 16/12/2026 | M | Lê Thành Minh Trung | Slice 20e: the three suites run again on the product code of main 8a9b986 (RUN-16 to RUN-18); last successful CI run named in section 1.1; OBJ-05 set to partly met until the demonstration is timed; number of business rules corrected in section 7 |
 | 16/12/2026 | M | Lê Thành Minh Trung | CI run of the final product code added (RUN-19) |
 | 20/12/2026 | M | Lê Thành Minh Trung | Review for version 3: CI run of main at be8375c (RUN-20); AI-01 measured on the production server with the real Claude service (RUN-21, section 5), model claude-opus-5-5 meets the threshold; the "not tested" row of AI-01 replaced; new test case TC-227 for AI-01; the eleven business rules that had no test case now have one (TC-228 to TC-237, TC-130, TC-131; 237 test cases); Record of Changes made wider in the date column |
+| 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions: TC-083, TC-098, TC-106, TC-178, TC-219, TC-220 and TC-234 and the tests behind them now use the manager or another role |
 
 Two workbooks are delivered with this report and kept in the repository: SEP490_Report5_Test_Cases.xlsx, the register of every committed test case with its results, and SEP490_Report5_Unit_Test.xlsx, the component test design of the functions that implement business rules. Both are generated from the data files of the report tool. Every test case ID in this report is the same as in the Test Cases workbook, and the source code of each automated test carries its ID in a comment line // R5: TC-xxx above the test, except TC-228 to TC-237, which name the existing tests by class and method in the Procedure column.
 | 23/12/2026 | M | Lê Thành Minh Trung | Modules added after tag v3.0.0: 33 test cases (TC-238 to TC-270), runs RUN-22 and RUN-23, 63 new business rules and 30 Should requirements in section 7; the 98 committed items are unchanged |
@@ -125,7 +126,7 @@ Table: Test cases of F-09 Run room allocation
 | TC-080 | Overstay day rate rounded, then times the rate | Data or rule | Component | Boundary value analysis | Auto | Passed |
 | TC-081 | Pro-rata rounds down to the thousand | Data or rule | Component | Boundary value analysis | Auto | Passed |
 | TC-082 | Leaving for school reasons refunds all unused days by default | Data or rule | Integration | Decision table | Auto | Passed |
-| TC-083 | Missing items 422; accountant 403 | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
+| TC-083 | Missing items 422; student 403 | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
 | TC-084 | Clerk cannot choose the school leave reason | Exception or permission | Integration | Equivalence partitioning | Auto | Passed |
 
 Table: Test cases of F-12 Check a student out and settle
@@ -312,7 +313,7 @@ Table: Coverage by condition
 
 Eleven business rules belong to Should or Could requirements or to the support of the demonstration, which are not committed items (BR-KY-06, BR-DK-07, BR-DK-08, BR-TT-10, BR-NP-06, BR-HOAN-10, BR-UT-01 to BR-UT-04 and BR-TK-07). Their automated tests already existed and passed; in this version they are registered as test cases TC-228 to TC-237 (BR-NP-06 by TC-130 and TC-131), so that every business rule in force has a test case with a result. BR-UT-04 is listed in Report 3 as moved to the user interface (a screen requirement); it keeps its row here because TC-236 tests that the student sees the own score. The traceability of every state transition is the Commitment sheet itself: each TR item has its test case and result in the Test Cases sheet. The rest of the path, from a business rule to its use cases and screens and from a functional requirement to its classes and tables, is in Report 3 section 9 and Report 4 section 4.
 
-The error branches of the four sequence diagrams (Report 4 section 3.2) are tested in the same way. Most are cases of the register. Two are covered only by automated tests outside it: a transfer without a known invoice code (`WebhookIT.unmatchedContents_are200_andTheAccountantMatchesByHand`) and a checkout statement that changed after the student read it (`CheckoutReviewIT.accept_withOldReviewedAt_409`). One branch has no test: the last guard of the allocation commit, when the unique index on bookings refuses a bed that the locks and the changed-data check did not catch.
+The error branches of the four sequence diagrams (Report 4 section 3.2) are tested in the same way. Most are cases of the register. Two are covered only by automated tests outside it: a transfer without a known invoice code (`WebhookIT.unmatchedContents_are200_andTheManagerMatchesByHand`) and a checkout statement that changed after the student read it (`CheckoutReviewIT.accept_withOldReviewedAt_409`). One branch has no test: the last guard of the allocation commit, when the unique index on bookings refuses a bed that the locks and the changed-data check did not catch.
 
 | FR | UC | Feature | Test cases | Result |
 |---|---|---|---|---|
@@ -504,7 +505,7 @@ The modules added after `v3.0.0` bring 63 business rules and the Should requirem
 | BR-DB-07 | FR-75 | `ForecasterTest.check_eachTermFromTheTermsBeforeIt` | Passed |
 | BR-DB-08 | FR-75 | `ForecastIT.paidApplicationsCount_holdsDoNot_andAMissingPriceIsNamed` | Passed |
 | BR-DB-09 | FR-77 | TC-268: `ForecastCommentIT.madeUpNumber_showsAndSavesNothing_thenAskingAgainWorks` | Passed |
-| BR-DB-10 | FR-75, FR-76 | `PastTermIT.roles_managerWrites_accountantReads_othersNot` | Passed |
+| BR-DB-10 | FR-75, FR-76 | `PastTermIT.roles_managerOnly` | Passed |
 
 Table: Business rules added after v3.0.0 and their tests
 

@@ -26,7 +26,7 @@ D --> R
 D --> K
 D --> Q : [DORM_MANAGER]
 D --> IT : [DORM_MANAGER]
-D --> CFG : [DORM_MANAGER,\nACCOUNTANT]
+D --> CFG : [DORM_MANAGER]
 K --> KD : open a term
 KD --> DLG2 : transfer\n(Occupancy tab)\n[DORM_MANAGER]
 note right of D : An arrow from UI-03\nis a choice in the menu.\nOther staff roles only\nview UI-08 to UI-12.

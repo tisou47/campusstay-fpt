@@ -21,12 +21,12 @@ Kịch bản mới [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md) chạy ngay trên 
 | 5 | Tài sản phòng | Quản lý, cán bộ | Mỗi món có mã riêng; biên bản nhận và trả phòng hỏi đúng món của phòng đó |
 | 6 | Kiểm tra phòng định kỳ | Quản lý, cán bộ | Đặt lịch, kiểm theo sổ tài sản, món hỏng tự thành phiếu sửa chữa |
 | 7 | Đăng ký đợt 2, nhận phòng muộn | Sinh viên, quản lý | Vào giường còn trống giữa kỳ, tiền tính theo số ngày còn lại; xin đến muộn |
-| 8 | Báo đã chuyển khoản | Sinh viên, kế toán | Sinh viên báo khi tiền chưa được ghi nhận; kế toán ghép, ghi tay hoặc từ chối |
+| 8 | Báo đã chuyển khoản | Sinh viên, quản lý | Sinh viên báo khi tiền chưa được ghi nhận; quản lý ghép, ghi tay hoặc từ chối |
 | 9 | Quyền riêng tư | Sinh viên, quản lý | Đọc thông báo, tải dữ liệu của mình, xin xóa; duyệt xóa là ẩn danh |
 | 10 | Ngày gia đình | Sinh viên, quầy | Đăng ký người thân theo khung giờ, quầy ghi khách vào ra |
 | 11 | Nhân viên theo khu | Quản lý, cán bộ | Gán tòa, xếp ca trực; phiếu sửa chữa tự giao cho người đang trực ít việc nhất |
-| 12 | Dự báo kỳ tới | Quản lý, kế toán | Dự báo số người ở và tiền phòng từ các kỳ trước, tự chấm độ lệch; AI viết nhận xét |
-| 13 | Đối soát ngân hàng | Kế toán, quản lý | Tải tệp sao kê, chỉ ra khoản thiếu, khoản không có ở ngân hàng, khoản lệch tiền |
+| 12 | Dự báo kỳ tới | Quản lý | Dự báo số người ở và tiền phòng từ các kỳ trước, tự chấm độ lệch; AI viết nhận xét |
+| 13 | Đối soát ngân hàng | Quản lý | Tải tệp sao kê, chỉ ra khoản thiếu, khoản không có ở ngân hàng, khoản lệch tiền |
 
 ## Câu hỏi hội đồng có thể hỏi
 
@@ -39,7 +39,7 @@ Kịch bản mới [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md) chạy ngay trên 
 | Dự báo có phải do AI tính không? | Không. Số do công thức tính từ các kỳ trước. AI chỉ viết nhận xét; nhận xét có con số lạ thì bị bỏ | `forecast/ForecastCommentIT.madeUpNumber_showsAndSavesNothing_thenAskingAgainWorks` |
 | Dự báo tin được tới đâu? | Hệ thống chạy lại công thức cho từng kỳ cũ rồi hiện độ lệch. Chưa đủ dữ liệu thì ghi "Thấp", không bao giờ ghi "Cao". Số trong demo là giả lập | `forecast/ForecasterTest` |
 | Gửi gì cho AI khi dự báo? | Chỉ số tổng hợp; không có tên, MSSV, email hay số phòng | `forecast/ForecastCommentIT.onlyTotalsAreSent_andTheAnswerIsKept` |
-| Kế toán ghi khống một khoản thì sao? | Đối soát với sao kê sẽ báo khoản đó không có ở ngân hàng, và người ghi không tự đóng được. Giới hạn: hệ thống không biết tệp sao kê có bị sửa hay không | `registration/ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` |
+| Quản lý ghi khống một khoản thì sao? | Đối soát với sao kê sẽ báo khoản đó không có ở ngân hàng, và người ghi không tự đóng được. Giới hạn: hệ thống không biết tệp sao kê có bị sửa hay không | `registration/ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` |
 | Ghi tay rồi SePay báo về nữa, có cộng hai lần không? | Không. Cùng mã thì gộp làm một; khác mã mà giống khoản đã ghi thì chờ người kiểm tra | `registration/ReconciliationIT.sepayLaterUnderAnotherReference_waitsForAPerson` |
 | Sinh viên xin xóa dữ liệu thì xóa hết không? | Xóa thông tin nhận dạng như họ tên, email, số tài khoản. Giữ MSSV, chứng từ tiền, ảnh và nhật ký để đối chiếu. Còn nợ hoặc đang ở thì chưa xóa được | `privacy/ErasureIT.approve_anonymises_andKeepsTheBooks` |
 | Hệ thống có tự đuổi sinh viên không? | Không. Quản lý ra quyết định, hệ thống chỉ nhắc và đưa vào danh sách; người của quầy làm thủ tục trả phòng | `termination/TerminationIT` |

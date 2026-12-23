@@ -17,10 +17,10 @@ rectangle "UI-20\nAudit log" as AUD
 rectangle "UI-21\nStaff accounts" as ACC
 start --> L
 L --> D : sign in
-D --> PAY : [DORM_MANAGER,\nACCOUNTANT]
-D --> DEBT : [DORM_MANAGER,\nACCOUNTANT]
+D --> PAY : [DORM_MANAGER]
+D --> DEBT : [DORM_MANAGER]
 D --> RD : [DORM_STAFF,\nDORM_MANAGER]
-D --> UP : [DORM_MANAGER,\nACCOUNTANT]
+D --> UP : [DORM_MANAGER]
 D --> AUD : [DORM_MANAGER,\nSUPER_ADMIN]
 D --> ACC : [SUPER_ADMIN]
 UP --> RD : enter readings

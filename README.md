@@ -72,7 +72,7 @@ tòa B, trực ca chiều 14:00–22:00; cả bảy ngày, theo mẫu từ 05/01
 lịch trực**. Mỗi phút, phiếu Mới chưa ai giữ được tự giao cho người của tòa đó đang trực; phiếu vẫn ở Mới cho tới khi người
 đó bấm **Nhận việc**, sinh viên chưa thấy tên người giữ. Nạp lại dữ liệu mẫu không ghi đè tòa và ca đã sửa trên màn hình.
 
-**Dự báo kỳ tới:** quản lý và kế toán xem ở **Tiền → Dự báo kỳ tới**: số người ở, tỉ lệ lấp đầy, tiền phòng dự kiến, cách tính và
+**Dự báo kỳ tới:** quản lý xem ở **Tiền → Dự báo kỳ tới**: số người ở, tỉ lệ lấp đầy, tiền phòng dự kiến, cách tính và
 độ lệch khi chấm lại các kỳ cũ. Năm kỳ Spring 2025 đến Summer 2026 là số **giả lập** nhập tay, sửa được ngay trên trang. Nút
 **Nhận xét bằng AI** cần `ANTHROPIC_API_KEY`; không có khóa thì trang vẫn đủ số.
 
@@ -106,11 +106,11 @@ sửa ở **Kỳ học → Spring2027 → Thông tin**. Tua giờ demo tới 10/
 `sv034` mất giường, còn `sv031` giữ giường tới ngày được duyệt.
 
 **Báo đã chuyển khoản:** từ 05/11/2026 18:00, `sv036` đăng ký Spring2027 rồi bấm **Tôi đã chuyển khoản** dưới mã QR: hóa đơn chưa thành đã trả,
-nhưng suất được giữ ít nhất 24 giờ kể từ lúc báo. Kế toán (`ketoan@campusstay.test`) mở **Thanh toán → Sinh viên báo đã chuyển** để ghép,
+nhưng suất được giữ ít nhất 24 giờ kể từ lúc báo. Quản lý (`quanly@campusstay.test`) mở **Thanh toán → Sinh viên báo đã chuyển** để ghép,
 ghi giao dịch thấy trên sao kê, hoặc từ chối kèm lý do.
 
-**Đối soát ngân hàng:** kế toán mở **Thanh toán → Đối soát**, chọn 31/10/2026 đến 03/11/2026 và tệp **giả lập** `docs/demo/sao-ke-gia-lap.csv`:
-39 khoản khớp và ba chỗ lệch, mỗi nhóm một chỗ. Bấm **Ghi vào hóa đơn** ở khoản thiếu, hoặc **Đóng** kèm ghi chú.
+**Đối soát ngân hàng:** quản lý mở **Thanh toán → Đối soát**, chọn 31/10/2026 đến 03/11/2026 và tệp **giả lập** `docs/demo/sao-ke-gia-lap.csv`:
+39 khoản khớp và ba chỗ lệch, mỗi nhóm một chỗ. Bấm **Ghi vào hóa đơn** ở khoản thiếu, hoặc **Đóng** kèm ghi chú. Không ai đóng được chỗ lệch của khoản mình ghi tay: đăng nhập quản lý thứ hai (`quanly2@campusstay.test`).
 
 **Quyền riêng tư:** `sv036` mở **Hồ sơ → Dữ liệu của tôi** để đọc thông báo, tải dữ liệu của mình và gửi yêu cầu xóa. Quản lý duyệt ở
 **Vận hành → Yêu cầu xóa dữ liệu**: tên, email, khảo sát, số tài khoản bị xóa, tài khoản đóng và **không khôi phục được**, nên dùng một sinh viên

@@ -4,7 +4,7 @@ skinparam wrapWidth 110
 skinparam dpi 160
 skinparam conditionStyle InsideDiamond
 title WF-04 (2/3) Bill utilities
-|Accountant|
+|Dorm manager|
 (A)
 :After the term ends, open the utility run;
 |CampusStay|
@@ -15,7 +15,7 @@ else ([yes])
 endif
 :Compute room usage over the allowance per room;
 :Price it and split by nights stayed;
-|Accountant|
+|Dorm manager|
 :Check the preview and issue the run;
 |CampusStay|
 :Create one utility invoice per student, due in UTILITY_DUE_DAYS;

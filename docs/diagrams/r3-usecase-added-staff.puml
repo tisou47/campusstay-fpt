@@ -6,7 +6,6 @@ title Use cases added after v3.0.0: staff
 left to right direction
 actor "Dorm staff" as ST
 actor "Dorm manager" as M
-actor "Accountant" as A
 rectangle CampusStay {
   usecase "UC-33 Handle a maintenance ticket" as UC33
   usecase "UC-39 Manage the room asset register" as UC39
@@ -44,10 +43,6 @@ M -- UC54
 M -- UC55
 M -- UC57
 M -- UC39
-UC47 -- A
-UC56 -- A
-UC58 -- A
-UC59 -- A
 M -- UC47
 M -- UC56
 M -- UC58
