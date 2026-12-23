@@ -41,6 +41,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   INVOICE_DEPOSIT_REMOVE: 'Bỏ dòng cọc khỏi hóa đơn',
   TRANSACTION_MATCH: 'Ghép tay giao dịch',
   TRANSACTION_RECORD: 'Ghi tay giao dịch từ sao kê',
+  RECONCILIATION_UPLOAD: 'Đối soát sao kê ngân hàng',
+  RECONCILIATION_CLOSE: 'Đóng chỗ lệch đối soát',
   PAYMENT_REPORT_REJECT: 'Từ chối báo cáo đã chuyển khoản',
   REFUND_ACCOUNT_UPDATE: 'Sửa số tài khoản nhận hoàn',
   SETTING_UPDATE: 'Sửa cấu hình',
@@ -123,6 +125,7 @@ export const AUDIT_TARGET_LABELS: Record<string, string> = {
   PAYMENT_REPORT: 'Báo cáo đã chuyển khoản',
   LATE_CHECKIN: 'Đơn xin nhận phòng muộn',
   PAST_TERM: 'Số liệu kỳ cũ',
+  RECONCILIATION: 'Lần đối soát',
 }
 
 export const ROLE_LABELS: Record<string, string> = {
