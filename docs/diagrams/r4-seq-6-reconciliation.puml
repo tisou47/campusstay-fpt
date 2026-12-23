@@ -1,0 +1,46 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 6: comparing a statement and recording a missing transfer (FR-78, FR-79)
+actor Accountant as U
+participant "Reconciliation\nController" as C
+participant "Reconciliation\nService" as S
+participant "Bank\nStatement" as B
+participant "Statement\nMatcher" as M
+participant "Payment\nService" as P
+database PostgreSQL as DB
+
+U -> C : POST /admin/reconciliations\n(file, from, to)
+C -> S : compare(...)
+S -> B : read(file)
+alt missing column or unreadable money line
+  S --> U : 422 with the line number
+else file read
+  S -> DB : advisory lock "bank-reconciliation"
+  S -> DB : OPEN differences of these days\n→ REPLACED
+  S -> DB : read transfers of the days ±1
+  S -> M : match(lines, transfers)
+  M --> S : matched, differences
+  S -> DB : INSERT run (with own_matched)\nand differences; a difference\nclosed before keeps its note
+  S --> U : 201 run, differences
+end
+U -> C : POST /admin/reconciliations\n/items/{id}/record (invoice)
+C -> S : record(item, invoice)
+S -> DB : lock the OPEN difference
+alt not MISSING, no reference,\nor already decided
+  S --> U : 422 or 409
+else SePay brought the same money\nafter the comparison
+  S --> U : 409 COMPARE_AGAIN
+else
+  S -> P : recordByHand(reference,\namount, day, invoice)
+  P -> DB : INSERT transaction\n(unique reference), apply it
+  S -> DB : difference RECORDED, audit entry
+  S --> U : 200 difference
+end
+@enduml

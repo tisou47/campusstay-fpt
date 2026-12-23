@@ -1,0 +1,36 @@
+@startuml
+!include style.iuml
+skinparam dpi 160
+skinparam defaultFontSize 11
+skinparam ParticipantBackgroundColor #FFF4EC
+skinparam ParticipantBorderColor #333333
+hide footbox
+skinparam maxMessageSize 150
+autonumber
+title Sequence 7: giving waiting tickets to staff on duty (FR-73, FR-74)
+participant "Job\nScheduler" as J
+participant "Maintenance\nAssignJob" as A
+participant "Ticket\nQueue" as Q
+participant "Staff\nRoster" as R
+database PostgreSQL as DB
+actor "Administrator\nor manager" as M
+participant "AccountService /\nStaffingService" as S
+
+J -> A : run(now), every minute
+A -> Q : assignWaiting(now)
+Q -> DB : OPEN tickets nobody holds,\nurgent first, then oldest
+loop each ticket
+  Q -> DB : staff of its building,\nrow lock FOR SHARE SKIP LOCKED
+  Q -> R : onDuty(user, now)
+  alt nobody on duty
+    Q -> Q : skip; next minute looks again
+  else
+    Q -> DB : ticket row FOR UPDATE SKIP LOCKED
+    Q -> DB : set holder (still OPEN),\nevent and audit by the system
+  end
+end
+M -> S : lock an account or remove its\ndorm roles (administrator);\nremove a building (manager)
+S -> DB : lock the users row first
+S -> Q : release(user, building)
+Q -> DB : unfinished tickets of that person\n→ OPEN, no holder; audit
+@enduml

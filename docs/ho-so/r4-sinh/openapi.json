@@ -4,6 +4,12 @@
     "title": "CampusStay FPT API",
     "version": "v1"
   },
+  "servers": [
+    {
+      "url": "http://localhost:8095",
+      "description": "Generated server url"
+    }
+  ],
   "security": [
     {
       "bearerAuth": []
@@ -271,6 +277,76 @@
         }
       }
     },
+    "/api/v1/admin/terms/{id}/round2": {
+      "put": {
+        "tags": [
+          "term-controller"
+        ],
+        "operationId": "setRound2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Round2Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "term-controller"
+        ],
+        "operationId": "clearRound2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/terms/{id}/prices": {
       "get": {
         "tags": [
@@ -498,6 +574,148 @@
             }
           }
         ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staffing/{userId}/weeks/{monday}": {
+      "put": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "week",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "monday",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "reset",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "monday",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staffing/{userId}/template": {
+      "put": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "template",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staffing/{userId}/buildings": {
+      "put": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "buildings",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildingsInput"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "No Content"
@@ -807,12 +1025,142 @@
         }
       }
     },
+    "/api/v1/admin/room-types/{id}/items": {
+      "get": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "typeItems",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "setTypeItems",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/past-terms/{id}": {
+      "put": {
+        "tags": [
+          "admin-past-term-controller"
+        ],
+        "operationId": "update_6",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PastTermInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastTermView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-past-term-controller"
+        ],
+        "operationId": "delete_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/inspection-items/{id}": {
       "put": {
         "tags": [
           "inspection-item-controller"
         ],
-        "operationId": "update_6",
+        "operationId": "update_7",
         "parameters": [
           {
             "name": "id",
@@ -851,7 +1199,7 @@
         "tags": [
           "inspection-item-controller"
         ],
-        "operationId": "delete_5",
+        "operationId": "delete_6",
         "parameters": [
           {
             "name": "id",
@@ -866,6 +1214,135 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-schedules/{id}": {
+      "put": {
+        "tags": [
+          "admin-check-schedule-controller"
+        ],
+        "operationId": "update_8",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-runs/{id}/rooms/{roomId}": {
+      "get": {
+        "tags": [
+          "admin-check-run-controller"
+        ],
+        "operationId": "room",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomForm"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-check-run-controller"
+        ],
+        "operationId": "save_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomForm"
+                }
+              }
+            }
           }
         }
       }
@@ -904,7 +1381,7 @@
         "tags": [
           "building-controller"
         ],
-        "operationId": "update_7",
+        "operationId": "update_9",
         "parameters": [
           {
             "name": "id",
@@ -943,7 +1420,7 @@
         "tags": [
           "building-controller"
         ],
-        "operationId": "delete_6",
+        "operationId": "delete_7",
         "parameters": [
           {
             "name": "id",
@@ -1054,6 +1531,203 @@
         }
       }
     },
+    "/api/v1/me/room-changes": {
+      "get": {
+        "tags": [
+          "student-room-change-controller"
+        ],
+        "operationId": "list_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "student-room-change-controller"
+        ],
+        "operationId": "send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/room-changes/{id}/decline": {
+      "post": {
+        "tags": [
+          "student-room-change-controller"
+        ],
+        "operationId": "decline",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/room-changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "student-room-change-controller"
+        ],
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/room-changes/{id}/accept": {
+      "post": {
+        "tags": [
+          "student-room-change-controller"
+        ],
+        "operationId": "accept",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/privacy/notice": {
+      "post": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "readNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/privacy/erasure": {
+      "post": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErasureInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/photos": {
       "post": {
         "tags": [
@@ -1131,6 +1805,301 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/maintenance-requests": {
+      "get": {
+        "tags": [
+          "student-maintenance-controller"
+        ],
+        "operationId": "list_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "student-maintenance-controller"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/maintenance-requests/{id}/reopen": {
+      "post": {
+        "tags": [
+          "student-maintenance-controller"
+        ],
+        "operationId": "reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/maintenance-requests/{id}/confirm": {
+      "post": {
+        "tags": [
+          "student-maintenance-controller"
+        ],
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/maintenance-requests/{id}/cancel": {
+      "post": {
+        "tags": [
+          "student-maintenance-controller"
+        ],
+        "operationId": "cancel_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/late-checkin": {
+      "post": {
+        "tags": [
+          "late-check-in-controller"
+        ],
+        "operationId": "requestOwn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateCheckIn"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/invoices/{id}/payment-report": {
+      "post": {
+        "tags": [
+          "payment-report-controller"
+        ],
+        "operationId": "report",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/family-days/{id}/registration": {
+      "post": {
+        "tags": [
+          "student-family-day-controller"
+        ],
+        "operationId": "register_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "student-family-day-controller"
+        ],
+        "operationId": "cancel_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
           }
         }
       }
@@ -1214,7 +2183,7 @@
         "tags": [
           "self-stay-controller"
         ],
-        "operationId": "accept",
+        "operationId": "accept_1",
         "parameters": [
           {
             "name": "id",
@@ -1420,7 +2389,7 @@
         "tags": [
           "registration-controller"
         ],
-        "operationId": "create",
+        "operationId": "create_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1520,7 +2489,7 @@
         "tags": [
           "registration-controller"
         ],
-        "operationId": "cancel",
+        "operationId": "cancel_3",
         "parameters": [
           {
             "name": "id",
@@ -1539,6 +2508,50 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ApplicationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/announcements/{id}/read": {
+      "post": {
+        "tags": [
+          "student-announcement-controller"
+        ],
+        "operationId": "read_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/forecast/comment": {
+      "post": {
+        "tags": [
+          "forecast-comment-controller"
+        ],
+        "operationId": "write",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentView"
                 }
               }
             }
@@ -1687,7 +2700,7 @@
         "tags": [
           "utility-run-controller"
         ],
-        "operationId": "list_1",
+        "operationId": "list_3",
         "responses": {
           "200": {
             "description": "OK",
@@ -1708,7 +2721,7 @@
         "tags": [
           "utility-run-controller"
         ],
-        "operationId": "create_1",
+        "operationId": "create_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1800,7 +2813,7 @@
         "tags": [
           "utility-controller"
         ],
-        "operationId": "list_2",
+        "operationId": "list_4",
         "responses": {
           "200": {
             "description": "OK",
@@ -1821,7 +2834,7 @@
         "tags": [
           "utility-controller"
         ],
-        "operationId": "create_2",
+        "operationId": "create_3",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1900,7 +2913,7 @@
         "tags": [
           "term-controller"
         ],
-        "operationId": "list_3",
+        "operationId": "list_5",
         "responses": {
           "200": {
             "description": "OK",
@@ -1921,7 +2934,7 @@
         "tags": [
           "term-controller"
         ],
-        "operationId": "create_3",
+        "operationId": "create_4",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2036,7 +3049,7 @@
         "tags": [
           "allocation-controller"
         ],
-        "operationId": "list_4",
+        "operationId": "list_6",
         "parameters": [
           {
             "name": "id",
@@ -2103,12 +3116,131 @@
         }
       }
     },
+    "/api/v1/admin/terminations": {
+      "get": {
+        "tags": [
+          "admin-termination-controller"
+        ],
+        "operationId": "list_7",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultTerminationView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-termination-controller"
+        ],
+        "operationId": "create_5",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/terminations/{id}/cancel": {
+      "post": {
+        "tags": [
+          "admin-termination-controller"
+        ],
+        "operationId": "cancel_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/survey-questions": {
       "get": {
         "tags": [
           "survey-question-controller"
         ],
-        "operationId": "list_5",
+        "operationId": "list_8",
         "responses": {
           "200": {
             "description": "OK",
@@ -2129,7 +3261,7 @@
         "tags": [
           "survey-question-controller"
         ],
-        "operationId": "create_4",
+        "operationId": "create_6",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2159,7 +3291,7 @@
         "tags": [
           "student-controller"
         ],
-        "operationId": "list_6",
+        "operationId": "list_9",
         "parameters": [
           {
             "name": "q",
@@ -2248,7 +3380,7 @@
         "tags": [
           "student-controller"
         ],
-        "operationId": "create_5",
+        "operationId": "create_7",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2319,7 +3451,7 @@
         "tags": [
           "credit-controller"
         ],
-        "operationId": "cancel_1",
+        "operationId": "cancel_5",
         "parameters": [
           {
             "name": "id",
@@ -2413,12 +3545,53 @@
         }
       }
     },
+    "/api/v1/admin/staffing/{userId}/tickets/transfer": {
+      "post": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "transfer",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Moved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/rooms": {
       "get": {
         "tags": [
           "room-controller"
         ],
-        "operationId": "list_7",
+        "operationId": "list_10",
         "parameters": [
           {
             "name": "buildingId",
@@ -2509,7 +3682,7 @@
         "tags": [
           "room-controller"
         ],
-        "operationId": "create_6",
+        "operationId": "create_8",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2527,6 +3700,79 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/rooms/{id}/assets": {
+      "get": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "ofRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "add",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
                 }
               }
             }
@@ -2573,7 +3819,7 @@
         "tags": [
           "room-type-controller"
         ],
-        "operationId": "list_8",
+        "operationId": "list_11",
         "responses": {
           "200": {
             "description": "OK",
@@ -2594,7 +3840,7 @@
         "tags": [
           "room-type-controller"
         ],
-        "operationId": "create_7",
+        "operationId": "create_9",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2612,6 +3858,119 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/RoomTypeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/room-types/{id}/items/apply": {
+      "post": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "apply",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Applied"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/room-changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "admin-room-change-controller"
+        ],
+        "operationId": "reject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/room-changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "admin-room-change-controller"
+        ],
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
                 }
               }
             }
@@ -2701,6 +4060,167 @@
         }
       }
     },
+    "/api/v1/admin/reconciliations": {
+      "get": {
+        "tags": [
+          "reconciliation-controller"
+        ],
+        "operationId": "list_12",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reconciliation-controller"
+        ],
+        "operationId": "compare",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reconciliations/items/{id}/record": {
+      "post": {
+        "tags": [
+          "reconciliation-controller"
+        ],
+        "operationId": "record_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reconciliations/items/{id}/close": {
+      "post": {
+        "tags": [
+          "reconciliation-controller"
+        ],
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/payments/transactions/{id}/refund": {
       "post": {
         "tags": [
@@ -2783,6 +4303,458 @@
         }
       }
     },
+    "/api/v1/admin/payment-reports/{id}/reject": {
+      "post": {
+        "tags": [
+          "payment-report-controller"
+        ],
+        "operationId": "reject_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payment-reports/{id}/record": {
+      "post": {
+        "tags": [
+          "payment-report-controller"
+        ],
+        "operationId": "record_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/past-terms": {
+      "get": {
+        "tags": [
+          "admin-past-term-controller"
+        ],
+        "operationId": "list_13",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PastTermView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-past-term-controller"
+        ],
+        "operationId": "create_10",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PastTermInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastTermView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/{id}/take": {
+      "post": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "take",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/{id}/resolve": {
+      "post": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/{id}/notes": {
+      "post": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/{id}/cancel": {
+      "post": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "cancel_6",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/{id}/assign": {
+      "post": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "assign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/late-checkins": {
+      "get": {
+        "tags": [
+          "late-check-in-controller"
+        ],
+        "operationId": "list_14",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "PENDING",
+              "pattern": "PENDING|DECIDED"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "late-check-in-controller"
+        ],
+        "operationId": "requestFor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LateCheckIn"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/late-checkins/{id}/reject": {
+      "post": {
+        "tags": [
+          "late-check-in-controller"
+        ],
+        "operationId": "reject_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/late-checkins/{id}/approve": {
+      "post": {
+        "tags": [
+          "late-check-in-controller"
+        ],
+        "operationId": "approve_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/invoices/{id}/write-off": {
       "post": {
         "tags": [
@@ -2829,7 +4801,7 @@
         "tags": [
           "inspection-item-controller"
         ],
-        "operationId": "list_9",
+        "operationId": "list_15",
         "responses": {
           "200": {
             "description": "OK",
@@ -2850,7 +4822,7 @@
         "tags": [
           "inspection-item-controller"
         ],
-        "operationId": "create_8",
+        "operationId": "create_11",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2914,12 +4886,498 @@
         }
       }
     },
+    "/api/v1/admin/family-days": {
+      "get": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "list_16",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultDayView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "create_12",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/family-days/{id}/cancel": {
+      "post": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "cancel_7",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/family-day-guests/{id}/undo-check-in": {
+      "post": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "undoCheckIn",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/family-day-guests/{id}/check-out": {
+      "post": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "checkOut_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/family-day-guests/{id}/check-in": {
+      "post": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "checkIn_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/erasure-requests/{id}/reject": {
+      "post": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "reject_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/erasure-requests/{id}/approve": {
+      "post": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "approve_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-schedules": {
+      "get": {
+        "tags": [
+          "admin-check-schedule-controller"
+        ],
+        "operationId": "list_17",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-check-schedule-controller"
+        ],
+        "operationId": "create_13",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-schedules/{id}/resume": {
+      "post": {
+        "tags": [
+          "admin-check-schedule-controller"
+        ],
+        "operationId": "resume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-schedules/{id}/pause": {
+      "post": {
+        "tags": [
+          "admin-check-schedule-controller"
+        ],
+        "operationId": "pause",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-runs/{id}/submit": {
+      "post": {
+        "tags": [
+          "admin-check-run-controller"
+        ],
+        "operationId": "submit_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submitted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-runs/{id}/rooms/{roomId}/unreachable": {
+      "post": {
+        "tags": [
+          "admin-check-run-controller"
+        ],
+        "operationId": "unreachable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomForm"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/buildings": {
       "get": {
         "tags": [
           "building-controller"
         ],
-        "operationId": "list_10",
+        "operationId": "list_18",
         "responses": {
           "200": {
             "description": "OK",
@@ -2940,7 +5398,7 @@
         "tags": [
           "building-controller"
         ],
-        "operationId": "create_9",
+        "operationId": "create_14",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2970,7 +5428,7 @@
         "tags": [
           "stay-controller"
         ],
-        "operationId": "transfer",
+        "operationId": "transfer_1",
         "parameters": [
           {
             "name": "id",
@@ -3081,7 +5539,7 @@
         "tags": [
           "checkout-review-controller"
         ],
-        "operationId": "confirm",
+        "operationId": "confirm_1",
         "parameters": [
           {
             "name": "id",
@@ -3163,7 +5621,7 @@
         "tags": [
           "stay-controller"
         ],
-        "operationId": "checkOut_1",
+        "operationId": "checkOut_2",
         "parameters": [
           {
             "name": "id",
@@ -3245,7 +5703,7 @@
         "tags": [
           "stay-controller"
         ],
-        "operationId": "checkIn_1",
+        "operationId": "checkIn_2",
         "parameters": [
           {
             "name": "id",
@@ -3319,12 +5777,87 @@
         }
       }
     },
+    "/api/v1/admin/assets/{id}/remove": {
+      "post": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assets/{id}/condition": {
+      "post": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "setCondition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/applications/{id}/cancel": {
       "post": {
         "tags": [
           "admin-registration-controller"
         ],
-        "operationId": "cancel_2",
+        "operationId": "cancel_8",
         "parameters": [
           {
             "name": "id",
@@ -3365,7 +5898,7 @@
         "tags": [
           "allocation-controller"
         ],
-        "operationId": "assign",
+        "operationId": "assign_1",
         "parameters": [
           {
             "name": "id",
@@ -3395,6 +5928,177 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/announcements": {
+      "get": {
+        "tags": [
+          "admin-announcement-controller"
+        ],
+        "operationId": "list_19",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultAdminView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-announcement-controller"
+        ],
+        "operationId": "create_15",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/announcements/{id}/unpin": {
+      "post": {
+        "tags": [
+          "admin-announcement-controller"
+        ],
+        "operationId": "unpin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/announcements/{id}/remove": {
+      "post": {
+        "tags": [
+          "admin-announcement-controller"
+        ],
+        "operationId": "remove_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/announcements/{id}/pin": {
+      "post": {
+        "tags": [
+          "admin-announcement-controller"
+        ],
+        "operationId": "pin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminView"
                 }
               }
             }
@@ -3509,7 +6213,7 @@
         "tags": [
           "account-controller"
         ],
-        "operationId": "list_11",
+        "operationId": "list_20",
         "responses": {
           "200": {
             "description": "OK",
@@ -3530,7 +6234,7 @@
         "tags": [
           "account-controller"
         ],
-        "operationId": "create_10",
+        "operationId": "create_16",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3694,7 +6398,7 @@
         "tags": [
           "account-controller"
         ],
-        "operationId": "update_8",
+        "operationId": "update_10",
         "parameters": [
           {
             "name": "id",
@@ -3758,7 +6462,7 @@
         "tags": [
           "allocation-controller"
         ],
-        "operationId": "room",
+        "operationId": "room_1",
         "parameters": [
           {
             "name": "termId",
@@ -3777,6 +6481,26 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/MyRoom"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/room-changes/options": {
+      "get": {
+        "tags": [
+          "student-room-change-controller"
+        ],
+        "operationId": "options",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Options"
                 }
               }
             }
@@ -3847,12 +6571,53 @@
         }
       }
     },
+    "/api/v1/me/privacy": {
+      "get": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "view",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/privacy/export": {
+      "get": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "export",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/notifications": {
       "get": {
         "tags": [
           "notification-controller"
         ],
-        "operationId": "list_12",
+        "operationId": "list_21",
         "responses": {
           "200": {
             "description": "OK",
@@ -3863,6 +6628,37 @@
                   "items": {
                     "$ref": "#/components/schemas/NotificationView"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/maintenance-requests/{id}": {
+      "get": {
+        "tags": [
+          "student-maintenance-controller"
+        ],
+        "operationId": "get_6",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
                 }
               }
             }
@@ -3984,6 +6780,17 @@
           "my-stays-controller"
         ],
         "operationId": "catalog",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3991,6 +6798,29 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/family-days": {
+      "get": {
+        "tags": [
+          "student-family-day-controller"
+        ],
+        "operationId": "list_22",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayView"
+                  }
                 }
               }
             }
@@ -4093,6 +6923,72 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/RefundProgress"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/assets": {
+      "get": {
+        "tags": [
+          "my-stays-controller"
+        ],
+        "operationId": "assets",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyAsset"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/announcements": {
+      "get": {
+        "tags": [
+          "student-announcement-controller"
+        ],
+        "operationId": "list_23",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/forecast": {
+      "get": {
+        "tags": [
+          "forecast-controller"
+        ],
+        "operationId": "forecast",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastView"
                 }
               }
             }
@@ -4394,7 +7290,7 @@
         "tags": [
           "clock-controller"
         ],
-        "operationId": "get_6",
+        "operationId": "get_7",
         "responses": {
           "200": {
             "description": "OK",
@@ -4434,7 +7330,7 @@
         "tags": [
           "utility-run-controller"
         ],
-        "operationId": "get_7",
+        "operationId": "get_8",
         "parameters": [
           {
             "name": "id",
@@ -4542,7 +7438,7 @@
         "tags": [
           "utility-controller"
         ],
-        "operationId": "get_8",
+        "operationId": "get_9",
         "parameters": [
           {
             "name": "id",
@@ -4818,12 +7714,43 @@
         }
       }
     },
+    "/api/v1/admin/terminations/preview": {
+      "get": {
+        "tags": [
+          "admin-termination-controller"
+        ],
+        "operationId": "preview_3",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/tasks": {
       "get": {
         "tags": [
           "staff-task-controller"
         ],
-        "operationId": "list_13",
+        "operationId": "list_24",
         "parameters": [
           {
             "name": "buildingId",
@@ -4858,6 +7785,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "myBuildings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -4882,7 +7818,7 @@
         "tags": [
           "staff-task-controller"
         ],
-        "operationId": "get_9",
+        "operationId": "get_10",
         "parameters": [
           {
             "name": "id",
@@ -4913,7 +7849,7 @@
         "tags": [
           "credit-controller"
         ],
-        "operationId": "get_10",
+        "operationId": "get_11",
         "parameters": [
           {
             "name": "id",
@@ -4953,6 +7889,155 @@
                 "schema": {
                   "type": "string",
                   "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staffing": {
+      "get": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "board",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staffing/me": {
+      "get": {
+        "tags": [
+          "admin-staffing-controller"
+        ],
+        "operationId": "me_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mine"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/room-changes": {
+      "get": {
+        "tags": [
+          "admin-room-change-controller"
+        ],
+        "operationId": "list_25",
+        "parameters": [
+          {
+            "name": "buildingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultRequestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/room-changes/{id}": {
+      "get": {
+        "tags": [
+          "admin-room-change-controller"
+        ],
+        "operationId": "get_12",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
                 }
               }
             }
@@ -5000,6 +8085,58 @@
           "refund-controller"
         ],
         "operationId": "queueCsv",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reconciliations/{id}": {
+      "get": {
+        "tags": [
+          "reconciliation-controller"
+        ],
+        "operationId": "get_13",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reconciliations/template": {
+      "get": {
+        "tags": [
+          "reconciliation-controller"
+        ],
+        "operationId": "template_1",
         "responses": {
           "200": {
             "description": "OK",
@@ -5116,6 +8253,188 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PageResultTransactionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payment-reports": {
+      "get": {
+        "tags": [
+          "payment-report-controller"
+        ],
+        "operationId": "list_26",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "WAITING",
+              "pattern": "WAITING|DECIDED"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests": {
+      "get": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "list_27",
+        "parameters": [
+          {
+            "name": "buildingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "urgency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "myBuildings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultRequestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/{id}": {
+      "get": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "get_14",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/maintenance-requests/assignees": {
+      "get": {
+        "tags": [
+          "admin-maintenance-controller"
+        ],
+        "operationId": "assignees",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Assignee"
+                  }
                 }
               }
             }
@@ -5283,6 +8602,242 @@
         }
       }
     },
+    "/api/v1/admin/family-days/{id}": {
+      "get": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "view_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/family-days/{id}/guests": {
+      "get": {
+        "tags": [
+          "admin-family-day-controller"
+        ],
+        "operationId": "guests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultGuestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/erasure-requests": {
+      "get": {
+        "tags": [
+          "privacy-controller"
+        ],
+        "operationId": "list_28",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "PENDING",
+              "pattern": "PENDING|DECIDED"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-runs": {
+      "get": {
+        "tags": [
+          "admin-check-run-controller"
+        ],
+        "operationId": "list_29",
+        "parameters": [
+          {
+            "name": "buildingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "SUBMITTED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultRunView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/check-runs/{id}": {
+      "get": {
+        "tags": [
+          "admin-check-run-controller"
+        ],
+        "operationId": "get_15",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/buildings/{id}/floor-plan": {
       "get": {
         "tags": [
@@ -5413,6 +8968,49 @@
         }
       }
     },
+    "/api/v1/admin/bookings/{id}/inspection-items": {
+      "get": {
+        "tags": [
+          "stay-controller"
+        ],
+        "operationId": "inspectionItems",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "bedSpaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecordItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/bookings/{id}/dispute": {
       "get": {
         "tags": [
@@ -5449,7 +9047,7 @@
         "tags": [
           "damage-controller"
         ],
-        "operationId": "list_14",
+        "operationId": "list_30",
         "parameters": [
           {
             "name": "id",
@@ -5579,6 +9177,113 @@
         }
       }
     },
+    "/api/v1/admin/assets": {
+      "get": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "search_1",
+        "parameters": [
+          {
+            "name": "buildingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OK",
+                "DAMAGED",
+                "MISSING"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResultAssetView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assets/{id}/events": {
+      "get": {
+        "tags": [
+          "admin-asset-controller"
+        ],
+        "operationId": "events",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetEvent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/applications/{id}/assignable-beds": {
       "get": {
         "tags": [
@@ -5618,7 +9323,7 @@
         "tags": [
           "allocation-controller"
         ],
-        "operationId": "get_11",
+        "operationId": "get_16",
         "parameters": [
           {
             "name": "id",
@@ -5971,8 +9676,42 @@
               "ACTIVE",
               "CLOSED"
             ]
+          },
+          "round2OpenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "round2CloseAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "round2MoveInOn": {
+            "type": "string",
+            "format": "date"
           }
         }
+      },
+      "Round2Request": {
+        "type": "object",
+        "properties": {
+          "openAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "moveInOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "closeAt",
+          "moveInOn",
+          "openAt"
+        ]
       },
       "PriceRequest": {
         "type": "object",
@@ -6162,8 +9901,55 @@
           "importedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "erased": {
+            "type": "boolean"
           }
         }
+      },
+      "Shift": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ShiftsInput": {
+        "type": "object",
+        "properties": {
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          }
+        },
+        "required": [
+          "shifts"
+        ]
+      },
+      "BuildingsInput": {
+        "type": "object",
+        "properties": {
+          "buildingIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "buildingIds"
+        ]
       },
       "SettingView": {
         "type": "object",
@@ -6416,6 +10202,136 @@
           }
         }
       },
+      "TypeItemsRequest": {
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "itemIds"
+        ]
+      },
+      "PastTermInput": {
+        "type": "object",
+        "properties": {
+          "season": {
+            "type": "string",
+            "enum": [
+              "SPRING",
+              "SUMMER",
+              "FALL"
+            ]
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 2100,
+            "minimum": 2000
+          },
+          "latePercent": {
+            "type": "number",
+            "maximum": 100,
+            "minimum": 0
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomInput"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "rooms",
+          "season",
+          "source",
+          "year"
+        ]
+      },
+      "RoomInput": {
+        "type": "object",
+        "properties": {
+          "roomTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "beds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "residents": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "renewals": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "beds",
+          "gender",
+          "residents",
+          "roomTypeId"
+        ]
+      },
+      "PastTermView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "SPRING",
+              "SUMMER",
+              "FALL"
+            ]
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "latePercent": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomView"
+            }
+          }
+        }
+      },
       "ItemRequest": {
         "type": "object",
         "properties": {
@@ -6488,6 +10404,261 @@
             "type": "string"
           },
           "category": {
+            "type": "string"
+          }
+        }
+      },
+      "ScheduleRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "buildingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "OCCUPIED",
+              "EMPTY"
+            ]
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "ONCE",
+              "WEEKLY",
+              "MONTHLY",
+              "TERMLY"
+            ]
+          },
+          "startOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 30,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "days",
+          "name",
+          "repeat",
+          "scope",
+          "startOn"
+        ]
+      },
+      "ScheduleView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "buildingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buildingCode": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "repeat": {
+            "type": "string"
+          },
+          "firstOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "nextOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "openRunId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openRunCode": {
+            "type": "string"
+          }
+        }
+      },
+      "Finding": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "before": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "assetId",
+          "before",
+          "condition"
+        ]
+      },
+      "SaveRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Line": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assetCode": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "bedLabel": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requestCode": {
+            "type": "string"
+          }
+        }
+      },
+      "RoomForm": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "$ref": "#/components/schemas/RoomLine"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RoomLine": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomLabel": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "broken": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkedBy": {
             "type": "string"
           }
         }
@@ -6637,6 +10808,794 @@
           }
         }
       },
+      "SendRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "MOVE|SWAP"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "wantedRoomTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "partnerStudentCode": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ]
+      },
+      "RequestView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "studentCode": {
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "bedLabel": {
+            "type": "string"
+          },
+          "roomTypeName": {
+            "type": "string"
+          },
+          "partnerCode": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "partnerBedLabel": {
+            "type": "string"
+          },
+          "wantedRoomTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "wantedRoomTypeName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "respondBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StudentItem": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/RequestView"
+          },
+          "incoming": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "NoticeInput": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ErasureInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        }
+      },
+      "Erasure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyView": {
+        "type": "object",
+        "properties": {
+          "noticeVersion": {
+            "type": "string"
+          },
+          "readVersion": {
+            "type": "string"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "erasure": {
+            "$ref": "#/components/schemas/Erasure"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreateRequest": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "ELECTRICAL|PLUMBING|FURNITURE|OTHER"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "urgency": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "NORMAL|URGENT"
+          },
+          "staffMayEnter": {
+            "type": "boolean"
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 5,
+            "minItems": 0
+          },
+          "assetId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "category",
+          "description",
+          "urgency"
+        ]
+      },
+      "EventView": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorLabel": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RequestDetail": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/RequestView"
+          },
+          "staffMayEnter": {
+            "type": "boolean"
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventView"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReasonInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RequestInput": {
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10
+          },
+          "requestedOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "bookingId",
+          "reason",
+          "requestedOn"
+        ]
+      },
+      "LateCheckIn": {
+        "type": "object",
+        "properties": {
+          "canRequest": {
+            "type": "boolean"
+          },
+          "earliest": {
+            "type": "string",
+            "format": "date"
+          },
+          "latest": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "requestedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "approvedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "decisionNote": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportInput": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 1
+          },
+          "transferredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "amount",
+          "transferredOn"
+        ]
+      },
+      "InvoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "studentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "studentCode": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "termId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "termName": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paidAmount": {
+            "type": "number"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNPAID",
+              "PARTIALLY_PAID",
+              "PAID",
+              "CANCELLED"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "payment": {
+            "$ref": "#/components/schemas/PaymentInfo"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionView"
+            }
+          },
+          "simulateEnabled": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "utility": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UtilityDetail"
+            }
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "canReport": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PaymentInfo": {
+        "type": "object",
+        "properties": {
+          "bankBin": {
+            "type": "string"
+          },
+          "accountNo": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "qrUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "transferredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "rejectReason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TransactionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "gatewayTxId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "content": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invoiceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invoiceCode": {
+            "type": "string"
+          },
+          "studentCode": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "MATCHED",
+              "UNDERPAID",
+              "OVERPAID",
+              "LATE",
+              "UNMATCHED"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "refundDue": {
+            "type": "number"
+          },
+          "refundedAmount": {
+            "type": "number"
+          },
+          "refundedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refundNote": {
+            "type": "string"
+          },
+          "matchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UtilityDetail": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string"
+          },
+          "elecUsed": {
+            "type": "number"
+          },
+          "elecQuota": {
+            "type": "number"
+          },
+          "elecExcess": {
+            "type": "number"
+          },
+          "elecPrice": {
+            "type": "number"
+          },
+          "waterUsed": {
+            "type": "number"
+          },
+          "waterQuota": {
+            "type": "number"
+          },
+          "waterExcess": {
+            "type": "number"
+          },
+          "waterPrice": {
+            "type": "number"
+          },
+          "roomTotal": {
+            "type": "number"
+          },
+          "nights": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomNights": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "number"
+          }
+        }
+      },
+      "GuestInput": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2
+          },
+          "relationship": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          },
+          "birthYear": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "birthYear",
+          "fullName",
+          "relationship"
+        ]
+      },
+      "RegisterInput": {
+        "type": "object",
+        "properties": {
+          "slotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "guests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestInput"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "guests",
+          "slotId"
+        ]
+      },
+      "DayView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "heldOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "buildingCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "registrationClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxGuests": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelReason": {
+            "type": "string"
+          },
+          "canRegister": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotView"
+            }
+          },
+          "registration": {
+            "$ref": "#/components/schemas/RegistrationView"
+          }
+        }
+      },
+      "GuestView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "birthYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "RegistrationView": {
+        "type": "object",
+        "properties": {
+          "slotId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "guests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestView"
+            }
+          }
+        }
+      },
+      "SlotView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TokenRequest": {
         "type": "object",
         "properties": {
@@ -6646,7 +11605,7 @@
           },
           "recordKind": {
             "type": "string",
-            "pattern": "CHECK_IN|CHECK_OUT"
+            "pattern": "CHECK_IN|CHECK_OUT|MAINTENANCE"
           }
         },
         "required": [
@@ -7009,34 +11968,23 @@
           },
           "note": {
             "type": "string"
+          },
+          "terminationReason": {
+            "type": "string"
+          },
+          "leaveBy": {
+            "type": "string",
+            "format": "date"
+          },
+          "moveInOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkInDeadline": {
+            "type": "string",
+            "format": "date"
           }
         }
-      },
-      "CreateRequest": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "RENEWAL",
-              "NEW"
-            ]
-          },
-          "roomTypeId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "termId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "group": {
-            "$ref": "#/components/schemas/GroupRequest"
-          }
-        },
-        "required": [
-          "type"
-        ]
       },
       "GroupRequest": {
         "type": "object",
@@ -7139,6 +12087,10 @@
           "note": {
             "type": "string"
           },
+          "moveInOn": {
+            "type": "string",
+            "format": "date"
+          },
           "group": {
             "$ref": "#/components/schemas/GroupView"
           }
@@ -7183,6 +12135,34 @@
               "EXPIRED",
               "CANCELLED"
             ]
+          }
+        }
+      },
+      "Comment": {
+        "type": "object",
+        "properties": {
+          "tomTat": {
+            "type": "string"
+          },
+          "dangChuY": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nenChuanBi": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CommentView": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "$ref": "#/components/schemas/Comment"
           }
         }
       },
@@ -7653,47 +12633,6 @@
           }
         }
       },
-      "Report": {
-        "type": "object",
-        "properties": {
-          "freeBedsBefore": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "toPlace": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "placed": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "occupancyRate": {
-            "type": "number",
-            "format": "double"
-          },
-          "avgScore": {
-            "type": "number",
-            "format": "double"
-          },
-          "partialRooms": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "groupsKept": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "groupsSplit": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "groupsException": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "Result": {
         "type": "object",
         "properties": {
@@ -7743,6 +12682,75 @@
             "type": "string"
           }
         }
+      },
+      "TerminationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bookingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "studentCode": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "termName": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          },
+          "bedLabel": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "leaveBy": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledBy": {
+            "type": "string"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelReason": {
+            "type": "string"
+          }
+        }
+      },
+      "CancelRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "CreditView": {
         "type": "object",
@@ -7807,17 +12815,6 @@
           }
         }
       },
-      "CancelRequest": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
       "ImportReport": {
         "type": "object",
         "properties": {
@@ -7848,6 +12845,24 @@
             "items": {
               "$ref": "#/components/schemas/Issue"
             }
+          }
+        }
+      },
+      "TransferInput": {
+        "type": "object",
+        "properties": {
+          "toUserId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Moved": {
+        "type": "object",
+        "properties": {
+          "moved": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -7899,6 +12914,74 @@
           "roomTypeId"
         ]
       },
+      "AddRequest": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bedSpaceId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "itemId"
+        ]
+      },
+      "AssetView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomLabel": {
+            "type": "string"
+          },
+          "bedLabel": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "itemCode": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "openRequestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openRequestCode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "BulkRoomRequest": {
         "type": "object",
         "properties": {
@@ -7947,6 +13030,137 @@
           "gender",
           "roomTypeId",
           "to"
+        ]
+      },
+      "Applied": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RejectInput": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "AdminDetail": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/RequestView"
+          },
+          "bookingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferTarget"
+            }
+          }
+        }
+      },
+      "TransferTarget": {
+        "type": "object",
+        "properties": {
+          "bedSpaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          },
+          "roomTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomTypeName": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "occupants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diff": {
+            "type": "number"
+          }
+        }
+      },
+      "ApproveInput": {
+        "type": "object",
+        "properties": {
+          "bedSpaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inspection": {
+            "$ref": "#/components/schemas/RecordInput"
+          }
+        }
+      },
+      "ItemInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "condition"
+        ]
+      },
+      "RecordInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemInput"
+            }
+          },
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "RefundRequest": {
@@ -8031,77 +13245,99 @@
           "reason"
         ]
       },
-      "TransactionView": {
+      "Detail": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          }
+        }
+      },
+      "Run": {
         "type": "object",
         "properties": {
           "id": {
             "type": "integer",
             "format": "int64"
           },
-          "gateway": {
-            "type": "string"
-          },
-          "gatewayTxId": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "content": {
-            "type": "string"
-          },
-          "receivedAt": {
+          "fromDay": {
             "type": "string",
-            "format": "date-time"
+            "format": "date"
           },
-          "invoiceId": {
+          "toDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "matched": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ownMatched": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outgoing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outside": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missing": {
             "type": "integer",
             "format": "int64"
           },
-          "invoiceCode": {
+          "notInBank": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amountDiffers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdBy": {
             "type": "string"
-          },
-          "studentCode": {
-            "type": "string"
-          },
-          "fullName": {
-            "type": "string"
-          },
-          "result": {
-            "type": "string",
-            "enum": [
-              "MATCHED",
-              "UNDERPAID",
-              "OVERPAID",
-              "LATE",
-              "UNMATCHED"
-            ]
-          },
-          "note": {
-            "type": "string"
-          },
-          "refundDue": {
-            "type": "number"
-          },
-          "refundedAmount": {
-            "type": "number"
-          },
-          "refundedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "refundNote": {
-            "type": "string"
-          },
-          "matchedAt": {
-            "type": "string",
-            "format": "date-time"
           },
           "createdAt": {
             "type": "string",
             "format": "date-time"
           }
         }
+      },
+      "CloseInput": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10
+          }
+        },
+        "required": [
+          "note"
+        ]
       },
       "MatchRequest": {
         "type": "object",
@@ -8113,6 +13349,31 @@
         },
         "required": [
           "invoiceId"
+        ]
+      },
+      "NoteInput": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "AssignInput": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "assigneeId"
         ]
       },
       "WriteOffInput": {
@@ -8128,252 +13389,58 @@
           "reason"
         ]
       },
-      "InvoiceView": {
+      "CancelInput": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "code": {
-            "type": "string"
-          },
-          "studentId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "studentCode": {
-            "type": "string"
-          },
-          "fullName": {
-            "type": "string"
-          },
-          "termId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "termName": {
-            "type": "string"
-          },
-          "applicationId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "paidAmount": {
-            "type": "number"
-          },
-          "remaining": {
-            "type": "number"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "UNPAID",
-              "PARTIALLY_PAID",
-              "PAID",
-              "CANCELLED"
-            ]
-          },
-          "dueAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paidAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Line"
-            }
-          },
-          "payment": {
-            "$ref": "#/components/schemas/PaymentInfo"
-          },
-          "transactions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TransactionView"
-            }
-          },
-          "simulateEnabled": {
-            "type": "boolean"
-          },
-          "note": {
-            "type": "string"
-          },
-          "utility": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UtilityDetail"
-            }
-          }
-        }
-      },
-      "Line": {
-        "type": "object",
-        "properties": {
-          "lineType": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number"
-          }
-        }
-      },
-      "PaymentInfo": {
-        "type": "object",
-        "properties": {
-          "bankBin": {
-            "type": "string"
-          },
-          "accountNo": {
-            "type": "string"
-          },
-          "accountName": {
-            "type": "string"
-          },
-          "content": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "qrUrl": {
-            "type": "string"
-          }
-        }
-      },
-      "UtilityDetail": {
-        "type": "object",
-        "properties": {
-          "room": {
-            "type": "string"
-          },
-          "elecUsed": {
-            "type": "number"
-          },
-          "elecQuota": {
-            "type": "number"
-          },
-          "elecExcess": {
-            "type": "number"
-          },
-          "elecPrice": {
-            "type": "number"
-          },
-          "waterUsed": {
-            "type": "number"
-          },
-          "waterQuota": {
-            "type": "number"
-          },
-          "waterExcess": {
-            "type": "number"
-          },
-          "waterPrice": {
-            "type": "number"
-          },
-          "roomTotal": {
-            "type": "number"
-          },
-          "nights": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "roomNights": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "amount": {
-            "type": "number"
-          }
-        }
-      },
-      "ItemInput": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "minLength": 1
-          },
-          "condition": {
-            "type": "string",
-            "enum": [
-              "OK",
-              "DAMAGED",
-              "MISSING"
-            ]
-          },
-          "note": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "condition"
-        ]
-      },
-      "RecordInput": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ItemInput"
-            }
-          },
-          "photoIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 1000,
-            "minLength": 0
-          }
-        },
-        "required": [
-          "items"
-        ]
-      },
-      "TransferInput": {
-        "type": "object",
-        "properties": {
-          "bedSpaceId": {
-            "type": "integer",
-            "format": "int64"
-          },
           "reason": {
             "type": "string",
             "maxLength": 500,
-            "minLength": 0
-          },
-          "inspection": {
-            "$ref": "#/components/schemas/RecordInput"
+            "minLength": 10
           }
         },
         "required": [
-          "bedSpaceId",
           "reason"
         ]
+      },
+      "CheckInInput": {
+        "type": "object",
+        "properties": {
+          "identityChecked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "identityChecked"
+        ]
+      },
+      "ResumeRequest": {
+        "type": "object",
+        "properties": {
+          "startOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "SubmitRequest": {
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Submitted": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "followUpId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "TransferResult": {
         "type": "object",
@@ -8683,6 +13750,39 @@
           }
         }
       },
+      "RemoveRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ConditionRequest": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "condition",
+          "reason"
+        ]
+      },
       "CancelResult": {
         "type": "object",
         "properties": {
@@ -8705,6 +13805,58 @@
         "required": [
           "bedSpaceId"
         ]
+      },
+      "AdminView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "category": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "buildingCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "removedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "Explanation": {
         "type": "object",
@@ -8951,6 +14103,38 @@
             "items": {
               "$ref": "#/components/schemas/SharedDamage"
             }
+          },
+          "termination": {
+            "$ref": "#/components/schemas/Termination"
+          },
+          "moveInOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkInDeadline": {
+            "type": "string",
+            "format": "date"
+          },
+          "lateCheckIn": {
+            "$ref": "#/components/schemas/LateCheckIn"
+          }
+        }
+      },
+      "Termination": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "leaveBy": {
+            "type": "string",
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean"
           }
         }
       },
@@ -9052,116 +14236,6 @@
           }
         }
       },
-      "RegistrationView": {
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "term": {
-            "$ref": "#/components/schemas/TermView"
-          },
-          "phase": {
-            "type": "string",
-            "enum": [
-              "RENEWAL",
-              "REGISTRATION",
-              "CLOSED"
-            ]
-          },
-          "phaseClosesAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "nextOpensAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "eligible": {
-            "type": "boolean"
-          },
-          "renewal": {
-            "$ref": "#/components/schemas/RenewalInfo"
-          },
-          "roomTypes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RoomTypeOption"
-            }
-          },
-          "current": {
-            "$ref": "#/components/schemas/ApplicationView"
-          },
-          "surveyDone": {
-            "type": "boolean"
-          },
-          "creditScore": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "creditMinToRegister": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "RenewalInfo": {
-        "type": "object",
-        "properties": {
-          "eligible": {
-            "type": "boolean"
-          },
-          "bedLabel": {
-            "type": "string"
-          },
-          "roomTypeId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "roomTypeName": {
-            "type": "string"
-          },
-          "price": {
-            "type": "number"
-          },
-          "reason": {
-            "type": "string"
-          }
-        }
-      },
-      "RoomTypeOption": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "capacity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "hasAirConditioner": {
-            "type": "boolean"
-          },
-          "description": {
-            "type": "string"
-          },
-          "price": {
-            "type": "number"
-          },
-          "remaining": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
       "NotificationView": {
         "type": "object",
         "properties": {
@@ -9198,14 +14272,18 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CatalogItem"
+              "$ref": "#/components/schemas/RecordItem"
             }
           }
         }
       },
-      "CatalogItem": {
+      "RecordItem": {
         "type": "object",
         "properties": {
+          "assetId": {
+            "type": "integer",
+            "format": "int64"
+          },
           "code": {
             "type": "string"
           },
@@ -9220,6 +14298,14 @@
           },
           "damagePrice": {
             "type": "number"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "DAMAGED",
+              "MISSING"
+            ]
           }
         }
       },
@@ -9310,6 +14396,269 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "MyAsset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          }
+        }
+      },
+      "Check": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "predicted": {
+            "type": "number",
+            "format": "double"
+          },
+          "actual": {
+            "type": "number",
+            "format": "double"
+          },
+          "diff": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ForecastView": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "$ref": "#/components/schemas/Term"
+          },
+          "termsUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM"
+            ]
+          },
+          "residents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "beds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "rateLow": {
+            "type": "number",
+            "format": "double"
+          },
+          "rateHigh": {
+            "type": "number",
+            "format": "double"
+          },
+          "renewalRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "renewals": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fresh": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "latePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "roomFee": {
+            "type": "number"
+          },
+          "missingPrices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "renewalPhase": {
+            "type": "string",
+            "enum": [
+              "BEFORE",
+              "OPEN",
+              "CLOSED"
+            ]
+          },
+          "newPhase": {
+            "type": "string",
+            "enum": [
+              "BEFORE",
+              "OPEN",
+              "CLOSED"
+            ]
+          },
+          "renewalRule": {
+            "$ref": "#/components/schemas/Rule"
+          },
+          "freshRule": {
+            "$ref": "#/components/schemas/Rule"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Room"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/History"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            }
+          },
+          "averageError": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "History": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "manual": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "bedsKnown": {
+            "type": "boolean"
+          },
+          "beds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "residents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "renewals": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "renewalRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "latePercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "roomTypeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomTypeName": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "beds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "residents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shortBy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paid": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "number"
+          }
+        }
+      },
+      "Rule": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SAME_SEASON",
+              "AVERAGE",
+              "TOTAL_ONLY"
+            ]
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Term": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -9670,6 +15019,9 @@
           "deadline": {
             "type": "string",
             "format": "date"
+          },
+          "lateCheckIn": {
+            "$ref": "#/components/schemas/LateCheckIn"
           }
         }
       },
@@ -9693,6 +15045,66 @@
           "size": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PageResultTerminationView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminationView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "NextTerm": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "termName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID_WAITING_ALLOCATION",
+              "ALLOCATED",
+              "LATE_PAYMENT_HOLD",
+              "EXPIRED",
+              "CANCELLED"
+            ]
+          },
+          "refund": {
+            "type": "number"
+          }
+        }
+      },
+      "Preview": {
+        "type": "object",
+        "properties": {
+          "nextTerms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NextTerm"
+            }
           }
         }
       },
@@ -9781,6 +15193,111 @@
           }
         }
       },
+      "Board": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            }
+          }
+        }
+      },
+      "BuildingRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "Gap": {
+        "type": "object",
+        "properties": {
+          "buildingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buildingCode": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "onDuty": {
+            "type": "boolean"
+          },
+          "heldTickets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buildings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuildingRef"
+            }
+          },
+          "custom": {
+            "type": "boolean"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          },
+          "template": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          }
+        }
+      },
+      "Mine": {
+        "type": "object",
+        "properties": {
+          "buildings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuildingRef"
+            }
+          }
+        }
+      },
       "PageResultRoomView": {
         "type": "object",
         "properties": {
@@ -9816,6 +15333,29 @@
           },
           "updatedByName": {
             "type": "string"
+          }
+        }
+      },
+      "PageResultRequestView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -9894,6 +15434,77 @@
           }
         }
       },
+      "ReportView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invoiceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invoiceCode": {
+            "type": "string"
+          },
+          "studentCode": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "transferredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejectReason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionView"
+            }
+          }
+        }
+      },
+      "Assignee": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
       "PageResultInvoiceView": {
         "type": "object",
         "properties": {
@@ -9914,6 +15525,89 @@
           "size": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PageResultDayView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PageResultGuestView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PageResultRunView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RunDetail": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunView"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomLine"
+            }
           }
         }
       },
@@ -9966,35 +15660,6 @@
             "items": {
               "$ref": "#/components/schemas/Floor"
             }
-          }
-        }
-      },
-      "TransferTarget": {
-        "type": "object",
-        "properties": {
-          "bedSpaceId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "label": {
-            "type": "string"
-          },
-          "roomTypeId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "roomTypeName": {
-            "type": "string"
-          },
-          "price": {
-            "type": "number"
-          },
-          "occupants": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "diff": {
-            "type": "number"
           }
         }
       },
@@ -10119,6 +15784,60 @@
           }
         }
       },
+      "PageResultAssetView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AssetEvent": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorLabel": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fromCondition": {
+            "type": "string"
+          },
+          "toCondition": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "AssignableBed": {
         "type": "object",
         "properties": {
@@ -10134,6 +15853,29 @@
             "format": "int64"
           },
           "occupants": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PageResultAdminView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
             "type": "integer",
             "format": "int32"
           }

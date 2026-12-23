@@ -1,0 +1,89 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (12/12): Family days and staff shifts\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity family_days {
+  * id : bigint <<PK>>
+  --
+  * title : varchar
+  * area : varchar
+  note : varchar
+  * held_on : date
+  * registration_closes_at : timestamptz
+  * max_guests : integer
+  * created_by : bigint <<FK>> users
+  cancelled_by : bigint <<FK>> users
+  cancelled_at : timestamptz
+  cancel_reason : varchar
+}
+entity family_day_slots {
+  * id : bigint <<PK>>
+  --
+  * family_day_id : bigint <<FK>>
+  * starts_at : timestamptz
+  * ends_at : timestamptz
+  * capacity : integer
+}
+entity family_day_buildings {
+  * family_day_id : bigint <<PK>> <<FK>>
+  * building_id : bigint <<PK>> <<FK>> buildings
+  --
+}
+entity family_day_registrations {
+  * id : bigint <<PK>>
+  --
+  * family_day_id : bigint <<FK>>
+  * slot_id : bigint <<FK>>
+  * student_id : bigint <<FK>> students
+  cancelled_at : timestamptz
+  reminded_at : timestamptz
+}
+entity family_day_guests {
+  * id : bigint <<PK>>
+  --
+  * registration_id : bigint <<FK>>
+  full_name : varchar
+  relationship : varchar
+  birth_year : integer
+  checked_in_at : timestamptz
+  checked_in_by : bigint <<FK>> users
+  checked_out_at : timestamptz
+  checked_out_by : bigint <<FK>> users
+}
+entity staff_buildings {
+  * user_id : bigint <<PK>> <<FK>> users
+  * building_id : bigint <<PK>> <<FK>> buildings
+  --
+}
+entity staff_schedules {
+  * id : bigint <<PK>>
+  --
+  * user_id : bigint <<UK>> <<FK>> users
+  * week_start : date <<UK>>
+  * is_template : boolean <<UK>>
+}
+entity staff_shifts {
+  * id : bigint <<PK>>
+  --
+  * schedule_id : bigint <<FK>>
+  * weekday : smallint
+  * starts_at : time
+  * ends_at : time
+}
+
+family_days ||--o{ family_day_slots : family_day_id
+family_days ||--o{ family_day_buildings : family_day_id
+family_days ||--o{ family_day_registrations : family_day_id
+family_day_slots ||--o{ family_day_registrations : slot_id
+family_day_registrations ||--o{ family_day_guests : registration_id
+staff_schedules ||--o{ staff_shifts : schedule_id
+@enduml

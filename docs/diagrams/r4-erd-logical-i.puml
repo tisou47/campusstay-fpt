@@ -1,0 +1,125 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (9/12): Maintenance, room assets and room checks\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity maintenance_requests {
+  * id : bigint <<PK>>
+  --
+  * room_id : bigint <<FK>> rooms
+  booking_id : bigint <<FK>> bookings
+  reporter_student_id : bigint <<FK>> students
+  * category : varchar
+  * urgency : varchar
+  * description : varchar
+  * staff_may_enter : boolean
+  * status : varchar
+  assignee_id : bigint <<FK>> users
+  cancel_reason : text
+  resolved_at : timestamptz
+  confirm_by : timestamptz
+  closed_at : timestamptz
+  asset_id : bigint <<FK>>
+  check_run_id : bigint <<FK>>
+}
+entity maintenance_request_events {
+  * id : bigint <<PK>>
+  --
+  * request_id : bigint <<FK>>
+  * at : timestamptz
+  actor_id : bigint <<FK>> users
+  * kind : varchar
+  note : text
+}
+entity maintenance_request_photos {
+  * request_id : bigint <<PK>> <<FK>>
+  * file_id : uuid <<PK>> <<UK>> <<FK>> uploaded_files
+  --
+}
+entity room_assets {
+  * id : bigint <<PK>>
+  --
+  * room_id : bigint <<FK>> rooms
+  bed_space_id : bigint <<FK>> bed_spaces
+  * item_id : bigint <<FK>> inspection_items
+  * condition : varchar
+  removed_at : timestamptz
+}
+entity room_asset_events {
+  * id : bigint <<PK>>
+  --
+  * asset_id : bigint <<FK>>
+  * at : timestamptz
+  actor_id : bigint <<FK>> users
+  * kind : varchar
+  from_condition : varchar
+  to_condition : varchar
+  * source : varchar
+  source_id : bigint
+  note : text
+}
+entity room_type_items {
+  * room_type_id : bigint <<PK>> <<FK>> room_types
+  * item_id : bigint <<PK>> <<FK>> inspection_items
+  --
+}
+entity check_schedules {
+  * id : bigint <<PK>>
+  --
+  * name : varchar
+  * building_id : bigint <<FK>> buildings
+  * scope : varchar
+  * repeat : varchar
+  * first_on : date
+  next_on : date
+  * days : integer
+  * status : varchar
+  notified_on : date
+  created_by : bigint <<FK>> users
+}
+entity check_runs {
+  * id : bigint <<PK>>
+  --
+  * schedule_id : bigint <<FK>>
+  * starts_on : date
+  * due_on : date
+  * status : varchar
+  follow_up_of : bigint <<UK>> <<FK>>
+  submitted_at : timestamptz
+  submitted_by : bigint <<FK>> users
+}
+entity check_run_rooms {
+  * id : bigint <<PK>>
+  --
+  * run_id : bigint <<UK>> <<FK>>
+  * room_id : bigint <<UK>> <<FK>> rooms
+  * status : varchar
+  * items : jsonb
+  note : varchar
+  checked_at : timestamptz
+  checked_by : bigint <<FK>> users
+}
+entity check_run_photos {
+  * run_room_id : bigint <<PK>> <<FK>>
+  * file_id : uuid <<PK>> <<UK>> <<FK>> uploaded_files
+  --
+}
+
+room_assets |o--o{ maintenance_requests : asset_id
+check_runs |o--o{ maintenance_requests : check_run_id
+maintenance_requests ||--o{ maintenance_request_events : request_id
+maintenance_requests ||--o{ maintenance_request_photos : request_id
+room_assets ||--o{ room_asset_events : asset_id
+check_schedules ||--o{ check_runs : schedule_id
+check_runs |o--o{ check_runs : follow_up_of
+check_runs ||--o{ check_run_rooms : run_id
+check_run_rooms ||--o{ check_run_photos : run_room_id
+@enduml

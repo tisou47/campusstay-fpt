@@ -1,0 +1,85 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 11
+title Logical data model (11/12): Payment reports, reconciliation, forecast\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+left to right direction
+
+entity payment_reports {
+  * id : bigint <<PK>>
+  --
+  * invoice_id : bigint <<FK>> invoices
+  * student_id : bigint <<FK>> students
+  * amount : numeric
+  * transferred_on : date
+  reference : varchar
+  * status : varchar
+  previous_hold : timestamptz
+  reject_reason : varchar
+  decided_by : bigint <<FK>> users
+  decided_at : timestamptz
+}
+entity bank_reconciliations {
+  * id : bigint <<PK>>
+  --
+  * from_day : date
+  * to_day : date
+  * file_name : varchar
+  first_day : date
+  last_day : date
+  * matched : integer
+  * outgoing : integer
+  * outside : integer
+  * created_by : bigint <<FK>> users
+  * own_matched : integer
+}
+entity bank_reconciliation_items {
+  * id : bigint <<PK>>
+  --
+  * reconciliation_id : bigint <<FK>>
+  * kind : varchar
+  * status : varchar
+  * day : date
+  bank_day : date
+  bank_reference : varchar
+  bank_amount : numeric
+  bank_content : text
+  transaction_id : bigint <<FK>> payment_transactions
+  note : varchar
+  decided_by : bigint <<FK>> users
+  decided_at : timestamptz
+}
+entity past_terms {
+  * id : bigint <<PK>>
+  --
+  * season : varchar <<UK>>
+  * year : integer <<UK>>
+  late_percent : numeric
+  * source : varchar
+}
+entity past_term_rooms {
+  * past_term_id : bigint <<PK>> <<FK>>
+  * room_type_id : bigint <<PK>> <<FK>> room_types
+  * gender : varchar <<PK>>
+  --
+  * beds : integer
+  * residents : integer
+  renewals : integer
+}
+entity term_beds {
+  * term_id : bigint <<PK>> <<FK>> academic_terms
+  * room_type_id : bigint <<PK>> <<FK>> room_types
+  * gender : varchar <<PK>>
+  --
+  * beds : integer
+}
+
+bank_reconciliations ||--o{ bank_reconciliation_items : reconciliation_id
+past_terms ||--o{ past_term_rooms : past_term_id
+@enduml

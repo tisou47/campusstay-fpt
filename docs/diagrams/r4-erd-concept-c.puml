@@ -1,0 +1,53 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide circle
+hide empty members
+skinparam ClassBackgroundColor #FFF4EC
+skinparam ClassBorderColor #333333
+title Conceptual data model (3/3): entities added after v3.0.0
+
+entity "Student" as student
+entity "Staff member" as staff
+entity "Building" as building
+entity "Room" as room
+entity "Booking" as booking
+entity "Invoice" as invoice
+entity "Bank transfer" as tx
+entity "Term" as term
+entity "Maintenance ticket" as ticket
+entity "Room asset" as asset
+entity "Check run" as run
+entity "Room change request" as change
+entity "Leave decision" as leave
+entity "Late check-in request" as late
+entity "Announcement" as ann
+entity "Payment report" as report
+entity "Reconciliation" as rec
+entity "Erasure request" as erase
+entity "Family day" as fday
+entity "Shift" as shift
+entity "Past-term figures" as past
+
+room ||--o{ asset : holds
+room ||--o{ ticket : has
+asset |o--o{ ticket : is named in
+run }o--o{ room : checks
+run |o--o{ ticket : opens
+student ||--o{ ticket : reports
+staff |o--o{ ticket : holds
+booking ||--o{ change : is moved by
+booking ||--o| leave : is ended by
+student ||--o{ late : asks for
+term ||--o{ late : in
+ann }o--o{ building : is shown in
+student ||--o{ report : sends
+invoice ||--o{ report : is reported for
+rec }o--o{ tx : compares with
+student ||--o{ erase : asks for
+fday }o--o{ building : is held in
+student ||--o{ fday : registers relatives for
+staff ||--o{ shift : works
+staff }o--o{ building : looks after
+@enduml
