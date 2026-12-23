@@ -145,7 +145,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 **Nói đầy đủ**
 
-> Nhóm em gom chức năng thành sáu nhóm. Cả sáu đều đã xong và cả sáu đều có trong phần demo.
+> Nhóm em gom chức năng thành sáu nhóm. Cả sáu đều đã xong. Phần demo đi qua bốn nhóm đầu; hai nhóm còn lại nhóm em mở ngay nếu thầy cô muốn xem.
 >
 > Nhóm một, đăng ký và thanh toán. Hệ thống không bán vượt số chỗ. Mỗi hóa đơn có mã QR riêng, sinh viên quét và chuyển khoản thì hóa đơn tự xác nhận, không ai phải duyệt tay.
 >
@@ -161,7 +161,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 **Bản rút gọn**
 
-> Có sáu nhóm tính năng, đều đã xong và đều chiếu trực tiếp ngay sau đây. Đăng ký không bán vượt chỗ và tiền vào tự xác nhận. Xếp phòng giữ nhóm bạn ở cùng nhau. Nhận, trả phòng có biên bản theo tài sản của từng phòng. Điện nước chia theo đêm, khớp từng đồng. Phiếu sửa chữa tới thẳng người đang trực. Và phần tài chính có đối soát, dự báo và nhật ký chống sửa lén.
+> Có sáu nhóm tính năng, đều đã xong, và phần chính chiếu trực tiếp ngay sau đây. Đăng ký không bán vượt chỗ và tiền vào tự xác nhận. Xếp phòng giữ nhóm bạn ở cùng nhau. Nhận, trả phòng có biên bản theo tài sản của từng phòng. Điện nước chia theo đêm, khớp từng đồng. Phiếu sửa chữa tới thẳng người đang trực. Và phần tài chính có đối soát, dự báo và nhật ký chống sửa lén.
 
 **Nếu bị hỏi**
 
@@ -307,17 +307,17 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 > Bây giờ nhóm em xin chuyển sang phần trình diễn trực tiếp trên campusstay.bid.
 >
-> Nhóm em sẽ đi qua tám luồng nghiệp vụ trong trọn một kỳ. Mỗi luồng có một trường hợp suôn sẻ và ít nhất một trường hợp có lỗi, là phần nền cam đậm hơn ở cuối mỗi ô.
+> Nhóm em sẽ đi theo bốn sinh viên, gọi là A, B, C và D, từ đợt gia hạn tới hết kỳ sau. A ở lại rồi xin rời giữa kỳ. B vi phạm và ở lì quá hạn. C xin đổi phòng. D là sinh viên mới, vào đúng chiếc giường B vừa rời. Phần nền cam đậm hơn ở cuối mỗi ô là chỗ có vấn đề.
 >
-> Để đi hết một kỳ trong hai mươi tám phút, hệ thống có một đồng hồ demo mà nhóm em tua được, từ đầu tháng mười một tới cuối tháng một. Khi tua, những việc tới hạn sẽ tự chạy đúng như ngoài thực tế.
+> Để đi hết sáu tháng trong chưa tới ba mươi phút, hệ thống có một đồng hồ demo mà nhóm em tua được, từ đầu tháng mười một tới cuối tháng tư. Khi tua, những việc tới hạn sẽ tự chạy đúng như ngoài thực tế.
 >
-> Sinh viên và số liệu trong demo là giả lập. Riêng ở luồng đăng ký, nhóm em sẽ quét mã QR và chuyển một khoản tiền thật, hai triệu đồng, để thầy cô thấy hệ thống nhận tiền từ ngân hàng thật.
+> Sinh viên và số liệu trong demo là giả lập. [Chỉ nói câu sau nếu chuyển khoản thật] Riêng lúc D đăng ký, nhóm em sẽ quét mã QR và chuyển một khoản tiền thật, hai triệu rưỡi, để thầy cô thấy hệ thống nhận tiền từ ngân hàng thật.
 
 **Bản rút gọn**
 
-> Nhóm em xin chuyển sang demo trực tiếp: tám luồng, trọn một kỳ, luồng nào cũng có cả trường hợp lỗi. Dữ liệu là giả lập và đồng hồ demo tua được. Riêng một khoản chuyển tiền là thật, nhóm em sẽ quét mã ngay tại đây.
+> Nhóm em xin chuyển sang demo trực tiếp: bốn sinh viên, một vòng đời từ gia hạn tới tất toán, có cả những chỗ bị chặn và tranh chấp. Dữ liệu là giả lập và đồng hồ demo tua được.
 
-[Chuyển sang trình duyệt. Lời nói từng cảnh nằm trong `docs/demo/kich-ban-bao-ve.md`, cột "Nói một câu". Demo xong thì quay lại slide 12.]
+[Chuyển sang trình duyệt. Lời nói từng cảnh nằm trong `docs/demo/kich-ban-bao-ve.md`, cột "Ý nghĩa". Demo xong thì quay lại slide 12.]
 
 ---
 
@@ -333,9 +333,9 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 >
 > Thứ ba, cả bốn vai trò cùng làm việc trên một hệ thống đang chạy tại campusstay.bid, đúng như thầy cô vừa xem.
 >
-> Nhóm em cũng xin nói thẳng những gì chưa có. Chưa có nhân viên hay sinh viên ký túc xá nào dùng thử. App Android đang phát hành chưa có phần báo sửa chữa, nên sinh viên báo hỏng trên web. Và phần đối soát mới thử với sao kê giả lập.
+> Nhóm em cũng xin nói thẳng những gì chưa có. Chưa có nhân viên hay sinh viên ký túc xá nào dùng thử. Phiếu sửa chữa chưa có ô chi phí, nên tiền sửa do nhân viên nhập lúc tất toán. Và phần đối soát mới thử với sao kê giả lập.
 >
-> Vì vậy bốn việc tiếp theo là: cho người dùng thật dùng thử, đưa thời gian phản hồi xuống dưới một giây, đưa phần báo sửa chữa lên app, và thử đối soát với sao kê thật.
+> Vì vậy bốn việc tiếp theo là: cho người dùng thật dùng thử, đưa thời gian phản hồi xuống dưới một giây, ghi chi phí ngay trên phiếu sửa chữa, và thử đối soát với sao kê thật.
 >
 > Điều nhóm em tự tin nhất là phần lõi: chỗ ở, tiền và chứng cứ đều có quy tắc rõ ràng, có kiểm thử và truy lại được.
 
@@ -467,7 +467,7 @@ Mỗi slide có câu trả lời ngắn 10 giây để nói trước, rồi mớ
 >
 > Bước bốn, ai chưa xếp được thì hệ thống báo rõ lý do cho quản lý quyết định.
 >
-> Trong demo, lần xem trước thứ nhất xếp được ba mươi bốn người, còn bảy người là một nhóm bảy bạn không phòng nào chứa vừa. Quản lý cho phép tách nhóm thì xếp đủ bốn mươi mốt.
+> Trong demo, lần xem trước thứ nhất xếp được ba mươi ba người, còn bảy người là một nhóm bảy bạn không phòng nào chứa vừa. Quản lý cho phép tách nhóm thì xếp đủ bốn mươi.
 >
 > Đây là thuật toán tham lam: mỗi bước chọn cái tốt nhất lúc đó. Nó cho kết quả tốt nhưng không bảo đảm là tốt nhất tuyệt đối. Nhóm em chấp nhận, vì đổi lại nó chạy nhanh, hai nghìn sinh viên dưới hai giây, và mỗi giường đều giải thích được vì sao.
 
@@ -487,7 +487,7 @@ Mỗi slide có câu trả lời ngắn 10 giây để nói trước, rồi mớ
 
 **Giải thích**
 
-> Lấy phòng A-101 trong demo. Mỗi phòng có định mức cho cả kỳ là hai trăm số điện và mười hai khối nước. Phòng này dùng vượt một trăm tám mươi sáu số điện và mười tám phẩy chín khối nước. Nhân đơn giá thì được sáu trăm năm mươi bốn nghìn đồng.
+> Lấy ví dụ một phòng ba người. Mỗi phòng có định mức cho cả kỳ là hai trăm số điện và mười hai khối nước. Phòng này dùng vượt một trăm tám mươi sáu số điện và mười tám phẩy chín khối nước. Nhân đơn giá thì được sáu trăm năm mươi bốn nghìn đồng.
 >
 > Phòng có ba người. Một bạn chuyển đi sớm, ở ba mươi tám đêm. Hai bạn còn lại ở đủ một trăm mười sáu đêm. Tổng là hai trăm bảy mươi đêm.
 >
@@ -550,7 +550,7 @@ Mỗi slide có câu trả lời ngắn 10 giây để nói trước, rồi mớ
 >
 > Còn dư ở phía hệ thống nghĩa là có người ghi tay một khoản mà ngân hàng không có. Đây là trường hợp đáng chú ý nhất, vì có thể là ghi khống. Người đã ghi khoản đó không tự đóng được, phải có người khác giải trình.
 >
-> Trong demo, kết quả là ba mươi chín khoản khớp và mỗi loại sai lệch một khoản.
+> Trong demo, kết quả là chín mươi lăm khoản khớp và mỗi loại sai lệch một khoản.
 
 **Nếu hỏi sâu hơn**
 
@@ -574,7 +574,7 @@ Mỗi slide có câu trả lời ngắn 10 giây để nói trước, rồi mớ
 >
 > Xóa hoặc chèn một dòng ở giữa thì mối nối giữa hai dòng bị đứt. Xóa những dòng cuối thì phát hiện nhờ so với lần kiểm tra đạt gần nhất. Ảnh biên bản cũng có dấu riêng, thay ảnh là biết.
 >
-> Trong demo, nhóm em đã sửa lén một dòng ngay trên máy chủ, và hệ thống báo đỏ đúng dòng đó.
+> Khi thử, nhóm em đã sửa lén một dòng ngay trên máy chủ, và hệ thống báo đỏ đúng dòng đó.
 >
 > Giới hạn em xin nói thẳng: cách này phát hiện được, chứ không ngăn được. Người có toàn quyền trên cơ sở dữ liệu vẫn có thể viết lại cả chuỗi và cả lịch sử kiểm tra. Hướng làm tiếp là định kỳ gửi con dấu cuối cùng ra một nơi bên ngoài mà người đó không sửa được.
 
