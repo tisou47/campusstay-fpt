@@ -92,4 +92,8 @@ public record AuditTarget(String type, String id) {
     public static AuditTarget term(long id) {
         return new AuditTarget("TERM", String.valueOf(id));
     }
+
+    public static AuditTarget pastTerm(long id) {
+        return new AuditTarget("PAST_TERM", String.valueOf(id));
+    }
 }

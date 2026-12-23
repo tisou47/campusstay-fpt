@@ -83,6 +83,12 @@ bước 6.
 Tổng ≈ 19 phút (cộng cột phút), dưới giới hạn 20 phút. Quá giờ thì bước 1 chỉ xem Fall2026 và bước 4 nói một câu. Khi chạy thử, các bước bấm đều không phải chờ quá 3 giây. Đo lại
 bằng đồng hồ ở buổi diễn tập trên VPS (`dien-tap-vps.md`).
 
+### Tùy chọn, nếu còn 1 phút: dự báo kỳ tới
+
+Làm ngay sau bước 1, lúc giờ demo còn 03/11/2026. Quản lý mở **Tiền → Dự báo kỳ tới**: Spring2027 dự kiến **65 người trên 200 giường (32,5%)**,
+khoảng 29,6 đến 35,4%, tiền phòng **131.300.000 ₫**. Nói: "Số do công thức tính từ các kỳ trước, AI chỉ viết nhận xét. Năm kỳ đầu là số giả lập."
+Chỉ vào phần chấm lại các kỳ cũ: lệch trung bình 2,9 điểm phần trăm. Nút **Nhận xét bằng AI** chỉ bấm khi máy chủ có `ANTHROPIC_API_KEY`.
+
 ### Làm bước 2 và 3 bằng app Android
 
 Thay tab Sinh viên trên web bằng app CampusStay **1.3.0**; các bước khác giữ nguyên. Cài app trước giờ demo (cách tải ở
