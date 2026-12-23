@@ -149,6 +149,21 @@ class ForecasterTest {
     }
 
     @Test
+    void newStudentsSplitOverOldTerms_loseNobodyToARetiredCell() {
+        // New students are split as in Summer2025 and Fall2025, the last terms where they are known; C only exists there.
+        List<PastTerm> history = List.of(
+                term(SUMMER, 2025, A, 20, 8, 0),
+                term(FALL, 2025, A, 20, 4, 2, C, 4, 4, 0),
+                term(SPRING, 2026, A, 20, 6, null),
+                term(SUMMER, 2026, A, 20, 6, null),
+                term(FALL, 2026, A, 20, 6, null));
+        Result r = Forecaster.forecast(SPRING, 2027, history, Map.of(A, 20), NOTHING_PAID);
+        assertThat(r.fresh()).isEqualTo(7);                        // (8 + 6) / 2, all of them in A
+        assertThat(r.residents()).isEqualTo(9);                    // 6 × 2/8 = 1.5 renewals + 7
+        assertThat(r.cells()).extracting(CellResult::cell).containsExactly(A);
+    }
+
+    @Test
     void moreThanTheBeds_isCappedAndShort() {
         List<PastTerm> history = List.of(term(FALL, 2026, A, 20, 11, null));
         Result r = Forecaster.forecast(SPRING, 2027, history, Map.of(A, 8), NOTHING_PAID);

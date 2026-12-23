@@ -74,7 +74,7 @@ class PastTermIT extends ForecastTestBase {
         assertThat(count("SELECT count(*) FROM audit_log WHERE target_type = 'PAST_TERM' AND target_id = ?", String.valueOf(id)))
                 .isEqualTo(3);
         assertThat(count("""
-                SELECT count(*) FROM audit_log WHERE action IN ('PAST_TERM_CREATED', 'PAST_TERM_UPDATED', 'PAST_TERM_DELETED')""")).isEqualTo(4);
+                SELECT count(*) FROM audit_log WHERE action IN ('PAST_TERM_CREATE', 'PAST_TERM_UPDATE', 'PAST_TERM_DELETE')""")).isEqualTo(4);
     }
 
     @Test
@@ -118,6 +118,27 @@ class PastTermIT extends ForecastTestBase {
         call(manager, "POST", PATH, summer2026().replace("Sổ sách phòng KTX", "x".repeat(201))).andExpect(status().isBadRequest());
         call(manager, "POST", PATH, summer2026().replace("8.3", "100.5")).andExpect(status().isBadRequest());
         assertThat(count("SELECT count(*) FROM past_terms")).isZero();
+    }
+
+    @Test
+    void twoRoomTypesWithTheSameName_areDifferentCells() throws Exception {
+        long twin = roomType("R4B", 4); // also "Phòng 4 người": names are not unique, codes are
+        call(manager, "POST", PATH, body("SUMMER", 2026, rooms(room(r4, "MALE", 8, 6, 4), room(twin, "MALE", 4, 2, null))))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void aRoomTypeInPastFigures_cannotBeDeleted() throws Exception {
+        long old = roomType("R9", 9);
+        call(manager, "POST", PATH, body("SUMMER", 2026, rooms(room(old, "MALE", 9, 6, null)))).andExpect(status().isCreated());
+        call(manager, "DELETE", "/admin/room-types/" + old, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IN_USE"))
+                .andExpect(jsonPath("$.message", containsString("số liệu kỳ cũ")));
+
+        long snapped = roomType("R10", 10);
+        jdbc.sql("INSERT INTO term_beds (term_id, room_type_id, gender, beds) VALUES (?, ?, 'MALE', 10)").params(fall, snapped).update();
+        call(manager, "DELETE", "/admin/room-types/" + snapped, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IN_USE"));
     }
 
     @Test

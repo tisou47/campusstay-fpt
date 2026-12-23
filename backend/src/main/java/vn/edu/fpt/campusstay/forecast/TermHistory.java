@@ -56,7 +56,7 @@ public class TermHistory {
 
     private record Row(long roomTypeId, Gender gender, int beds, int residents, int renewals) {}
 
-    private record SystemTerm(long id, Season season, int year, String name, boolean snapped) {}
+    private record SystemTerm(long id, Season season, int year, String name, String status, boolean snapped) {}
 
     private record ManualRow(long id, Season season, int year, BigDecimal latePercent, String source) {}
 
@@ -81,7 +81,7 @@ public class TermHistory {
     public List<PastTerm> before(LocalDate startDate) {
         List<PastTerm> all = new ArrayList<>();
         for (SystemTerm t : jdbc.sql("""
-                        SELECT id, season, year, name, EXISTS (SELECT 1 FROM term_beds b WHERE b.term_id = t.id) AS snapped
+                        SELECT id, season, year, name, status, EXISTS (SELECT 1 FROM term_beds b WHERE b.term_id = t.id) AS snapped
                         FROM academic_terms t WHERE status IN ('ACTIVE', 'CLOSED') AND start_date < ?""")
                 .param(startDate).query(SystemTerm.class).list()) {
             all.add(system(t));
@@ -112,7 +112,9 @@ public class TermHistory {
         for (Row r : jdbc.sql(CELLS.formatted(t.snapped() ? BEDS_SNAPSHOT : BEDS_NOW)).param("term", t.id()).query(Row.class).list()) {
             cells.put(new Cell(r.roomTypeId(), r.gender()), new Figures(r.beds(), r.residents(), anyApplication ? r.renewals() : null));
         }
-        return new PastTerm(t.name(), t.season(), t.year(), false, null, t.snapped(), latePercent(t.id()), Map.copyOf(cells));
+        // A running term counts today's beds, which are its own; a closed one without a snapshot does not know them.
+        boolean bedsKnown = t.snapped() || t.status().equals("ACTIVE");
+        return new PastTerm(t.name(), t.season(), t.year(), false, null, bedsKnown, latePercent(t.id()), Map.copyOf(cells));
     }
 
     /** Utility bills paid late or overdue, of those paid or already due; cancelled ones are left out (decision 13). */

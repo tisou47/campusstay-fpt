@@ -12,10 +12,10 @@ import vn.edu.fpt.campusstay.inventory.TermOrder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
@@ -75,7 +75,9 @@ public final class Forecaster {
         Double late = value(q(season, year, series(history, PastTerm::latePercent)));
         PastTerm current = find(history, TermOrder.previous(season, year));
 
-        Set<Cell> cells = new LinkedHashSet<>(beds.keySet());
+        // A fixed order, so rounding ties always go the same way.
+        Set<Cell> cells = new TreeSet<>(Comparator.comparingLong(Cell::roomTypeId).thenComparing(Cell::gender));
+        cells.addAll(beds.keySet());
         lastTerms(history, 3).forEach(t -> cells.addAll(t.cells().keySet()));
         cells.addAll(paid.renewals().keySet());
         cells.addAll(paid.fresh().keySet());
@@ -223,12 +225,14 @@ public final class Forecaster {
         return m.values().stream().mapToDouble(Double::doubleValue).sum();
     }
 
-    /** {@code total} over {@code cells} by {@code weights}; by beds when the weights are all 0. */
+    /**
+     * {@code total} over {@code cells} by {@code weights}; by beds when the weights are all 0. A weight outside
+     * {@code cells} (a room type only found in older terms) is dropped, so nobody is lost to it.
+     */
     private static Map<Cell, Double> split(double total, Set<Cell> cells, Map<Cell, Double> weights, Map<Cell, Integer> beds) {
-        Map<Cell, Double> w = new LinkedHashMap<>();
-        if (sum(weights) > 0) {
-            w.putAll(weights);
-        } else {
+        Map<Cell, Double> w = new LinkedHashMap<>(weights);
+        w.keySet().retainAll(cells);
+        if (sum(w) == 0) {
             beds.forEach((c, b) -> w.put(c, (double) b));
         }
         double all = sum(w);
