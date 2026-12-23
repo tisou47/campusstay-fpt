@@ -300,7 +300,7 @@ class DemoScriptIT extends IntegrationTest {
         // 30/04 — D leaves and pays for the repair: the desk was fine in the record D signed.
         advanceDays(60);
         assertThat(today()).isEqualTo(LocalDate.of(2027, 4, 30));
-        ok(d, "POST", "/me/bookings/" + bookingD + "/check-out", "{" + appRecord(d, bookingD, "CHECK_OUT", null) + "}");
+        ok(d, "POST", "/me/bookings/" + bookingD + "/check-out", "{" + appRecord(d, bookingD, "CHECK_OUT", "WARDROBE") + "}");
         ok(staff, "POST", "/admin/bookings/" + bookingD + "/checkout-review", """
                 {"items":%s,"photoIds":[],"leaveReason":"VOLUNTARY","damageAmount":150000,"damageReason":"Phí thay chân bàn học, biên bản nhận phòng ghi bàn Tốt"}"""
                 .formatted(allOk(bookingD, "", Map.of("WARDROBE", "DAMAGED"))));

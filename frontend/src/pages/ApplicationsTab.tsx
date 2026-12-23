@@ -16,6 +16,7 @@ import {
 import { useHasRole } from '../auth/useHasRole'
 import { formatVnd } from '../lib/format'
 import { useApiError } from '../lib/useApiError'
+import { AssignModal } from './AllocationTab'
 import { genderOptions } from './RoomFormModal'
 import { fmtDateTime } from './TermsPage'
 
@@ -25,10 +26,12 @@ const cancellable = (a: Application) => a.status === 'PENDING_PAYMENT' || a.stat
 
 export function ApplicationsTab({ termId }: { termId: number }) {
   const canCancel = useHasRole('DORM_MANAGER')
+  const qc = useQueryClient()
   const [filters, setFilters] = useState<Record<string, string | undefined>>({})
   const [page, setPage] = useState(0)
   const [open, setOpen] = useState<Application | null>(null)
   const [cancelling, setCancelling] = useState<Application | null>(null)
+  const [assigning, setAssigning] = useState<Application | null>(null)
   const set = (patch: Record<string, string | undefined>) => {
     setFilters({ ...filters, ...patch })
     setPage(0)
@@ -80,7 +83,12 @@ export function ApplicationsTab({ termId }: { termId: number }) {
                 key: 'cancel',
                 render: (_: unknown, a: Application) =>
                   cancellable(a) && (
-                    <Button size="small" danger onClick={(e) => { e.stopPropagation(); setCancelling(a) }}>Hủy</Button>
+                    <Space>
+                      {a.status === 'PAID_WAITING_ALLOCATION' && (
+                        <Button size="small" onClick={(e) => { e.stopPropagation(); setAssigning(a) }}>Xếp tay</Button>
+                      )}
+                      <Button size="small" danger onClick={(e) => { e.stopPropagation(); setCancelling(a) }}>Hủy</Button>
+                    </Space>
                   ),
               }]
             : []),
@@ -106,6 +114,17 @@ export function ApplicationsTab({ termId }: { termId: number }) {
           </Descriptions>
         )}
       </Drawer>
+      <AssignModal
+        target={assigning && { applicationId: assigning.id }}
+        name={assigning ? `${assigning.fullName} (${assigning.studentCode})` : ''}
+        onClose={() => setAssigning(null)}
+        onDone={() => {
+          setAssigning(null)
+          qc.invalidateQueries({ queryKey: ['terms', termId] })
+          qc.invalidateQueries({ queryKey: ['allocation-batches'] })
+          qc.invalidateQueries({ queryKey: ['assignable-beds'] })
+        }}
+      />
       <CancelModal application={cancelling} termId={termId} onClose={() => setCancelling(null)} />
     </>
   )
