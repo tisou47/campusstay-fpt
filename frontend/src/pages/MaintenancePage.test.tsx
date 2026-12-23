@@ -103,6 +103,28 @@ test('marking fixed asks for a note and posts it', async () => {
     expect.objectContaining({ method: 'POST', body: JSON.stringify({ note: 'Đã thay vòi' }) })))
 })
 
+test('confirming the damage posts at once; not damaged asks for the reason', async () => {
+  actions = ['NOTE', 'RESOLVE', 'CONFIRM_DAMAGE', 'NOT_DAMAGED']
+  await render()
+  await openDetail()
+  await act(async () => button('Xác nhận hỏng')!.click())
+  await vi.waitFor(() => expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/maintenance-requests/1/confirm-damage',
+    expect.objectContaining({ method: 'POST' })))
+  await act(async () => button('Không hỏng')!.click())
+  const box = await vi.waitFor(() => {
+    const t = document.querySelector('textarea[aria-label="Lý do không hỏng"]') as HTMLTextAreaElement | null
+    expect(t).toBeTruthy()
+    return t!
+  })
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Vòi vẫn kín')
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => button('Lưu')!.click())
+  await vi.waitFor(() => expect(vi.mocked(api)).toHaveBeenCalledWith('/admin/maintenance-requests/1/not-damaged',
+    expect.objectContaining({ method: 'POST', body: JSON.stringify({ reason: 'Vòi vẫn kín' }) })))
+})
+
 const detailReads = () => vi.mocked(api).mock.calls.filter(([p, i]) => p === '/admin/maintenance-requests/1' && !i).length
 
 test('a refused action reloads the ticket so the buttons match its state', async () => {

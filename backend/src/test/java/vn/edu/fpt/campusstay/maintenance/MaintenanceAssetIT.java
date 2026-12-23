@@ -9,12 +9,17 @@ import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** A repair ticket about a thing in the room's register (spec 2026-12-22-tai-san-phong §4.2 rule 8). */
 class MaintenanceAssetIT extends MaintenanceTestBase {
+
+    static final String NOTHING_WRONG = "{\"reason\":\"Bàn vẫn chắc\"}";
 
     @Autowired MaintenanceService service;
 
@@ -104,6 +109,67 @@ class MaintenanceAssetIT extends MaintenanceTestBase {
         set(desk, "DAMAGED"); // broken again before anyone confirmed
         assertThat(service.autoClose(NOW.plus(Duration.ofDays(30)))).isEqualTo(1);
         assertThat(condition(desk)).isEqualTo("DAMAGED");
+    }
+
+    @Test
+    void confirmedDamageReachesTheRegister() throws Exception {
+        long id = newRequest(a, about(desk));
+        call(manager, "POST", ADMIN + "/" + id + "/confirm-damage", null).andExpect(status().isConflict()); // not taken yet
+        call(staff, "POST", ADMIN + "/" + id + "/take", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.actions", hasItems("CONFIRM_DAMAGE", "NOT_DAMAGED")));
+        assertThat(condition(desk)).isEqualTo("OK");
+        call(staff, "POST", ADMIN + "/" + id + "/confirm-damage", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.request.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.events[-1].kind").value("DAMAGE_CONFIRMED"))
+                .andExpect(jsonPath("$.actions", not(hasItem("CONFIRM_DAMAGE")))).andExpect(jsonPath("$.actions", not(hasItem("NOT_DAMAGED"))));
+        assertThat(condition(desk)).isEqualTo("DAMAGED");
+        assertThat(count("SELECT count(*) FROM audit_log WHERE action = 'MAINTENANCE_DAMAGE_CONFIRMED'")).isEqualTo(1);
+        call(staff, "POST", ADMIN + "/" + id + "/confirm-damage", null).andExpect(status().isConflict());
+        call(staff, "POST", ADMIN + "/" + id + "/not-damaged", NOTHING_WRONG).andExpect(status().isConflict());
+        call(manager, "POST", ADMIN + "/" + id + "/cancel", "{\"reason\":\"Không sửa được\"}").andExpect(status().isOk());
+        assertThat(condition(desk)).isEqualTo("DAMAGED");
+    }
+
+    @Test
+    void notDamagedCancelsWithTheReason_registerUnchanged() throws Exception {
+        long id = newRequest(a, about(desk));
+        call(staff, "POST", ADMIN + "/" + id + "/not-damaged", NOTHING_WRONG).andExpect(status().isForbidden()); // nobody holds it
+        call(staff, "POST", ADMIN + "/" + id + "/take", null).andExpect(status().isOk());
+        call(staff, "POST", ADMIN + "/" + id + "/not-damaged", "{\"reason\":\" \"}").andExpect(status().isBadRequest());
+        call(staff, "POST", ADMIN + "/" + id + "/not-damaged", NOTHING_WRONG).andExpect(status().isOk())
+                .andExpect(jsonPath("$.request.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.events[-1].kind").value("NOT_DAMAGED")).andExpect(jsonPath("$.events[-1].note").value("Bàn vẫn chắc"));
+        assertThat(condition(desk)).isEqualTo("OK");
+        assertThat(jdbc.sql("SELECT cancel_reason FROM maintenance_requests WHERE id = ?").param(id).query(String.class).single())
+                .isEqualTo("Bàn vẫn chắc");
+        call(token(a), "GET", ME + "/" + id, null).andExpect(jsonPath("$.events[-1].kind").value("NOT_DAMAGED"));
+    }
+
+    @Test
+    void damageAnswers_missingThingAndNoThing() throws Exception {
+        set(desk, "MISSING");
+        long missing = newRequest(a, about(desk));
+        call(staff, "POST", ADMIN + "/" + missing + "/take", null)
+                .andExpect(jsonPath("$.actions", not(hasItem("CONFIRM_DAMAGE")))).andExpect(jsonPath("$.actions", not(hasItem("NOT_DAMAGED"))));
+        call(staff, "POST", ADMIN + "/" + missing + "/confirm-damage", null).andExpect(status().isConflict());
+        assertThat(condition(desk)).isEqualTo("MISSING");
+        long bare = newRequest(a, body("OTHER", "NORMAL", List.of()));
+        call(staff, "POST", ADMIN + "/" + bare + "/take", null)
+                .andExpect(jsonPath("$.actions", not(hasItem("CONFIRM_DAMAGE")))).andExpect(jsonPath("$.actions", hasItem("NOT_DAMAGED")));
+        call(staff, "POST", ADMIN + "/" + bare + "/confirm-damage", null).andExpect(status().isConflict());
+        call(staff, "POST", ADMIN + "/" + bare + "/not-damaged", NOTHING_WRONG).andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyTheHolderOrAManagerAnswers() throws Exception {
+        long id = newRequest(a, about(desk));
+        call(manager, "POST", ADMIN + "/" + id + "/take", null).andExpect(status().isOk());
+        call(staff, "GET", ADMIN + "/" + id, null)
+                .andExpect(jsonPath("$.actions", not(hasItem("CONFIRM_DAMAGE")))).andExpect(jsonPath("$.actions", not(hasItem("NOT_DAMAGED"))));
+        call(staff, "POST", ADMIN + "/" + id + "/confirm-damage", null).andExpect(status().isForbidden());
+        call(staff, "POST", ADMIN + "/" + id + "/not-damaged", NOTHING_WRONG).andExpect(status().isForbidden());
+        call(token(a), "POST", ADMIN + "/" + id + "/confirm-damage", null).andExpect(status().isForbidden());
+        assertThat(condition(desk)).isEqualTo("OK");
     }
 
     @Test
