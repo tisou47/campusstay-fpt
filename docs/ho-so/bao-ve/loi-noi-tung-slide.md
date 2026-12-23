@@ -45,13 +45,13 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 > Phần trình bày của nhóm em có hai phần. Phần đầu là slide, khoảng tám phút: bối cảnh, vấn đề, giải pháp, tính năng chính, kiến trúc, công nghệ, vai trò người dùng và luồng nghiệp vụ quan trọng nhất.
 >
-> Phần thứ hai là trình diễn trực tiếp, khoảng hai mươi lăm phút. Nhóm em dành phần lớn thời gian cho phần này, vì muốn thầy cô thấy hệ thống chạy thật, kể cả những lúc có chuyện sai.
+> Phần thứ hai là trình diễn trực tiếp, khoảng hai mươi tám phút. Nhóm em dành phần lớn thời gian cho phần này, vì muốn thầy cô thấy hệ thống chạy thật, kể cả những lúc có chuyện sai.
 >
 > Sau đó là kết luận và phần hỏi đáp.
 
 **Bản rút gọn**
 
-> Nhóm em nói slide khoảng tám phút, trình diễn trực tiếp khoảng hai mươi lăm phút, rồi tới phần hỏi đáp.
+> Nhóm em nói slide khoảng tám phút, trình diễn trực tiếp khoảng hai mươi tám phút, rồi tới phần hỏi đáp.
 
 ---
 
@@ -244,7 +244,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 **Nói đầy đủ**
 
-> Hệ thống có năm vai trò, và mỗi vai trò chỉ thấy phần việc của mình.
+> Hệ thống có bốn vai trò, và mỗi vai trò chỉ thấy phần việc của mình.
 >
 > Sinh viên đăng ký hoặc gia hạn, trả tiền bằng mã QR, báo hỏng, xin đổi phòng, và làm thủ tục nhận, trả phòng.
 >
@@ -309,7 +309,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 >
 > Nhóm em sẽ đi qua tám luồng nghiệp vụ trong trọn một kỳ. Mỗi luồng có một trường hợp suôn sẻ và ít nhất một trường hợp có lỗi, là phần nền cam đậm hơn ở cuối mỗi ô.
 >
-> Để đi hết một kỳ trong hai mươi lăm phút, hệ thống có một đồng hồ demo mà nhóm em tua được, từ đầu tháng mười một tới cuối tháng một. Khi tua, những việc tới hạn sẽ tự chạy đúng như ngoài thực tế.
+> Để đi hết một kỳ trong hai mươi tám phút, hệ thống có một đồng hồ demo mà nhóm em tua được, từ đầu tháng mười một tới cuối tháng một. Khi tua, những việc tới hạn sẽ tự chạy đúng như ngoài thực tế.
 >
 > Sinh viên và số liệu trong demo là giả lập. Riêng ở luồng đăng ký, nhóm em sẽ quét mã QR và chuyển một khoản tiền thật, hai triệu đồng, để thầy cô thấy hệ thống nhận tiền từ ngân hàng thật.
 
@@ -331,7 +331,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 >
 > Thứ hai, hai trăm sáu mươi chín trên hai trăm bảy mươi ca kiểm thử đạt. Ca duy nhất không đạt là thời gian phản hồi lúc cao điểm: chín mươi lăm phần trăm yêu cầu được trả lời trong một phẩy sáu sáu giây, trong khi mục tiêu nhóm đặt ra là một giây. Ở mức sáu trăm người thì đạt, khoảng một phần ba giây. Nguyên nhân là máy chủ hai nhân đã chạy hết công suất. Hệ thống chậm lại chứ không sai và không lỗi.
 >
-> Thứ ba, cả năm vai trò cùng làm việc trên một hệ thống đang chạy tại campusstay.bid, đúng như thầy cô vừa xem.
+> Thứ ba, cả bốn vai trò cùng làm việc trên một hệ thống đang chạy tại campusstay.bid, đúng như thầy cô vừa xem.
 >
 > Nhóm em cũng xin nói thẳng những gì chưa có. Chưa có nhân viên hay sinh viên ký túc xá nào dùng thử. App Android đang phát hành chưa có phần báo sửa chữa, nên sinh viên báo hỏng trên web. Và phần đối soát mới thử với sao kê giả lập.
 >
@@ -341,7 +341,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 **Bản rút gọn**
 
-> Ba kết quả: một nghìn sinh viên ảo giành năm trăm chỗ mà không chỗ nào bán vượt; 269 trên 270 ca kiểm thử đạt; và cả năm vai trò dùng chung một hệ thống đang chạy. Ca không đạt là thời gian phản hồi lúc cao điểm, 1,66 giây so với mục tiêu một giây. Hệ thống chưa có người dùng thật thử, nên đó là bước tiếp theo quan trọng nhất.
+> Ba kết quả: một nghìn sinh viên ảo giành năm trăm chỗ mà không chỗ nào bán vượt; 269 trên 270 ca kiểm thử đạt; và cả bốn vai trò dùng chung một hệ thống đang chạy. Ca không đạt là thời gian phản hồi lúc cao điểm, 1,66 giây so với mục tiêu một giây. Hệ thống chưa có người dùng thật thử, nên đó là bước tiếp theo quan trọng nhất.
 
 **Nếu bị hỏi**
 

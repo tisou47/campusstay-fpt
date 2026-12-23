@@ -45,8 +45,32 @@ Biến môi trường, khi máy khác mặc định:
 | `MAILPIT` | `http://localhost:8025` | Mailpit |
 | `PG_CONTAINER` | `campusstayfpt-postgres-1` | Container Postgres để chạy hai file SQL của bước 12 |
 | `MANAGER_PASSWORD` | `Admin@123` | Mật khẩu `manager.tanuyen@fpt.edu.vn` |
-| `KICH_BAN` | (trống) | Đặt `bao-ve` để chạy 13 cảnh (8 luồng) của `docs/demo/kich-ban-bao-ve.md` |
+| `KICH_BAN` | (trống) | Đặt `bao-ve` để quay kịch bản bảo vệ **cũ** (13 cảnh). Kịch bản hiện tại dùng `chay-thu-bao-ve.mjs`, xem dưới |
 | `PG_DB` | `campusstay_fpt` | Cơ sở dữ liệu mà backend đang dùng (`campusstay_baove` cho kịch bản bảo vệ) |
 | `SPEED` | `1.4` | Hệ số nhịp dừng (video ~16 phút); `0.15` để chạy thử nhanh (~3 phút) |
 | `OUT` | `docs/demo/video` | Thư mục kết quả |
 | `HEADED` | (trống) | Đặt `1` để xem trình duyệt trong lúc quay |
+
+## Chạy thử kịch bản bảo vệ (14 cảnh)
+
+`chay-thu-bao-ve.mjs` đi hết 14 cảnh của `docs/demo/kich-ban-bao-ve.md`, mỗi người một tab, không quay video. Script dừng ở chỗ đầu tiên sai chữ, lưu
+`loi.png`, và cuối cùng in số lần bấm, số chữ gõ, số giây của từng cảnh. Mất khoảng 4 phút.
+
+Cần dữ liệu mới tạo: làm mục "Dự phòng: chạy trên máy cá nhân" của kịch bản (cơ sở dữ liệu `campusstay_baove`), rồi:
+
+```powershell
+cd scripts/demo-video
+node chay-thu-bao-ve.mjs
+```
+
+Khác buổi thật: B trả tiền bằng nút **Giả lập** thay cho chuyển khoản, và phần app điện thoại ở cảnh 12 gọi thẳng API mà app 1.3.0 gọi, nên **không thay được
+việc thử app trên máy thật**. Lời giải thích của AI không được kiểm tra.
+
+Script dùng `WEB`, `MAILPIT`, `PG_CONTAINER`, `MANAGER_PASSWORD`, `OUT`, `HEADED` như bảng trên, và thêm:
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `PG_DB` | `campusstay_baove` | Cơ sở dữ liệu mà backend đang dùng |
+| `TU_CANH`, `DEN_CANH` | `1`, `99` | Chỉ chạy một đoạn. Từ cảnh 2 trở đi thì dùng tiếp dữ liệu và phiên đăng nhập của lần chạy trước |
+| `KHONG_APP` | (trống) | Đặt `1` để cảnh 12 đi đường lùi: trả phòng tại quầy, không dùng điện thoại |
+| `CHANNEL` | (trống) | Đặt `msedge` để dùng Edge có sẵn thay cho Chromium của Playwright |
