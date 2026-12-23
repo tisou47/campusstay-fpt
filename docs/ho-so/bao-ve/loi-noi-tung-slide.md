@@ -145,7 +145,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 
 **Nói đầy đủ**
 
-> Nhóm em gom chức năng thành sáu nhóm. Cả sáu đều đã xong. Phần demo đi qua bốn nhóm đầu; hai nhóm còn lại nhóm em mở ngay nếu thầy cô muốn xem.
+> Nhóm em gom chức năng thành sáu nhóm. Cả sáu đều đã xong. Phần demo đi qua năm nhóm đầu; nhóm thứ sáu nhóm em mở ngay nếu thầy cô muốn xem.
 >
 > Nhóm một, đăng ký và thanh toán. Hệ thống không bán vượt số chỗ. Mỗi hóa đơn có mã QR riêng, sinh viên quét và chuyển khoản thì hóa đơn tự xác nhận, không ai phải duyệt tay.
 >
