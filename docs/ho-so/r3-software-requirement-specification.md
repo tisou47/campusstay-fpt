@@ -1428,7 +1428,7 @@ Prototype: the team did not keep a separate prototype file. The design direction
 | UI-53 | Đổi phòng (move request, swap invitation and answer) | App | Student | FR-52, FR-53 |
 | UI-54 | Nhận phòng muộn (late check-in request) | App | Student | FR-63 |
 | UI-55 | Báo đã chuyển khoản (payment report) | App | Student | FR-64 |
-| UI-56 | Quyền riêng tư (notice, own data, erasure request) | App | Student | FR-66, FR-67 |
+| UI-56 | Quyền riêng tư (notice, erasure request; the data file is downloaded on the web) | App | Student | FR-66, FR-67 |
 | UI-57 | Ngày gia đình (register relatives) | App | Student | FR-70 |
 | UI-58 | Thông báo (notifications and announcements) | Student web | Student | FR-45, FR-55 |
 

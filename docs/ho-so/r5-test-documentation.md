@@ -182,7 +182,7 @@ RUN-16 to RUN-18 repeat the three commands, one after the other, on the product 
 | Use cases completed, number | ≥ 20 | 59 (31 in `v3.0.0`) | Yes |
 | Open Critical defects | ≤ 1 | 0 | Yes |
 | Open Major defects | ≤ 3 | 1 | Yes |
-| Number of test cases | ≥ 218 committed | 270 | Yes |
+| Number of test cases | ≥ 218 committed | 237 for the committed items, 270 in the register | Yes |
 | Test cases passed | ≥ 75% | 99.6% (269 of 270; the sheet rounds to 100%) | Yes |
 | Mandatory features whose main-path test passes | ≥ 75% | 100% (20 of 20) | Yes |
 | Test cases automated in CI | ≥ 50% | 85.2% (230 of 270; the sheet rounds to 85%) | Yes (RUN-20, RUN-22) |
@@ -303,7 +303,8 @@ Coverage is counted by conditions, not by tests: every Must functional requireme
 |---|---|---|---|---|
 | Must functional requirements (Report 3 section 4.3) | 28 | 28 | 0 | 0 |
 | Business rules in force (Report 3 section 3 lists 149, three of them withdrawn) | 146 | 114 | 32 | 0 |
-| State transitions (Report 3 section 4.4) | 66 | 66 | 0 | 0 |
+| State transitions of the defence version (Report 3 section 4.4, TR-01 to TR-66) | 66 | 66 | 0 | 0 |
+| State transitions added after `v3.0.0` (TR-67 to TR-101) | 35 | 9 | 26 | 0 |
 | Non-functional requirements with a threshold | 8 | 8 (7 met) | 0 | 0 |
 | Conditions of the component test design | 10 functions | 45 cases | 0 | 0 |
 
@@ -452,8 +453,8 @@ The modules added after `v3.0.0` bring 63 business rules and the Should requirem
 | BR-TT-17 | FR-79 | TC-243: `ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` | Passed |
 | BR-TT-18 | FR-78 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` | Passed |
 | BR-TT-19 | FR-78 | TC-244: `ReconciliationIT.whoComparesTheTransfersTheyRecorded_isPointedOut` | Passed |
-| BR-XP-09 | FR-52, FR-53 | TC-245: `AdminRoomChangeIT.approvesMove` | Passed |
-| BR-XP-10 | FR-52, FR-53 | TC-246: `AdminRoomChangeIT.approvesSwap` | Passed |
+| BR-XP-09 | FR-52 | TC-245: `AdminRoomChangeIT.approvesMove` | Passed |
+| BR-XP-10 | FR-53 | TC-246: `AdminRoomChangeIT.approvesSwap` | Passed |
 | BR-NP-13 | FR-63 | TC-247: `LateCheckInIT.approvedHoldsUntilTheDay` | Passed |
 | BR-RT-01 | FR-66 | `PrivacyIT.notice_isRememberedPerVersion_andBlocksNothing` | Passed |
 | BR-RT-02 | FR-66 | TC-248: `PrivacyIT.export_hasEverythingOfTheStudent_andNothingOfOthers` | Passed |
@@ -467,7 +468,7 @@ The modules added after `v3.0.0` bring 63 business rules and the Should requirem
 | BR-TB-03 | FR-54, FR-55 | `AnnouncementPushIT.eachPhoneOnce` | Passed |
 | BR-CD-01 | FR-56 | TC-253: `TerminationIT.managerDecides` | Passed |
 | BR-CD-02 | FR-56 | TC-254: `TerminationNextTermIT.paidApplicationIsCancelled_allMoneyGoesBack` | Passed |
-| BR-CD-03 | FR-56 | `TerminationBlocksIT.registrationAndRenewal` | Passed |
+| BR-CD-03 | FR-52, FR-53, FR-56 | `TerminationBlocksIT.registrationAndRenewal` | Passed |
 | BR-CD-04 | FR-57 | `TerminationCheckOutIT.staffCheckOutUsesTheDecisionsReason` | Passed |
 | BR-CD-05 | FR-57 | TC-255: `TerminationOverdueIT.remindsOncePerDayUntilTheyLeave` | Passed |
 | BR-TS-01 | FR-58 | TC-256: `RoomTypeItemsIT.applyAddsOnlyWhatIsMissing_andTwiceAddsNothing` | Passed |
@@ -493,7 +494,7 @@ The modules added after `v3.0.0` bring 63 business rules and the Should requirem
 | BR-NV-06 | FR-74 | `TicketQueueIT.lockingAnAccount_sendsItsUnfinishedTicketsBackToTheQueue` | Passed |
 | BR-NV-07 | FR-74 | TC-265: `TicketQueueIT.transferring_movesEveryUnfinishedTicket_keepingItsStatus_orSendsThemAllBack` | Passed |
 | BR-NV-08 | FR-51, FR-74 | `TicketQueueIT.notFixedAfterAll_goesBackToTheHolder_onlyIfTheyStillWork` | Passed |
-| BR-NV-09 | FR-73, FR-74 | `StaffingIT.everyChange_isAudited` | Passed |
+| BR-NV-09 | FR-72, FR-73, FR-74 | `StaffingIT.everyChange_isAudited` | Passed |
 | BR-DB-01 | FR-75 | `TermHistoryIT.closedTerm_everyoneCheckedOut_stillHasItsResidents_andOnlyThoseWhoCheckedIn` | Passed |
 | BR-DB-02 | FR-75 | `TermHistoryIT.closingTheTerm_snapshotsBeds_laterBedsDoNotChangeHistory` | Passed |
 | BR-DB-03 | FR-76 | TC-266: `PastTermIT.create_list_update_delete_eachLogged` | Passed |
@@ -506,3 +507,45 @@ The modules added after `v3.0.0` bring 63 business rules and the Should requirem
 | BR-DB-10 | FR-75, FR-76 | `PastTermIT.roles_managerWrites_accountantReads_othersNot` | Passed |
 
 Table: Business rules added after v3.0.0 and their tests
+
+The added modules also bring four life cycles (repair ticket, room change request, room check, difference of a reconciliation) with 35 transitions. They are not committed items. Each is checked by an automated test that passed in RUN-22 and RUN-23.
+
+| TR | Test |
+|---|---|
+| TR-67 | `StudentMaintenanceIT.createsOpenTicketForOwnRoom` |
+| TR-68 | `StaffTicketIT.opensOncePerAsset`, `CheckRunIT.savingTellsTheRegister` |
+| TR-69 | `TicketQueueIT.aWaitingTicket_goesToWhoeverIsOnDutyInItsBuilding_butStaysOpen_andTheStudentSeesNothingOfIt` |
+| TR-70 | `AdminMaintenanceIT.staffTakesOpen` |
+| TR-71 | `AdminMaintenanceIT.managerAssignsAndReassigns` |
+| TR-72 | `AdminMaintenanceIT.onlyHolderOrManagerResolves` |
+| TR-73 | `StaffTicketIT.resolvingClosesAtOnce` |
+| TR-74 | `MaintenanceConfirmIT.reporterConfirms` |
+| TR-75 | `MaintenanceConfirmIT.autoCloseIsIdempotent` |
+| TR-76 | `MaintenanceConfirmIT.reopenClearsDeadline` |
+| TR-77 | `CheckRunIT.ticketWaitingForTheStudentIsReopened` |
+| TR-78 | `TicketQueueIT.lockingAnAccount_sendsItsUnfinishedTicketsBackToTheQueue` |
+| TR-79 | `StudentMaintenanceIT.cancelOnlyWhileOpen` |
+| TR-80 | `AdminMaintenanceIT.managerCancelsWithReason` |
+| TR-81 | `StudentRoomChangeIT.sendsMoveRequest` |
+| TR-82 | `StudentRoomChangeIT.inviteAndAccept` |
+| TR-83 | `StudentRoomChangeIT.inviteAndAccept` |
+| TR-84 | `StudentRoomChangeIT.declineAndCancel` |
+| TR-85 | `StudentRoomChangeIT.declineAndCancel` |
+| TR-86 | `RoomChangeExpireIT.expiresUnansweredInvite` |
+| TR-87 | `RoomChangeExpireIT.staleRequestClosesAndFreesStudent` |
+| TR-88 | `AdminRoomChangeIT.approvesMove` |
+| TR-89 | `AdminRoomChangeIT.approvesSwap` |
+| TR-90 | `AdminRoomChangeIT.rejectNeedsNote` |
+| TR-91 | `RoomCheckJobIT.opensOnTheDay` |
+| TR-92 | `CheckRunIT.savingTellsTheRegister` |
+| TR-93 | `CheckRunIT.unreachableThenDone` |
+| TR-94 | `CheckRunIT.everythingChecked_noFollowUp` |
+| TR-95 | `CheckRunIT.submitAsksFirst` |
+| TR-96 | `CheckRunIT.followUpHasNoFollowUp` |
+| TR-97 | `ReconciliationIT.comparesAndKeepsOnlyTheDifferences` |
+| TR-98 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` |
+| TR-99 | `ReconciliationIT.recordingAMissingTransfer_paysTheInvoice_andSepayLaterAddsNothing` |
+| TR-100 | `ReconciliationIT.whoRecordedByHand_cannotCloseTheirOwn` |
+| TR-101 | `ReconciliationIT.comparingAgain_replacesTheOpenOnes_andKeepsTheClosedOnes` |
+
+Table: State transitions added after v3.0.0 and their tests
