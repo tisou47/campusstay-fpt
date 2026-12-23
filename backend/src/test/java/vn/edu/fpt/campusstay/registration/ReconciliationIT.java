@@ -131,6 +131,48 @@ class ReconciliationIT extends PaymentTestBase {
         upload("07/12/2026;FT4;;3.000.000;SEVQR " + code + "\n").andExpect(jsonPath("$.run.matched").value(1)).andExpect(jsonPath("$.items", hasSize(0)));
     }
 
+    /** The bank and SePay may give one transfer two references. */
+    @Test
+    void sepayLaterUnderAnotherReference_waitsForAPerson() throws Exception {
+        upload("07/12/2026;FT4;;1.000.000;SEVQR " + code + "\n");
+        act(accountant, item("MISSING"), "record", into(invoice)).andExpect(status().isOk());
+        long late = sepay("9", "MBVCB.1", 1_000_000, "SEVQR " + code, "2026-12-08T02:00:00Z");
+        assertThat(jdbc.sql("SELECT result || chr(32) || note FROM payment_transactions WHERE id = ?").param(late).query(String.class).single())
+                .startsWith("UNMATCHED ").contains("FT4", code);
+        assertThat(money(invoiceOf(app).get("paid_amount"))).isEqualByComparingTo("1000000");
+        // Another amount, or another day, is another transfer.
+        sepay("10", "MBVCB.2", 500_000, "SEVQR " + code, "2026-12-08T02:00:00Z");
+        sepay("11", "MBVCB.3", 1_000_000, "SEVQR " + code, "2026-12-09T02:00:00Z");
+        assertThat(money(invoiceOf(app).get("paid_amount"))).isEqualByComparingTo("2500000");
+    }
+
+    @Test
+    void sepayAfterTheComparisonUnderAnotherReference_mustBeComparedAgain() throws Exception {
+        String row = "07/12/2026;FT4;;1.000.000;SEVQR " + code + "\n";
+        upload(row);
+        long item = item("MISSING");
+        clock.set(clock.instant().plusSeconds(60));
+        sepay("9", "MBVCB.1", 1_000_000, "SEVQR " + code, "2026-12-07T02:00:00Z");
+        act(accountant, item, "record", into(invoice)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COMPARE_AGAIN"));
+        assertThat(money(invoiceOf(app).get("paid_amount"))).isEqualByComparingTo("1000000");
+        upload(row).andExpect(jsonPath("$.run.matched").value(1)).andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    /** Recorded late on 30/11, dated 01/12 by the bank: one difference, whichever month is compared. */
+    @Test
+    void aDifferenceAcrossMidnight_isOneInBothRanges() throws Exception {
+        sepay("1", "FT1", 200, "x", "2026-11-30T16:50:00Z");
+        String row = "01/12/2026;FT1;;190;x\n";
+        upload(accountant, row, "2026-11-01", "2026-11-30").andExpect(status().isCreated()).andExpect(jsonPath("$.run.amountDiffers").value(1));
+        long november = item("AMOUNT_DIFFERS");
+        upload(row).andExpect(jsonPath("$.run.open").value(1));
+        assertThat(itemStatus(november)).isEqualTo("REPLACED");
+        act(manager, item("AMOUNT_DIFFERS"), "close", NOTE).andExpect(status().isOk());
+        upload(accountant, row, "2026-11-01", "2026-11-30").andExpect(jsonPath("$.run.open").value(0))
+                .andExpect(jsonPath("$.items[0].status").value("CLOSED"));
+        upload(row).andExpect(jsonPath("$.run.open").value(0));
+    }
+
     @Test
     void twoAccountantsAtOnce_recordOnce() throws Exception {
         upload("07/12/2026;FT4;;1.000.000;SEVQR " + code + "\n");

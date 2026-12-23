@@ -60,6 +60,8 @@ record BankStatement(List<Line> lines, int outgoing) {
 
     private record Header(int index, Map<Column, Integer> at) {}
 
+    /** The day the bank booked it, days later over a weekend: only used when the file has no transfer day. */
+    private static final Predicate<String> POSTED = h -> h.matches(".*ngay (hach toan|hieu luc).*");
     private static final int MAX_BYTES = 5 * 1024 * 1024;
     private static final int MAX_ROWS = 5000;
     private static final int HEADER_WITHIN = 50;
@@ -80,7 +82,9 @@ record BankStatement(List<Line> lines, int outgoing) {
             String text = utf8(bytes);
             List<List<String>> comma = SimpleCsv.parse(text);
             List<List<String>> semicolon = SimpleCsv.parse(text, ';');
-            return parse(header(semicolon).at().size() > header(comma).at().size() ? semicolon : comma);
+            List<List<String>> rows = header(semicolon).at().size() > header(comma).at().size() ? semicolon : comma;
+            refuseShifted(rows);
+            return parse(rows);
         }
         if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
             return parse(excel(bytes));
@@ -103,6 +107,30 @@ record BankStatement(List<Line> lines, int outgoing) {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** A CSV amount like 1,500,000 without quotes splits into more cells and would be read as 1. */
+    private static void refuseShifted(List<List<String>> rows) {
+        Header header = header(rows);
+        if (header.at().isEmpty()) {
+            return;
+        }
+        int width = named(rows.get(header.index()));
+        for (int i = header.index() + 1; i < rows.size(); i++) {
+            if (named(rows.get(i)) > width) {
+                throw invalid("Dòng " + (i + 1) + ": nhiều ô hơn dòng tiêu đề. Số tiền hay nội dung có dấu phẩy phải nằm trong ngoặc kép, "
+                        + "hoặc hãy dùng tệp Excel");
+            }
+        }
+    }
+
+    /** Cells up to the last one with text. */
+    private static int named(List<String> row) {
+        int n = row.size();
+        while (n > 0 && row.get(n - 1).isBlank()) {
+            n--;
+        }
+        return n;
     }
 
     private static BankStatement parse(List<List<String>> rows) {
@@ -171,7 +199,10 @@ record BankStatement(List<Line> lines, int outgoing) {
             String name = plain(row.get(c));
             for (Column column : Column.values()) {
                 if (column.named.test(name)) {
-                    at.putIfAbsent(column, c);
+                    Integer first = at.putIfAbsent(column, c);
+                    if (column == Column.DAY && first != null && POSTED.test(plain(row.get(first))) && !POSTED.test(name)) {
+                        at.put(column, c);
+                    }
                     break;
                 }
             }

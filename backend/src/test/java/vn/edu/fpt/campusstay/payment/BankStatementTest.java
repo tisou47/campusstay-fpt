@@ -61,6 +61,24 @@ class BankStatementTest {
         refused(HEADER + ";FT1;;5.000;Số tiền phòng kỳ 1\n", "Dòng 2");
     }
 
+    /** 1,500,000 without quotes would be read as 1. */
+    @Test
+    void moreCellsThanTheHeader_refuseACsv() {
+        String header = "Ngày giao dịch,Mã giao dịch,Ghi có,Nội dung\n";
+        refused(header + "12/11/2026,FT1,1,500,000,CS00000123\n", "Dòng 2", "ngoặc kép");
+        refused("Ngày giao dịch,Mã giao dịch,Ghi có,Nội dung,,\n12/11/2026,FT1,1,500,000,CS00000123\n", "Dòng 2");
+        assertThat(csv(header + "12/11/2026,FT1,\"1,500,000\",\"CS00000123, phong\"\n").lines().getFirst().amount()).isEqualByComparingTo("1500000");
+        assertThat(csv(",Ngày giao dịch,Mã giao dịch,Ghi có,Nội dung\n1,12/11/2026,FT1,5000,x\n").lines()).hasSize(1);
+    }
+
+    @Test
+    void theTransferDay_winsOverThePostingDay() {
+        assertThat(csv("Ngày hạch toán;Ngày giao dịch;Mã giao dịch;Ghi có;Nội dung\n16/11/2026;14/11/2026;FT1;5.000;x\n").lines().getFirst().day())
+                .isEqualTo(java.time.LocalDate.of(2026, 11, 14));
+        assertThat(csv("Ngày giao dịch;Ngày hiệu lực;Mã giao dịch;Ghi có;Nội dung\n14/11/2026;16/11/2026;FT1;5.000;x\n").lines().getFirst().day())
+                .isEqualTo(java.time.LocalDate.of(2026, 11, 14));
+    }
+
     @Test
     void bilingualHeaders_andTheCreditAccountIsNotTheAmount() {
         assertThat(csv("STT;Ngày GD/ Date;Mô tả/ Description;Tài khoản ghi có;Nợ/ Debit;Có/ Credit;Số tham chiếu/ Reference\n"

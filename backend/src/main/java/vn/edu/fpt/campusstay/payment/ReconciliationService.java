@@ -150,10 +150,15 @@ public class ReconciliationService {
 
     /** A difference someone already explained stays closed, unless two of this comparison look the same. */
     private void save(long id, List<Difference> differences, LocalDate from, LocalDate to) {
+        // A pair may straddle midnight at the edge of the range: another range then holds it under its other day.
+        Long[] pairs = differences.stream().filter(d -> d.line() != null && d.recorded() != null).map(d -> d.recorded().id())
+                .toArray(Long[]::new);
+        jdbc.sql("UPDATE bank_reconciliation_items SET status = 'REPLACED' WHERE status = 'OPEN' AND transaction_id = ANY (?)")
+                .param(pairs).update();
         Map<Key, Closed> closed = jdbc.sql("""
                         SELECT kind, transaction_id, bank_day, bank_reference, bank_amount, bank_content, note, decided_by, decided_at
-                        FROM bank_reconciliation_items WHERE status = 'CLOSED' AND day BETWEEN ? AND ? ORDER BY id""")
-                .params(from, to).query(Closed.class).list().stream()
+                        FROM bank_reconciliation_items WHERE status = 'CLOSED' AND (day BETWEEN ? AND ? OR transaction_id = ANY (?)) ORDER BY id""")
+                .params(from, to, pairs).query(Closed.class).list().stream()
                 .collect(Collectors.toMap(Closed::key, Function.identity(), (a, b) -> b));
         Map<Key, Long> alike = differences.stream().collect(Collectors.groupingBy(ReconciliationService::key, Collectors.counting()));
         for (Difference d : differences) {
@@ -205,6 +210,17 @@ public class ReconciliationService {
             throw new BusinessException(HttpStatus.NOT_FOUND, "INVOICE_NOT_FOUND", "Không tìm thấy hóa đơn");
         }
         payments.lockReference(item.bankReference());
+        payments.lockReference(jdbc.sql("SELECT code FROM invoices WHERE id = ?").param(invoiceId).query(String.class).single());
+        // SePay may have brought it since the comparison, under another reference.
+        if (jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM payment_transactions t
+                            JOIN bank_reconciliation_items i ON i.id = ? JOIN bank_reconciliations r ON r.id = i.reconciliation_id
+                            WHERE t.gateway <> 'MANUAL' AND t.invoice_id = ? AND t.amount = i.bank_amount AND t.created_at > r.created_at
+                              AND abs(CAST(t.received_at AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) - i.bank_day) <= 1)""")
+                .params(itemId, invoiceId).query(Boolean.class).single()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "COMPARE_AGAIN",
+                    "Sau lần đối soát này hệ thống vừa nhận một khoản cùng số tiền cho hóa đơn này. Hãy đối soát lại");
+        }
         InvoiceService.TransactionView tx = payments.recordByHand(item.bankReference(), item.bankAmount(), item.bankContent(),
                 dayStart(item.bankDay()), invoiceId);
         jdbc.sql("UPDATE bank_reconciliation_items SET status = 'RECORDED', transaction_id = ?, decided_by = ?, decided_at = ? WHERE id = ?")

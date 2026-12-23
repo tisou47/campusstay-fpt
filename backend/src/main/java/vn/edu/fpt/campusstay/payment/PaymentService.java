@@ -75,7 +75,8 @@ public class PaymentService {
      * delivered that transaction (a retry): nothing more is done. A second delivery arriving at the same moment waits
      * on the unique index until the first commits, then does nothing. A transfer the accountant already recorded by hand
      * (same bank reference and amount) becomes this one: no money is added. When the amount or the invoice named in the
-     * content differs, it stays UNMATCHED with a note: one of the two is wrong and only the accountant can tell.
+     * content differs, it stays UNMATCHED with a note: one of the two is wrong and only the accountant can tell. So does
+     * one that looks like a transfer recorded by hand under another reference (SePay's may differ from the statement's).
      */
     @Transactional
     public Optional<Long> receive(String gateway, String gatewayTxId, BigDecimal amount, String content,
@@ -123,6 +124,18 @@ public class PaymentService {
         Optional<Long> invoice = jdbc.sql("SELECT id FROM invoices WHERE code = ?").param(code).query(Long.class).optional();
         if (invoice.isEmpty()) {
             note(id.get(), "Không có hóa đơn mã " + code);
+            return id;
+        }
+        lockReference(code);
+        Optional<String> twin = jdbc.sql("""
+                        SELECT gateway_tx_id FROM payment_transactions
+                        WHERE gateway = 'MANUAL' AND invoice_id = ? AND amount = ?
+                          AND abs(CAST(received_at AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date) - CAST(? AT TIME ZONE 'Asia/Ho_Chi_Minh' AS date)) <= 1
+                        ORDER BY id LIMIT 1""")
+                .params(invoice.get(), amount, Timestamp.from(receivedAt)).query(String.class).optional();
+        if (twin.isPresent()) {
+            note(id.get(), "Có thể là giao dịch mã " + twin.get() + " kế toán đã ghi tay vào hóa đơn " + code
+                    + " (cùng số tiền, lệch không quá 1 ngày), cần kiểm tra");
         } else {
             apply(id.get(), invoice.get());
         }
