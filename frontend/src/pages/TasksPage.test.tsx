@@ -50,3 +50,25 @@ test('quản lý tự quyết khiếu nại nên không có nhãn Chờ quản l
   await render('DORM_MANAGER')
   expect(document.body.textContent).not.toContain('Chờ quản lý')
 })
+
+const taskCalls = () => vi.mocked(api).mock.calls.map(([p]) => String(p)).filter((p) => p.startsWith('/admin/tasks'))
+
+test('someone with buildings sees their buildings\' tasks first, and may choose every building', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/admin/staffing/me') return { buildings: [{ id: 1, code: 'DOM_A' }] }
+    return path.startsWith('/admin/tasks') ? [dispute] : []
+  })
+  await render('DORM_STAFF')
+  expect(taskCalls().every((p) => p.includes('myBuildings=true'))).toBe(true)
+  expect(document.body.textContent).toContain('Tòa của tôi')
+})
+
+test('nobody\'s buildings: every building, no "Tòa của tôi"', async () => {
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path === '/admin/staffing/me') return { buildings: [] }
+    return path.startsWith('/admin/tasks') ? [dispute] : []
+  })
+  await render('DORM_STAFF')
+  expect(taskCalls().some((p) => p.includes('myBuildings'))).toBe(false)
+  expect(document.body.textContent).not.toContain('Tòa của tôi')
+})

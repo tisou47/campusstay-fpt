@@ -86,7 +86,9 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
               <Descriptions.Item label="Người báo">{reporterText(d.request)}</Descriptions.Item>
               {d.request.checkRunCode && <Descriptions.Item label="Đợt kiểm tra phòng">{d.request.checkRunCode}</Descriptions.Item>}
               <Descriptions.Item label="Báo lúc">{vnTime(d.request.createdAt)}</Descriptions.Item>
-              <Descriptions.Item label="Người giữ">{d.request.assigneeEmail ?? 'Chưa có'}</Descriptions.Item>
+              <Descriptions.Item label="Người giữ">
+                {d.request.assigneeEmail == null ? 'Chưa có' : d.request.status === 'OPEN' ? `${d.request.assigneeEmail} (chưa nhận)` : d.request.assigneeEmail}
+              </Descriptions.Item>
               <Descriptions.Item label="Cho phép vào phòng khi vắng mặt">{d.staffMayEnter ? 'Có' : 'Không'}</Descriptions.Item>
               {d.request.status === 'RESOLVED' && d.request.confirmBy && <Descriptions.Item label="Hạn sinh viên xác nhận">{vnTime(d.request.confirmBy)}</Descriptions.Item>}
             </Descriptions>

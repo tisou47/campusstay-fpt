@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -240,6 +241,7 @@ public abstract class OperationsTestBase extends IntegrationTest {
             case "GET" -> get(API + path);
             case "POST" -> post(API + path);
             case "PUT" -> put(API + path);
+            case "PATCH" -> patch(API + path);
             default -> delete(API + path);
         };
         if (json != null) {

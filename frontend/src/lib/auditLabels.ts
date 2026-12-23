@@ -90,6 +90,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   MAINTENANCE_REOPENED: 'Báo chưa sửa xong',
   MAINTENANCE_CLOSED: 'Đóng phiếu sửa chữa',
   MAINTENANCE_CANCELLED: 'Hủy phiếu sửa chữa',
+  MAINTENANCE_AUTO_ASSIGNED: 'Tự giao phiếu sửa chữa theo ca trực',
+  MAINTENANCE_RELEASED: 'Trả phiếu sửa chữa về hàng chờ',
+  STAFF_BUILDINGS_SET: 'Gán tòa cho nhân viên',
+  STAFF_SHIFTS_SET: 'Sửa ca trực',
+  STAFF_WEEK_RESET: 'Đưa tuần về mẫu ca trực',
 }
 
 export const AUDIT_TARGET_LABELS: Record<string, string> = {

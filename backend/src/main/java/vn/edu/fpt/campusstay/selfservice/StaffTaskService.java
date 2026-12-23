@@ -122,14 +122,18 @@ public class StaffTaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskView> list(Long buildingId, String type, String status, Boolean overdue) {
+    public List<TaskView> list(Long buildingId, String type, String status, Boolean overdue, boolean myBuildings) {
+        // Nobody's buildings: no filter (nhan-vien-theo-khu decision 8).
+        Long[] mine = myBuildings ? jdbc.sql("SELECT building_id FROM staff_buildings WHERE user_id = ?").param(CurrentUser.id())
+                .query(Long.class).list().toArray(Long[]::new) : new Long[0];
         return jdbc.sql(SELECT + " " + """
                         WHERE (CAST(:building AS bigint) IS NULL OR bu.id = :building)
+                          AND (cardinality(CAST(:mine AS bigint[])) = 0 OR bu.id = ANY (CAST(:mine AS bigint[])))
                           AND (CAST(:type AS text) IS NULL OR st.type = :type)
                           AND (CAST(:status AS text) IS NULL OR st.status = :status)
                           AND (CAST(:overdue AS boolean) IS NULL OR (st.status = 'OPEN' AND st.due_at < :now) = :overdue)
                         ORDER BY st.due_at, st.id LIMIT 500""")
-                .param("building", buildingId).param("type", type).param("status", status).param("overdue", overdue)
+                .param("building", buildingId).param("mine", mine).param("type", type).param("status", status).param("overdue", overdue)
                 .param("now", now()).query(TaskView.class).list();
     }
 

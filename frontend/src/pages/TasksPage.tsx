@@ -12,8 +12,8 @@ import { DataTable } from '../components/ui/DataTable'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryState } from '../components/ui/QueryState'
 import { StatusTag } from '../components/ui/StatusTag'
+import { useBuildingFilter } from '../lib/staffing'
 import { taskTypeLabel, vnTime } from '../lib/tasks'
-import { useCatalogs } from './RoomFormModal'
 
 const TYPES: TaskType[] = ['ROOM_CHECK', 'DOOR_CODE', 'DISPUTE', 'OVERSTAY_CONTACT']
 
@@ -31,9 +31,8 @@ function progress(t: StaffTask, manager: boolean) {
 
 /** Slice 13 spec 7: open tasks of the dorm staff; overdue ones in red; a row opens the screen that does it. */
 export function TasksPage() {
-  const { buildings } = useCatalogs()
   const [search, setSearch] = useSearchParams()
-  const [buildingId, setBuildingId] = useState<number>()
+  const building = useBuildingFilter(true)
   const [type, setType] = useState<TaskType | undefined>((search.get('type') as TaskType | null) ?? undefined)
   const [checking, setChecking] = useState<StaffTask | null>(null)
   const [coding, setCoding] = useState<StaffTask | null>(null)
@@ -44,12 +43,13 @@ export function TasksPage() {
   // Done ROOM_CHECKs still lead the manager to a check-out awaiting the student (split edits, slice 14).
   const [status, setStatus] = useState<'OPEN' | 'DONE'>('OPEN')
   const params = new URLSearchParams({ status })
-  if (buildingId) params.set('buildingId', String(buildingId))
+  building.apply(params)
   if (type) params.set('type', type)
   if (overdue) params.set('overdue', 'true')
   const tasks = useQuery({
     queryKey: ['tasks', params.toString()],
     queryFn: () => api<StaffTask[]>(`/admin/tasks?${params}`),
+    enabled: building.ready,
   })
   const open = (t: StaffTask) => {
     // OVERSTAY_CONTACT opens nothing: call the student; the task ends when they check out.
@@ -62,8 +62,8 @@ export function TasksPage() {
     <Space orientation="vertical" size="large" style={{ width: '100%' }}>
       <PageHeader title="Việc cần làm" />
       <Space wrap>
-        <Select allowClear placeholder="Tòa" aria-label="Tòa" style={{ width: 160 }} value={buildingId} onChange={setBuildingId}
-          options={buildings.map((b) => ({ value: b.id, label: b.code }))} />
+        <Select allowClear placeholder="Tòa" aria-label="Tòa" style={{ width: 160 }} value={building.value} onChange={building.onChange}
+          options={building.options} />
         <Select allowClear placeholder="Loại việc" aria-label="Loại việc" style={{ width: 260 }} value={type} onChange={setType}
           options={TYPES.map((t) => ({ value: t, label: taskTypeLabel(t) }))} />
         <Select aria-label="Trạng thái việc" style={{ width: 140 }} value={status} onChange={setStatus}

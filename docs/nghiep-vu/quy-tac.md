@@ -243,6 +243,20 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-GD-04 | Khách còn ở trong 15 phút sau khi khung kết thúc thì sinh viên được nhắc một lần. Không trừ điểm uy tín. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.4 | — | `GuestOverdueJob` | Đang chạy |
 | BR-GD-05 | Chỉ giữ họ tên, quan hệ, năm sinh của khách; tự xóa sau `GUEST_KEEP_DAYS` ngày kể từ ngày gia đình, và xóa ngay khi sinh viên được ẩn danh. Tên khách không vào nhật ký hay thông báo. Giờ vào, ra được giữ để đếm. | Leader 23/12/2026: đặc tả ngay-gia-dinh §5.6 | `GUEST_KEEP_DAYS` (90) | `GuestPurgeJob`, `PrivacyService.approve` | Đang chạy |
 
+## Nhân viên theo khu, lịch trực (`NV`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-NV-01 | Quản lý KTX gán tòa cho cán bộ hoặc quản lý KTX; một người nhiều tòa, một tòa nhiều người. Tòa không phải là quyền: ai cũng nhận, giao, sửa được phiếu của mọi tòa như trước. Tòa ngừng dùng thì không gán thêm được, người đã có thì giữ. | Leader 23/12/2026: đặc tả nhan-vien-theo-khu §5.1 | — | `staffing/StaffingService.setBuildings` | Đang chạy |
+| BR-NV-02 | Mỗi người có một mẫu tuần gồm các ca (thứ, giờ bắt đầu, giờ kết thúc; kết thúc sớm hơn bắt đầu là ca qua đêm). Lưu mẫu có hiệu lực từ thứ Hai tuần này, tuần đã qua giữ nguyên. Quản lý sửa riêng được từng tuần chưa qua, để trống là nghỉ cả tuần, có thể trở về mẫu. | Leader 23/12/2026: đặc tả §5.2, kế hoạch quyết định 1 | — | `StaffingService`, `staffing/StaffRoster.effective` | Đang chạy |
+| BR-NV-03 | Ca của một người không chồng giờ nhau, kể cả đêm Chủ nhật với sáng thứ Hai, và tuần sửa riêng với tuần trước, tuần sau. Ca có giờ bắt đầu bằng giờ kết thúc bị từ chối; tối đa 21 ca một tuần. | Leader 23/12/2026: đặc tả §5.2, kế hoạch quyết định 2, 3 | — | `staffing/Shifts` | Đang chạy |
+| BR-NV-04 | Đang trực là giờ máy chủ (giờ Việt Nam) nằm trong một ca, từ đúng giờ bắt đầu tới trước giờ kết thúc; ca qua đêm của tuần trước vẫn tính sang thứ Hai. | Leader 23/12/2026: đặc tả §5.2.6 | — | `Shifts.onDuty`, `StaffRoster.onDuty` | Đang chạy |
+| BR-NV-05 | Mỗi phút, phiếu sửa chữa Chờ xử lý chưa ai giữ được giao cho người của tòa đó đang trực và giữ ít phiếu chưa xong nhất (bằng nhau thì theo mã tài khoản); khẩn trước, cũ trước. Phiếu vẫn ở Chờ xử lý, sinh viên không được báo và không thấy người giữ cho tới khi có người bấm Nhận. Không ai trực thì phiếu chờ ca sau. Phiếu đã giao không tự chuyển giữa các ca. | Leader 23/12/2026: đặc tả §5.3, kế hoạch quyết định 4 | — | `maintenance/TicketQueue.assignWaiting`, `MaintenanceAssignJob` | Đang chạy |
+| BR-NV-06 | Người giữ bị khóa tài khoản, mất cả hai vai trò KTX, hoặc bị bỏ khỏi tòa: phiếu chưa sửa xong của họ (ở tòa đó) về Chờ xử lý, không người giữ, không báo sinh viên. Khóa tài khoản không xóa tòa và ca. | Leader 23/12/2026: đặc tả §5.4.1, kế hoạch quyết định 6, 7 | — | `TicketQueue.release`, `auth/AccountService` | Đang chạy |
+| BR-NV-07 | Quản lý chuyển một lần mọi phiếu chưa sửa xong của một người sang người khác đang hoạt động, giữ nguyên trạng thái, hoặc trả hết về hàng chờ; hết hoặc không gì. Được cả khi người đó đã bị khóa. | Leader 23/12/2026: đặc tả §5.4.2, kế hoạch quyết định 7, 8 | — | `TicketQueue.transfer` | Đang chạy |
+| BR-NV-08 | Sinh viên hoặc đợt kiểm tra phòng báo "chưa sửa xong" mà người giữ không còn làm được (bị khóa, hoặc không còn vai trò cán bộ, quản lý KTX, quản trị) thì phiếu về hàng chờ. Đã rời tòa nhưng còn làm thì phiếu vẫn về người đó. | Leader 23/12/2026: đặc tả §5.4.3, kế hoạch quyết định 5 | — | `MaintenanceService.reopen`, `reopenOrOpenByStaff` | Đang chạy |
+| BR-NV-09 | Gán tòa, sửa ca, đưa tuần về mẫu, tự giao, trả phiếu và chuyển việc đều ghi nhật ký; tự giao ghi người làm là hệ thống. | Leader 23/12/2026: đặc tả §5.6 | — | `StaffingService`, `TicketQueue` | Đang chạy |
+
 ## Nhật ký kiểm toán (`NK`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |

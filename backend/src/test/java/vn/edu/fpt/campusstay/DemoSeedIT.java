@@ -330,7 +330,46 @@ class DemoSeedIT extends IntegrationTest {
         org.assertj.core.api.Assertions.assertThat(rows).containsExactly(
                 "ketoan@campusstay.test ACCOUNTANT true",
                 "quanly@campusstay.test DORM_MANAGER true",
+                "quay2@campusstay.test DORM_STAFF true",
                 "quay@campusstay.test DORM_STAFF true");
+    }
+
+    /** Nhân viên theo khu: one building and one shift a day each; a rerun keeps what a manager changed. */
+    @Test
+    void demoStaffing_morningAndAfternoon_andReseedKeepsChanges() throws Exception {
+        String plan = """
+                SELECT u.email || ' ' || b.code || ' ' || count(*) || ' ' || min(sh.starts_at)::text || '-' || max(sh.ends_at)::text
+                FROM users u JOIN staff_buildings sb ON sb.user_id = u.id JOIN buildings b ON b.id = sb.building_id
+                JOIN staff_schedules s ON s.user_id = u.id AND s.is_template AND s.week_start = DATE '2026-01-05'
+                JOIN staff_shifts sh ON sh.schedule_id = s.id
+                WHERE u.email LIKE '%@campusstay.test' GROUP BY u.email, b.code ORDER BY u.email""";
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql(plan).query(String.class).list()).containsExactly(
+                "quay2@campusstay.test DOM_B 7 14:00:00-22:00:00",
+                "quay@campusstay.test DOM_A 7 06:00:00-14:00:00");
+
+        String seed = new String(getClass().getResourceAsStream("/db/demo/R__demo_data.sql").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        int start = seed.indexOf("INSERT INTO staff_buildings");
+        int withAt = seed.indexOf("WITH seeded AS", start);
+        String buildings = seed.substring(start, seed.indexOf(";", start));
+        String shifts = seed.substring(withAt, seed.indexOf(";", withAt));
+        String quay = "SELECT id FROM users WHERE email = 'quay@campusstay.test'";
+        String count = "SELECT count(*) FROM %s WHERE user_id = (" + quay + ")";
+        try {
+            jdbc.sql("DELETE FROM staff_buildings WHERE user_id = (" + quay + ")").update();
+            jdbc.sql("DELETE FROM staff_shifts WHERE schedule_id IN (SELECT id FROM staff_schedules WHERE user_id = (" + quay + "))").update();
+            jdbc.sql(buildings).update();
+            jdbc.sql(shifts).update();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(count.formatted("staff_buildings")).query(Long.class).single()).isZero();
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(count.formatted("staff_schedules")).query(Long.class).single()).isEqualTo(1);
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM staff_shifts WHERE schedule_id IN (SELECT id FROM staff_schedules WHERE user_id = (" + quay + "))")
+                    .query(Long.class).single()).isZero();
+        } finally {
+            // Back to what the seed made, for the other tests.
+            jdbc.sql("DELETE FROM staff_schedules WHERE user_id = (" + quay + ")").update();
+            jdbc.sql(buildings).update();
+            jdbc.sql(shifts).update();
+        }
     }
 
     @Test

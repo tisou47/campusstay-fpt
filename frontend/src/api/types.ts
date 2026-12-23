@@ -1526,3 +1526,37 @@ export interface DeskGuest extends FamilyGuest {
   checkedOutAt: string | null
   canCheckIn: boolean
 }
+
+// ---- Nhân viên theo khu, lịch trực (spec 2026-12-23-nhan-vien-theo-khu) ----
+
+/** weekday 1 = Thứ Hai … 7 = Chủ nhật; a shift ending at or before its start runs into the next day. */
+export interface Shift {
+  weekday: number
+  startsAt: string
+  endsAt: string
+}
+
+export interface BuildingRef {
+  id: number
+  code: string
+}
+
+export interface StaffPerson {
+  id: number
+  fullName: string | null
+  email: string
+  onDuty: boolean
+  heldTickets: number
+  buildings: BuildingRef[]
+  /** This week has its own shifts instead of the template. */
+  custom: boolean
+  shifts: Shift[]
+  template: Shift[]
+}
+
+export interface StaffingBoard {
+  week: string
+  editable: boolean
+  people: StaffPerson[]
+  gaps: { buildingId: number; buildingCode: string; kind: 'NO_STAFF' | 'NO_SHIFT' }[]
+}

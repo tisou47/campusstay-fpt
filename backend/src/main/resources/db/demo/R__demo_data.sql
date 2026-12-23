@@ -159,8 +159,30 @@ INSERT INTO users (email, roles, full_name, enabled)
 SELECT v.email, v.roles, v.full_name, TRUE
 FROM (VALUES ('quay@campusstay.test', ARRAY['DORM_STAFF'], 'Nguyễn Thị Quầy'),
              ('quanly@campusstay.test', ARRAY['DORM_MANAGER'], 'Trần Văn Quản'),
-             ('ketoan@campusstay.test', ARRAY['ACCOUNTANT'], 'Lê Thị Toán')) AS v (email, roles, full_name)
+             ('ketoan@campusstay.test', ARRAY['ACCOUNTANT'], 'Lê Thị Toán'),
+             ('quay2@campusstay.test', ARRAY['DORM_STAFF'], 'Phạm Văn Chiều')) AS v (email, roles, full_name)
 WHERE NOT EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = v.email);
+
+-- Nhân viên theo khu (đặc tả nhan-vien-theo-khu): quầy trực ca sáng 06:00–14:00 ở tòa A, quầy 2 ca chiều 14:00–22:00
+-- ở tòa B, cả bảy ngày, mẫu từ 05/01/2026. Chỉ gieo cho người chưa từng có lịch: nạp lại không ghi đè tòa, ca đã sửa.
+INSERT INTO staff_buildings (user_id, building_id)
+SELECT u.id, b.id
+FROM (VALUES ('quay@campusstay.test', 'DOM_A'), ('quay2@campusstay.test', 'DOM_B')) AS v (email, building)
+JOIN users u ON lower(u.email) = v.email JOIN buildings b ON b.code = v.building
+WHERE NOT EXISTS (SELECT 1 FROM staff_schedules s WHERE s.user_id = u.id)
+ON CONFLICT DO NOTHING;
+
+WITH seeded AS (
+    INSERT INTO staff_schedules (user_id, week_start, is_template)
+    SELECT u.id, DATE '2026-01-05', TRUE FROM users u
+    WHERE lower(u.email) IN ('quay@campusstay.test', 'quay2@campusstay.test')
+      AND NOT EXISTS (SELECT 1 FROM staff_schedules s WHERE s.user_id = u.id)
+    RETURNING id, user_id)
+INSERT INTO staff_shifts (schedule_id, weekday, starts_at, ends_at)
+SELECT seeded.id, d,
+       CASE lower(u.email) WHEN 'quay@campusstay.test' THEN TIME '06:00' ELSE TIME '14:00' END,
+       CASE lower(u.email) WHEN 'quay@campusstay.test' THEN TIME '14:00' ELSE TIME '22:00' END
+FROM seeded JOIN users u ON u.id = seeded.user_id CROSS JOIN generate_series(1, 7) d;
 
 -- Lát 3, lát 9 — GIẢ LẬP: lịch demo cố định. Giờ nghiệp vụ của dữ liệu mới nạp là 03/11/2026 08:00 (cuối file):
 -- Fall2026 đang diễn ra; Spring2027 đang mở GIA HẠN (01/11 08:00 → 05/11 17:00), đăng ký mới từ 05/11 18:00 tới

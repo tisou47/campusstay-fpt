@@ -153,3 +153,58 @@ test('a ticket a room check opened: the reporter is the staff, with the run it c
   expect(document.body.textContent).toContain('KP-000012')
   expect(document.body.textContent).not.toContain('null')
 })
+
+const withMe = (buildings: { id: number; code: string }[] | Error) => {
+  const base = vi.mocked(api).getMockImplementation()!
+  vi.mocked(api).mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === '/admin/staffing/me') {
+      if (buildings instanceof Error) throw buildings
+      return { buildings }
+    }
+    return base(path, init)
+  })
+}
+const listCalls = () => vi.mocked(api).mock.calls.map(([p]) => String(p)).filter((p) => p.startsWith('/admin/maintenance-requests?'))
+const renderAt = async (url: string) => {
+  await act(async () => root.render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[url]}><App><MaintenancePage /></App></MemoryRouter></QueryClientProvider>))
+  await vi.waitFor(() => expect(document.body.textContent).toContain('SC-000001'))
+}
+
+test('someone with buildings starts on "Tòa của tôi"', async () => {
+  withMe([{ id: 1, code: 'DOM_A' }])
+  await renderAt('/maintenance')
+  expect(listCalls().every((p) => p.includes('myBuildings=true'))).toBe(true)
+  expect(document.body.textContent).toContain('Tòa của tôi')
+})
+
+test('nobody\'s buildings, or the list of them failing: every building as before', async () => {
+  withMe(new Error('down'))
+  await renderAt('/maintenance')
+  expect(listCalls().some((p) => p.includes('myBuildings'))).toBe(false)
+  expect(document.body.textContent).not.toContain('Tòa của tôi')
+})
+
+test('"Phiếu của tôi" comes from the address, and then the list is not narrowed to my buildings', async () => {
+  withMe([{ id: 1, code: 'DOM_A' }])
+  await renderAt('/maintenance?mine=true')
+  expect(listCalls().every((p) => p.includes('mine=true') && !p.includes('myBuildings'))).toBe(true)
+  expect((document.querySelector('input[aria-label="Phiếu của tôi"]') as HTMLInputElement).checked).toBe(true)
+  expect(document.body.textContent).toContain('Chưa sửa xong')
+})
+
+test('an OPEN ticket the shift gave someone says they have not taken it, and the history says how it came', async () => {
+  const given = { ...request, status: 'OPEN' as const }
+  vi.mocked(api).mockImplementation(async (path: string) => {
+    if (path.startsWith('/admin/maintenance-requests?')) return { items: [given], total: 1, page: 0, size: 20 }
+    if (path.startsWith('/admin/maintenance-requests/1')) {
+      return { ...detail(['TAKE']), request: given,
+        events: [{ at: '2026-11-02T14:16:00Z', actorLabel: 'Hệ thống', kind: 'AUTO_ASSIGNED', note: 'quay@campusstay.test' }] }
+    }
+    return []
+  })
+  await render()
+  await act(async () => (document.querySelector('[data-testid="open-1"]') as HTMLElement).click())
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Tự giao theo ca trực'))
+  expect(document.body.textContent).toContain('quay@campusstay.test (chưa nhận)')
+})
