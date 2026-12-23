@@ -1,0 +1,16 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide empty description
+title Check run (check_runs.status) and its rooms
+[*] --> OPEN : scheduler opens it on the day\n[previous run of the schedule\nsubmitted (BR-KT-01)]\n/ list of rooms fixed
+state OPEN {
+  [*] --> PENDING
+  PENDING --> DONE : staff save the room\n[register unchanged (BR-KT-03)]\n/ register updated, tickets opened
+  PENDING --> UNREACHABLE : staff cannot get in
+  UNREACHABLE --> DONE : staff save the room later
+}
+OPEN --> SUBMITTED : staff submit\n[rooms left: confirmed (BR-KT-05)]\n/ rooms left go to a 3-day\nmake-up run, unless this\nis a make-up run
+SUBMITTED --> [*]
+@enduml
