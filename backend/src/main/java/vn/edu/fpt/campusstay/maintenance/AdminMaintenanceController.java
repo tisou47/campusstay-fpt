@@ -73,6 +73,16 @@ public class AdminMaintenanceController {
         return maintenance.resolve(id, body.note());
     }
 
+    @PostMapping("/{id}/confirm-damage")
+    RequestDetail confirmDamage(@PathVariable long id) {
+        return maintenance.confirmDamage(id);
+    }
+
+    @PostMapping("/{id}/not-damaged")
+    RequestDetail notDamaged(@PathVariable long id, @Valid @RequestBody ReasonInput body) {
+        return maintenance.notDamaged(id, body.reason());
+    }
+
     @PostMapping("/{id}/cancel")
     RequestDetail cancel(@PathVariable long id, @Valid @RequestBody ReasonInput body) {
         return maintenance.cancelByManager(id, body.reason());

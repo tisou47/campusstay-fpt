@@ -1198,7 +1198,7 @@ export interface AuditCheck {
 export type MaintenanceStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'CANCELLED'
 export type MaintenanceCategory = 'ELECTRICAL' | 'PLUMBING' | 'FURNITURE' | 'OTHER'
 export type MaintenanceUrgency = 'NORMAL' | 'URGENT'
-export type MaintenanceAction = 'CANCEL' | 'CONFIRM' | 'REOPEN' | 'TAKE' | 'ASSIGN' | 'NOTE' | 'RESOLVE'
+export type MaintenanceAction = 'CANCEL' | 'CONFIRM' | 'REOPEN' | 'TAKE' | 'ASSIGN' | 'NOTE' | 'RESOLVE' | 'CONFIRM_DAMAGE' | 'NOT_DAMAGED'
 
 export interface MaintenanceRequest {
   id: number

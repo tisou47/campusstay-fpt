@@ -395,9 +395,7 @@ public class MaintenanceService {
         requireStaff();
         // Locked first: a reassignment that commits meanwhile must be seen before the holder check.
         Row row = lockRow(id);
-        if (!manager() && !Objects.equals(row.assigneeId(), CurrentUser.id())) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_ASSIGNEE", "Chỉ người đang giữ phiếu hoặc quản lý mới đánh dấu đã sửa");
-        }
+        requireHolder(row);
         Instant now = clock.instant();
         if (row.reporterStudentId() == null) { // nobody to confirm it
             move(id, "CLOSED", List.of("IN_PROGRESS"), "resolved_at = ?, closed_at = ?", Timestamp.from(now), Timestamp.from(now));
@@ -415,6 +413,60 @@ public class MaintenanceService {
                 Map.of("status", "RESOLVED", "confirmBy", confirmBy.toString()), null);
         notifier.resolved(id);
         return detailForStaff(id);
+    }
+
+    /** Seen on the spot: the thing the ticket names is broken, and the register now says so (BR-TS-05). */
+    @Transactional
+    public RequestDetail confirmDamage(long id) {
+        requireStaff();
+        Row row = lockRow(id);
+        requireHolder(row);
+        if (!canConfirmDamage(row, assetCondition(row, true))) {
+            throw invalidState();
+        }
+        event(id, CurrentUser.id(), "DAMAGE_CONFIRMED", null);
+        tellRegister(row, Condition.DAMAGED);
+        audit.record("MAINTENANCE_DAMAGE_CONFIRMED", AuditTarget.maintenance(id), null, Map.of("assetId", row.assetId()), null);
+        return detailForStaff(id);
+    }
+
+    /** Seen on the spot: nothing is broken. The ticket ends and the register stays as it is (BR-TS-05). */
+    @Transactional
+    public RequestDetail notDamaged(long id, String reason) {
+        requireStaff();
+        Row row = lockRow(id);
+        requireHolder(row);
+        if (!canSayNotDamaged(row, assetCondition(row, true))) {
+            throw invalidState();
+        }
+        move(id, "CANCELLED", List.of("IN_PROGRESS"), "cancel_reason = ?, closed_at = ?", reason.strip(), Timestamp.from(clock.instant()));
+        event(id, CurrentUser.id(), "NOT_DAMAGED", reason.strip());
+        audit.record("MAINTENANCE_CANCELLED", AuditTarget.maintenance(id), Map.of("status", row.status()),
+                Map.of("status", "CANCELLED"), reason.strip());
+        notifier.cancelled(id);
+        return detailForStaff(id);
+    }
+
+    private static boolean canConfirmDamage(Row row, String condition) {
+        return "IN_PROGRESS".equals(row.status()) && Condition.OK.name().equals(condition);
+    }
+
+    /** Not once the register says it is broken or gone: the ticket and the register would contradict each other. */
+    private static boolean canSayNotDamaged(Row row, String condition) {
+        return "IN_PROGRESS".equals(row.status()) && (condition == null || Condition.OK.name().equals(condition));
+    }
+
+    /** What the register says of the ticket's thing; null when it names none, or one no longer in the room. */
+    private String assetCondition(Row row, boolean lock) {
+        return row.assetId() == null ? null
+                : jdbc.sql("SELECT condition FROM room_assets WHERE id = ? AND removed_at IS NULL" + (lock ? " FOR UPDATE" : ""))
+                        .param(row.assetId()).query(String.class).optional().orElse(null);
+    }
+
+    private static void requireHolder(Row row) {
+        if (!manager() && !Objects.equals(row.assigneeId(), CurrentUser.id())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "NOT_ASSIGNEE", "Chỉ người đang giữ phiếu hoặc quản lý mới làm được thao tác này");
+        }
     }
 
     @Transactional
@@ -455,6 +507,13 @@ public class MaintenanceService {
                 actions.add("NOTE");
                 if (holder || manager) {
                     actions.add("RESOLVE");
+                    String condition = assetCondition(row, false);
+                    if (canConfirmDamage(row, condition)) {
+                        actions.add("CONFIRM_DAMAGE");
+                    }
+                    if (canSayNotDamaged(row, condition)) {
+                        actions.add("NOT_DAMAGED");
+                    }
                 }
                 if (manager) {
                     actions.addAll(List.of("ASSIGN", "CANCEL"));

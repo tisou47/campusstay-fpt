@@ -158,10 +158,10 @@ class AdminMaintenanceIT extends MaintenanceTestBase {
         Staff holder = staffUser(Role.DORM_STAFF);
         call(holder.token(), "POST", path(id, "take"), null).andExpect(status().isOk());
         call(holder.token(), "GET", ADMIN + "/" + id, null)
-                .andExpect(jsonPath("$.actions", containsInAnyOrder("NOTE", "RESOLVE")));
+                .andExpect(jsonPath("$.actions", containsInAnyOrder("NOTE", "RESOLVE", "NOT_DAMAGED")));
         call(staff, "GET", ADMIN + "/" + id, null).andExpect(jsonPath("$.actions", containsInAnyOrder("NOTE")));
         call(manager, "GET", ADMIN + "/" + id, null)
-                .andExpect(jsonPath("$.actions", containsInAnyOrder("ASSIGN", "NOTE", "RESOLVE", "CANCEL")));
+                .andExpect(jsonPath("$.actions", containsInAnyOrder("ASSIGN", "NOTE", "RESOLVE", "NOT_DAMAGED", "CANCEL")));
     }
 
     @Test

@@ -10,12 +10,13 @@ import { PhotoThumbs } from './PhotoThumbs'
 import { QueryState } from './ui/QueryState'
 import { StatusTag } from './ui/StatusTag'
 
-type TextAction = { path: 'notes' | 'resolve' | 'cancel'; field: 'note' | 'reason'; title: string; label: string; done: string; hint?: string }
+type TextAction = { path: 'notes' | 'resolve' | 'not-damaged' | 'cancel'; field: 'note' | 'reason'; title: string; label: string; done: string; hint?: string }
 
-const TEXT_ACTIONS: Record<'NOTE' | 'RESOLVE' | 'CANCEL', TextAction> = {
+const TEXT_ACTIONS: Record<'NOTE' | 'RESOLVE' | 'NOT_DAMAGED' | 'CANCEL', TextAction> = {
   NOTE: { path: 'notes', field: 'note', title: 'Ghi chú', label: 'Nội dung ghi chú', done: 'Đã lưu ghi chú', hint: 'Sinh viên xem được ghi chú này.' },
   RESOLVE: { path: 'resolve', field: 'note', title: 'Đã sửa xong', label: 'Kết quả sửa chữa', done: 'Đã báo sinh viên xác nhận' },
-  CANCEL: { path: 'cancel', field: 'reason', title: 'Hủy phiếu', label: 'Lý do hủy', done: 'Đã hủy phiếu' },
+  NOT_DAMAGED: { path: 'not-damaged', field: 'reason', title: 'Không hỏng', label: 'Lý do không hỏng', done: 'Đã hủy phiếu', hint: 'Phiếu sẽ bị hủy và sinh viên xem được lý do.' },
+  CANCEL: { path: 'cancel', field: 'reason', title: 'Hủy phiếu', label: 'Lý do hủy', done: 'Đã hủy phiếu', hint: 'Tình trạng món trong sổ tài sản không đổi.' },
 }
 
 /** One ticket for the dorm staff: what was reported, its history, and the buttons the backend allows (spec 2026-12-22 §4). */
@@ -73,6 +74,12 @@ export function MaintenanceDrawer({ id, onClose }: { id: number | null; onClose:
                 </Button>
               )}
               {d.actions.includes('RESOLVE') && <Button type="primary" onClick={() => openText(TEXT_ACTIONS.RESOLVE)}>Đã sửa xong</Button>}
+              {d.actions.includes('CONFIRM_DAMAGE') && (
+                <Button loading={act.isPending} onClick={() => act.mutate({ path: 'confirm-damage', done: 'Đã ghi món bị hỏng vào sổ tài sản' })}>
+                  Xác nhận hỏng
+                </Button>
+              )}
+              {d.actions.includes('NOT_DAMAGED') && <Button onClick={() => openText(TEXT_ACTIONS.NOT_DAMAGED)}>Không hỏng</Button>}
               {d.actions.includes('ASSIGN') && <Button onClick={() => { setAssignee(d.request.assigneeId ?? undefined); setAssigning(true) }}>Giao việc</Button>}
               {d.actions.includes('NOTE') && <Button onClick={() => openText(TEXT_ACTIONS.NOTE)}>Ghi chú</Button>}
               {d.actions.includes('CANCEL') && <Button danger onClick={() => openText(TEXT_ACTIONS.CANCEL)}>Hủy phiếu</Button>}

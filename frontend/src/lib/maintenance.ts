@@ -26,6 +26,8 @@ const EVENT: Record<string, string> = {
   AUTO_CLOSED: 'Tự đóng vì quá hạn xác nhận',
   AUTO_ASSIGNED: 'Tự giao theo ca trực',
   RELEASED: 'Trả về hàng chờ',
+  DAMAGE_CONFIRMED: 'Xác nhận hỏng',
+  NOT_DAMAGED: 'Kiểm tra thấy không hỏng',
 }
 
 export const statusLabel = (s: string) => STATUS[s]?.[0] ?? s

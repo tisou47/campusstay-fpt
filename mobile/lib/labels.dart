@@ -100,6 +100,8 @@ const maintenanceEvent = {
   'REOPENED': 'Báo chưa sửa xong',
   'CANCELLED': 'Hủy phiếu',
   'AUTO_CLOSED': 'Tự đóng vì quá hạn xác nhận',
+  'DAMAGE_CONFIRMED': 'Cán bộ xác nhận hỏng',
+  'NOT_DAMAGED': 'Cán bộ kiểm tra thấy không hỏng',
 };
 
 /// Bảng tin (spec 2026-12-22-bang-tin), same words as the web.

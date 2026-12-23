@@ -17,7 +17,7 @@ test('every code the backend uses has a label and a tone', () => {
     expect(statusTone(s)).toBeTruthy()
   }
   for (const c of CATEGORIES) expect(categoryLabel(c)).not.toBe(c)
-  for (const k of ['CREATED', 'TAKEN', 'ASSIGNED', 'NOTE', 'RESOLVED', 'CONFIRMED', 'REOPENED', 'CANCELLED', 'AUTO_CLOSED']) {
+  for (const k of ['CREATED', 'TAKEN', 'ASSIGNED', 'NOTE', 'RESOLVED', 'CONFIRMED', 'REOPENED', 'CANCELLED', 'AUTO_CLOSED', 'DAMAGE_CONFIRMED', 'NOT_DAMAGED']) {
     expect(eventLabel(k)).not.toBe(k)
   }
 })
