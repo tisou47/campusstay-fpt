@@ -250,7 +250,7 @@ Lát 24 thêm V21 (đợt tính điện nước theo kỳ). **Sao lưu trước 
 Lát 25 thêm V22 (bảng `credit_violations` cho điểm uy tín). V22 chỉ thêm bảng, không đổi dữ liệu cũ.
 
 - Màn **Cấu hình**, nhóm Đăng ký, có hai khóa mới: `CREDIT_START` = 100 (điểm ban đầu) và `CREDIT_MIN_TO_REGISTER` = 50 (dưới mức này thì không tạo được đơn gia hạn hay đơn mới). Mọi sinh viên bắt đầu ở 100.
-- Máy chạy profile `demo`: dữ liệu mẫu tự chạy lại khi cập nhật và thêm 2 vi phạm cho `IA170012` (điểm 45, dùng ở bước demo 2b) nếu bạn này chưa có vi phạm nào. Các bước demo khác chỉ đúng số trên dữ liệu vừa đặt lại; **hỏi BA trước khi đặt lại**.
+- Máy chạy profile `demo`: dữ liệu mẫu tự chạy lại khi cập nhật và thêm 2 vi phạm cho sinh viên điểm thấp (điểm 45) nếu bạn này chưa có vi phạm nào. Bạn này là `IA190012` từ bộ dữ liệu 24/12/2026, trước đó là `IA170012`. Lên bộ 24/12/2026 thì **phải** đặt lại, nếu không dữ liệu cũ và mới bị trộn: xem [dua-len-production.md](demo/dua-len-production.md). Các bước demo khác chỉ đúng số trên dữ liệu vừa đặt lại; **hỏi BA trước khi đặt lại**.
 
 Lát 26 (PR 1) thêm V23, V24, V25, V26. Không có khóa cấu hình mới.
 
