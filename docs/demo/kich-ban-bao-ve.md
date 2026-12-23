@@ -5,9 +5,9 @@ Bảo vệ 24/12/2026 lúc 14:00, nhóm chuẩn bị từ 12:30. Slide và demo 
 | Phần | Phút |
 |---|---|
 | Slide 1 tới 11 của [`CampusStay_Defense.pptx`](../ho-so/bao-ve/CampusStay_Defense.pptx) | 7,5 |
-| Demo 12 cảnh | 26,4 (ước tính, **chưa bấm giờ với người trình bày**) |
+| Demo 12 cảnh | 27,3 (ước tính, **chưa bấm giờ với người trình bày**) |
 | Slide 12, kết luận | 0,5 |
-| Dự phòng | 5,6 |
+| Dự phòng | 4,7 |
 
 Demo đi liền một mạch từ 03/11/2026 tới 30/04/2027, **không đặt lại dữ liệu giữa buổi**. Cầm tay khi trình bày: [`kich-ban-a4.pdf`](kich-ban-a4.pdf).
 Cần quay về kịch bản cũ thì xem [đường lùi](#đường-lùi).
@@ -55,11 +55,16 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
 
 6. **Điện thoại**: cài app **1.3.0 (bản 6)**. Bản cũ hơn không có màn Sửa chữa và Đổi phòng. Tốt nhất là **ba máy**, đăng nhập sẵn:
    **ĐT-D** (Samsung A12, máy chiếu màn hình chính), **ĐT-A**, **ĐT-C**. Nhận phòng, trả phòng và khiếu nại chỉ làm được trên app.
-   Chỉ có một máy thì đăng nhập D; ở cảnh 10 và 11 phải đăng xuất rồi lấy mã OTP cho A, C, D, mất thêm khoảng 3 phút.
+   Chỉ có một máy thì đăng nhập D; ở cảnh 10 và 11 phải đăng xuất rồi lấy mã OTP cho A, C, D, mỗi lần đổi khoảng 45 giây.
+   Mở app trước một lần trên từng máy để cho phép **thông báo** và **camera**, tắt tự khóa màn hình.
 7. Để sẵn: một ảnh bất kỳ cho biên bản ở quầy; 4G dự phòng. Nếu chuyển khoản thật ở cảnh 4: app ngân hàng đủ 2.500.000 ₫, tài khoản khác tài khoản nhận.
 8. Chia việc: **một người bấm web, một người cầm điện thoại, một người nói**.
 
 **Tua** = thanh giờ demo → **Tùy chọn…** → số ngày → **Tua** → đọc báo cáo → **OK**, rồi **F5** tab sinh viên trước khi dùng. Không tua lùi được.
+**Trên app không có F5**: vuốt từ trên xuống ở tab Phòng, thanh "Giờ demo" đổi ngày là được. Màn chi tiết phiếu sửa chữa không vuốt được, phải quay ra rồi mở lại.
+
+**"Tất cả Tốt"**: trên web bấm nút **trên cùng**, cạnh câu "Đánh dấu tình trạng từng mục" (web ghi OK thay cho Tốt). Trên app không có nút chung,
+phải bấm ở **cả ba nhóm** Nội thất, Thiết bị, Chiếu sáng. Bấm thiếu thì app ghi "Còn … mục chưa chọn tình trạng".
 
 ## 12 cảnh
 
@@ -74,7 +79,7 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
 | 2b | Web, tab 1 | QL | **Vận hành → Đổi phòng** → đơn `IA200017` → **Duyệt** → kiểm **phòng cũ**: **Tất cả Tốt** → Giường mới **DOM_A-101 / B3** → **Duyệt và chuyển** | "Đã duyệt đơn và đổi giường" | **Kiểm phòng cũ rồi mới cho đi.** Món nào hỏng thì người chuyển đi trả, không đẩy cho người vào sau. Bỏ qua bước này thì hệ thống không cho duyệt | 1,2 |
 | 2c | Web, tab 4 | C | **Hóa đơn** → hóa đơn chênh lệch → **Xem chi tiết và cách trả** → **Giả lập đã chuyển khoản** | Hóa đơn chênh lệch **250.000 ₫** thành "Đã thanh toán" | Chỉ thu phần chênh của những đêm còn lại trong kỳ | 0,8 |
 | 3a | Web, tab 4 rồi tab 2 | C, A | **Đăng ký phòng** → **Gia hạn** → **Giả lập đã chuyển khoản** | "Bạn giữ giường DOM_A-101 / B3", rồi "… / B2" | Người đang ở được giữ chỗ trước, đủ tiền thì tự xác nhận. C gia hạn **giường mới** | 1,6 |
-| 3b ⚠ | Web, tab 1 rồi tab 3 | QL, B | Tab 1: **Sinh viên** → `IA190012` → điểm uy tín. Tab 3: **Đăng ký phòng** | Hai vi phạm: phá tài sản, để điều hòa chạy khi không có ai. "45, dưới mức tối thiểu 50" | Vi phạm có hậu quả: kỳ sau không được đăng ký | 1 |
+| 3b ⚠ | Web, tab 1 rồi tab 3 | QL, B | Tab 1: **Sinh viên** → `IA190012` → điểm uy tín. Tab 3: **Đăng ký phòng** | Hai vi phạm: đá thủng thùng rác và tường (trừ 30), để điều hòa và đèn bật khi không có ai (trừ 25). Chữ trong bảng bị cắt, người nói đọc đủ. "45, dưới mức tối thiểu 50" | Vi phạm có hậu quả: kỳ sau không được đăng ký | 1 |
 
 > C phải **đổi phòng xong rồi mới gia hạn**. Đã gia hạn thì không đổi phòng được nữa.
 
@@ -92,7 +97,7 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
 
 | # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
 |---|---|---|---|---|---|---|
-| 6 ⚠ | Web, tab 1; ĐT-D | QL, D | **Tua 59**. ĐT-D: **Nhận phòng** | Kỳ cũ đóng, kỳ mới mở, B thành **quá hạn trả phòng**. ĐT-D: người ở trước chưa trả xong giường này | B ở lì thì D chưa vào được. Hệ thống không cho hai người chung một giường | 1,2 |
+| 6 ⚠ | Web, tab 1; ĐT-D | QL, D | **Tua 59**. ĐT-D: tab **Phòng** → **Nhận phòng** → **Nhận** | Kỳ cũ đóng, kỳ mới mở, B thành **quá hạn trả phòng**. ĐT-D: người ở trước chưa trả xong giường này | B ở lì thì D chưa vào được. Hệ thống không cho hai người chung một giường | 1,2 |
 | 7 | Web, tab 1 | QL | **Quầy KTX** → `IA190012` → **Check-out** → **Tất cả Tốt** → **Tủ** chọn **Hỏng** → thêm ảnh → lý do trả phòng hộ (từ 20 ký tự) → **Tính quyết toán** → **Lập biên bản và gửi bảng kê** | Đền Tủ **1.200.000 ₫**, quá hạn 3 ngày **94.000 ₫** | Trả phòng hộ phải có ảnh và lý do. **Nhân viên bỏ sót Bàn học**: nói rõ câu này, cảnh 10 dùng lại | 1,5 |
 | 8 | Web, tab 1 rồi tab 3 | QL, B | **Tiền → Chốt điện nước** → tab **Điện nước theo kỳ** → Fall2026 → **Mở đợt tính** → **Xem trước** → **Phát hành** → đồng ý. Tab 3: **Hóa đơn** | 7 phòng vượt định mức, tổng **2.148.000 ₫**. Phần của B **192.831 ₫** | Phòng B lãng phí nhất nên trả nhiều nhất. Tiền điện nước đi cùng lúc tất toán | 1,6 |
 
@@ -101,25 +106,25 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
 | # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
 |---|---|---|---|---|---|---|
 | 9a | Web, tab 1 | QL | **Tua 3** | "1 lượt trả phòng được tự quyết toán" | B không trả lời trong 72 giờ thì bảng kê tự chốt. Im lặng không thoát được nợ | 0,6 |
-| 9b | ĐT-D | D | **Nhận phòng** → **Lập biên bản nhận phòng** → **Tất cả Tốt** → 2 ảnh toàn cảnh → **Nộp biên bản** → **Xem biên bản** | **Tủ ghi hỏng từ trước** dù D bấm Tốt. **Bàn học ghi Tốt** | D cẩu thả. Tủ có sổ nên D được bảo vệ, Bàn học thì không | 2 |
+| 9b | ĐT-D | D | Vuốt tải lại → **Nhận phòng** → **Nhận** → **Lập biên bản nhận phòng** → **Chụp ảnh toàn cảnh** 2 lần (**Chụp** → **Dùng ảnh này**) → **Tất cả Tốt** cả ba nhóm → **Nộp biên bản** → **Nộp** | Dưới món Tủ, app đã ghi "Sổ tài sản đang ghi: Hỏng" mà D vẫn bấm Tốt. Nộp xong hiện ngay: "**Tủ: Hỏng**. Sinh viên chọn Tốt; sổ tài sản đã ghi hỏng từ trước". **Bàn học nằm trong 5 mục tốt** | D cẩu thả. Tủ có sổ nên D được bảo vệ, Bàn học thì không | 2 |
 
-### 01/03/2027: giữa kỳ (5 phút)
+### 01/03/2027: giữa kỳ (5,4 phút)
 
 | # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
 |---|---|---|---|---|---|---|
-| 10a | Web, tab 1; ĐT-D | QL, D | **Tua 53**. ĐT-D: **Sửa chữa** → **Báo hư hỏng** → món **Bàn học** → mô tả → **Gửi phiếu** | Phiếu mới | Hai tháng sau D mới thấy bàn hỏng | 0,8 |
-| 10b | Web, tab 1; ĐT-D | QL, D | **Vận hành → Sửa chữa** → mở phiếu → **Nhận việc** → **Xác nhận hỏng** → **Đã sửa xong** → ghi kết quả → **Lưu**. ĐT-D: **Đã sửa xong** | Sổ tài sản: Bàn học Hỏng, rồi về Tốt | Sửa trước cho sinh viên dùng, tiền tính lúc tất toán | 1,2 |
-| 11a | ĐT-A | A | **Trả phòng** → **Lập biên bản trả phòng** → **Tất cả Tốt** → **Rèm** chọn hỏng, ghi chú, ảnh → 2 ảnh toàn cảnh → **Nộp biên bản và trả phòng** | Chờ nhân viên kiểm tra | A tự xin rời giữa kỳ | 1 |
+| 10a | Web, tab 1; ĐT-D | QL, D | **Tua 53**. ĐT-D: vuốt tải lại → **Sửa chữa** → **Báo hư hỏng** → **Nội thất** → món **Bàn học** → mô tả → **Gửi phiếu** | Phiếu mới | Hai tháng sau D mới thấy bàn hỏng | 0,8 |
+| 10b | Web, tab 1; ĐT-D | QL, D | **Vận hành → Sửa chữa** → mở phiếu → **Nhận việc** → **Xác nhận hỏng** → **Đã sửa xong** → ghi kết quả → **Lưu**. ĐT-D: mở phiếu → **Đã sửa xong** | Sổ tài sản: Bàn học Hỏng, rồi về Tốt | Sửa trước cho sinh viên dùng, tiền tính lúc tất toán | 1,2 |
+| 11a | ĐT-A | A | **Trả phòng** → **Lập biên bản trả phòng** → **Tất cả Tốt** → **Rèm: Hỏng**, ghi chú, chụp ảnh → 2 ảnh toàn cảnh → **Nộp biên bản và trả phòng** → **Trả phòng** | Chờ nhân viên kiểm tra. Bỏ qua khung vàng hỏi số tài khoản: A không được hoàn tiền | A tự xin rời giữa kỳ | 1,4 |
 | 11b | Web, tab 1 | QL | **Việc cần làm** → **Kiểm tra phòng và đổi mã cửa** → `AI200001` → lý do **Tự xin rời…** → **Tính bảng kê** → **Xác nhận kiểm tra** | Hoàn tiền phòng **0 ₫**. Rèm 500.000 ₫ chia 3 người | Tự rời thì hoàn 0%, mức này là cấu hình. Đồ dùng chung thì cả phòng chịu | 0,8 |
-| 11c ⚠ | ĐT-C, rồi web tab 1 | C, QL | ĐT-C: **Khiếu nại** → lý do (từ 20 ký tự) → **Gửi khiếu nại**. Tab 1: **Việc cần làm** → **Khiếu nại bảng kê** → `AI200001` → **Giữ** → lý do → **Quyết định và quyết toán** → **Quyết định** | C nhận hóa đơn phần của mình **167.000 ₫** | Bạn cùng phòng cãi được, quản lý quyết một lần là cuối cùng | 1,2 |
+| 11c ⚠ | ĐT-C, rồi web tab 1 | C, QL | ĐT-C: vuốt tải lại, kéo xuống thẻ **Bồi thường đồ dùng chung** → **Khiếu nại** → lý do (từ 20 ký tự) → **Gửi khiếu nại**. Tab 1: **Việc cần làm** → **Khiếu nại bảng kê** → `AI200001` → **Giữ** → lý do → **Quyết định và quyết toán** → **Quyết định** | C nhận hóa đơn phần của mình **167.000 ₫** | Bạn cùng phòng cãi được, quản lý quyết một lần là cuối cùng | 1,2 |
 
-### 30/04/2027: hết kỳ (2,5 phút)
+### 30/04/2027: hết kỳ (3 phút)
 
 | # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
 |---|---|---|---|---|---|---|
-| 12a | Web, tab 1; ĐT-D | QL, D | **Tua 60**. ĐT-D: **Trả phòng** → **Lập biên bản trả phòng** → **Tất cả Tốt** → **Tủ** chọn hỏng, ghi chú "hỏng từ lúc nhận phòng", ảnh → 2 ảnh → **Nộp biên bản và trả phòng** | Chờ nhân viên kiểm tra | | 0,9 |
+| 12a | Web, tab 1; ĐT-D | QL, D | **Tua 60**. ĐT-D: vuốt tải lại → **Trả phòng** → **Lập biên bản trả phòng** → **Tất cả Tốt** cả ba nhóm → **Tủ: Hỏng**, ghi chú "hỏng từ lúc nhận phòng", chụp ảnh → 2 ảnh toàn cảnh → **Nộp biên bản và trả phòng** → **Trả phòng** | Mỗi món có dòng "Lúc nhận": Bàn học **Tốt**, Tủ **Hỏng** | Dừng ở màn này một nhịp, nó tóm tắt cả câu chuyện | 1,4 |
 | 12b | Web, tab 1 | QL | **Việc cần làm** → **Kiểm tra phòng và đổi mã cửa** → `AI190036` → ô tiền hư hỏng `150000`, lý do "Phí sửa bàn học ngày 01/03/2027" → **Tính bảng kê** → **Xác nhận kiểm tra** | Hệ thống tính **0 ₫** cho Tủ. Nhân viên nhập **150.000 ₫** cho Bàn học | Đúng như bảng hai món ở trên | 0,9 |
-| 12c | ĐT-D | D | **Xem bảng kê** → đồng ý | Đã quyết toán | Nói câu chốt, về slide 12 | 0,7 |
+| 12c | ĐT-D | D | Vuốt tải lại → **Xem bảng kê** → **Đồng ý** → **Đồng ý** | Đã quyết toán | Nói câu chốt, về slide 12 | 0,7 |
 
 ## Kịch bản chạm tới những luồng nào
 
@@ -153,11 +158,16 @@ Cách bấm từng chức năng này ở [`kich-ban-14-canh.md`](kich-ban-14-can
 | 1. Cảnh 5c, AI giải thích | 0,5 | "Mỗi phòng có lời giải thích vì sao ghép." |
 | 2. Cảnh 3b, xem điểm uy tín ở tab 1 | 0,5 | "Bạn B có hai vi phạm." Vẫn chiếu tab 3 bị chặn |
 | 3. Cảnh 11c, khiếu nại | 1,2 | "C khiếu nại được trong 72 giờ." Bảng kê của A tự chốt ở lần tua 60 |
-| 4. Cảnh 5b, 5c | 2,4 | "Những người còn lại do thuật toán xếp." Khi đó 40 sinh viên mới không có phòng, các cảnh sau vẫn chạy |
+| 4. Cảnh 5b, 5c | 2,4 | "Những người còn lại do thuật toán xếp." Báo cáo tua 59 sẽ có dòng "còn 40 đơn đã trả tiền chưa được xếp phòng": nói "nhóm bỏ bước xếp máy cho kịp giờ, hệ thống nhắc đúng" |
 
-**Không cắt**: 2 (C phải ở phòng của A thì mới bị chia tiền), 5a, 7, 9b, 10. Đường cắt 3 và 4 chưa chạy thử.
+**Không cắt**: 2 (C phải ở phòng của A thì mới bị chia tiền), 5a, 7, 9b, 10. Đường cắt 3 và 4 đã chạy thử riêng từng đường, chưa thử cắt cả hai cùng lúc.
 
-Mốc đồng hồ, tính từ lúc bắt đầu slide: xong cảnh 3 phút 13,5; cảnh 5 phút 19,5; cảnh 8 phút 24; cảnh 9 phút 26,5; cảnh 11 phút 31,5; cảnh 12 phút 34.
+Mốc đồng hồ, tính từ lúc bắt đầu slide: xong cảnh 3 phút 13,5; cảnh 5 phút 19,5; cảnh 8 phút 24; cảnh 9 phút 26,5; cảnh 11 phút 32; cảnh 12 phút 35.
+
+## Đã thử tới đâu
+
+Ngày 24/12 trên máy của nhóm, chưa thử trên máy chủ thật: toàn bộ phần web chạy tự động bằng một tài khoản quản lý, và cảnh 6, 9 tới 12 bấm tay trên Samsung A12. Số tiền khớp hết.
+Chưa thử: cảnh 5c phần AI giải thích, chuyển khoản thật, và cả buổi có người nói. Cách đưa lên máy chủ: [`dua-len-production.md`](dua-len-production.md).
 
 ## Khi có sự cố
 
