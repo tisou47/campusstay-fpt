@@ -1,0 +1,22 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide empty description
+title Maintenance request (maintenance_requests.status)
+[*] --> OPEN : student reports, or a room check\nfinds an item damaged (BR-KT-04)
+OPEN --> OPEN : scheduler gives it to staff\non duty (BR-NV-05)\n/ holder set, student not told
+OPEN --> IN_PROGRESS : staff take it, or the\nmanager assigns it
+IN_PROGRESS --> IN_PROGRESS : manager reassigns
+IN_PROGRESS --> OPEN : holder locked, loses both\nroles or leaves the building\n(BR-NV-06)
+IN_PROGRESS --> RESOLVED : holder or manager marks\nfixed, with a note\n/ item good (BR-TS-05)
+IN_PROGRESS --> CLOSED : marked fixed, ticket\nof a room check (BR-KT-04)
+RESOLVED --> CLOSED : reporter confirms, or\nMAINTENANCE_CONFIRM_DAYS\npass without an answer
+RESOLVED --> IN_PROGRESS : reporter says not fixed, or a\nroom check finds it broken\n/ item damaged (BR-TS-05, BR-KT-04)
+OPEN --> CANCELLED : reporter cancels
+OPEN --> CANCELLED : manager cancels\nwith a reason
+IN_PROGRESS --> CANCELLED : manager cancels\nwith a reason
+RESOLVED --> CANCELLED : manager cancels\nwith a reason
+CLOSED --> [*]
+CANCELLED --> [*]
+@enduml

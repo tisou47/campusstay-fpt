@@ -1,0 +1,30 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+title Use cases added after v3.0.0: the student
+left to right direction
+actor "Student" as S
+actor "Dorm staff" as ST
+rectangle CampusStay {
+  usecase "UC-32 Report a maintenance problem" as UC32
+  usecase "UC-34 Request a room change\nor a bed swap" as UC34
+  usecase "UC-37 Read announcements" as UC37
+  usecase "UC-43 Register in the second round" as UC43
+  usecase "UC-44 Request a late check-in" as UC44
+  usecase "UC-46 Report a bank transfer" as UC46
+  usecase "UC-48 Read the privacy notice\nand download own data" as UC48
+  usecase "UC-49 Request erasure\nof personal data" as UC49
+  usecase "UC-52 Register relatives\nfor a family day" as UC52
+}
+S -- UC32
+S -- UC34
+S -- UC37
+S -- UC43
+S -- UC44
+S -- UC46
+S -- UC48
+S -- UC49
+S -- UC52
+UC44 -- ST
+@enduml

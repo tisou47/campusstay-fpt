@@ -1,0 +1,21 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+hide empty description
+title Room change request (room_change_requests.status)
+[*] --> PENDING : student asks to move\n[no overdue invoice, no open\nrequest, no renewal (BR-XP-09)]
+[*] --> INVITED : student invites another\nto swap [same price, other\nroom (BR-XP-10)]
+INVITED --> PENDING : invited student accepts\n[checked again]
+INVITED --> DECLINED : invited student declines
+INVITED --> EXPIRED : ROOM_SWAP_INVITE_DAYS\npass (scheduler)
+INVITED --> CANCELLED : sender cancels, or a stay\nchanged (scheduler)
+PENDING --> CANCELLED : a party cancels, or a stay\nchanged (scheduler)
+PENDING --> APPROVED : manager approves\n[bed no dearer than asked;\nswap: both stays unchanged]\n/ transfer or swap
+PENDING --> REJECTED : manager refuses\nwith a note
+APPROVED --> [*]
+REJECTED --> [*]
+DECLINED --> [*]
+EXPIRED --> [*]
+CANCELLED --> [*]
+@enduml

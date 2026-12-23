@@ -1,0 +1,35 @@
+@startuml
+!include style.iuml
+skinparam wrapWidth 100
+skinparam dpi 160
+skinparam conditionStyle InsideDiamond
+title WF-05 Repair a problem in a room
+|Student|
+start
+:Report the problem: category, urgency,\ndescription, photos, damaged item;
+|CampusStay|
+:Ticket OPEN, item damaged in the register;
+|Scheduler|
+if (Someone of the building on duty? (BR-NV-05)) then ([yes])
+  :Give the ticket to the person on duty\nwith the fewest unfinished tickets;
+else ([no])
+  :Ticket waits for the next shift;
+endif
+|Dorm staff|
+:Take the ticket, repair,\nmark fixed with a note;
+|CampusStay|
+:Ticket RESOLVED, item good (BR-TS-05);
+note right: no answer within\nMAINTENANCE_CONFIRM_DAYS:\nticket CLOSED
+|Student|
+if (Fixed?) then ([yes])
+  :Confirm;
+  |CampusStay|
+  :Ticket CLOSED;
+  stop
+else ([no])
+  |Student|
+  :Say it is not fixed, with a reason;
+  |CampusStay|
+  :Ticket IN_PROGRESS again, item damaged;
+endif
+@enduml

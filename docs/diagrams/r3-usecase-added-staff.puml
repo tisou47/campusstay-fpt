@@ -1,0 +1,55 @@
+@startuml
+!pragma layout smetana
+!include style.iuml
+skinparam dpi 160
+title Use cases added after v3.0.0: staff
+left to right direction
+actor "Dorm staff" as ST
+actor "Dorm manager" as M
+actor "Accountant" as A
+rectangle CampusStay {
+  usecase "UC-33 Handle a maintenance ticket" as UC33
+  usecase "UC-39 Manage the room asset register" as UC39
+  usecase "UC-41 Carry out a room check run" as UC41
+  usecase "UC-53 Check family day guests in and out" as UC53
+  usecase "UC-35 Decide a room change request" as UC35
+  usecase "UC-36 Publish an announcement" as UC36
+  usecase "UC-38 Issue and cancel a termination decision" as UC38
+  usecase "UC-40 Schedule room checks" as UC40
+  usecase "UC-42 Set up the second registration round" as UC42
+  usecase "UC-45 Decide a late check-in request" as UC45
+  usecase "UC-50 Decide an erasure request" as UC50
+  usecase "UC-51 Publish a family day" as UC51
+  usecase "UC-54 Assign buildings and shifts" as UC54
+  usecase "UC-55 Hand over a staff member's tickets" as UC55
+  usecase "UC-57 Enter past-term figures" as UC57
+  usecase "UC-47 Handle a payment report" as UC47
+  usecase "UC-56 View the next-term forecast" as UC56
+  usecase "UC-58 Reconcile a bank statement" as UC58
+  usecase "UC-59 Settle a reconciliation difference" as UC59
+}
+ST -- UC33
+ST -- UC39
+ST -- UC41
+ST -- UC53
+M -- UC35
+M -- UC36
+M -- UC38
+M -- UC40
+M -- UC42
+M -- UC45
+M -- UC50
+M -- UC51
+M -- UC54
+M -- UC55
+M -- UC57
+M -- UC39
+UC47 -- A
+UC56 -- A
+UC58 -- A
+UC59 -- A
+M -- UC47
+M -- UC56
+M -- UC58
+M -- UC59
+@enduml
