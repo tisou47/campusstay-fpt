@@ -1,22 +1,33 @@
-# Kịch bản demo buổi bảo vệ (bản `main`, đủ 13 module)
+# Kịch bản demo buổi bảo vệ: 8 luồng trong 40 phút
 
-Dùng cùng bộ slide [`docs/ho-so/bao-ve/CampusStay_Defense.pptx`](../ho-so/bao-ve/CampusStay_Defense.pptx): nói slide khoảng 9 phút, demo khoảng
-20 phút, vừa khung 30 phút của mẫu. Kịch bản đi trọn một kỳ ở KTX, từ 03/11/2026 tới 22/01/2027 theo giờ demo.
+Hội đồng cấp Trường cho tối đa **40 phút cho cả slide và demo** (nhóm hiểu là chưa tính phần hỏi đáp). Chia như sau:
+
+| Phần | Phút |
+|---|---|
+| Slide 1 tới 11 của [`CampusStay_Defense.pptx`](../ho-so/bao-ve/CampusStay_Defense.pptx) | 7,5 |
+| Demo 13 cảnh | 24,5 |
+| Slide 12, kết luận | 0,5 |
+| Dự phòng | 7,5 |
+
+Tám luồng là WF-01 tới WF-08 trong Report 3. Mỗi luồng có một ca suôn sẻ và ít nhất một ca lỗi (dòng ⚠ trong bảng). Các con số
+trong file lấy từ lần chạy thử tự động ngày 23/12 trên dữ liệu mới tạo. **Số phút là dự kiến, nhóm chưa bấm giờ với người trình bày.**
 
 | Tài liệu | Dùng khi nào |
 |---|---|
-| File này | Cầm khi trình bày: 16 bước, mỗi bước bấm gì, nói gì |
-| [`kich-ban-demo.md`](kich-ban-demo.md) | Tra số liệu chi tiết, cách cứu khi một bước lỗi, câu hỏi phản biện kèm test |
+| File này | Tập và chuẩn bị |
+| [`kich-ban-a4.pdf`](kich-ban-a4.pdf) | In ra cầm tay khi trình bày, một trang |
+| [`kich-ban-demo.md`](kich-ban-demo.md) | Tra số liệu, cách cứu khi một bước lỗi, câu hỏi phản biện kèm test |
 | [`tom-tat-13-module.md`](tom-tat-13-module.md) | Trả lời câu hỏi về 13 module |
+| Slide 14 tới 21 | Bị hỏi về thuật toán: slide 14 là mục lục, gõ số slide rồi **Enter** để nhảy tới |
 
 **Chọn bản demo trước, vì hai bản khác nhau:**
 
 - **Bản `main` trên máy cá nhân**: đủ 13 module, theo file này. Bản này chưa đưa lên máy chủ, và hồ sơ đã nộp mô tả bản 3.0.
-- **Bản `v3.0.0` trên https://campusstay.bid**: khớp hồ sơ đã nộp, không có các bước 2, 3 và 6. Dùng làm dự phòng, theo
+- **Bản `v3.0.0` trên https://campusstay.bid**: khớp hồ sơ đã nộp, không có cảnh 2, 3, 5, 6 và phần dự báo. Dùng làm dự phòng, theo
   [kịch bản của bản v3.0.0](https://github.com/tisou47/campusstay-fpt/blob/v3.0.0/docs/demo/kich-ban-demo.md).
-  Khi đó bỏ câu "all six appear in the live demo" ở slide 6 và sửa lời nói ở slide 11, 12.
+  Khi đó không chiếu slide 11, bỏ câu "all six appear in the live demo" ở slide 6 và sửa lời nói ở slide 12.
 
-## Chuẩn bị (trưa 24/12, sau 11 giờ, khoảng 15 phút)
+## Chuẩn bị (trưa 24/12, sau 11 giờ, khoảng 20 phút)
 
 Kịch bản dùng cơ sở dữ liệu riêng `campusstay_baove`, nên dữ liệu `campusstay_fpt` đang có trên máy không bị đụng tới.
 **Đừng dùng `scripts/demo-reset.ps1` cho kịch bản này**: lệnh đó xóa mọi cơ sở dữ liệu của dự án trên máy.
@@ -32,7 +43,7 @@ Kịch bản dùng cơ sở dữ liệu riêng `campusstay_baove`, nên dữ li�
    docker compose exec postgres psql -U campusstay -d postgres -c "DROP DATABASE IF EXISTS campusstay_baove WITH (FORCE)" -c "CREATE DATABASE campusstay_baove"
    ```
 
-3. Chạy backend, trong thư mục `backend`. Muốn có lời giải thích của AI ở bước 8 thì đặt biến `ANTHROPIC_API_KEY` trong cùng
+3. Chạy backend, trong thư mục `backend`. Muốn có lời giải thích của AI ở cảnh 8 thì đặt biến `ANTHROPIC_API_KEY` trong cùng
    cửa sổ trước khi chạy. `DOOR_CODE_KEY` là khóa bắt buộc phải có; giá trị trong lệnh chỉ dùng cho máy demo:
 
    ```powershell
@@ -45,71 +56,78 @@ Kịch bản dùng cơ sở dữ liệu riêng `campusstay_baove`, nên dữ li�
    npm run dev
    ```
 
-5. Mở ba tab: **quản lý** http://localhost:5173, **sinh viên** http://[::1]:5173, **Mailpit** http://localhost:8025. Hai địa chỉ khác
-   nhau để giữ hai phiên đăng nhập cùng lúc.
-6. Đăng nhập tab quản lý: `manager.tanuyen@fpt.edu.vn`, mật khẩu ở bước 3. Tài khoản này giữ mọi vai trò nên một người demo được hết.
-7. Thanh giờ demo phải ghi **03/11/2026**. Giờ demo bắt đầu ở 08:00 lúc tạo dữ liệu rồi trôi theo giờ thật,
-   còn người trực ở bước 3 hết ca lúc 14:00. Vì vậy phải tới bước 3 trong vòng 6 tiếng kể từ bước 3 của phần chuẩn bị.
-8. Để sẵn: ảnh bất kỳ cho biên bản, ba tệp trong `docs/demo/` (`sao-ke-gia-lap.csv`, `chi-so-dien-nuoc-thang-11-2026.csv`,
-   `chi-so-dien-nuoc-thang-12-2026.csv`), cửa sổ PowerShell có sẵn hai lệnh của bước 16, video dự phòng.
+5. Mở **một cửa sổ trình duyệt, 6 tab** theo đúng thứ tự dưới đây. Mỗi tab giữ một lần đăng nhập riêng trong 8 giờ, nên giữa buổi
+   không phải đăng xuất hay chờ mã OTP. Đừng nhân đôi tab đã đăng nhập, hãy mở tab mới rồi gõ địa chỉ.
 
-## Bốn sinh viên trong kịch bản
+   | Tab | Mở trang | Đăng nhập | Dùng ở cảnh |
+   |---|---|---|---|
+   | 1 | http://localhost:5173 | Quản lý `manager.tanuyen@fpt.edu.vn`, mật khẩu ở bước 3 | Mọi cảnh |
+   | 2 | http://localhost:5173 | A: `AI180001` | 2, 4 |
+   | 3 | http://localhost:5173 | D: `IA170012` | 4 |
+   | 4 | http://localhost:5173 | E: `AI170036` | 7 |
+   | 5 | http://localhost:5173 | B: `SE200035` | 7 |
+   | 6 | http://localhost:8025 | Mailpit, để lấy mã OTP lúc chuẩn bị | Dự phòng |
 
-Dữ liệu giả lập. Mã đăng nhập (OTP) xem ở Mailpit.
+6. Thanh giờ demo phải ghi **03/11/2026**. Giờ demo bắt đầu ở 08:00 lúc tạo dữ liệu rồi trôi theo giờ thật, còn người trực hết ca lúc
+   14:00. Vì vậy phải tới cảnh 2 trong vòng 6 tiếng kể từ bước 3.
+7. Để sẵn: một ảnh bất kỳ cho biên bản; ba tệp trong `docs/demo/` (`sao-ke-gia-lap.csv`, `chi-so-dien-nuoc-thang-11-2026.csv`,
+   `chi-so-dien-nuoc-thang-12-2026.csv`); cửa sổ PowerShell có sẵn hai lệnh của cảnh 13; video dự phòng.
+8. Chia việc: **một người bấm, một người nói**. Người nói cầm trang A4 và nhìn đồng hồ.
 
-| Vai | MSSV | Bước | Để làm gì |
-|---|---|---|---|
-| A | `AI180001` | 3, 4 | Báo hỏng, gia hạn giường cũ |
-| D | `IA170012` | 5 | Điểm uy tín 45, bị chặn |
-| B | `SE200035` | 7, 10, 12 | Đăng ký mới, nhận phòng, đổi phòng |
-| C | `MC170004` | 14 | Trả phòng quá hạn |
+## 13 cảnh
 
-## 16 bước
+**Tua** nghĩa là: thanh giờ demo → **Tùy chọn…** → gõ số ngày → **Tua** → đọc báo cáo → **OK**. Tua xong thì bấm **F5** ở tab sinh viên trước khi dùng tab đó.
 
-Cột "Slide 6" là số của tính năng trên slide Key Features. **Tua** nghĩa là: thanh giờ demo → **Tùy chọn…** → gõ số ngày → **Tua** → **OK**.
+### 03/11: ngày làm việc bình thường, 9,1 phút
 
-### Hồi 1: mở đợt gia hạn (03/11), khoảng 6 phút
-
-| # | Vai | Bấm gì | Hội đồng thấy | Nói một câu | Slide 6 | Phút |
+| # | Luồng | Tab | Bấm gì | Hội đồng thấy | Nói một câu | Phút |
 |---|---|---|---|---|---|---|
-| 1 | Quản lý | **Tổng quan**, ô Kỳ: Fall2026 rồi Spring2027 | Lấp đầy 15,0% (30/200 giường); Spring2027 đã thu 84.300.000 ₫ | "Mở máy là thấy hôm nay phải làm gì." | 6 | 0,7 |
-| 2 | Quản lý | **Tiền → Dự báo kỳ tới**, kéo tới **Chấm lại các kỳ cũ** | 65 người/200 giường (32,5%), 131.300.000 ₫, lệch trung bình 2,9 điểm | "Số do công thức tính và tự chấm lại; AI chỉ viết nhận xét. Số các kỳ cũ là giả lập." | 6 | 0,8 |
-| 3 | Sinh viên A → Quản lý → A | Tab sinh viên: đăng nhập `AI180001` → **Phòng của tôi** → **Báo hư hỏng** → Điện, mô tả, cho phép vào phòng → **Gửi phiếu**. Tab quản lý: **Vận hành → Sửa chữa** → mở phiếu → **Nhận việc** → **Đã sửa xong** → ghi kết quả → **Lưu**. Tab sinh viên: mở phiếu → **Đã sửa xong** | Phiếu tự giao cho `quay@campusstay.test`; dòng thời gian đủ bốn mốc; nhãn "Hoàn tất" | "Phiếu tự tới người đang trực tòa đó. Sinh viên xác nhận thì mới đóng." | 5 | 1,5 |
-| 4 | Sinh viên A | **Đăng ký phòng** → **Gia hạn** → **Giả lập đã chuyển khoản** | "Bạn giữ giường DOM_A-101 / B2" | "Tiền vào thì hệ thống tự xác nhận, không ai phải duyệt tay." | 1 | 0,8 |
-| 5 | Sinh viên D | **Đăng xuất**, đăng nhập `IA170012` → **Đăng ký phòng** | Dải đỏ: điểm 45, dưới mức 50; nút **Gia hạn** mờ | "Đây là trường hợp ngoại lệ: vi phạm nhiều thì không đăng ký được." | 1 | 0,7 |
-| 6 | Quản lý | **Tiền → Thanh toán** → tab **Đối soát** → 31/10/2026 đến 02/11/2026 → chọn `sao-ke-gia-lap.csv` → **Đối soát** | Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1 | "Khoản không có ở ngân hàng là khoản ghi tay khống; người ghi không tự đóng được." | 6 | 1 |
+| 1 | Mở đầu | 1 | **Tổng quan**, ô Kỳ: Fall2026 rồi Spring2027. **Tiền → Dự báo kỳ tới** | Lấp đầy 15,0% (30/200 giường); Spring2027 đã thu 84.300.000 ₫. Dự báo 65 người, 131.300.000 ₫ | "Mở máy là thấy việc hôm nay. Số dự báo do công thức tính; số các kỳ cũ là giả lập." | 1 |
+| 2 | WF-05 Sửa chữa | 2 → 1 | **Phòng của tôi** → **Báo hư hỏng** → Điện, mô tả, cho phép vào phòng → **Gửi phiếu**. Tab 1: **Vận hành → Sửa chữa** → mở phiếu → **Nhận việc** → **Đã sửa xong** → ghi kết quả → **Lưu** | Phiếu tự giao cho `quay@campusstay.test` đang trực | "Phiếu tự tới người đang trực tòa đó." | 1,2 |
+| | ⚠ Chưa sửa xong | 2 → 1 → 2 | Tab 2: mở phiếu → **Chưa sửa xong** → ghi điều chưa ổn → **Gửi**. Tab 1: **Đã sửa xong** lần hai. Tab 2: **Đã sửa xong** | Phiếu mở lại cho đúng người cũ; dòng thời gian ghi đủ hai lần sửa; cuối cùng "Hoàn tất" | "Chỉ sinh viên xác nhận thì phiếu mới đóng." | 0,8 |
+| 3 | WF-06 Kiểm phòng | 1 | **Vận hành → Kiểm tra phòng** → `KP-000001` → DOM_A-102 **Kiểm** → **Rèm** chọn **Hỏng**, ghi chú → **Lưu phòng** | "Đã lưu phòng DOM_A-102, mở 1 phiếu sửa chữa" | "Danh sách kiểm là đúng đồ của phòng này. Món hỏng tự thành phiếu sửa." | 0,9 |
+| | ⚠ Kiểm chưa hết | 1 | **Gửi kết quả** → **Vẫn gửi** | Hỏi lại, rồi "Đã gửi kết quả và mở đợt kiểm bù" | "Phòng bị sót không mất dấu, hệ thống tự mở đợt bù." | 0,4 |
+| 4 | WF-01 Gia hạn | 2 | **Đăng ký phòng** → **Gia hạn**. ⚠ Sửa số tiền giả lập thành `1000000` → **Giả lập đã chuyển khoản**. Rồi bấm lần nữa với số còn lại | "Đã trả một phần", giường chưa được giữ; trả nốt thì "Bạn giữ giường DOM_A-101 / B2" | "Trả thiếu thì chưa có giường. Đủ tiền thì tự xác nhận, không ai duyệt tay." | 1,5 |
+| | ⚠ Điểm thấp | 3 | **Đăng ký phòng** | Dải đỏ: điểm 45, dưới mức 50; nút **Gia hạn** mờ | "Vi phạm nhiều thì không đăng ký được; máy chủ chặn, không chỉ màn hình." | 0,4 |
+| 5 | WF-07 Đối soát | 1 | **Tiền → Thanh toán** → tab **Đối soát** → 31/10/2026 đến 02/11/2026 → chọn `sao-ke-gia-lap.csv` → **Đối soát** | Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1 | "Khoản không có ở ngân hàng là khoản ghi tay khống; người ghi không tự đóng được." | 1,2 |
+| | ⚠ Khoản bị sót | 1 | Dòng "Thiếu trong hệ thống" → **Ghi vào hóa đơn** → **Ghi** | "Đã ghi khoản tiền vào hóa đơn" | "Hệ thống gợi ý hóa đơn theo mã trong nội dung, người quyết định." | 0,4 |
+| 6 | WF-08 Đổi phòng | 1 | **Vận hành → Đổi phòng** → đơn của `SE170020` → **Duyệt** → **Duyệt và hoán đổi** | "Đã duyệt đơn và đổi giường" | "Hai bạn đã đồng ý với nhau, quản lý duyệt một lần là xong cả hai." | 0,9 |
+| | ⚠ Từ chối | 1 | Đơn của `GD190018` → **Từ chối** → lý do → **Gửi từ chối** | "Đã từ chối đơn" | "Từ chối thì phải ghi lý do, sinh viên đọc được." | 0,4 |
 
-> Nên làm bước 3 **trước** bước 4. Ở bản `v3.0.0` và các bản trước khi sửa ngày 23/12, gia hạn xong thì "Phòng của tôi" chuyển sang kỳ sau
-> và mất nút **Báo hư hỏng**.
+> Làm cảnh 2 **trước** cảnh 4. Ở bản `v3.0.0`, gia hạn xong thì "Phòng của tôi" chuyển sang kỳ sau và không còn nút **Báo hư hỏng**.
 
-### Hồi 2: sinh viên mới và xếp phòng (06/11), khoảng 4,5 phút
+### 06/11: sinh viên mới và xếp phòng, 5 phút
 
-| # | Vai | Bấm gì | Hội đồng thấy | Nói một câu | Slide 6 | Phút |
+| # | Luồng | Tab | Bấm gì | Hội đồng thấy | Nói một câu | Phút |
 |---|---|---|---|---|---|---|
-| 7 | Quản lý → Sinh viên B | **Tua 3**. Tab sinh viên: **Đăng xuất**, đăng nhập `SE200035` → **Đăng ký phòng** → Phòng 6 người có điều hòa → **Giữ chỗ** → **Không theo nhóm** → **Giữ chỗ** → **Giả lập đã chuyển khoản** | Mã QR, đồng hồ đếm ngược, rồi "Đã thanh toán, chờ xếp phòng" | "20 người giành 5 chỗ cùng lúc thì đúng 5 người được, có kiểm thử tự động." | 1 | 2 |
-| 8 | Quản lý | **Kỳ học → Spring2027 → Xếp phòng** → **Xem trước** → DOM_A-102 → **Giải thích bằng AI** → Esc → **Bỏ bản này** → bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | Lần 1: 34 sẽ xếp, 7 ngoại lệ. Lần 2: 41 sẽ xếp, 0 ngoại lệ. "Đã xác nhận: tạo 41 booking" | "Thuật toán xếp, AI chỉ giải thích, người quản lý quyết định." | 2 | 2,5 |
+| 7 | WF-01 Đăng ký mới | 1 → 4 | **Tua 3**. ⚠ Tab 4 (E): **Đăng ký phòng** → Phòng 6 người có điều hòa → **Giữ chỗ** → **Không theo nhóm** → **Giữ chỗ**, rồi **để đó không trả** | Mã QR và đồng hồ đếm ngược | "Bạn này giữ chỗ mà không trả tiền. Lát nữa xem chuyện gì xảy ra." | 0,9 |
+| | | 5 | Tab 5 (B): làm y như trên rồi **Giả lập đã chuyển khoản** | "Đã thanh toán, chờ xếp phòng" | "20 người giành 5 chỗ cùng lúc thì đúng 5 người được, có kiểm thử tự động." | 1,1 |
+| 8 | WF-02 Xếp phòng | 1 | **Kỳ học → Spring2027 → Xếp phòng** → **Xem trước** → DOM_A-102 → **Giải thích bằng AI** → Esc | ⚠ 34 sẽ xếp, 7 ngoại lệ: nhóm 7 người không vừa phòng nào | "Thuật toán báo rõ ai chưa xếp được và vì sao. AI chỉ giải thích." | 1,5 |
+| | | 1 | **Bỏ bản này** → bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | 41 sẽ xếp, 0 ngoại lệ. "Đã xác nhận: tạo 41 booking" | "Người quản lý quyết định, không phải máy." | 1,5 |
 
-### Hồi 3: cuối kỳ cũ, đầu kỳ mới (01/12 và 04/01), khoảng 5,5 phút
+### 01/12 và 04/01: cuối kỳ cũ, đầu kỳ mới, 5,5 phút
 
-| # | Vai | Bấm gì | Hội đồng thấy | Nói một câu | Slide 6 | Phút |
+| # | Luồng | Tab | Bấm gì | Hội đồng thấy | Nói một câu | Phút |
 |---|---|---|---|---|---|---|
-| 9 | Quản lý | **Tua 25**. **Chốt điện nước** → tháng `11/2026` → **Mở tháng**. **Chỉ số điện nước** → **Tải file CSV** (tháng 11) | "Đã ghi 8/8 phòng" | "Chỉ số nhập hằng tháng, tiền tính một lần cuối kỳ." | 4 | 1 |
-| 10 | Quản lý | **Tua 34**. **Quầy KTX** → `SE200035` → **Check-in** → **Tất cả Tốt** → thêm ảnh → **Xác nhận nhận phòng** | Báo cáo tua: kỳ cũ đóng, kỳ mới mở, 29 người quá hạn trả phòng. Sau đó "Đang ở" | "Biên bản hỏi đúng tài sản của phòng này." | 3 | 1,5 |
-| 11 | Quản lý | **Chốt điện nước** → `12/2026` → **Mở tháng** → tải CSV tháng 12. Thẻ **Điện nước theo kỳ** → Fall2026 → **Mở đợt tính** → **Xem trước** → DOM_A-101 → Esc → **Phát hành** → **Đồng ý** | Tổng 12.382.000 ₫, 30 hóa đơn; `GD200003` ở 38 đêm trả 92.044 ₫ | "Chia theo số đêm ở, tổng khớp từng đồng." | 4 | 2 |
-| 12 | Quản lý | **Kỳ học → Spring2027 → Đang ở** → lọc "Đang ở" → `SE200035` → **Đổi phòng** → gõ `A-202`, chọn DOM_A-202 / B1 → lý do → tick biên bản → **Tất cả Tốt** → **Đổi phòng** | "Thu thêm 500.000 ₫", rồi "Đã chuyển sang DOM_A-202 / B1" | "Chênh lệch giá tự thành hóa đơn." | 3 | 1 |
+| 9 | WF-01, WF-04 | 1 | **Tua 25** | ⚠ Báo cáo tua: "1 đơn hết hạn, 1 hóa đơn bị hủy" | "Đó là bạn giữ chỗ lúc nãy. Chỗ đã tự quay về." | 0,4 |
+| | WF-04 Chỉ số | 1 | **Chốt điện nước** → `11/2026` → **Mở tháng**. **Chỉ số điện nước** → Tháng 11/2026, Tòa A. ⚠ Phòng 101: điện cuối `10`, nước cuối `500` | "Chỉ số cuối điện nhỏ hơn chỉ số đầu", nút **Lưu** bị khóa | "Công tơ không chạy lùi, gõ nhầm là bị chặn ngay." | 0,8 |
+| | | 1 | **Tải file CSV** (tháng 11) | "Đã ghi 8/8 phòng" | "Bình thường thì nhập một tệp cho cả tòa." | 0,4 |
+| 10 | WF-03 Nhận phòng | 1 | **Tua 34**. **Quầy KTX** → `SE200035` → **Check-in** → **Tất cả Tốt** → thêm ảnh → **Xác nhận nhận phòng** | Kỳ mới mở, 29 người quá hạn trả phòng. Sau đó "Đang ở" | "Biên bản hỏi đúng tài sản của phòng này." | 1,7 |
+| 11 | WF-04 Hóa đơn | 1 | **Chốt điện nước** → `12/2026` → **Mở tháng** → tải CSV tháng 12. Thẻ **Điện nước theo kỳ** → Fall2026 → **Mở đợt tính** → **Xem trước** → DOM_A-101 → Esc → **Phát hành** → **Đồng ý** | 12.382.000 ₫, 30 hóa đơn; `GD200003` ở 38 đêm trả 92.044 ₫ | "Chia theo số đêm ở, tổng khớp từng đồng." | 2,2 |
 
-### Hồi 4: hai tuần sau (19/01), khoảng 4 phút
+### 19/01: hai tuần sau, 4,8 phút
 
-| # | Vai | Bấm gì | Hội đồng thấy | Nói một câu | Slide 6 | Phút |
+| # | Luồng | Tab | Bấm gì | Hội đồng thấy | Nói một câu | Phút |
 |---|---|---|---|---|---|---|
-| 13 | Quản lý | **Tua 15** | 44 booking không đến nhận phòng, giường được trả lại | "Tới hạn thì hệ thống tự làm, không cần nhớ." | 3 | 0,5 |
-| 14 | Quản lý | **Quầy KTX** → `MC170004` → **Check-out** → **Tất cả Tốt** → **Đèn trần** chọn **Mất** → ảnh, lý do từ 20 ký tự → **Tính quyết toán** → **Lập biên bản và gửi bảng kê**. **Tua 3** | Đèn 75.000 ₫ (300.000 chia 4 người), quá hạn 18 ngày 567.000 ₫; "1 lượt trả phòng được tự quyết toán" | "Sinh viên có 3 ngày để đồng ý hoặc khiếu nại." | 3 | 1,5 |
-| 15 | Quản lý | **Tổng quan** → Spring2027 → **Xem tất cả** ở phần công nợ | Đã thu 88.800.000 ₫; 31 hóa đơn quá hạn | "Số trên màn hình bằng đúng những gì vừa làm." | 4 | 0,5 |
-| 16 | Quản lý | **Hệ thống → Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. Chạy lệnh sửa lén → kiểm tra → **Xem dòng**. Chạy lệnh khôi phục → kiểm tra | Xanh "Đạt" → đỏ, chỉ đúng dòng bị sửa → xanh lại | "Sửa thẳng trong cơ sở dữ liệu vẫn bị phát hiện." | 6 | 1,5 |
+| 12 | WF-03 Không đến | 1 | **Tua 15** | ⚠ 44 người không đến nhận phòng, giường được trả lại | "Tới hạn thì hệ thống tự làm, không cần ai nhớ." | 0,5 |
+| | WF-03 Trả phòng | 1 | **Quầy KTX** → `MC170004` → **Check-out** → **Tất cả Tốt** → ⚠ **Đèn trần** chọn **Mất** → ảnh, lý do từ 20 ký tự → **Tính quyết toán** → **Lập biên bản và gửi bảng kê**. **Tua 3** | Đèn 75.000 ₫ (300.000 chia 4 người), quá hạn 18 ngày 567.000 ₫; "1 lượt trả phòng được tự quyết toán" | "Sinh viên có 3 ngày để đồng ý hoặc khiếu nại trong app; không trả lời thì tự quyết toán." | 2 |
+| | ⚠ WF-04 Nợ quá hạn | 1 | **Tổng quan** → Spring2027 → **Xem tất cả** ở phần công nợ | Đã thu 88.800.000 ₫; 30 hóa đơn quá hạn | "Số trên màn hình bằng đúng những gì vừa làm." | 0,6 |
+| 13 | Nhật ký | 1 | **Hệ thống → Nhật ký kiểm toán** → **Kiểm tra toàn vẹn**. ⚠ Chạy lệnh sửa lén → kiểm tra → **Xem dòng**. Chạy lệnh khôi phục → kiểm tra | Xanh "Đạt" → đỏ, chỉ đúng dòng bị sửa → xanh lại | "Sửa thẳng trong cơ sở dữ liệu vẫn bị phát hiện." | 1,7 |
 
-Tổng cột phút: 19,5. Đây là số dự kiến; nhóm chưa bấm giờ với người trình bày.
+> Ở cảnh 13, bấm **Kiểm tra toàn vẹn** xong thì chờ giờ trong dòng "Kiểm tra lúc" đổi mới rồi hãy nói. Dải xanh của lần trước vẫn nằm đó
+> trong lúc lần mới đang chạy.
 
-Hai lệnh của bước 16, ở thư mục gốc repo. Mỗi lệnh phải in `UPDATE 1`:
+Hai lệnh của cảnh 13, ở thư mục gốc repo. Mỗi lệnh phải in `UPDATE 1`:
 
 ```powershell
 docker compose cp docs/demo/sua-len-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_baove -f /tmp/sua-len-nhat-ky.sql
@@ -119,28 +137,42 @@ docker compose cp docs/demo/sua-len-nhat-ky.sql postgres:/tmp/; docker compose e
 docker compose cp docs/demo/khoi-phuc-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_baove -f /tmp/khoi-phuc-nhat-ky.sql
 ```
 
-## Bị giục giờ thì cắt theo thứ tự này
+## Bị chậm giờ thì cắt theo thứ tự này
 
-1. Bước 12 (đổi phòng), bớt 1 phút. Bước 15 khi đó còn 30 hóa đơn quá hạn.
-2. Bước 5 (điểm uy tín), bớt 0,7 phút.
-3. Bước 2 (dự báo), bớt 0,8 phút. Chỉ vào ảnh trên slide rồi nói một câu.
-4. Bước 9 và 11 (điện nước), bớt 3 phút. Bước 10 phải **Tua 59** thay cho 34; bước 15 không còn hóa đơn điện nước.
+Cắt ca lỗi phụ trước, không bỏ hẳn luồng nào.
 
-Không cắt bước 7, 8, 10: đó là luồng chính trên slide 10.
+| Cắt | Bớt (phút) | Nói thay |
+|---|---|---|
+| 1. Cảnh 6, từ chối đơn | 0,4 | "Quản lý cũng có thể từ chối, bắt buộc ghi lý do." |
+| 2. Cảnh 5, ghi khoản bị sót | 0,4 | "Khoản thiếu thì bấm Ghi vào hóa đơn." |
+| 3. Cảnh 4, điểm thấp | 0,4 | "Điểm dưới 50 thì không đăng ký được." |
+| 4. Cảnh 9, gõ chỉ số thấp | 0,8 | "Chỉ số thấp hơn tháng trước thì bị chặn." |
+| 5. Cảnh 2, chưa sửa xong | 0,8 | "Chưa xong thì sinh viên bấm mở lại phiếu." |
+
+**Hai mốc nhìn đồng hồ** (tính từ lúc bắt đầu slide): xong cảnh 6 ở khoảng phút 17, xong cảnh 8 ở khoảng phút 22. Trễ hơn 3 phút thì bắt đầu cắt.
 
 ## Khi có sự cố
 
-- **Phiếu ở bước 3 không có người giữ (cột "Người giữ" ghi "—")**: giờ demo đã qua 14:00, hết ca sáng. Quản lý bấm **Nhận việc** như thường và nói: "Ngoài ca trực thì phiếu chờ quản lý giao."
-- **AI không trả lời ở bước 8**: nói "AI hỏng thì xếp phòng vẫn chạy như thường" rồi đi tiếp.
+- **Phiếu ở cảnh 2 không có người giữ (ghi "—")**: giờ demo đã qua 14:00. Quản lý bấm **Nhận việc** như thường và nói: "Ngoài ca trực thì phiếu chờ quản lý giao."
+- **AI không trả lời ở cảnh 8**: nói "AI hỏng thì xếp phòng vẫn chạy như thường" rồi đi tiếp.
+- **Một tab sinh viên bị đăng xuất**: đăng nhập lại, lấy mã ở tab 6. Hai lần gửi mã cho cùng một người phải cách nhau 60 giây.
 - **Bước khác lỗi**: xem mục "Dự phòng" trong [`kich-ban-demo.md`](kich-ban-demo.md).
-- **Máy hoặc mạng hỏng**: mở bản `v3.0.0` trên máy chủ, hoặc chiếu video ngày 20/12. Video đó quay bản 3.0 nên không có bước 2, 3 và 6.
+- **Máy hoặc mạng hỏng**: mở bản `v3.0.0` trên máy chủ, hoặc chiếu video ngày 20/12. Video đó quay bản 3.0 nên không có cảnh 2, 3, 5, 6.
 
-## Số bước cũ và mới
+## Phần không chiếu, bị hỏi thì nói
 
-`kich-ban-demo.md` và `DemoScriptIT` dùng số cũ.
+- **Không chiếu được mọi ca lỗi**: Report 3 có 59 use case. Demo chọn ca lỗi dễ thấy nhất của mỗi luồng; các ca còn lại có test tự động (Report 5).
+- **Khiếu nại bảng kê trả phòng** làm trong app của sinh viên. App đang nối tới máy chủ bản 3.0 nên trên máy demo chỉ nói, không chiếu.
+- **Buộc rời giữa kỳ** (nửa sau của WF-08) và **báo đã chuyển khoản** (nửa đầu của WF-07): có trong bản `main`, mở menu tương ứng nếu được hỏi.
 
-| Mới | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Cũ | 1 | tùy chọn | — | 2 | 2b | — | 3, 4 | 5 | 9 | 6 | 6b | 7 | 8 | 10 | 11 | 12 |
+## So với kịch bản cũ
 
-Chạy thử tự động cả 16 bước: xem `KICH_BAN=bao-ve` trong [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md).
+`kich-ban-demo.md` và `DemoScriptIT` vẫn dùng số bước cũ của bản 3.0.
+
+| Cảnh mới | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Bước cũ | 1 | — | — | 2, 2b | — | — | 3, 4 | 5 | 9 | 6 | 6b | 8, 10, 11 | 12 |
+
+Bước 7 cũ (đổi phòng tại quầy) đã bỏ, vì cảnh 6 chiếu đơn đổi phòng.
+
+Chạy thử tự động cả 13 cảnh: xem `KICH_BAN=bao-ve` trong [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md).

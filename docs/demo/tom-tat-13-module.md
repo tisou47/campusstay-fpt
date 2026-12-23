@@ -1,8 +1,8 @@
 # Tóm tắt 13 module làm sau bản nộp v3.0.0
 
 Dùng cho buổi bảo vệ 24/12/2026. 13 module dưới đây nằm trên nhánh `main`, làm sau bản nộp `v3.0.0`, chưa đưa lên máy chủ.
-Kịch bản mới [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md) chạy bản `main` trên máy cá nhân và chiếu trực tiếp bốn module: sửa chữa (1),
-nhân viên theo khu (11), dự báo (12), đối soát (13). Module tài sản phòng (5) hiện trong biên bản nhận và trả phòng. Bản `v3.0.0` trên máy chủ là phương án dự phòng.
+Kịch bản mới [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md) chạy bản `main` trên máy cá nhân và chiếu trực tiếp sáu module: sửa chữa (1),
+đổi phòng (2), kiểm tra phòng (6), nhân viên theo khu (11), dự báo (12), đối soát (13). Module tài sản phòng (5) hiện trong biên bản nhận và trả phòng. Bản `v3.0.0` trên máy chủ là phương án dự phòng.
 
 ## Nói trong 30 giây
 

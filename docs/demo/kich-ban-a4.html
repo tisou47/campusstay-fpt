@@ -1,0 +1,28 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>CampusStay FPT: trang cầm tay</title><style>
+@page{size:A4 portrait;margin:9mm}*{box-sizing:border-box}body{font:13px/1.32 "Segoe UI",sans-serif;color:#1F2328;margin:0}
+h1{font-size:20px;margin:0;font-weight:600}.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.top span{color:#5B636E}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #D5D9DE;padding:3.2px 5px;vertical-align:top;text-align:left}th{background:#F37021;font-weight:600}
+.d td{background:#FFD9C2;font-weight:600}.n{font-weight:700;font-size:16px;text-align:center;color:#B04709}.r{text-align:right;white-space:nowrap}b{font-weight:600}
+.x{color:#B04709}.b{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.b div{border:1px solid #D5D9DE;padding:4px 7px;border-radius:5px}.b b{color:#B04709}
+</style><div class="top"><h1>Demo 8 luồng, 24,5 phút</h1><span>Slide 7,5 phút trước · kết luận 0,5 phút sau · dự phòng 7,5 phút</span></div>
+<table><tr><th style="width:26px">#</th><th style="width:100px">Luồng</th><th style="width:38px">Tab</th><th>Ca suôn sẻ</th><th style="width:240px">⚠ Ca lỗi</th><th style="width:42px">Phút</th></tr>
+<tr class="d"><td colspan="6">03/11: ngày làm việc bình thường</td></tr>
+<tr><td class="n">1</td><td>Mở đầu</td><td>1</td><td>Tổng quan: lấp đầy <b>15%</b>, đã thu <b>84.300.000</b>. Dự báo: <b>65 người</b></td><td></td><td class="r">1</td></tr>
+<tr><td class="n">2</td><td>WF-05 Sửa chữa</td><td>2, 1</td><td>A báo hỏng → phiếu <b>tự giao</b> người trực → Nhận việc → Đã sửa xong</td><td class="x">A bấm <b>Chưa sửa xong</b> → phiếu mở lại → sửa lần hai → A xác nhận</td><td class="r">2</td></tr>
+<tr><td class="n">3</td><td>WF-06 Kiểm phòng</td><td>1</td><td>KP-000001 → phòng 102 → Rèm <b>Hỏng</b> + ghi chú → tự mở phiếu sửa</td><td class="x"><b>Gửi kết quả</b> khi còn phòng → Vẫn gửi → <b>đợt kiểm bù</b></td><td class="r">1,3</td></tr>
+<tr><td class="n">4</td><td>WF-01 Gia hạn</td><td>2, 3</td><td>A gia hạn, trả đủ → giữ giường <b>DOM_A-101 / B2</b></td><td class="x">A trả trước <b>1000000</b> → "Đã trả một phần". Tab 3: D <b>45 điểm</b>, bị chặn</td><td class="r">1,9</td></tr>
+<tr><td class="n">5</td><td>WF-07 Đối soát</td><td>1</td><td>31/10 đến 02/11, tệp sao kê → <b>Khớp 39</b></td><td class="x"><b>Thiếu 1 · Không có 1 · Lệch 1</b> → Ghi vào hóa đơn</td><td class="r">1,6</td></tr>
+<tr><td class="n">6</td><td>WF-08 Đổi phòng</td><td>1</td><td>Đơn SE170020 → <b>Duyệt và hoán đổi</b></td><td class="x">Đơn GD190018 → <b>Từ chối</b>, ghi lý do</td><td class="r">1,3</td></tr>
+<tr class="d"><td colspan="6">TUA 3 → 06/11: sinh viên mới, xếp phòng</td></tr>
+<tr><td class="n">7</td><td>WF-01 Đăng ký</td><td>4, 5</td><td>Tab 5: B giữ chỗ phòng 6 người, trả tiền → "chờ xếp phòng"</td><td class="x">Tab 4 <b>làm trước</b>: E giữ chỗ rồi <b>không trả</b></td><td class="r">2</td></tr>
+<tr><td class="n">8</td><td>WF-02 Xếp phòng</td><td>1</td><td>Cho tách nhóm → Xem trước → Xác nhận → <b>41 người</b> có giường</td><td class="x">Xem trước lần 1: <b>34 xếp, 7 ngoại lệ</b>. Phòng 102 → AI giải thích</td><td class="r">3</td></tr>
+<tr class="d"><td colspan="6">TUA 25 → 01/12: cuối tháng</td></tr>
+<tr><td class="n">9</td><td>WF-04 Chỉ số</td><td>1</td><td>Mở tháng 11/2026 → tải tệp tháng 11 → <b>8/8 phòng</b></td><td class="x">Báo cáo tua: <b>1 đơn hết hạn</b> (bạn E). Phòng 101 gõ điện <b>10</b>, nước <b>500</b> → báo đỏ</td><td class="r">1,6</td></tr>
+<tr class="d"><td colspan="6">TUA 34 → 04/01: kỳ mới</td></tr>
+<tr><td class="n">10</td><td>WF-03 Nhận phòng</td><td>1</td><td>Quầy KTX → SE200035 → Check-in → Tất cả Tốt, ảnh → <b>Đang ở</b></td><td class="x">Báo cáo tua: <b>29 người</b> quá hạn trả phòng</td><td class="r">1,7</td></tr>
+<tr><td class="n">11</td><td>WF-04 Hóa đơn</td><td>1</td><td>Mở 12/2026, tải tệp → Điện nước theo kỳ → Fall2026 → Mở đợt tính → Xem trước → Phát hành: <b>12.382.000</b>, <b>30 hóa đơn</b></td><td class="x">Phòng vượt định mức phải trả thêm. GD200003 ở 38 đêm: <b>92.044</b></td><td class="r">2,2</td></tr>
+<tr class="d"><td colspan="6">TUA 15 → 19/01: hai tuần sau</td></tr>
+<tr><td class="n">12</td><td>WF-03 Trả phòng<br>WF-04 Công nợ</td><td>1</td><td>Quầy KTX → MC170004 → Check-out → bảng kê → <b>TUA 3</b> → tự quyết toán. Tổng quan Spring2027: đã thu <b>88.800.000</b></td><td class="x"><b>44 người</b> không đến. Đèn trần <b>Mất</b>: 75.000. Quá hạn 18 ngày: 567.000. <b>30 hóa đơn</b> quá hạn</td><td class="r">3,1</td></tr>
+<tr><td class="n">13</td><td>Nhật ký</td><td>1</td><td>Kiểm tra toàn vẹn → <b>Đạt</b></td><td class="x">Lệnh sửa lén → kiểm tra → <b>đỏ, đúng dòng</b> → lệnh khôi phục → Đạt</td><td class="r">1,7</td></tr></table>
+<div class="b"><div><b>Tab</b> 1 Quản lý · 2 A AI180001 · 3 D IA170012 · 4 E AI170036 · 5 B SE200035 · 6 Mailpit</div><div><b>Nhìn đồng hồ</b> xong cảnh 6: phút 17 · xong cảnh 8: phút 22 · trễ quá 3 phút thì cắt</div>
+<div><b>Cắt theo thứ tự</b> 6 từ chối → 5 ghi khoản sót → 4 điểm thấp → 9 gõ chỉ số thấp → 2 chưa sửa xong. Không bỏ luồng nào.</div><div><b>Tua</b> thanh giờ demo → Tùy chọn… → số ngày → Tua → đọc báo cáo → OK, rồi <b>F5</b> tab sinh viên. <b>Không tua lùi được.</b></div></div></html>
