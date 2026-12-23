@@ -1,5 +1,8 @@
 # Kịch bản demo CampusStay FPT (~19 phút)
 
+> **Buổi bảo vệ dùng [`kich-ban-bao-ve.md`](kich-ban-bao-ve.md)**: 16 bước, có thêm sửa chữa, dự báo và đối soát. File này giữ số liệu
+> chi tiết, cách cứu khi lỗi và câu hỏi phản biện; `DemoScriptIT` dùng số bước ở đây.
+
 Kịch bản đi được **từ dữ liệu mẫu mới nạp**, không phải sửa ngày bằng tay. Toàn bộ các bước 2–10 cũng được chạy tự động
 bằng API trong test `DemoScriptIT` (mỗi lần build), nên nếu test xanh thì kịch bản đi được. Lần chạy thử bằng tay gần
 nhất trên màn hình thật: `docs/demo/chay-thu-lat-31.md` (lát 31, 15/12/2026).
