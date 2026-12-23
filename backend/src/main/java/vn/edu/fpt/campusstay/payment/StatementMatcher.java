@@ -27,8 +27,8 @@ final class StatementMatcher {
     /** {@code line} is null for NOT_IN_BANK, {@code recorded} for MISSING. */
     record Difference(Kind kind, Line line, Recorded recorded) {}
 
-    /** {@code outside}: statement lines left out because of their day. */
-    record Result(int matched, int outside, List<Difference> differences) {}
+    /** {@code matched}: ids of the recorded transfers found; {@code outside}: statement lines left out because of their day. */
+    record Result(List<Long> matched, int outside, List<Difference> differences) {}
 
     private record Key(BigDecimal amount, String code) {}
 
@@ -37,7 +37,7 @@ final class StatementMatcher {
     private final List<Line> lines;
     private final List<Recorded> recorded;
     private final List<Difference> differences = new ArrayList<>();
-    private int matched;
+    private final List<Long> matched = new ArrayList<>();
     private int outside;
 
     private StatementMatcher(List<Line> lines, List<Recorded> recorded, LocalDate from, LocalDate to) {
@@ -66,7 +66,7 @@ final class StatementMatcher {
         differences.sort(Comparator.comparingInt(d -> d.line().row()));
         recorded.stream().filter(r -> inRange(r.day())).sorted(Comparator.comparing(Recorded::day).thenComparing(Recorded::id))
                 .forEach(r -> differences.add(new Difference(Kind.NOT_IN_BANK, null, r)));
-        return new Result(matched, outside, List.copyOf(differences));
+        return new Result(List.copyOf(matched), outside, List.copyOf(differences));
     }
 
     private void byReference(BiPredicate<Line, Recorded> same, boolean differs) {
@@ -112,7 +112,7 @@ final class StatementMatcher {
         } else if (differs) {
             differences.add(new Difference(Kind.AMOUNT_DIFFERS, l, r));
         } else {
-            matched++;
+            matched.add(r.id());
         }
     }
 

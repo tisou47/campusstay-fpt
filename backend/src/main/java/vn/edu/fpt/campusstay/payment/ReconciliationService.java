@@ -35,9 +35,12 @@ import java.util.stream.Collectors;
 @Service
 public class ReconciliationService {
 
-    /** {@code firstDay}, {@code lastDay}: the days of money in found in the file, null when there was none. */
+    /**
+     * {@code firstDay}, {@code lastDay}: the days of money in found in the file, null when there was none.
+     * {@code ownMatched}: matched transfers that whoever compared had recorded by hand.
+     */
     public record Run(long id, LocalDate fromDay, LocalDate toDay, String fileName, LocalDate firstDay, LocalDate lastDay,
-                      int matched, int outgoing, int outside, long missing, long notInBank, long amountDiffers, long open,
+                      int matched, int ownMatched, int outgoing, int outside, long missing, long notInBank, long amountDiffers, long open,
                       String createdBy, Instant createdAt) {}
 
     /** {@code own}: the reader recorded this transfer by hand, so someone else closes it. */
@@ -70,7 +73,7 @@ public class ReconciliationService {
     private static final int MAX_DAYS = 366;
 
     private static final String RUN = """
-            SELECT r.id, r.from_day, r.to_day, r.file_name, r.first_day, r.last_day, r.matched, r.outgoing, r.outside,
+            SELECT r.id, r.from_day, r.to_day, r.file_name, r.first_day, r.last_day, r.matched, r.own_matched, r.outgoing, r.outside,
                    count(i.id) FILTER (WHERE i.kind = 'MISSING') AS missing,
                    count(i.id) FILTER (WHERE i.kind = 'NOT_IN_BANK') AS not_in_bank,
                    count(i.id) FILTER (WHERE i.kind = 'AMOUNT_DIFFERS') AS amount_differs,
@@ -118,11 +121,13 @@ public class ReconciliationService {
 
         List<LocalDate> days = statement.lines().stream().map(BankStatement.Line::day).sorted().toList();
         String name = fileName.length() > 200 ? fileName.substring(fileName.length() - 200) : fileName;
+        int own = jdbc.sql("SELECT count(*) FROM payment_transactions WHERE id = ANY (?) AND gateway = 'MANUAL' AND matched_by = ?")
+                .params(result.matched().toArray(Long[]::new), CurrentUser.id()).query(Integer.class).single();
         long id = jdbc.sql("""
-                        INSERT INTO bank_reconciliations (from_day, to_day, file_name, first_day, last_day, matched, outgoing, outside,
-                            created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
+                        INSERT INTO bank_reconciliations (from_day, to_day, file_name, first_day, last_day, matched, own_matched,
+                            outgoing, outside, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""")
                 .params(from, to, name, days.isEmpty() ? null : days.getFirst(), days.isEmpty() ? null : days.getLast(),
-                        result.matched(), statement.outgoing(), result.outside(), CurrentUser.id(), Timestamp.from(clock.instant()))
+                        result.matched().size(), own, statement.outgoing(), result.outside(), CurrentUser.id(), Timestamp.from(clock.instant()))
                 .query(Long.class).single();
         save(id, result.differences(), from, to);
         Run run = run(id);

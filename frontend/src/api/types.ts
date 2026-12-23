@@ -360,6 +360,8 @@ export interface ReconciliationRun {
   firstDay: string | null
   lastDay: string | null
   matched: number
+  /** Matched transfers that whoever compared had recorded by hand. */
+  ownMatched: number
   outgoing: number
   outside: number
   missing: number

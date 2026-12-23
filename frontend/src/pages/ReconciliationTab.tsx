@@ -184,6 +184,14 @@ function RunView({ detail: { run, items } }: { detail: ReconciliationDetail }) {
           description="Nếu tệp thiếu ngày, nhóm “Không có ở ngân hàng” có thể báo nhầm. Nếu những ngày đó chỉ là không có ai chuyển tiền thì không sao."
         />
       )}
+      {run.ownMatched > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          title={`${run.ownMatched} khoản khớp do chính ${run.createdBy} ghi tay.`}
+          description="Người ghi tay không nên tự kiểm tra khoản của mình. Hãy nhờ người khác tải sao kê từ ngân hàng và đối soát lại khoảng ngày này."
+        />
+      )}
       <DataTable<ReconciliationItem>
         rowKey="id"
         size="small"
