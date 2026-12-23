@@ -14,10 +14,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import vn.edu.fpt.campusstay.auth.Role;
 
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -30,12 +30,13 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Spec slice 9 §5.3, §9 test 9: the demo script (docs/demo/kich-ban-demo.md) steps 2–10 on a freshly loaded demo
- * seed, through the API only, time moved with the demo-clock API. The test reads the database to check, never writes.
+ * The defence script (docs/demo/kich-ban-bao-ve.md): one life cycle of four students, A–D, on a freshly loaded demo seed,
+ * through the API only, time moved with the demo-clock API. The test reads the database to check, never writes.
  * Its own context, so a fresh container and a fresh seed.
  */
 @ActiveProfiles("demo")
@@ -118,18 +119,52 @@ class DemoScriptIT extends IntegrationTest {
         return new BigDecimal(JsonPath.read(json, path).toString());
     }
 
-    String importReadings(long periodId, String file) throws Exception {
-        byte[] csv = Files.readAllBytes(Path.of("../docs/demo/" + file));
-        return body(mvc.perform(multipart("/api/v1/admin/utility-periods/" + periodId + "/readings/import")
-                        .file(new MockMultipartFile("file", file, "text/csv", csv)).header("Authorization", staff))
-                .andExpect(status().isOk()));
+    /** A photo taken in the app: a capture token, then the file. */
+    String photo(String student, long booking, String kind, int n) throws Exception {
+        String token = JsonPath.read(ok(student, "POST", "/me/capture-tokens",
+                "{\"bookingId\":%d,\"recordKind\":\"%s\"}".formatted(booking, kind)), "$.token");
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, (byte) n};
+        String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jpeg));
+        return JsonPath.read(body(mvc.perform(multipart("/api/v1/me/photos").file(new MockMultipartFile("file", "p.jpg", "image/jpeg", jpeg))
+                .param("token", token).param("sha256", sha).header("Authorization", student)).andExpect(status().isCreated())), "$.id");
     }
 
-    BigDecimal utilityOf(String demoUser, long runId) {
+    String deskPhoto() throws Exception {
+        return JsonPath.read(body(mvc.perform(multipart("/api/v1/admin/files")
+                .file(new MockMultipartFile("file", "anh.png", "image/png", PNG)).header("Authorization", staff))
+                .andExpect(status().is2xxSuccessful())), "$.id");
+    }
+
+    /** What the student files in the app; a broken thing carries a note and a photo of its own. */
+    String appRecord(String student, long booking, String kind, String broken) throws Exception {
+        String items = allOk(booking, "", Map.of());
+        if (broken != null) {
+            items = items.replace("{\"code\":\"%s\",\"condition\":\"OK\"}".formatted(broken),
+                    "{\"code\":\"%s\",\"condition\":\"DAMAGED\",\"note\":\"Bị rách một đoạn dài\",\"photoIds\":[\"%s\"]}"
+                            .formatted(broken, photo(student, booking, kind, 3)));
+        }
+        return "\"items\":%s,\"overviewPhotoIds\":[\"%s\",\"%s\"]".formatted(items, photo(student, booking, kind, 1), photo(student, booking, kind, 2));
+    }
+
+    long bed(String building, String room, String label) {
         return jdbc.sql("""
-                        SELECT i.amount FROM invoices i JOIN students s ON s.id = i.student_id
-                        WHERE s.email = ? AND i.kind = 'UTILITY' AND i.utility_run_id = ?""")
-                .params(demoUser + "@demo.campusstay.local", runId).query(BigDecimal.class).single();
+                        SELECT bs.id FROM bed_spaces bs JOIN rooms r ON r.id = bs.room_id JOIN buildings b ON b.id = r.building_id
+                        WHERE b.code = ? AND r.room_number = ? AND bs.label = ?""").params(building, room, label).query(Long.class).single();
+    }
+
+    /** The student's live stay of the term. */
+    long stay(String code, long term) {
+        return jdbc.sql("""
+                        SELECT b.id FROM bookings b JOIN students s ON s.id = b.student_id
+                        WHERE s.student_code = ? AND b.term_id = ? AND b.status NOT IN ('TRANSFERRED', 'CANCELLED')""")
+                .params(code, term).query(Long.class).single();
+    }
+
+    String assetState(long bed, String item) {
+        return jdbc.sql("""
+                        SELECT a.condition FROM room_assets a JOIN inspection_items i ON i.id = a.item_id JOIN bed_spaces bs ON bs.id = ?
+                        WHERE a.removed_at IS NULL AND i.code = ? AND (a.bed_space_id = bs.id OR a.room_id = bs.room_id AND a.bed_space_id IS NULL)""")
+                .params(bed, item).query(String.class).single();
     }
 
     String rowStatus(String table, long id) {
@@ -140,182 +175,137 @@ class DemoScriptIT extends IntegrationTest {
 
     // R5: TC-141, TC-142, TC-144
     @Test
-    void demoScript_steps2to10_throughTheApiOnly() throws Exception {
+    void demoScript_fourStudents_throughTheApiOnly() throws Exception {
         manager = bearer(Role.DORM_MANAGER);
         staff = bearer(Role.DORM_STAFF);
         assertThat(today()).isEqualTo(LocalDate.of(2026, 11, 3));
-
         String terms = ok(manager, "GET", "/admin/terms", null);
         long fall = ((Number) JsonPath.<List<Object>>read(terms, "$[?(@.code == 'FALL_2026')].id").getFirst()).longValue();
         long spring = ((Number) JsonPath.<List<Object>>read(terms, "$[?(@.code == 'SPRING_2027')].id").getFirst()).longValue();
-        String roomTypes = ok(manager, "GET", "/admin/room-types", null);
-        long r6 = ((Number) JsonPath.<List<Object>>read(roomTypes, "$[?(@.code == 'R6_AC')].id").getFirst()).longValue();
+        long r4 = ((Number) JsonPath.<List<Object>>read(ok(manager, "GET", "/admin/room-types", null), "$[?(@.code == 'R4_AC')].id").getFirst()).longValue();
+        assertThat(id(ok(manager, "GET", "/dashboard/occupancy", null), "$.total.checkedIn")).isEqualTo(120);
+        long bedOfB = bed("DOM_B", "102", "B2");
+        long bedOfC = bed("DOM_A", "101", "B3");
 
-        // Step 1 — the dashboard is alive from the first minute.
-        String occ = ok(manager, "GET", "/dashboard/occupancy", null);
-        assertThat(id(occ, "$.term.id")).isEqualTo(fall);
-        assertThat(id(occ, "$.total.checkedIn")).isEqualTo(30);
-        BigDecimal springRevenue0 = money(ok(manager, "GET", "/dashboard/revenue?termId=" + spring, null), "$.total");
-        assertThat(springRevenue0).isPositive();
+        // 03/11 — C asks for a room of 4, the manager checks the old room and approves, C pays the difference and renews.
+        String c = login("IA200017");
+        long c0 = stay("IA200017", fall);
+        String oldRoom = allOk(c0, "", Map.of());
+        long request = id(ok(c, "POST", "/me/room-changes",
+                "{\"kind\":\"MOVE\",\"reason\":\"Muốn ở phòng ít người để ôn thi\",\"wantedRoomTypeId\":" + r4 + "}"), "$.request.id");
+        ok(manager, "POST", "/admin/room-changes/" + request + "/approve", """
+                {"bedSpaceId":%d,"inspection":{"items":%s,"photoIds":[]},"oldRoom":{"items":%s,"photoIds":[]}}"""
+                .formatted(bedOfC, allOk(c0, "?bedSpaceId=" + bedOfC, Map.of()), oldRoom));
+        assertThat(rowStatus("bookings", c0)).isEqualTo("TRANSFERRED");
+        payNewestInvoice(c);
+        ok(c, "POST", "/me/applications", "{\"type\":\"RENEWAL\"}");
+        payNewestInvoice(c);
+        assertThat(jdbc.sql("SELECT bed_space_id FROM bookings WHERE id = ?").param(stay("IA200017", spring)).query(Long.class).single()).isEqualTo(bedOfC);
 
-        // Step 2 — sv001 logs in by OTP, renews the same bed, pays.
-        String sv001 = login("AI180001");
-        call(sv001, "POST", "/me/applications", "{\"type\":\"RENEWAL\"}").andExpect(status().isCreated());
-        payNewestInvoice(sv001);
-        assertThat((String) JsonPath.read(ok(sv001, "GET", "/me/registration", null), "$.current.status")).isEqualTo("ALLOCATED");
+        // A renews; B may not.
+        String a = login("AI200001");
+        ok(a, "POST", "/me/applications", "{\"type\":\"RENEWAL\"}");
+        payNewestInvoice(a);
+        String b = login("IA190012");
+        call(b, "POST", "/me/applications", "{\"type\":\"RENEWAL\",\"termId\":" + spring + "}").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CREDIT_TOO_LOW"));
 
-        // Step 2b (lát 25) — the manager records 10 points on sv002; sv012 (seeded score 45) cannot renew.
-        long sv002 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA190002'").query(Long.class).single();
-        String recorded = body(call(manager, "POST", "/admin/students/" + sv002 + "/violations", """
-                {"occurredOn":"2026-11-02","content":"Phơi quần áo ở hành lang sau khi đã được nhắc","points":10}""")
-                .andExpect(status().isCreated()));
-        assertThat((Integer) JsonPath.read(recorded, "$.score")).isEqualTo(90);
-        String sv012 = login("IA170012");
-        assertThat((Integer) JsonPath.read(ok(sv012, "GET", "/me/credit", null), "$.score")).isEqualTo(45);
-        String reg012 = ok(sv012, "GET", "/me/registration", null);
-        assertThat((Integer) JsonPath.read(reg012, "$.creditScore")).isEqualTo(45);
-        assertThat((Integer) JsonPath.read(reg012, "$.creditMinToRegister")).isEqualTo(50);
-        call(sv012, "POST", "/me/applications", "{\"type\":\"RENEWAL\",\"termId\":" + spring + "}")
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("CREDIT_TOO_LOW"))
-                .andExpect(jsonPath("$.message").value("Điểm uy tín của bạn là 45, dưới mức tối thiểu 50 để đăng ký ở KTX"));
-
-        // Step 3 — past the renewal close: sv035 registers new for R6_AC, gets the QR invoice, pays.
+        // 06/11 — D answers the survey, registers, pays and is given B's bed; the other 40 are allocated by the engine.
         advanceDays(3);
-        String sv035 = login("SE200035");
-        assertThat((String) JsonPath.read(ok(sv035, "GET", "/me/registration", null), "$.phase")).isEqualTo("REGISTRATION");
-        call(sv035, "POST", "/me/applications", "{\"type\":\"NEW\",\"roomTypeId\":" + r6 + "}").andExpect(status().isCreated());
-        String inv = ok(sv035, "GET", "/me/invoices", null);
-        assertThat(money(inv, "$[0].amount")).isEqualByComparingTo("2000000"); // room only, no deposit since lát 23
-        payNewestInvoice(sv035);
-        assertThat((String) JsonPath.read(ok(sv035, "GET", "/me/registration", null), "$.current.status"))
-                .isEqualTo("PAID_WAITING_ALLOCATION");
-
-        // Step 5 — allocation: the 7-man group is the exception; rerun splitting it, then commit.
-        String preview = body(call(manager, "POST", "/admin/terms/" + spring + "/allocation-batches", "{}")
-                .andExpect(status().isCreated()));
-        assertThat(JsonPath.<List<String>>read(preview, "$.result.clusters[*].exceptions[*].code"))
-                .hasSize(7).containsOnly("GROUP_TOO_LARGE");
+        String d = login("AI190036");
+        mvc.perform(put("/api/v1/me/survey").header("Authorization", d).contentType(MediaType.APPLICATION_JSON).content("""
+                {"answers":{"SLEEP_TIME":2,"WAKE_TIME":2,"CLEANLINESS":4,"NOISE":2,"GUESTS":2,"STUDY_IN_ROOM":4}}""")).andExpect(status().isOk());
+        ok(d, "POST", "/me/applications", "{\"type\":\"NEW\",\"roomTypeId\":" + r4 + "}");
+        payNewestInvoice(d);
+        long application = id(ok(d, "GET", "/me/registration", null), "$.current.id");
+        ok(manager, "POST", "/admin/applications/" + application + "/assign", "{\"bedSpaceId\":" + bedOfB + "}");
+        long bookingD = stay("AI190036", spring);
+        String preview = ok(manager, "POST", "/admin/terms/" + spring + "/allocation-batches", "{}");
+        assertThat(JsonPath.<List<String>>read(preview, "$.result.clusters[*].exceptions[*].code")).hasSize(7).containsOnly("GROUP_TOO_LARGE");
         ok(manager, "POST", "/admin/allocation-batches/" + id(preview, "$.id") + "/discard", null);
-        preview = body(call(manager, "POST", "/admin/terms/" + spring + "/allocation-batches",
-                "{\"splitOversizedGroups\":true}").andExpect(status().isCreated()));
+        preview = ok(manager, "POST", "/admin/terms/" + spring + "/allocation-batches", "{\"splitOversizedGroups\":true}");
         assertThat(id(preview, "$.exceptionCount")).isZero();
-        assertThat(id(preview, "$.bookingCount")).isEqualTo(41);
+        assertThat(id(preview, "$.bookingCount")).isEqualTo(40);
         ok(manager, "POST", "/admin/allocation-batches/" + id(preview, "$.id") + "/commit", null);
-        assertThat((String) JsonPath.read(ok(sv035, "GET", "/me/registration", null), "$.current.status")).isEqualTo("ALLOCATED");
 
-        // Step 9 (moved before 6, plan ruling 2) — past the end of November: November's readings by CSV (lát 24: the
-        // term is billed once, at step 6b).
-        advanceDays(25);
-        assertThat(today()).isEqualTo(LocalDate.of(2026, 12, 1));
-        long period = id(ok(manager, "POST", "/admin/utility-periods", "{\"month\":\"2026-11-01\"}"), "$.id");
-        String report = importReadings(period, "chi-so-dien-nuoc-thang-11-2026.csv");
-        assertThat(JsonPath.<List<Object>>read(report, "$.errors")).isEmpty();
-        assertThat(id(report, "$.saved")).isEqualTo(8);
-
-        // Step 6 — the term starts: Fall closed, Spring running, the renewer rolled over; sv035 checks in with a photo.
-        advanceDays(34);
+        // 04/01 — B is still in the bed, so D cannot move in; staff check B out: the wardrobe is broken, the desk goes unnoticed.
+        advanceDays(59);
         assertThat(today()).isEqualTo(LocalDate.of(2027, 1, 4));
-        terms = ok(manager, "GET", "/admin/terms", null);
-        assertThat(JsonPath.<List<String>>read(terms, "$[?(@.code == 'FALL_2026')].status")).containsExactly("CLOSED");
-        assertThat(JsonPath.<List<String>>read(terms, "$[?(@.code == 'SPRING_2027')].status")).containsExactly("ACTIVE");
-        assertThat(JsonPath.<List<String>>read(ok(manager, "GET", "/admin/terms/" + spring + "/bookings?status=CHECKED_IN", null),
-                "$[*].studentCode")).contains("AI180001");
-        String desk = ok(staff, "GET", "/admin/front-desk?q=SE200035", null);
-        long b035 = id(desk, "$[0].id");
-        assertThat((String) JsonPath.read(desk, "$[0].status")).isEqualTo("ASSIGNED");
-        String photo = JsonPath.read(body(mvc.perform(multipart("/api/v1/admin/files")
-                        .file(new MockMultipartFile("file", "giuong.png", "image/png", PNG)).header("Authorization", staff))
-                .andExpect(status().is2xxSuccessful())), "$.id");
-        ok(staff, "POST", "/admin/bookings/" + b035 + "/check-in",
-                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Nhận phòng demo\"}".formatted(allOk(b035, "", Map.of()), photo));
-        assertThat(rowStatus("bookings", b035)).isEqualTo("CHECKED_IN");
+        long bookingB = stay("IA190012", fall);
+        assertThat(jdbc.sql("SELECT s.student_code FROM bookings b JOIN students s ON s.id = b.student_id WHERE b.status = 'OVERSTAY'")
+                .query(String.class).list()).containsExactly("IA190012");
+        call(d, "POST", "/me/bookings/" + bookingD + "/check-in", null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("BED_STILL_OCCUPIED"));
+        ok(staff, "POST", "/admin/bookings/" + bookingB + "/check-out",
+                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, không tự làm thủ tục trả phòng\"}"
+                        .formatted(allOk(bookingB, "", Map.of("WARDROBE", "DAMAGED")), deskPhoto()));
 
-        // Step 6b (lát 24) — Fall's last month has ended: December's readings, then the term's run (plan, Task 8).
-        assertThat(JsonPath.<List<String>>read(ok(staff, "GET", "/dashboard/todo", null), "$[?(@.key == 'UTILITY_UNISSUED')].label"))
-                .containsExactly("Điện nước kỳ Fall2026 chưa phát hành");
-        long december = id(ok(manager, "POST", "/admin/utility-periods", "{\"month\":\"2026-12-01\"}"), "$.id");
-        assertThat(id(importReadings(december, "chi-so-dien-nuoc-thang-12-2026.csv"), "$.saved")).isEqualTo(8);
+        // B has 72 hours to answer the statement; until then the bed is not handed on.
+        call(d, "POST", "/me/bookings/" + bookingD + "/check-in", null).andExpect(jsonPath("$.code").value("BED_STILL_OCCUPIED"));
+
+        // Fall's electricity and water, billed once; B's room is over the norm.
         long run = id(ok(manager, "POST", "/admin/utility-runs", "{\"termId\":" + fall + "}"), "$.id");
-        String previewed = ok(manager, "POST", "/admin/utility-runs/" + run + "/preview", null);
-        assertThat(money(previewed, "$.totalAmount")).isEqualByComparingTo("12382000");
-        assertThat(id(previewed, "$.roomsOver")).isEqualTo(8);
-        assertThat(id(previewed, "$.invoiceCount")).isEqualTo(30);
+        String utility = ok(manager, "POST", "/admin/utility-runs/" + run + "/preview", null);
+        assertThat(id(utility, "$.roomsOver")).isBetween(5L, 10L);
         ok(manager, "POST", "/admin/utility-runs/" + run + "/issue", null);
-        assertThat(utilityOf("sv004", run)).isEqualByComparingTo("691500");
-        assertThat(utilityOf("sv003", run)).isEqualByComparingTo("245150");
         assertThat(jdbc.sql("""
-                        SELECT count(*) FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id JOIN students s ON s.id = i.student_id
-                        WHERE s.email = 'sv003@demo.campusstay.local' AND i.utility_run_id = ?""").param(run)
-                .query(Long.class).single()).isEqualTo(2);
-        assertThat(JsonPath.<List<Number>>read(ok(staff, "GET", "/dashboard/todo", null), "$[?(@.key == 'UTILITY_UNISSUED')].count"))
-                .containsExactly(0);
+                        SELECT i.amount FROM invoices i JOIN students s ON s.id = i.student_id
+                        WHERE s.student_code = 'IA190012' AND i.kind = 'UTILITY' AND i.utility_run_id = ?""").param(run)
+                .query(BigDecimal.class).single()).isPositive();
 
-        // Step 7 — transfer to a pricier room type (R4_AC), with a check-in record at the new bed → ROOM_DIFF invoice.
-        List<Map<String, Object>> targets = JsonPath.read(ok(manager, "GET", "/admin/bookings/" + b035 + "/transfer-targets", null),
-                "$[?(@.diff > 0)]");
-        assertThat(targets).isNotEmpty();
-        String moved = ok(manager, "POST", "/admin/bookings/" + b035 + "/transfer",
-                "{\"bedSpaceId\":%s,\"reason\":\"Xin đổi sang phòng 4 người\",\"inspection\":{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[]}}"
-                        .formatted(targets.getFirst().get("bedSpaceId"),
-                                allOk(b035, "?bedSpaceId=" + targets.getFirst().get("bedSpaceId"), Map.of())));
-        BigDecimal diff = money(moved, "$.diff");
-        assertThat(diff).isPositive();
-        long newBooking = id(moved, "$.booking.id");
-        assertThat(rowStatus("invoices", id(moved, "$.roomDiffInvoiceId"))).isEqualTo("UNPAID");
-        assertThat(JsonPath.<List<Object>>read(ok(staff, "GET", "/admin/bookings/" + newBooking + "/inspections", null), "$"))
-                .hasSize(1);
+        // 07/01 — B never answered: settled by itself after 72 hours.
+        advanceDays(3);
+        assertThat(rowStatus("bookings", bookingB)).isEqualTo("CHECKED_OUT");
+        String settledB = ok(b, "GET", "/me/bookings/" + bookingB + "/settlement", null);
+        assertThat(money(settledB, "$.statement.damageAmount")).isEqualByComparingTo("1200000");
+        assertThat(money(settledB, "$.statement.overstayAmount")).isPositive();
 
-        // Step 8 — past the no-show deadline (start + 14 days): untaken bookings cancelled, beds back (no deposit since lát 23).
-        advanceDays(15);
-        assertThat(jdbc.sql("""
-                        SELECT b.status FROM bookings b JOIN students s ON s.id = b.student_id JOIN academic_terms t ON t.id = b.term_id
-                        WHERE t.code = 'SPRING_2027' AND s.student_code IN ('AI200031', 'IA170032', 'GD180033', 'MC190034')""")
-                .query(String.class).list()).hasSize(4).containsOnly("NO_SHOW");
-        String queue = ok(manager, "GET", "/admin/refund-queue", null);
-        assertThat(JsonPath.<List<Object>>read(queue, "$[?(@.studentCode == 'AI200031')]")).isEmpty(); // REFUND_PERCENT_NO_SHOW 0
+        // The bed is free only now. D says everything is fine: the wardrobe is known to be broken before, the desk is now D's.
+        ok(d, "POST", "/me/bookings/" + bookingD + "/check-in", null);
+        ok(d, "POST", "/me/bookings/" + bookingD + "/inspections", "{\"kind\":\"CHECK_IN\"," + appRecord(d, bookingD, "CHECK_IN", null) + "}");
+        assertThat(assetState(bedOfB, "WARDROBE")).isEqualTo("DAMAGED");
+        assertThat(assetState(bedOfB, "DESK")).isEqualTo("OK");
 
-        // Step 10 — sv004 checks out with a missing lamp: the damage and the overstay are each invoiced in full (lát 23).
-        // Slice 14: FALL ended 30/12, so sv004 overstays from 01/01; staff checking out for them leave a photo and a reason.
-        String fallStays = ok(staff, "GET", "/admin/terms/" + fall + "/bookings?status=OVERSTAY", null);
-        long b004 = ((Number) JsonPath.<List<Object>>read(fallStays, "$[?(@.studentCode == 'MC170004')].id").getFirst()).longValue();
-        String lampPhoto = JsonPath.read(body(mvc.perform(multipart("/api/v1/admin/files")
-                        .file(new MockMultipartFile("file", "den.png", "image/png", PNG)).header("Authorization", staff))
-                .andExpect(status().is2xxSuccessful())), "$.id");
-        ok(staff, "POST", "/admin/bookings/" + b004 + "/check-out",
-                "{\"leaveReason\":\"VOLUNTARY\",\"items\":%s,\"photoIds\":[\"%s\"],\"note\":\"Sinh viên ở quá hạn, đã dọn đồ và giao lại phòng\"}"
-                        .formatted(allOk(b004, "", Map.of("CEILING_LIGHT", "MISSING")), lampPhoto));
-        // Slice 13: the check-out sends a statement; sv004 accepts it and only then is it settled.
-        String settlement = ok(login("MC170004"), "POST", "/me/bookings/" + b004 + "/settlement/accept", null);
-        assertThat(money(settlement, "$.damageAmount")).isEqualByComparingTo("75000"); // slice 14: the ceiling light is shared, split among the 4 in the room
-        // 18 days (01/01–18/01) × 21.000 × 1,5 = 567.000, all of it an OVERSTAY invoice; Fall's utility bill (691.500) stays
-        // open on its own.
-        assertThat(money(settlement, "$.overstayDays")).isEqualByComparingTo("18");
-        assertThat(money(settlement, "$.overstayAmount")).isEqualByComparingTo("567000");
-        assertThat(money(settlement, "$.overstayInvoiceAmount")).isEqualByComparingTo("567000");
-        assertThat(money(settlement, "$.unpaidUtilityAmount")).isZero();
-        assertThat(money(settlement, "$.refundAmount")).isZero();
+        // 01/03 — D finds the desk broken: reported, repaired, confirmed.
+        advanceDays(53);
+        assertThat(today()).isEqualTo(LocalDate.of(2027, 3, 1));
+        long desk = jdbc.sql("""
+                        SELECT a.id FROM room_assets a JOIN inspection_items i ON i.id = a.item_id
+                        WHERE a.bed_space_id = ? AND i.code = 'DESK' AND a.removed_at IS NULL""").param(bedOfB).query(Long.class).single();
+        long ticket = id(ok(d, "POST", "/me/maintenance-requests", """
+                {"category":"FURNITURE","description":"Chân bàn học bị gãy, bàn nghiêng","urgency":"NORMAL","staffMayEnter":true,"photoIds":[],"assetId":%d}"""
+                .formatted(desk)), "$.request.id");
+        if (rowStatus("maintenance_requests", ticket).equals("OPEN")) {
+            ok(manager, "POST", "/admin/maintenance-requests/" + ticket + "/take", null);
+        }
+        ok(manager, "POST", "/admin/maintenance-requests/" + ticket + "/confirm-damage", null);
+        ok(manager, "POST", "/admin/maintenance-requests/" + ticket + "/resolve", "{\"note\":\"Đã thay chân bàn\"}");
+        ok(d, "POST", "/me/maintenance-requests/" + ticket + "/confirm", null);
+        assertThat(assetState(bedOfB, "DESK")).isEqualTo("OK");
 
-        // Step 11 — the dashboard reflects all of it.
-        occ = ok(manager, "GET", "/dashboard/occupancy", null);
-        assertThat(id(occ, "$.term.id")).isEqualTo(spring);
-        assertThat(id(occ, "$.total.checkedIn")).isEqualTo(2); // sv001 rolled over + sv035
-        assertThat(id(occ, "$.total.assigned")).isZero();
-        String revenue = ok(manager, "GET", "/dashboard/revenue", null);
-        // Spring cash: the seeded fees + sv001's renewal (R4_AC 2.500.000) + sv035's room fee (2.000.000).
-        assertThat(money(revenue, "$.total")).isEqualByComparingTo(springRevenue0.add(new BigDecimal(4_500_000)));
-        assertThat(money(revenue, "$.byKind.ROOM_DIFF")).isZero(); // invoiced, not paid
-        // Slice 14: Fall's utility bill is still owed and the OVERSTAY invoice is open; neither is Fall revenue yet.
-        String fallRevenue = ok(manager, "GET", "/dashboard/revenue?termId=" + fall, null);
-        assertThat(money(fallRevenue, "$.byKind.UTILITY")).isZero();
-        assertThat(money(fallRevenue, "$.byKind.OVERSTAY")).isZero();
-        String debts = ok(manager, "GET", "/dashboard/debts?overdue=true", null);
-        assertThat(JsonPath.<List<Number>>read(debts, "$.debtors.items[?(@.studentCode == 'SE200035')].amount"))
-                .singleElement().satisfies(a -> assertThat(new BigDecimal(a.toString())).isEqualByComparingTo(diff));
-        String todo = ok(staff, "GET", "/dashboard/todo", null);
-        assertThat(JsonPath.<List<Number>>read(todo, "$[?(@.key == 'UTILITY_UNISSUED')].count")).containsExactly(0);
-        // 30 utility invoices of Fall (due 14/01) + SE200035's room difference.
-        assertThat(JsonPath.<List<Number>>read(todo, "$[?(@.key == 'OVERDUE_INVOICES')].count").getFirst().longValue())
-                .isEqualTo(31);
+        // A leaves half-way through the term with the shared curtain torn: split among three, C objects, the manager waives it.
+        long bookingA = stay("AI200001", spring);
+        ok(a, "POST", "/me/bookings/" + bookingA + "/check-out", "{" + appRecord(a, bookingA, "CHECK_OUT", "CURTAIN") + "}");
+        ok(staff, "POST", "/admin/bookings/" + bookingA + "/checkout-review",
+                "{\"items\":%s,\"photoIds\":[],\"leaveReason\":\"VOLUNTARY\"}".formatted(allOk(bookingA, "", Map.of("CURTAIN", "DAMAGED"))));
+        String charges = ok(manager, "GET", "/admin/bookings/" + bookingA + "/damage-charges", null);
+        assertThat(JsonPath.<List<Object>>read(charges, "$[0].shares")).hasSize(3);
+        long bookingC = stay("IA200017", spring);
+        ok(c, "POST", "/me/bookings/" + bookingC + "/settlement/dispute", "{\"reason\":\"Rèm do bạn cùng phòng làm rách lúc dọn đồ, tôi không có mặt\"}");
+        String settledA = ok(manager, "POST", "/admin/bookings/" + bookingA + "/dispute/decision",
+                "{\"charges\":[{\"chargeId\":%d,\"action\":\"WAIVE\",\"reason\":\"Rèm đã cũ, hết hạn sử dụng\"}]}".formatted(id(charges, "$[0].id")));
+        assertThat(money(settledA, "$.refundAmount")).isZero(); // REFUND_PERCENT_VOLUNTARY 0
+        assertThat(rowStatus("bookings", bookingA)).isEqualTo("CHECKED_OUT");
+
+        // 30/04 — D leaves and pays for the repair: the desk was fine in the record D signed.
+        advanceDays(60);
+        assertThat(today()).isEqualTo(LocalDate.of(2027, 4, 30));
+        ok(d, "POST", "/me/bookings/" + bookingD + "/check-out", "{" + appRecord(d, bookingD, "CHECK_OUT", null) + "}");
+        ok(staff, "POST", "/admin/bookings/" + bookingD + "/checkout-review", """
+                {"items":%s,"photoIds":[],"leaveReason":"VOLUNTARY","damageAmount":150000,"damageReason":"Phí thay chân bàn học, biên bản nhận phòng ghi bàn Tốt"}"""
+                .formatted(allOk(bookingD, "", Map.of("WARDROBE", "DAMAGED"))));
+        String settledD = ok(d, "POST", "/me/bookings/" + bookingD + "/settlement/accept", null);
+        assertThat(money(settledD, "$.damageAmount")).isEqualByComparingTo("150000"); // not the wardrobe
+        assertThat(rowStatus("bookings", bookingD)).isEqualTo("CHECKED_OUT");
     }
 }

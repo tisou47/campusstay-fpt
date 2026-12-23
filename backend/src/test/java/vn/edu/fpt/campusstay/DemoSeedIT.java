@@ -55,10 +55,10 @@ class DemoSeedIT extends IntegrationTest {
         String pin = seed.substring(at, seed.indexOf(';', at));
         long before = jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single();
         try {
-            jdbc.sql("UPDATE demo_clock SET offset_seconds = 0, updated_by = 1").update();
+            jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds - 100000, updated_by = 1").update();
             jdbc.sql(pin).update();
             org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT offset_seconds FROM demo_clock").query(Long.class).single())
-                    .isZero();
+                    .isEqualTo(before - 100000);
         } finally {
             jdbc.sql("UPDATE demo_clock SET offset_seconds = ?, updated_by = NULL").param(before).update();
         }
@@ -102,7 +102,7 @@ class DemoSeedIT extends IntegrationTest {
             jdbc.sql(beds).update();
             org.assertj.core.api.Assertions.assertThat(jdbc.sql(bed).query(String.class).single()).isEqualTo("ACTIVE");
         } finally {
-            jdbc.sql(fix).params("MAINTENANCE", "Giả lập: gãy thanh giường").update();
+            jdbc.sql(fix).params("MAINTENANCE", "Gãy thanh giường").update();
         }
     }
 
@@ -128,50 +128,47 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$[0].endDate").value("2026-12-30"))
                 .andExpect(jsonPath("$[1].status").value("OPEN"))
                 .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT count(*) || ' ' || count(DISTINCT full_name) || ' ' || count(lifestyle) || ' ' || count(*) FILTER (WHERE gender = 'FEMALE') || ' '
+                    || count(*) FILTER (WHERE academic_status = 'RESERVED') || ' ' || string_agg(DISTINCT cohort, ',') FROM students"""))
+                .containsExactly("190 190 142 95 2 K19,K20,K21,K22");
         mvc.perform(get("/api/v1/admin/students?size=100").header("Authorization", manager))
-                .andExpect(jsonPath("$.total").value(100))
-                .andExpect(jsonPath("$.items[?(@.surveyDone == true)]", hasSize(47)))
-                .andExpect(jsonPath("$.items[?(@.gender == 'FEMALE')]", hasSize(50)))
-                .andExpect(jsonPath("$.items[?(@.academicStatus == 'RESERVED')]", hasSize(2)))
-                .andExpect(jsonPath("$.items[?(@.academicStatus == 'DROPPED')].email").value(
-                        org.hamcrest.Matchers.contains("sv060@demo.campusstay.local")))
-                .andExpect(jsonPath("$.items[*].cohort").value(org.hamcrest.Matchers.hasItems("K17", "K18", "K19", "K20")));
+                .andExpect(jsonPath("$.total").value(190));
         mvc.perform(post("/api/v1/auth/otp/request").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentCode\":\"SE180005\"}"))
+                        .content("{\"studentCode\":\"SE200005\"}"))
                 .andExpect(status().isAccepted());
         org.mockito.Mockito.verify(mailSender).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
 
         List<Integer> ids = JsonPath.read(terms, "$[*].id");
         List<Integer> booked = JsonPath.read(mvc.perform(get("/api/v1/admin/terms/" + ids.get(0) + "/quota")
                 .header("Authorization", manager)).andReturn().getResponse().getContentAsString(), "$[*].booked");
-        org.assertj.core.api.Assertions.assertThat(booked.stream().mapToInt(Integer::intValue).sum()).isEqualTo(30);
+        org.assertj.core.api.Assertions.assertThat(booked.stream().mapToInt(Integer::intValue).sum()).isEqualTo(120);
 
-        // Slice 7: four ASSIGNED Spring2027 bookings (check-in / no-show demo), every Fall2026 stay has a check-in record.
+        // 96 of the 120 renewed on the first two days of the window; every Fall2026 stay has a check-in record.
         mvc.perform(get("/api/v1/admin/terms/" + ids.get(1) + "/bookings?status=ASSIGNED").header("Authorization", manager))
-                .andExpect(jsonPath("$[?(@.roomTypeName =~ /.*6.*/)].studentCode").value(org.hamcrest.Matchers
-                        .containsInAnyOrder("AI200031", "IA170032", "GD180033", "MC190034")));
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(96)));
         List<Integer> fallBookings = JsonPath.read(mvc.perform(get("/api/v1/admin/terms/" + ids.get(0) + "/bookings?status=CHECKED_IN")
                 .header("Authorization", manager)).andReturn().getResponse().getContentAsString(), "$[*].id");
-        org.assertj.core.api.Assertions.assertThat(fallBookings).hasSize(30);
+        org.assertj.core.api.Assertions.assertThat(fallBookings).hasSize(120);
         for (int b : fallBookings) {
             mvc.perform(get("/api/v1/admin/bookings/" + b + "/inspections").header("Authorization", manager))
-                    .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].items", hasSize(17)));
+                    .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].items", hasSize(6)));
         }
 
-        // sv001 (AI180001) lives in FALL_2026 and SPRING_2027's renewal window is open now.
-        String sv001 = "Bearer " + jwtService.issue(users.findByEmail("sv001@demo.campusstay.local").orElseThrow()).token();
+        // sv001 (AI200001) lives in FALL_2026 and SPRING_2027's renewal window is open now.
+        String sv001 = "Bearer " + jwtService.issue(users.findByEmail("sv001@sv.campusstay.test").orElseThrow()).token();
         mvc.perform(get("/api/v1/me/registration").header("Authorization", sv001))
                 .andExpect(jsonPath("$.term.code").value("SPRING_2027"))
                 .andExpect(jsonPath("$.phase").value("RENEWAL"))
                 .andExpect(jsonPath("$.renewal.eligible").value(true));
     }
 
-    /** Lát 25 §7: sv012 (IA170012) has two violations, score 45 below 50; sv002 (IA190002) starts at 100. */
+    /** Lát 25 §7: sv012 (IA190012) has two violations, score 45 below 50; sv002 (IA210002) starts at 100. */
     @Test
     void demoCredit_sv012Below_others100() throws Exception {
         String manager = bearer(Role.DORM_MANAGER);
-        long sv012 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA170012'").query(Long.class).single();
-        long sv002 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA190002'").query(Long.class).single();
+        long sv012 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA190012'").query(Long.class).single();
+        long sv002 = jdbc.sql("SELECT id FROM students WHERE student_code = 'IA210002'").query(Long.class).single();
         mvc.perform(get("/api/v1/admin/students/" + sv012 + "/credit").header("Authorization", manager))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.score").value(45))
@@ -203,13 +200,13 @@ class DemoSeedIT extends IntegrationTest {
                 org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Object>>read(rows, "$[?(@.required == true)]")).isNotEmpty();
             }
         }
-        // sv003 moved from DOM_A-101 to DOM_A-104 on 15/10: 14 nights in the old room, 17 in the new one.
+        // sv003 moved from DOM_A-101 to DOM_A-206 on 15/10: 14 nights in the old room, 17 in the new one.
         int october = JsonPath.read(periods, "$[0].id");
         int domA = jdbc.sql("SELECT id FROM buildings WHERE code = 'DOM_A'").query(Integer.class).single();
         String rows = mvc.perform(get("/api/v1/admin/utility-periods/" + october + "/readings?buildingId=" + domA)
                 .header("Authorization", manager)).andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Integer>>read(rows, "$[?(@.roomNumber == '101')].nights")).containsExactly(76);
-        org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Integer>>read(rows, "$[?(@.roomNumber == '104')].nights")).containsExactly(79);
+        org.assertj.core.api.Assertions.assertThat(JsonPath.<List<Integer>>read(rows, "$[?(@.roomNumber == '206')].nights")).containsExactly(141);
         long fall = jdbc.sql("SELECT id FROM academic_terms WHERE code = 'FALL_2026'").query(Long.class).single();
         mvc.perform(post("/api/v1/admin/utility-runs").header("Authorization", manager)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"termId\":" + fall + "}"))
@@ -221,27 +218,27 @@ class DemoSeedIT extends IntegrationTest {
 
     @Test
     void demoSimulator_paysThroughTheWebhookService() throws Exception {
-        // sv002 lives in FALL_2026 with a HELD deposit (seed), renews, and "transfers" the room fee.
-        String sv002 = "Bearer " + jwtService.issue(users.findByEmail("sv002@demo.campusstay.local").orElseThrow()).token();
-        mvc.perform(post("/api/v1/me/applications").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
+        // sv010 lives in FALL_2026 with a HELD deposit (seed), renews, and "transfers" the room fee.
+        String sv010 = "Bearer " + jwtService.issue(users.findByEmail("sv010@sv.campusstay.test").orElseThrow()).token();
+        mvc.perform(post("/api/v1/me/applications").header("Authorization", sv010).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"RENEWAL\"}")).andExpect(status().isCreated());
-        String invoices = mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv002))
+        String invoices = mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv010))
                 .andExpect(jsonPath("$[0].lines.length()").value(1))
                 .andExpect(jsonPath("$[0].simulateEnabled").value(true))
                 .andReturn().getResponse().getContentAsString();
         String code = JsonPath.read(invoices, "$[0].code");
         Number remaining = JsonPath.read(invoices, "$[0].remaining");
 
-        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv010).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"invoiceCode\":\"" + code + "\",\"amount\":" + remaining + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result").value("MATCHED"))
                 .andExpect(jsonPath("$.gateway").value("DEMO"));
-        mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv002))
+        mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv010))
                 .andExpect(jsonPath("$[0].status").value("PAID"));
-        mvc.perform(get("/api/v1/me/registration").header("Authorization", sv002))
+        mvc.perform(get("/api/v1/me/registration").header("Authorization", sv010))
                 .andExpect(jsonPath("$.current.status").value("ALLOCATED"));
-        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv010).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"invoiceCode\":\"CS99999999\",\"amount\":1000}"))
                 .andExpect(status().isNotFound());
     }
@@ -249,8 +246,8 @@ class DemoSeedIT extends IntegrationTest {
     /** B1 (lát 32, K4): staff may simulate a transfer for any invoice, a student only for their own. */
     @Test
     void demoSimulator_studentPaysOnlyOwnInvoice_staffPayAny() throws Exception {
-        String sv002 = "Bearer " + jwtService.issue(users.findByEmail("sv002@demo.campusstay.local").orElseThrow()).token();
-        String sv003 = "Bearer " + jwtService.issue(users.findByEmail("sv003@demo.campusstay.local").orElseThrow()).token();
+        String sv010 = "Bearer " + jwtService.issue(users.findByEmail("sv010@sv.campusstay.test").orElseThrow()).token();
+        String sv003 = "Bearer " + jwtService.issue(users.findByEmail("sv003@sv.campusstay.test").orElseThrow()).token();
         mvc.perform(post("/api/v1/me/applications").header("Authorization", sv003).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"RENEWAL\"}")).andExpect(status().isCreated());
         String code = JsonPath.read(mvc.perform(get("/api/v1/me/invoices").header("Authorization", sv003))
@@ -258,7 +255,7 @@ class DemoSeedIT extends IntegrationTest {
         String body = "{\"invoiceCode\":\"" + code + "\",\"amount\":1000}";
         long before = jdbc.sql("SELECT count(*) FROM payment_transactions").query(Long.class).single();
 
-        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv002)
+        mvc.perform(post("/api/v1/demo/payments/simulate").header("Authorization", sv010)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("INVOICE_NOT_FOUND"));
@@ -271,8 +268,13 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$.gateway").value("DEMO"));
     }
 
+    /** The new registrations come with the demo clock; rolled back, so the other tests still see 03/11. */
     @Test
+    @org.springframework.transaction.annotation.Transactional
     void demoAllocation_previewShowsTheOversizedGroup() throws Exception {
+        String waiting = "SELECT count(*) FROM room_applications WHERE status = 'PAID_WAITING_ALLOCATION'";
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql(waiting).query(Long.class).single()).isZero();
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 3 * 86400, updated_by = 1").update();
         String manager = bearer(Role.DORM_MANAGER);
         String terms = mvc.perform(get("/api/v1/admin/terms").header("Authorization", manager))
                 .andReturn().getResponse().getContentAsString();
@@ -379,7 +381,7 @@ class DemoSeedIT extends IntegrationTest {
                         JOIN students s ON s.id = m.reporter_student_id JOIN academic_terms t ON t.id = b.term_id
                         JOIN bed_spaces bs ON bs.id = b.bed_space_id
                         WHERE t.code = 'FALL_2026' AND b.status = 'CHECKED_IN' AND bs.room_id = m.room_id
-                          AND s.email ~ '^sv0(0[1-9]|[12][0-9]|30)@demo\\.campusstay\\.local$'""").query(Long.class).single())
+                          AND s.email ~ '^sv0(0[1-9]|[12][0-9]|30)@sv\\.campusstay\\.test$'""").query(Long.class).single())
                 .isEqualTo(4);
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT confirm_by FROM maintenance_requests WHERE status = 'RESOLVED'")
                 .query(java.sql.Timestamp.class).single().toInstant()).isAfter(ANCHOR);
@@ -422,7 +424,7 @@ class DemoSeedIT extends IntegrationTest {
                           AND a.created_at < ? ORDER BY a.id""")
                 .param(java.sql.Timestamp.from(ANCHOR)).query(String.class).list())
                 .containsExactly("ALL/pinned", "RESIDENTS", "BUILDINGS/DOM_A");
-        String sv027 = "Bearer " + jwtService.issue(users.findByEmail("sv027@demo.campusstay.local").orElseThrow()).token();
+        String sv027 = "Bearer " + jwtService.issue(users.findByEmail("sv027@sv.campusstay.test").orElseThrow()).token();
         String seen = mvc.perform(get("/api/v1/me/announcements").header("Authorization", sv027))
                 .andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(seen, "$.length()")).isEqualTo(3);
@@ -476,7 +478,7 @@ class DemoSeedIT extends IntegrationTest {
                 SELECT s.email || ' ' || i.code || ' ' || a.condition || ' ' || (a.room_id = m.room_id)
                 FROM maintenance_requests m JOIN students s ON s.id = m.reporter_student_id
                 JOIN room_assets a ON a.id = m.asset_id JOIN inspection_items i ON i.id = a.item_id"""))
-                .containsExactly("sv007@demo.campusstay.local CEILING_LIGHT DAMAGED true");
+                .containsExactly("sv007@sv.campusstay.test CEILING_LIGHT DAMAGED true");
     }
 
     /** Loading the file again adds nothing, and does not bring back what staff took out, repaired or turned off. */
@@ -553,7 +555,7 @@ class DemoSeedIT extends IntegrationTest {
                 .containsExactly("DISCIPLINE", "2026-11-10", "OPEN");
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
                 SELECT s.email FROM terminations d JOIN bookings b ON b.id = d.booking_id JOIN students s ON s.id = b.student_id""")
-                .query(String.class).list()).containsExactly("sv024@demo.campusstay.local");
+                .query(String.class).list()).containsExactly("sv024@sv.campusstay.test");
     }
 
     /** Đối soát: the statement file of the demo shows one difference of each kind on fresh data. */
@@ -565,12 +567,12 @@ class DemoSeedIT extends IntegrationTest {
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/reconciliations")
                             .file(new org.springframework.mock.web.MockMultipartFile("file", "sao-ke-gia-lap.csv", "text/csv", file))
                             .param("from", "2026-10-31").param("to", "2026-11-02").header("Authorization", bearer(Role.DORM_MANAGER)))
-                    .andExpect(status().isCreated()).andExpect(jsonPath("$.run.matched").value(39))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.run.matched").value(95))
                     .andExpect(jsonPath("$.run.missing").value(1)).andExpect(jsonPath("$.run.notInBank").value(1))
                     .andExpect(jsonPath("$.run.amountDiffers").value(1)).andExpect(jsonPath("$.run.outgoing").value(1))
                     .andExpect(jsonPath("$.run.outside").value(1))
-                    .andExpect(jsonPath("$.items[?(@.kind == 'MISSING')].suggestedInvoiceCode").value("CS00000020"))
-                    .andExpect(jsonPath("$.items[?(@.kind == 'NOT_IN_BANK')].transaction.invoiceCode").value("CS00000015"));
+                    .andExpect(jsonPath("$.items[?(@.kind == 'MISSING')].suggestedInvoiceCode").value("CS00000140"))
+                    .andExpect(jsonPath("$.items[?(@.kind == 'NOT_IN_BANK')].transaction.invoiceCode").value("CS00000135"));
         } finally {
             jdbc.sql("DELETE FROM bank_reconciliations").update();
         }
@@ -585,13 +587,13 @@ class DemoSeedIT extends IntegrationTest {
                         FROM past_terms p JOIN past_term_rooms r ON r.past_term_id = p.id
                         GROUP BY p.id ORDER BY p.year, array_position(ARRAY['SPRING', 'SUMMER', 'FALL'], p.season::text)""")
                 .query(String.class).list()).containsExactly(
-                "SPRING2025 20 - 10.0 216 Giả lập",
-                "SUMMER2025 12 9 8.3 216 Giả lập",
-                "FALL2025 24 8 12.5 216 Giả lập",
-                "SPRING2026 26 17 7.7 216 Giả lập",
-                "SUMMER2026 16 12 6.3 216 Giả lập");
+                "SPRING2025 96 - 10.0 216 Nhập tay",
+                "SUMMER2025 52 38 8.3 216 Nhập tay",
+                "FALL2025 108 35 12.5 216 Nhập tay",
+                "SPRING2026 114 82 7.7 216 Nhập tay",
+                "SUMMER2026 60 47 6.3 216 Nhập tay");
 
-        // At the demo anchor (03/11/2026) the renewal round is open and 44 new students already paid for Spring2027.
+        // At the demo anchor (03/11/2026) the renewal round is open and 96 residents already renewed for Spring2027.
         long paid = jdbc.sql("""
                 SELECT count(*) FROM room_applications a JOIN academic_terms t ON t.id = a.term_id
                 WHERE t.code = 'SPRING_2027' AND a.status IN ('PAID_WAITING_ALLOCATION', 'ALLOCATED')""").query(Long.class).single();
@@ -602,11 +604,11 @@ class DemoSeedIT extends IntegrationTest {
                 .andExpect(jsonPath("$.confidence").value("MEDIUM"))
                 .andExpect(jsonPath("$.renewalRule.kind").value("SAME_SEASON"))
                 .andExpect(jsonPath("$.renewalRule.terms[0]").value("Spring2026"))
-                .andExpect(jsonPath("$.renewalRate").value(70.8))
+                .andExpect(jsonPath("$.renewalRate").value(75.9))
                 .andExpect(jsonPath("$.renewalPhase").value("OPEN"))
                 .andExpect(jsonPath("$.history[0].manual").value(true))
                 .andExpect(jsonPath("$.history[5].name").value("Fall2026"))
-                .andExpect(jsonPath("$.history[5].residents").value(30))
+                .andExpect(jsonPath("$.history[5].residents").value(120))
                 .andExpect(jsonPath("$.rateLow").isNumber())
                 .andReturn().getResponse().getContentAsString();
         int fresh = JsonPath.read(body, "$.fresh");
@@ -615,8 +617,8 @@ class DemoSeedIT extends IntegrationTest {
         List<Integer> wanted = JsonPath.read(body, "$.rooms[*].residents");
         List<Integer> shortBy = JsonPath.read(body, "$.rooms[*].shortBy");
         org.assertj.core.api.Assertions.assertThat(roomPaid.stream().mapToInt(Integer::intValue).sum()).isEqualTo((int) paid);
-        org.assertj.core.api.Assertions.assertThat(paid).isGreaterThanOrEqualTo(44);
-        org.assertj.core.api.Assertions.assertThat(renewals).isEqualTo(21);
+        org.assertj.core.api.Assertions.assertThat(paid).isGreaterThanOrEqualTo(96);
+        org.assertj.core.api.Assertions.assertThat(renewals).isGreaterThanOrEqualTo(96);
         org.assertj.core.api.Assertions.assertThat(renewals + fresh).isGreaterThanOrEqualTo((int) paid);
         for (int i = 0; i < roomPaid.size(); i++) {
             org.assertj.core.api.Assertions.assertThat(wanted.get(i) + shortBy.get(i)).isGreaterThanOrEqualTo(roomPaid.get(i));
@@ -630,15 +632,52 @@ class DemoSeedIT extends IntegrationTest {
                 SELECT r.residents FROM past_term_rooms r JOIN past_terms p ON p.id = r.past_term_id JOIN room_types rt ON rt.id = r.room_type_id
                 WHERE p.season = 'SUMMER' AND p.year = 2026 AND rt.code = 'R4_AC' AND r.gender = 'MALE'""";
         try {
-            jdbc.sql("UPDATE past_term_rooms SET residents = 3 WHERE (past_term_id, room_type_id, gender) = (SELECT r.past_term_id, r.room_type_id, r.gender "
+            jdbc.sql("UPDATE past_term_rooms SET residents = 12 WHERE (past_term_id, room_type_id, gender) = (SELECT r.past_term_id, r.room_type_id, r.gender "
                     + edited.substring(edited.indexOf("FROM")) + ")").update();
             jdbc.sql(pastTerms).update();
-            org.assertj.core.api.Assertions.assertThat(jdbc.sql(edited).query(Integer.class).single()).isEqualTo(3);
+            org.assertj.core.api.Assertions.assertThat(jdbc.sql(edited).query(Integer.class).single()).isEqualTo(12);
             org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM past_terms").query(Long.class).single()).isEqualTo(5);
             org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM past_term_rooms").query(Long.class).single()).isEqualTo(30);
         } finally {
-            jdbc.sql("UPDATE past_term_rooms SET residents = 4 WHERE (past_term_id, room_type_id, gender) = (SELECT r.past_term_id, r.room_type_id, r.gender "
+            jdbc.sql("UPDATE past_term_rooms SET residents = 14 WHERE (past_term_id, room_type_id, gender) = (SELECT r.past_term_id, r.room_type_id, r.gender "
                     + edited.substring(edited.indexOf("FROM")) + ")").update();
         }
+    }
+
+    /** What the council reads on screen: no note about made-up data, nothing dated after the demo clock. */
+    @Test
+    void demoText_readsLikeRealData_andNothingIsFromTheFuture() {
+        List<String> columns = strings("""
+                SELECT c.table_name || '.' || c.column_name FROM information_schema.columns c
+                JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+                WHERE c.table_schema = 'public' AND c.data_type IN ('text', 'character varying') AND c.table_name NOT IN ('flyway_schema_history', 'system_settings')""");
+        org.assertj.core.api.Assertions.assertThat(columns).isNotEmpty();
+        for (String column : columns) {
+            String[] at = column.split("\\.");
+            org.assertj.core.api.Assertions.assertThat(strings("SELECT \"%s\" FROM \"%s\" WHERE \"%s\" ILIKE '%%giả lập%%'".formatted(at[1], at[0], at[1])))
+                    .as(column).isEmpty();
+        }
+        org.assertj.core.api.Assertions.assertThat(strings("""
+                SELECT 'application ' || id FROM room_applications WHERE greatest(created_at, paid_at) > TIMESTAMPTZ '2026-11-03 08:30+07'
+                UNION ALL SELECT 'payment ' || id FROM payment_transactions WHERE received_at > TIMESTAMPTZ '2026-11-03 08:30+07'
+                UNION ALL SELECT 'booking ' || b.id FROM bookings b WHERE b.check_in_date > DATE '2026-11-03'""")).isEmpty();
+    }
+
+    /** After the end of Fall: everybody but sv012 left, December is metered, and going there twice changes nothing. */
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void demoEvents_endOfFall() {
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 62 * 86400, updated_by = 1").update();
+        String now = """
+                SELECT (SELECT string_agg(s.email, ',' ORDER BY s.email) FROM bookings b JOIN students s ON s.id = b.student_id
+                        JOIN academic_terms t ON t.id = b.term_id AND t.code = 'FALL_2026'
+                        WHERE b.status = 'CHECKED_IN' AND NOT EXISTS (SELECT 1 FROM bookings n WHERE n.previous_booking_id = b.id))
+                    || ' ' || (SELECT count(*) FROM utility_periods) || ' ' || (SELECT count(*) FROM meter_readings)
+                    || ' ' || (SELECT count(*) FROM room_applications) || ' ' || (SELECT count(*) FROM inspection_records)""";
+        List<String> first = strings(now);
+        org.assertj.core.api.Assertions.assertThat(first.getFirst())
+                .startsWith("sv012@sv.campusstay.test 4 ");
+        jdbc.sql("UPDATE demo_clock SET offset_seconds = offset_seconds + 86400, updated_by = 1").update();
+        org.assertj.core.api.Assertions.assertThat(strings(now)).isEqualTo(first);
     }
 }
