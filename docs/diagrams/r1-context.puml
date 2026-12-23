@@ -25,11 +25,13 @@ MGR --> S : EI-06 student list (CSV, Excel)
 ADM --> S : EI-06 student list (CSV, Excel)
 SEPAY --> S : EI-03 bank transfer records
 S --> MGR : EI-09 debt list (CSV)
+ACC --> S : EI-12 bank statement (CSV, Excel)
+S --> STU : EI-13 own personal data (file)
 S --> ACC : EI-09 debt list (CSV)
 S --> ACC : EI-08 refund list (CSV)
 S --> MAIL : EI-01 OTP codes, passwords, notices
 S --> FCM : EI-02 push notices
 S --> QR : EI-04 bank account, amount, transfer content
-S --> AI : EI-10 anonymous survey answers, pair scores
-AI --> S : EI-10 explanation of a room match
+S --> AI : EI-10 anonymous survey answers, pair scores\nEI-11 totals of the forecast
+AI --> S : EI-10 explanation of a room match\nEI-11 comment on the forecast
 @enduml
