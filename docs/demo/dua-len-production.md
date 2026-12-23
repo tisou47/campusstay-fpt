@@ -58,7 +58,7 @@ Bước 6 tự khởi động image mới, không cần `up -d` riêng.
 
 Đặt lại xong thì giờ demo trôi theo giờ thật. Chưa ai bấm Tua mà muốn về lại 08:00: `deploy/demo-mark.sh`.
 
-**Điện thoại:** cài app 1.3.0 (build 6) bản production. Máy Samsung A12 đang cài bản thử trỏ vào máy dev, phải cài đè. Muốn người khác tải được từ web thì đưa file lên theo `docs/TRIEN-KHAI.md` mục 8.2.
+**Điện thoại:** cài app 1.3.0 (build 6) bản production. Máy Samsung A12 đã cài bản này lúc 02:20 ngày 24/12, chỉ cần đăng nhập. Muốn người khác tải được từ web thì đưa file lên theo `docs/TRIEN-KHAI.md` mục 8.2.
 
 ## Đường lùi
 
