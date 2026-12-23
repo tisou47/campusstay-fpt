@@ -46,6 +46,8 @@ public class PastTermService {
     public record PastTermView(long id, Season season, int year, String name, BigDecimal latePercent, String source,
                                List<RoomView> rooms) {}
 
+    private record RoomKey(long roomTypeId, Gender gender) {}
+
     private record Head(long id, Season season, int year, BigDecimal latePercent, String source) {}
 
     private final JdbcClient jdbc;
@@ -77,7 +79,7 @@ public class PastTermService {
                 .query(Long.class).single();
         writeRooms(id, in.rooms());
         PastTermView after = get(id);
-        audit.record("PAST_TERM_CREATED", target(id), null, after, null);
+        audit.record("PAST_TERM_CREATE", AuditTarget.pastTerm(id), null, after, null);
         return after;
     }
 
@@ -92,7 +94,7 @@ public class PastTermService {
         jdbc.sql("DELETE FROM past_term_rooms WHERE past_term_id = ?").param(id).update();
         writeRooms(id, in.rooms());
         PastTermView after = get(id);
-        audit.record("PAST_TERM_UPDATED", target(id), before, after, null);
+        audit.record("PAST_TERM_UPDATE", AuditTarget.pastTerm(id), before, after, null);
         return after;
     }
 
@@ -100,11 +102,7 @@ public class PastTermService {
     public void delete(long id) {
         PastTermView before = lock(id);
         jdbc.sql("DELETE FROM past_terms WHERE id = ?").param(id).update();
-        audit.record("PAST_TERM_DELETED", target(id), before, null, null);
-    }
-
-    private static AuditTarget target(long id) {
-        return new AuditTarget("PAST_TERM", String.valueOf(id));
+        audit.record("PAST_TERM_DELETE", AuditTarget.pastTerm(id), before, null, null);
     }
 
     private PastTermView lock(long id) {
@@ -153,7 +151,7 @@ public class PastTermService {
         Map<Long, String> names = jdbc.sql("SELECT id, name FROM room_types").query()
                 .listOfRows().stream().collect(Collectors.toMap(
                         r -> ((Number) r.get("id")).longValue(), r -> (String) r.get("name")));
-        Set<String> seen = new HashSet<>();
+        Set<RoomKey> seen = new HashSet<>();
         boolean anyBeds = false;
         for (RoomInput r : in.rooms()) {
             String name = names.get(r.roomTypeId());
@@ -161,7 +159,7 @@ public class PastTermService {
                 throw numbers("Loại phòng không tồn tại");
             }
             String cell = name + ", " + (r.gender() == Gender.MALE ? "nam" : "nữ");
-            if (!seen.add(cell)) {
+            if (!seen.add(new RoomKey(r.roomTypeId(), r.gender()))) {
                 throw numbers(cell + ": nhập hai lần");
             }
             if (r.renewals() != null && r.renewals() > r.residents()) {
