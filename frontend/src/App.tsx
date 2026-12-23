@@ -12,6 +12,7 @@ import { BuildingsPage } from './pages/BuildingsPage'
 import { FrontDeskPage } from './pages/FrontDeskPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DebtsPage } from './pages/DebtsPage'
+import { ForecastPage } from './pages/ForecastPage'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { AssetsPage } from './pages/AssetsPage'
 import { InspectionItemsPage } from './pages/InspectionItemsPage'
@@ -74,6 +75,7 @@ export default function App() {
                 >
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/debts" element={<DebtsPage />} />
+                  <Route path="/forecast" element={<ForecastPage />} />
                   <Route path="/buildings" element={<BuildingsPage />} />
                   <Route path="/room-types" element={<RoomTypesPage />} />
                   <Route path="/rooms" element={<RoomsPage />} />
