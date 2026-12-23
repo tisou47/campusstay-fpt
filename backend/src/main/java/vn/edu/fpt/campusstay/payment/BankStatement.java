@@ -124,12 +124,13 @@ record BankStatement(List<Line> lines, int outgoing) {
                 throw invalid("File vượt quá 5.000 dòng. Hãy tải sao kê theo khoảng ngày ngắn hơn");
             }
             String reference = cell(row, header, Column.REFERENCE).replaceAll("[\\s\\u00a0]", "").toUpperCase(Locale.ROOT);
-            if (reference.isEmpty() && row.stream().anyMatch(c -> TOTALS.matcher(plain(c)).matches())
-                    || columns(row).equals(header.at())) { // a totals line, or the header again on a new page
+            LocalDate day = day(cell(row, header, Column.DAY));
+            boolean total = day == null && row.stream().anyMatch(BankStatement::totals)
+                    && (reference.isEmpty() || totals(cell(row, header, Column.REFERENCE)));
+            if (total || columns(row).equals(header.at())) { // the header again: a new page
                 continue;
             }
             String credit = cell(row, header, Column.CREDIT).replaceAll("(?i)[\\s\\u00a0]|vnd|đ|₫", "");
-            LocalDate day = day(cell(row, header, Column.DAY));
             boolean money = !credit.matches("|-|[+]?0+([.,]0+)?");
             if (!money) {
                 outgoing += day == null ? 0 : 1; // no day either: wrapped text, a signature
@@ -187,6 +188,10 @@ record BankStatement(List<Line> lines, int outgoing) {
     private static String plain(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
                 .replace('đ', 'd').replaceAll("[^a-z0-9]+", " ").strip();
+    }
+
+    private static boolean totals(String text) {
+        return TOTALS.matcher(plain(text)).matches();
     }
 
     private static LocalDate day(String text) {

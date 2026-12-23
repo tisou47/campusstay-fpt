@@ -422,6 +422,12 @@ WHERE s.email LIKE '%@demo.campusstay.local' AND i.status = 'PAID' AND i.paid_am
   AND NOT EXISTS (SELECT 1 FROM payment_transactions t WHERE t.invoice_id = i.id)
 ON CONFLICT (gateway, gateway_tx_id) DO NOTHING;
 
+-- Đối soát ngân hàng — GIẢ LẬP: một khoản chưa khớp hóa đơn, ghi 1.200.000 ₫; tệp docs/demo/sao-ke-gia-lap.csv ghi 1.500.000 ₫.
+INSERT INTO payment_transactions (gateway, gateway_tx_id, amount, content, received_at, result, note, raw, created_at)
+VALUES ('DEMO', 'SEED-SAO-KE', 1200000, 'chuyen tien ktx', TIMESTAMPTZ '2026-11-02 14:40+07', 'UNMATCHED',
+        'Giả lập: nội dung không có mã hóa đơn', '{"referenceCode": "DEMO26306002"}', TIMESTAMPTZ '2026-11-02 14:40+07')
+ON CONFLICT (gateway, gateway_tx_id) DO NOTHING;
+
 -- Lát 25 — GIẢ LẬP: sv012 có hai vi phạm, điểm uy tín 45, dưới mức 50: dùng ở bước 2b để thấy màn đăng ký báo không
 -- gia hạn được. Chỉ chèn khi sv012 chưa có vi phạm nào.
 INSERT INTO credit_violations (student_id, occurred_on, content, points, recorded_by, recorded_at)

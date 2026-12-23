@@ -51,8 +51,14 @@ class BankStatementTest {
     @Test
     void headerMayBeBelowTheBankTitle_andTotalsAtTheEndAreSkipped() {
         BankStatement s = csv("NGÂN HÀNG X;;;;\nTài khoản: 123;;;;\n\n" + HEADER
-                + "03/11/2026;A1;;5.000;x\n;;;;dòng nội dung kéo dài\nTổng cộng;;0;5.000;\nSố dư cuối kỳ;;;9.000;\nNgười lập;;;;\n");
+                + "03/11/2026;A1;;5.000;x\n;;;;dòng nội dung kéo dài\nTổng cộng;;0;5.000;\n;Tổng cộng;0;5.000;\nSố dư cuối kỳ;;;9.000;\nNgười lập;;;;\n");
         assertThat(s.lines()).extracting(Line::row).containsExactly(5);
+    }
+
+    @Test
+    void datedMoneyIsNeverTakenForATotal() {
+        assertThat(only("03/11/2026;;;5.000;Số tiền phòng kỳ 1").amount()).isEqualByComparingTo("5000");
+        refused(HEADER + ";FT1;;5.000;Số tiền phòng kỳ 1\n", "Dòng 2");
     }
 
     @Test
