@@ -570,7 +570,7 @@ public class StayService {
             BigDecimal amount = inv.amount().subtract(take);
             String status = amount.signum() == 0 ? "CANCELLED" : amount.compareTo(inv.paidAmount()) <= 0 ? "PAID"
                     : inv.paidAmount().signum() > 0 ? "PARTIALLY_PAID" : "UNPAID";
-            String note = "Giảm " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(take)
+            String note = "Giảm " + vnd(take)
                     + " ₫ do bù trừ khi " + why;
             out.add(new RoomDiffOffset(inv.id(), take, amount, status, note));
         }
@@ -672,11 +672,15 @@ public class StayService {
             // Slice 13 spec 6.5: someone left the old room, so its door code must change.
             tasks.openDoorCode(roomOf(b.bedSpaceId()), bookingId);
         }
-        BigDecimal diff = diff(b, termPrice(b.termId(), sourceType), termPrice(b.termId(), bed.roomTypeId()), today);
+        BigDecimal oldPrice = termPrice(b.termId(), sourceType);
+        BigDecimal newPrice = termPrice(b.termId(), bed.roomTypeId());
+        BigDecimal diff = diff(b, oldPrice, newPrice, today);
         Long invoiceId = null;
         if (diff.signum() > 0) {
             invoiceId = invoices.createCharge(b.studentId(), b.termId(), newId, "ROOM_DIFF",
-                    "Chênh lệch giá khi đổi sang phòng đắt hơn", diff, clock.instant().plus(Duration.ofDays(7)));
+                    "Chênh lệch giá khi đổi sang phòng đắt hơn: (%s đ − %s đ) × %d/%d đêm còn lại của kỳ, làm tròn xuống nghìn đồng"
+                            .formatted(vnd(newPrice), vnd(oldPrice), b.remaining(today), MoneyPolicy.total(b.startDate(), b.endDate())),
+                    diff, clock.instant().plus(Duration.ofDays(7)));
         } else {
             BigDecimal owed = diff.negate();
             List<RoomDiffOffset> offsets = offsetRoomDiff(b.studentId(), b.termId(), owed, "đổi sang phòng rẻ hơn", true);
@@ -831,6 +835,10 @@ public class StayService {
     private BigDecimal termPrice(long termId, long roomTypeId) {
         return jdbc.sql("SELECT price FROM term_room_prices WHERE term_id = ? AND room_type_id = ?").params(termId, roomTypeId)
                 .query(BigDecimal.class).optional().orElse(null);
+    }
+
+    private static String vnd(BigDecimal amount) {
+        return NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(amount);
     }
 
     private static BusinessException bedTaken() {

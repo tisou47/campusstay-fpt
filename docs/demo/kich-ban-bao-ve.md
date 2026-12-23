@@ -55,7 +55,7 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
 
 6. **Điện thoại**: cài app **1.3.0 (bản 6)**. Bản cũ hơn không có màn Sửa chữa và Đổi phòng. Tốt nhất là **ba máy**, đăng nhập sẵn:
    **ĐT-D** (Samsung A12, máy chiếu màn hình chính), **ĐT-A**, **ĐT-C**. Nhận phòng, trả phòng và khiếu nại chỉ làm được trên app.
-   Chỉ có một máy thì đăng nhập D; ở cảnh 10 và 11 phải đăng xuất rồi lấy mã OTP cho A, C, D, mỗi lần đổi khoảng 45 giây.
+   Chỉ được dùng một máy thì đăng nhập D và theo mục [Chỉ có một điện thoại](#chỉ-có-một-điện-thoại).
    Mở app trước một lần trên từng máy để cho phép **thông báo** và **camera**, tắt tự khóa màn hình.
 7. Để sẵn: một ảnh bất kỳ cho biên bản ở quầy; 4G dự phòng. Nếu chuyển khoản thật ở cảnh 4: app ngân hàng đủ 2.500.000 ₫, tài khoản khác tài khoản nhận.
 8. **Đừng diễn tập trọn vòng trên campusstay.bid trong ngày bảo vệ.** Mỗi vòng gửi khoảng 117 thư qua Gmail; chạm hạn mức ngày thì mã OTP cũng không gửi được. Đăng nhập sẵn mọi tab và điện thoại trước 14:00.
@@ -79,7 +79,7 @@ phải bấm ở **cả ba nhóm** Nội thất, Thiết bị, Chiếu sáng. B�
 | 1 | Web, tab 1 | QL | **Tổng quan**, ô Kỳ: Fall2026 | 120 người ở, lấp đầy 60% | "Kỳ này đang chạy. Kỳ sau đang mở gia hạn. Nhóm em đi theo bốn sinh viên tới hết kỳ sau." | 0,7 |
 | 2a | Web, tab 4 | C | **Phòng của tôi** → **Xin đổi phòng** → Phòng 4 người có điều hòa → lý do → **Gửi đơn** | "Đã gửi đơn" | Sinh viên chỉ xin được loại phòng, quản lý chọn giường | 0,7 |
 | 2b | Web, tab 1 | QL | **Vận hành → Đổi phòng** → đơn `IA200017` → **Duyệt** → kiểm **phòng cũ**: **Tất cả Tốt** → Giường mới **DOM_A-101 / B3** → **Duyệt và chuyển** | "Đã duyệt đơn và đổi giường" | **Kiểm phòng cũ rồi mới cho đi.** Món nào hỏng thì người chuyển đi trả, không đẩy cho người vào sau. Bỏ qua bước này thì hệ thống không cho duyệt | 1,2 |
-| 2c | Web, tab 4 | C | **Hóa đơn** → hóa đơn chênh lệch → **Xem chi tiết và cách trả** → **Giả lập đã chuyển khoản** | Hóa đơn chênh lệch **250.000 ₫** thành "Đã thanh toán" | Chỉ thu phần chênh của những đêm còn lại trong kỳ | 0,8 |
+| 2c | Web, tab 4 | C | **Hóa đơn** → hóa đơn chênh lệch → **Xem chi tiết và cách trả** → **Giả lập đã chuyển khoản** | Hóa đơn chênh lệch **250.000 ₫** thành "Đã thanh toán" | Chỉ thu phần chênh của những đêm còn lại trong kỳ: phòng mới 2.500.000 ₫, phòng cũ 2.000.000 ₫, chênh 500.000 ₫, còn 57 trên 114 đêm nên thu một nửa | 0,8 |
 | 3a | Web, tab 4 rồi tab 2 | C, A | **Đăng ký phòng** → **Gia hạn** → **Giả lập đã chuyển khoản** | "Bạn giữ giường DOM_A-101 / B3", rồi "… / B2" | Người đang ở được giữ chỗ trước, đủ tiền thì tự xác nhận. C gia hạn **giường mới** | 1,6 |
 | 3b ⚠ | Web, tab 1 rồi tab 3 | QL, B | Tab 1: **Sinh viên** → `IA190012` → điểm uy tín. Tab 3: **Đăng ký phòng** | Hai vi phạm: đá thủng thùng rác và tường (trừ 30), để điều hòa và đèn bật khi không có ai (trừ 25). Chữ trong bảng bị cắt, người nói đọc đủ. "45, dưới mức tối thiểu 50" | Vi phạm có hậu quả: kỳ sau không được đăng ký | 1 |
 
@@ -128,6 +128,20 @@ phải bấm ở **cả ba nhóm** Nội thất, Thiết bị, Chiếu sáng. B�
 | 12b | Web, tab 1 | QL | **Việc cần làm** → **Kiểm tra phòng và đổi mã cửa** → `AI190036` → ô tiền hư hỏng `150000`, lý do "Phí sửa bàn học ngày 01/03/2027" → **Tính bảng kê** → **Xác nhận kiểm tra** | Hệ thống tính **0 ₫** cho Tủ. Nhân viên nhập **150.000 ₫** cho Bàn học | Đúng như bảng hai món ở trên | 0,9 |
 | 12c | ĐT-D | D | Vuốt tải lại → **Xem bảng kê** → **Đồng ý** → **Đồng ý** | Đã quyết toán | Nói câu chốt, về slide 12 | 0,7 |
 
+## Chỉ có một điện thoại
+
+Điện thoại **đăng nhập D suốt buổi, không đổi tài khoản**. Cảnh 6, 9, 10, 12 giữ nguyên. Chỉ cảnh 11 đổi, làm hết trên web, và bớt được khoảng 2 phút:
+
+| # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
+|---|---|---|---|---|---|---|
+| 11 (thay 11a, 11b) | Web, tab 1 | QL | **Quầy KTX** → `AI200001` → **Check-out** → **Tất cả Tốt** → **Rèm** chọn **Hỏng** → thêm ảnh → lý do rời **Tự xin rời, bảo lưu, thôi học** → **Tính quyết toán** → **Lập biên bản và gửi bảng kê** | Hoàn tiền phòng **0 ₫**. A chịu **166.000 ₫**, một phần ba của Rèm 500.000 ₫ | "Sinh viên tự trả phòng trên app được, hoặc ra quầy nhờ nhân viên lập biên bản. Bạn A chọn ra quầy." | 1,3 |
+| 11c | | | **Bỏ** | | "C có 72 giờ để khiếu nại trên app." C không khiếu nại thì bảng kê của A tự chốt ở lần tua 60 | 0 |
+| 12, ngay sau **Tua 60** | Web, tab 4 | C | F5 → **Hóa đơn** | Hóa đơn bồi thường **167.000 ₫** | Đồ dùng chung thì cả phòng chịu | 0,3 |
+
+Ở biên bản của A có khung xanh "Không có biên bản nhận phòng: hệ thống không tự tính hư hỏng…", vì A gia hạn nên không nhận phòng lại. **Để trống ô tiền hư hỏng**: Rèm là đồ dùng chung nên hệ thống vẫn tự chia.
+
+Muốn giữ cảnh khiếu nại: sau cảnh 11, đăng xuất D trên điện thoại, đăng nhập C bằng mã ở tab 6, khiếu nại, rồi đăng nhập lại D. Mất thêm khoảng 1,5 phút đổi tài khoản, nên chỉ làm khi còn dư giờ.
+
 ## Kịch bản chạm tới những luồng nào
 
 | Luồng | Suôn sẻ | Có vấn đề |
@@ -169,6 +183,7 @@ Mốc đồng hồ, tính từ lúc bắt đầu slide: xong cảnh 3 phút 13,5
 ## Đã thử tới đâu
 
 Ngày 24/12 trên máy của nhóm, chưa thử trên máy chủ thật: toàn bộ phần web chạy tự động bằng một tài khoản quản lý, và cảnh 6, 9 tới 12 bấm tay trên Samsung A12. Số tiền khớp hết.
+Phương án một điện thoại: cũng chạy tự động trọn vòng, A trả phòng tại quầy trên web và C không khiếu nại, số tiền giống hệt.
 Chưa thử: cảnh 5c phần AI giải thích, chuyển khoản thật, và cả buổi có người nói. Cách đưa lên máy chủ: [`dua-len-production.md`](dua-len-production.md).
 
 ## Khi có sự cố

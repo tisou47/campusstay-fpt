@@ -1,7 +1,8 @@
 // Chạy thử tự động câu chuyện bốn sinh viên (03/11/2026 → 30/04/2027). Dừng ở chỗ đầu tiên sai kết quả, lưu loi.png.
 // Bước làm trên web thì bấm giao diện; bước chỉ có trên app điện thoại thì gọi đúng API mà app gọi.
 // Cần dữ liệu demo vừa tạo. Biến môi trường: WEB, MAILPIT, OUT, HEADED, CHANNEL, TU_CANH, DEN_CANH như chay-thu-bao-ve.mjs;
-// ADMIN_EMAIL, ADMIN_PASSWORD: tài khoản quản trị; NV_PASSWORD: mật khẩu đặt cho quanly@ nếu chưa có; BO: đường cắt giờ (5bc, 11c).
+// ADMIN_EMAIL, ADMIN_PASSWORD: tài khoản quản trị; NV_PASSWORD: mật khẩu đặt cho quanly@ nếu chưa có; BO: đường cắt giờ (5bc, 11c);
+// A_TAI_QUAY=1: A trả phòng tại quầy trên web thay cho app (phương án chỉ có một điện thoại).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -284,6 +285,27 @@ async function kiemTraPhong(mssv, { lyDo, phi, lyDoPhi } = {}) {
   await bamThay(btn('Xác nhận kiểm tra', d), 'Đã gửi bảng kê')
 }
 
+/** A ra quầy trả phòng: nhân viên lập biên bản trên web, không cần điện thoại của A. */
+async function traTaiQuay() {
+  await tab('QL')
+  await menu('Quầy KTX')
+  await go(page.getByPlaceholder('MSSV hoặc họ tên'), 'AI200001')
+  await page.keyboard.press('Enter')
+  await bam(btn('Check-out', dong('AI200001')))
+  const h = hop('Trả phòng (check-out)')
+  await dong('Rèm', h).waitFor()
+  await bam(h.getByText('Tất cả Tốt').first())
+  await bam(dong('Rèm', h).getByText('Hỏng', { exact: true }))
+  await h.locator('.ant-upload-picture-card-wrapper input[type=file]').setInputFiles(ANH)
+  await page.waitForTimeout(800) // ảnh đang tải lên
+  await chon(h.locator('.leave-reason'), 'Tự xin rời, bảo lưu, thôi học')
+  await bam(btn('Tính quyết toán', h))
+  await h.getByText('Bảng kê dự kiến').waitFor()
+  ghi((await h.locator('.ant-descriptions').last().innerText()).replaceAll('\n', ' | '))
+  await anhMan('tra-phong-quay-A')
+  await bamThay(btn('Lập biên bản và gửi bảng kê', h), 'Đã gửi bảng kê')
+}
+
 // ---------- các cảnh ----------
 
 const CANH = {
@@ -485,8 +507,11 @@ const CANH = {
   async '01/03 A trả phòng, C khiếu nại, quản lý quyết định'() {
     const a = await dangO('A')
     const c = await dangO('C')
-    await api('A', 'POST', `/me/bookings/${a.bookingId}/check-out`, await bienBan('A', a.bookingId, 'CHECK_OUT', { CURTAIN: 'Rèm rách một mảng' }))
-    await kiemTraPhong('AI200001', { lyDo: 'Tự xin rời, bảo lưu, thôi học' })
+    if (process.env.A_TAI_QUAY) await traTaiQuay()
+    else {
+      await api('A', 'POST', `/me/bookings/${a.bookingId}/check-out`, await bienBan('A', a.bookingId, 'CHECK_OUT', { CURTAIN: 'Rèm rách một mảng' }))
+      await kiemTraPhong('AI200001', { lyDo: 'Tự xin rời, bảo lưu, thôi học' })
+    }
     const s = await api('A', 'GET', `/me/bookings/${a.bookingId}/settlement`)
     dung(Number(s.statement.roomRefundAmount) === 0, 'A tự xin rời: hoàn tiền phòng 0 đ')
     const [rem] = await api('QL', 'GET', `/admin/bookings/${a.bookingId}/damage-charges`)

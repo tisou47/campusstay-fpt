@@ -75,6 +75,9 @@ class TransferIT extends OperationsTestBase {
         assertThat(((Number) inv.get("booking_id")).longValue()).isEqualTo(newId);
         assertThat(((Timestamp) inv.get("due_at")).toInstant()).isEqualTo(MARCH_1.plus(Duration.ofDays(7)));
         assertThat(refunds(student)).isEmpty();
+        assertThat(jdbc.sql("SELECT description FROM invoice_lines WHERE invoice_id = ?").param(inv.get("id")).query(String.class).single())
+                .isEqualTo("Chênh lệch giá khi đổi sang phòng đắt hơn: (4.200.000 đ − 3.000.000 đ) × 60/116 đêm còn lại của kỳ,"
+                        + " làm tròn xuống nghìn đồng");
         // the student's room diff shows on their invoices page
         call(token(student), "GET", "/me/invoices", null).andExpect(jsonPath("$[?(@.kind == 'ROOM_DIFF')]", hasSize(1)));
     }
