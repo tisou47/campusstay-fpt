@@ -1,7 +1,7 @@
 # Module dự báo kỳ tới — thiết kế
 
 Ngày 23/12/2026. Nhánh `claude/du-bao-ky-toi`. Leader chọn làm module này **thay cho chatbot** (23/12/2026), theo cách "công thức tính số,
-AI viết nhận xét". **Chờ Leader duyệt bản thiết kế này.**
+AI viết nhận xét". **Leader đã duyệt bản thiết kế này ngày 23/12/2026.** Quyết định thêm nằm ở kế hoạch cùng ngày.
 
 ## 1. Mục đích
 
