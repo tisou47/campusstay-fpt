@@ -8,7 +8,7 @@ skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
 skinparam ClassFontSize 11
 skinparam ClassAttributeFontSize 11
-title Logical data model (1/8): Rooms and terms\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+title Logical data model (1/12): Rooms and terms\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
 
 
 entity buildings {
@@ -69,6 +69,9 @@ entity academic_terms {
   registration_open_at : timestamptz
   registration_close_at : timestamptz
   * status : varchar
+  round2_open_at : timestamptz
+  round2_close_at : timestamptz
+  round2_move_in_on : date
 }
 entity term_room_prices {
   * term_id : bigint <<PK>> <<FK>>

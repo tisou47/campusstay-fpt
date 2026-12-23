@@ -8,7 +8,7 @@ skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
 skinparam ClassFontSize 11
 skinparam ClassAttributeFontSize 11
-title Logical data model (2/8): Students, accounts, credit, notices\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+title Logical data model (2/12): Students, accounts, credit, notices\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
 
 
 entity students {
@@ -25,6 +25,7 @@ entity students {
   lifestyle_updated_at : timestamptz
   imported_at : timestamptz
   debt_reminded_on : date
+  erased_at : timestamptz
 }
 entity users {
   * id : bigint <<PK>>

@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict x5BOv0qsNEEO7Y30VVNPC48YEh4x7A8S0aHk9mWLYVbzcLylQxn9KAPSRg0DHwT
+\restrict iA5N9ueRhwNejNZn4qgNvaOiDMfSxvPL6KDldCekjfaKYQppZXqnL9bJyP4PeDa
 
--- Dumped from database version 16.16
--- Dumped by pg_dump version 16.16
+-- Dumped from database version 16.16 (Debian 16.16-1.pgdg13+1)
+-- Dumped by pg_dump version 16.16 (Debian 16.16-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -67,9 +67,13 @@ CREATE TABLE public.academic_terms (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by bigint,
+    round2_open_at timestamp with time zone,
+    round2_close_at timestamp with time zone,
+    round2_move_in_on date,
     CONSTRAINT academic_terms_season_check CHECK (((season)::text = ANY ((ARRAY['SPRING'::character varying, 'SUMMER'::character varying, 'FALL'::character varying])::text[]))),
     CONSTRAINT academic_terms_status_check CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'OPEN'::character varying, 'ACTIVE'::character varying, 'CLOSED'::character varying])::text[]))),
-    CONSTRAINT academic_terms_year_check CHECK (((year >= 2020) AND (year <= 2100)))
+    CONSTRAINT academic_terms_year_check CHECK (((year >= 2020) AND (year <= 2100))),
+    CONSTRAINT ck_academic_terms_round2 CHECK ((num_nonnulls(round2_open_at, round2_close_at, round2_move_in_on) = ANY (ARRAY[0, 3])))
 );
 
 
@@ -145,6 +149,67 @@ CREATE SEQUENCE public.allocation_batches_id_seq
 --
 
 ALTER SEQUENCE public.allocation_batches_id_seq OWNED BY public.allocation_batches.id;
+
+
+--
+-- Name: announcement_buildings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.announcement_buildings (
+    announcement_id bigint NOT NULL,
+    building_id bigint NOT NULL
+);
+
+
+--
+-- Name: announcement_reads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.announcement_reads (
+    announcement_id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    read_at timestamp with time zone NOT NULL
+);
+
+
+--
+-- Name: announcements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.announcements (
+    id bigint NOT NULL,
+    category character varying(12) NOT NULL,
+    audience character varying(10) NOT NULL,
+    title character varying(200) NOT NULL,
+    body character varying(4000) NOT NULL,
+    pinned boolean DEFAULT false NOT NULL,
+    expires_on date,
+    created_by bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    removed_by bigint,
+    removed_at timestamp with time zone,
+    CONSTRAINT announcements_audience_check CHECK (((audience)::text = ANY ((ARRAY['ALL'::character varying, 'RESIDENTS'::character varying, 'BUILDINGS'::character varying])::text[]))),
+    CONSTRAINT announcements_category_check CHECK (((category)::text = ANY ((ARRAY['REGISTRATION'::character varying, 'FINANCE'::character varying, 'RULES'::character varying, 'OPERATIONS'::character varying])::text[])))
+);
+
+
+--
+-- Name: announcements_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.announcements_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: announcements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.announcements_id_seq OWNED BY public.announcements.id;
 
 
 --
@@ -227,6 +292,92 @@ ALTER SEQUENCE public.audit_log_id_seq OWNED BY public.audit_log.id;
 
 
 --
+-- Name: bank_reconciliation_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bank_reconciliation_items (
+    id bigint NOT NULL,
+    reconciliation_id bigint NOT NULL,
+    kind character varying(15) NOT NULL,
+    status character varying(10) NOT NULL,
+    day date NOT NULL,
+    bank_day date,
+    bank_reference character varying(100),
+    bank_amount numeric(12,0),
+    bank_content text,
+    transaction_id bigint,
+    note character varying(500),
+    decided_by bigint,
+    decided_at timestamp with time zone,
+    CONSTRAINT bank_reconciliation_items_check CHECK ((((kind)::text = 'NOT_IN_BANK'::text) = (bank_amount IS NULL))),
+    CONSTRAINT bank_reconciliation_items_check1 CHECK ((((kind)::text = 'MISSING'::text) OR (transaction_id IS NOT NULL))),
+    CONSTRAINT bank_reconciliation_items_check2 CHECK ((((status)::text = 'CLOSED'::text) = (note IS NOT NULL))),
+    CONSTRAINT bank_reconciliation_items_check3 CHECK ((((status)::text <> ALL ((ARRAY['RECORDED'::character varying, 'CLOSED'::character varying])::text[])) OR (decided_by IS NOT NULL))),
+    CONSTRAINT bank_reconciliation_items_kind_check CHECK (((kind)::text = ANY ((ARRAY['MISSING'::character varying, 'NOT_IN_BANK'::character varying, 'AMOUNT_DIFFERS'::character varying])::text[]))),
+    CONSTRAINT bank_reconciliation_items_status_check CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'RECORDED'::character varying, 'CLOSED'::character varying, 'REPLACED'::character varying])::text[])))
+);
+
+
+--
+-- Name: bank_reconciliation_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bank_reconciliation_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bank_reconciliation_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bank_reconciliation_items_id_seq OWNED BY public.bank_reconciliation_items.id;
+
+
+--
+-- Name: bank_reconciliations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bank_reconciliations (
+    id bigint NOT NULL,
+    from_day date NOT NULL,
+    to_day date NOT NULL,
+    file_name character varying(200) NOT NULL,
+    first_day date,
+    last_day date,
+    matched integer NOT NULL,
+    outgoing integer NOT NULL,
+    outside integer NOT NULL,
+    created_by bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    own_matched integer DEFAULT 0 NOT NULL,
+    CONSTRAINT bank_reconciliations_check CHECK ((to_day >= from_day))
+);
+
+
+--
+-- Name: bank_reconciliations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bank_reconciliations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bank_reconciliations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bank_reconciliations_id_seq OWNED BY public.bank_reconciliations.id;
+
+
+--
 -- Name: bed_spaces; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -281,6 +432,7 @@ CREATE TABLE public.bookings (
     checkin_report_due_at timestamp with time zone,
     review_due_at timestamp with time zone,
     overstay_reminded_on date,
+    hold_until date,
     CONSTRAINT bookings_status_check CHECK (((status)::text = ANY ((ARRAY['ASSIGNED'::character varying, 'CHECKED_IN'::character varying, 'OVERSTAY'::character varying, 'CHECKOUT_PENDING'::character varying, 'CHECKOUT_REVIEW'::character varying, 'CHECKED_OUT'::character varying, 'TRANSFERRED'::character varying, 'CANCELLED'::character varying, 'NO_SHOW'::character varying])::text[])))
 );
 
@@ -348,11 +500,11 @@ CREATE TABLE public.capture_tokens (
     token character(32) NOT NULL,
     student_id bigint NOT NULL,
     booking_id bigint NOT NULL,
-    record_kind character varying(10) NOT NULL,
+    record_kind character varying(12) NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     used_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
-    CONSTRAINT capture_tokens_record_kind_check CHECK (((record_kind)::text = ANY ((ARRAY['CHECK_IN'::character varying, 'CHECK_OUT'::character varying])::text[])))
+    CONSTRAINT capture_tokens_record_kind_check CHECK (((record_kind)::text = ANY ((ARRAY['CHECK_IN'::character varying, 'CHECK_OUT'::character varying, 'MAINTENANCE'::character varying])::text[])))
 );
 
 
@@ -373,6 +525,132 @@ CREATE SEQUENCE public.capture_tokens_id_seq
 --
 
 ALTER SEQUENCE public.capture_tokens_id_seq OWNED BY public.capture_tokens.id;
+
+
+--
+-- Name: check_run_photos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.check_run_photos (
+    run_room_id bigint NOT NULL,
+    file_id uuid NOT NULL
+);
+
+
+--
+-- Name: check_run_rooms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.check_run_rooms (
+    id bigint NOT NULL,
+    run_id bigint NOT NULL,
+    room_id bigint NOT NULL,
+    status character varying(11) DEFAULT 'PENDING'::character varying NOT NULL,
+    items jsonb DEFAULT '[]'::jsonb NOT NULL,
+    note character varying(500),
+    checked_at timestamp with time zone,
+    checked_by bigint,
+    CONSTRAINT check_run_rooms_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'DONE'::character varying, 'UNREACHABLE'::character varying])::text[])))
+);
+
+
+--
+-- Name: check_run_rooms_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.check_run_rooms_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: check_run_rooms_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.check_run_rooms_id_seq OWNED BY public.check_run_rooms.id;
+
+
+--
+-- Name: check_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.check_runs (
+    id bigint NOT NULL,
+    schedule_id bigint NOT NULL,
+    starts_on date NOT NULL,
+    due_on date NOT NULL,
+    status character varying(9) DEFAULT 'OPEN'::character varying NOT NULL,
+    follow_up_of bigint,
+    created_at timestamp with time zone NOT NULL,
+    submitted_at timestamp with time zone,
+    submitted_by bigint,
+    CONSTRAINT check_runs_status_check CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'SUBMITTED'::character varying])::text[])))
+);
+
+
+--
+-- Name: check_runs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.check_runs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: check_runs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.check_runs_id_seq OWNED BY public.check_runs.id;
+
+
+--
+-- Name: check_schedules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.check_schedules (
+    id bigint NOT NULL,
+    name character varying(100) NOT NULL,
+    building_id bigint NOT NULL,
+    scope character varying(8) NOT NULL,
+    repeat character varying(8) NOT NULL,
+    first_on date NOT NULL,
+    next_on date,
+    days integer NOT NULL,
+    status character varying(6) DEFAULT 'ACTIVE'::character varying NOT NULL,
+    notified_on date,
+    created_by bigint,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT check_schedules_days_check CHECK (((days >= 1) AND (days <= 30))),
+    CONSTRAINT check_schedules_repeat_check CHECK (((repeat)::text = ANY ((ARRAY['ONCE'::character varying, 'WEEKLY'::character varying, 'MONTHLY'::character varying, 'TERMLY'::character varying])::text[]))),
+    CONSTRAINT check_schedules_scope_check CHECK (((scope)::text = ANY ((ARRAY['ALL'::character varying, 'OCCUPIED'::character varying, 'EMPTY'::character varying])::text[]))),
+    CONSTRAINT check_schedules_status_check CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'PAUSED'::character varying, 'DONE'::character varying])::text[])))
+);
+
+
+--
+-- Name: check_schedules_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.check_schedules_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: check_schedules_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.check_schedules_id_seq OWNED BY public.check_schedules.id;
 
 
 --
@@ -615,6 +893,200 @@ CREATE TABLE public.device_tokens (
 
 
 --
+-- Name: erasure_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.erasure_requests (
+    id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    reason character varying(500),
+    status character varying(9) DEFAULT 'PENDING'::character varying NOT NULL,
+    requested_at timestamp with time zone NOT NULL,
+    decided_by bigint,
+    decided_at timestamp with time zone,
+    note character varying(500),
+    CONSTRAINT erasure_requests_check CHECK ((((status)::text = 'PENDING'::text) = (decided_at IS NULL))),
+    CONSTRAINT erasure_requests_check1 CHECK ((((status)::text <> 'REJECTED'::text) OR (note IS NOT NULL))),
+    CONSTRAINT erasure_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'REJECTED'::character varying, 'COMPLETED'::character varying])::text[])))
+);
+
+
+--
+-- Name: erasure_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.erasure_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: erasure_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.erasure_requests_id_seq OWNED BY public.erasure_requests.id;
+
+
+--
+-- Name: family_day_buildings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.family_day_buildings (
+    family_day_id bigint NOT NULL,
+    building_id bigint NOT NULL
+);
+
+
+--
+-- Name: family_day_guests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.family_day_guests (
+    id bigint NOT NULL,
+    registration_id bigint NOT NULL,
+    full_name character varying(100),
+    relationship character varying(40),
+    birth_year integer,
+    checked_in_at timestamp with time zone,
+    checked_in_by bigint,
+    checked_out_at timestamp with time zone,
+    checked_out_by bigint,
+    CONSTRAINT family_day_guests_check CHECK (((checked_out_at IS NULL) OR (checked_in_at IS NOT NULL)))
+);
+
+
+--
+-- Name: family_day_guests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.family_day_guests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: family_day_guests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.family_day_guests_id_seq OWNED BY public.family_day_guests.id;
+
+
+--
+-- Name: family_day_registrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.family_day_registrations (
+    id bigint NOT NULL,
+    family_day_id bigint NOT NULL,
+    slot_id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    cancelled_at timestamp with time zone,
+    reminded_at timestamp with time zone
+);
+
+
+--
+-- Name: family_day_registrations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.family_day_registrations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: family_day_registrations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.family_day_registrations_id_seq OWNED BY public.family_day_registrations.id;
+
+
+--
+-- Name: family_day_slots; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.family_day_slots (
+    id bigint NOT NULL,
+    family_day_id bigint NOT NULL,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    capacity integer NOT NULL,
+    CONSTRAINT family_day_slots_capacity_check CHECK (((capacity >= 1) AND (capacity <= 5000))),
+    CONSTRAINT family_day_slots_check CHECK ((ends_at > starts_at))
+);
+
+
+--
+-- Name: family_day_slots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.family_day_slots_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: family_day_slots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.family_day_slots_id_seq OWNED BY public.family_day_slots.id;
+
+
+--
+-- Name: family_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.family_days (
+    id bigint NOT NULL,
+    title character varying(120) NOT NULL,
+    area character varying(200) NOT NULL,
+    note character varying(2000),
+    held_on date NOT NULL,
+    registration_closes_at timestamp with time zone NOT NULL,
+    max_guests integer NOT NULL,
+    created_by bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    cancelled_by bigint,
+    cancelled_at timestamp with time zone,
+    cancel_reason character varying(500),
+    CONSTRAINT family_days_check CHECK (((cancelled_at IS NULL) = (cancel_reason IS NULL))),
+    CONSTRAINT family_days_max_guests_check CHECK (((max_guests >= 1) AND (max_guests <= 10)))
+);
+
+
+--
+-- Name: family_days_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.family_days_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: family_days_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.family_days_id_seq OWNED BY public.family_days.id;
+
+
+--
 -- Name: flyway_schema_history; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -833,6 +1305,139 @@ CREATE TABLE public.job_runs (
 
 
 --
+-- Name: late_checkin_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.late_checkin_requests (
+    id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    term_id bigint NOT NULL,
+    reason character varying(500) NOT NULL,
+    requested_on date NOT NULL,
+    status character varying(8) DEFAULT 'PENDING'::character varying NOT NULL,
+    approved_on date,
+    decision_note character varying(500),
+    created_by bigint,
+    created_at timestamp with time zone NOT NULL,
+    decided_by bigint,
+    decided_at timestamp with time zone,
+    CONSTRAINT late_checkin_requests_check CHECK (((approved_on IS NOT NULL) = ((status)::text = 'APPROVED'::text))),
+    CONSTRAINT late_checkin_requests_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying])::text[])))
+);
+
+
+--
+-- Name: late_checkin_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.late_checkin_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: late_checkin_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.late_checkin_requests_id_seq OWNED BY public.late_checkin_requests.id;
+
+
+--
+-- Name: maintenance_request_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.maintenance_request_events (
+    id bigint NOT NULL,
+    request_id bigint NOT NULL,
+    at timestamp with time zone NOT NULL,
+    actor_id bigint,
+    kind character varying(20) NOT NULL,
+    note text,
+    CONSTRAINT maintenance_request_events_kind_check CHECK (((kind)::text = ANY ((ARRAY['CREATED'::character varying, 'TAKEN'::character varying, 'ASSIGNED'::character varying, 'NOTE'::character varying, 'RESOLVED'::character varying, 'CONFIRMED'::character varying, 'REOPENED'::character varying, 'CANCELLED'::character varying, 'AUTO_CLOSED'::character varying, 'AUTO_ASSIGNED'::character varying, 'RELEASED'::character varying])::text[])))
+);
+
+
+--
+-- Name: maintenance_request_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.maintenance_request_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: maintenance_request_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.maintenance_request_events_id_seq OWNED BY public.maintenance_request_events.id;
+
+
+--
+-- Name: maintenance_request_photos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.maintenance_request_photos (
+    request_id bigint NOT NULL,
+    file_id uuid NOT NULL
+);
+
+
+--
+-- Name: maintenance_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.maintenance_requests (
+    id bigint NOT NULL,
+    room_id bigint NOT NULL,
+    booking_id bigint,
+    reporter_student_id bigint,
+    category character varying(12) NOT NULL,
+    urgency character varying(6) NOT NULL,
+    description character varying(2000) NOT NULL,
+    staff_may_enter boolean NOT NULL,
+    status character varying(12) DEFAULT 'OPEN'::character varying NOT NULL,
+    assignee_id bigint,
+    cancel_reason text,
+    created_at timestamp with time zone NOT NULL,
+    resolved_at timestamp with time zone,
+    confirm_by timestamp with time zone,
+    closed_at timestamp with time zone,
+    asset_id bigint,
+    check_run_id bigint,
+    CONSTRAINT ck_maintenance_requests_reporter CHECK (((booking_id IS NULL) = (reporter_student_id IS NULL))),
+    CONSTRAINT maintenance_requests_category_check CHECK (((category)::text = ANY ((ARRAY['ELECTRICAL'::character varying, 'PLUMBING'::character varying, 'FURNITURE'::character varying, 'OTHER'::character varying])::text[]))),
+    CONSTRAINT maintenance_requests_status_check CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'IN_PROGRESS'::character varying, 'RESOLVED'::character varying, 'CLOSED'::character varying, 'CANCELLED'::character varying])::text[]))),
+    CONSTRAINT maintenance_requests_urgency_check CHECK (((urgency)::text = ANY ((ARRAY['NORMAL'::character varying, 'URGENT'::character varying])::text[])))
+);
+
+
+--
+-- Name: maintenance_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.maintenance_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: maintenance_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.maintenance_requests_id_seq OWNED BY public.maintenance_requests.id;
+
+
+--
 -- Name: meter_readings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -941,6 +1546,103 @@ ALTER SEQUENCE public.otp_codes_id_seq OWNED BY public.otp_codes.id;
 
 
 --
+-- Name: past_term_rooms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.past_term_rooms (
+    past_term_id bigint NOT NULL,
+    room_type_id bigint NOT NULL,
+    gender character varying(10) NOT NULL,
+    beds integer NOT NULL,
+    residents integer NOT NULL,
+    renewals integer,
+    CONSTRAINT past_term_rooms_beds_check CHECK ((beds >= 0)),
+    CONSTRAINT past_term_rooms_check CHECK (((renewals >= 0) AND (renewals <= residents))),
+    CONSTRAINT past_term_rooms_gender_check CHECK (((gender)::text = ANY ((ARRAY['MALE'::character varying, 'FEMALE'::character varying])::text[]))),
+    CONSTRAINT past_term_rooms_residents_check CHECK ((residents >= 0))
+);
+
+
+--
+-- Name: past_terms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.past_terms (
+    id bigint NOT NULL,
+    season character varying(10) NOT NULL,
+    year integer NOT NULL,
+    late_percent numeric(4,1),
+    source character varying(200) NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by bigint,
+    CONSTRAINT past_terms_late_percent_check CHECK (((late_percent >= (0)::numeric) AND (late_percent <= (100)::numeric))),
+    CONSTRAINT past_terms_season_check CHECK (((season)::text = ANY ((ARRAY['SPRING'::character varying, 'SUMMER'::character varying, 'FALL'::character varying])::text[]))),
+    CONSTRAINT past_terms_year_check CHECK (((year >= 2000) AND (year <= 2100)))
+);
+
+
+--
+-- Name: past_terms_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.past_terms_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: past_terms_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.past_terms_id_seq OWNED BY public.past_terms.id;
+
+
+--
+-- Name: payment_reports; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_reports (
+    id bigint NOT NULL,
+    invoice_id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    amount numeric(12,0) NOT NULL,
+    transferred_on date NOT NULL,
+    reference character varying(60),
+    status character varying(8) DEFAULT 'WAITING'::character varying NOT NULL,
+    previous_hold timestamp with time zone,
+    reject_reason character varying(500),
+    decided_by bigint,
+    decided_at timestamp with time zone,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT payment_reports_amount_check CHECK ((amount > (0)::numeric)),
+    CONSTRAINT payment_reports_check CHECK (((reject_reason IS NOT NULL) = ((status)::text = 'REJECTED'::text))),
+    CONSTRAINT payment_reports_status_check CHECK (((status)::text = ANY ((ARRAY['WAITING'::character varying, 'RECEIVED'::character varying, 'REJECTED'::character varying])::text[])))
+);
+
+
+--
+-- Name: payment_reports_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.payment_reports_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: payment_reports_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.payment_reports_id_seq OWNED BY public.payment_reports.id;
+
+
+--
 -- Name: payment_transactions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -985,6 +1687,17 @@ CREATE SEQUENCE public.payment_transactions_id_seq
 --
 
 ALTER SEQUENCE public.payment_transactions_id_seq OWNED BY public.payment_transactions.id;
+
+
+--
+-- Name: privacy_notice_reads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.privacy_notice_reads (
+    student_id bigint NOT NULL,
+    version character varying(20) NOT NULL,
+    read_at timestamp with time zone NOT NULL
+);
 
 
 --
@@ -1067,6 +1780,7 @@ CREATE TABLE public.room_applications (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     note text,
     expired_at timestamp with time zone,
+    move_in_on date,
     CONSTRAINT room_applications_check CHECK ((((type)::text = 'RENEWAL'::text) = (renewal_bed_space_id IS NOT NULL))),
     CONSTRAINT room_applications_gender_check CHECK (((gender)::text = ANY ((ARRAY['MALE'::character varying, 'FEMALE'::character varying])::text[]))),
     CONSTRAINT room_applications_status_check CHECK (((status)::text = ANY ((ARRAY['PENDING_PAYMENT'::character varying, 'PAID_WAITING_ALLOCATION'::character varying, 'ALLOCATED'::character varying, 'LATE_PAYMENT_HOLD'::character varying, 'EXPIRED'::character varying, 'CANCELLED'::character varying])::text[]))),
@@ -1091,6 +1805,145 @@ CREATE SEQUENCE public.room_applications_id_seq
 --
 
 ALTER SEQUENCE public.room_applications_id_seq OWNED BY public.room_applications.id;
+
+
+--
+-- Name: room_asset_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.room_asset_events (
+    id bigint NOT NULL,
+    asset_id bigint NOT NULL,
+    at timestamp with time zone NOT NULL,
+    actor_id bigint,
+    kind character varying(10) NOT NULL,
+    from_condition character varying(10),
+    to_condition character varying(10),
+    source character varying(12) NOT NULL,
+    source_id bigint,
+    note text,
+    CONSTRAINT room_asset_events_kind_check CHECK (((kind)::text = ANY ((ARRAY['ADDED'::character varying, 'CONDITION'::character varying, 'REMOVED'::character varying])::text[]))),
+    CONSTRAINT room_asset_events_source_check CHECK (((source)::text = ANY ((ARRAY['MANUAL'::character varying, 'INSPECTION'::character varying, 'MAINTENANCE'::character varying, 'CHECK'::character varying])::text[])))
+);
+
+
+--
+-- Name: room_asset_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.room_asset_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: room_asset_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.room_asset_events_id_seq OWNED BY public.room_asset_events.id;
+
+
+--
+-- Name: room_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.room_assets (
+    id bigint NOT NULL,
+    room_id bigint NOT NULL,
+    bed_space_id bigint,
+    item_id bigint NOT NULL,
+    condition character varying(10) DEFAULT 'OK'::character varying NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    removed_at timestamp with time zone,
+    CONSTRAINT room_assets_condition_check CHECK (((condition)::text = ANY ((ARRAY['OK'::character varying, 'DAMAGED'::character varying, 'MISSING'::character varying])::text[])))
+);
+
+
+--
+-- Name: room_assets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.room_assets_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: room_assets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.room_assets_id_seq OWNED BY public.room_assets.id;
+
+
+--
+-- Name: room_change_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.room_change_requests (
+    id bigint NOT NULL,
+    kind character varying(4) NOT NULL,
+    term_id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    booking_id bigint NOT NULL,
+    bed_space_id bigint NOT NULL,
+    partner_student_id bigint,
+    partner_booking_id bigint,
+    partner_bed_space_id bigint,
+    wanted_room_type_id bigint,
+    reason character varying(500) NOT NULL,
+    status character varying(10) NOT NULL,
+    respond_by timestamp with time zone,
+    decided_by bigint,
+    decided_at timestamp with time zone,
+    decision_note character varying(500),
+    new_booking_id bigint,
+    partner_new_booking_id bigint,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT room_change_requests_check CHECK (
+CASE kind
+    WHEN 'SWAP'::text THEN ((partner_student_id IS NOT NULL) AND (partner_booking_id IS NOT NULL) AND (partner_bed_space_id IS NOT NULL) AND (respond_by IS NOT NULL) AND (wanted_room_type_id IS NULL))
+    ELSE ((partner_student_id IS NULL) AND (partner_booking_id IS NULL) AND (partner_bed_space_id IS NULL) AND (respond_by IS NULL) AND ((status)::text <> ALL ((ARRAY['INVITED'::character varying, 'DECLINED'::character varying, 'EXPIRED'::character varying])::text[])))
+END),
+    CONSTRAINT room_change_requests_check1 CHECK ((partner_student_id <> student_id)),
+    CONSTRAINT room_change_requests_kind_check CHECK (((kind)::text = ANY ((ARRAY['MOVE'::character varying, 'SWAP'::character varying])::text[]))),
+    CONSTRAINT room_change_requests_status_check CHECK (((status)::text = ANY ((ARRAY['INVITED'::character varying, 'PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'DECLINED'::character varying, 'EXPIRED'::character varying, 'CANCELLED'::character varying])::text[])))
+);
+
+
+--
+-- Name: room_change_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.room_change_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: room_change_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.room_change_requests_id_seq OWNED BY public.room_change_requests.id;
+
+
+--
+-- Name: room_type_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.room_type_items (
+    room_type_id bigint NOT NULL,
+    item_id bigint NOT NULL
+);
 
 
 --
@@ -1253,6 +2106,82 @@ ALTER SEQUENCE public.settlement_disputes_id_seq OWNED BY public.settlement_disp
 
 
 --
+-- Name: staff_buildings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff_buildings (
+    user_id bigint NOT NULL,
+    building_id bigint NOT NULL
+);
+
+
+--
+-- Name: staff_schedules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff_schedules (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    week_start date NOT NULL,
+    is_template boolean NOT NULL,
+    CONSTRAINT staff_schedules_week_start_check CHECK ((EXTRACT(isodow FROM week_start) = (1)::numeric))
+);
+
+
+--
+-- Name: staff_schedules_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.staff_schedules_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: staff_schedules_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.staff_schedules_id_seq OWNED BY public.staff_schedules.id;
+
+
+--
+-- Name: staff_shifts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff_shifts (
+    id bigint NOT NULL,
+    schedule_id bigint NOT NULL,
+    weekday smallint NOT NULL,
+    starts_at time without time zone NOT NULL,
+    ends_at time without time zone NOT NULL,
+    CONSTRAINT staff_shifts_check CHECK ((starts_at <> ends_at)),
+    CONSTRAINT staff_shifts_weekday_check CHECK (((weekday >= 1) AND (weekday <= 7)))
+);
+
+
+--
+-- Name: staff_shifts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.staff_shifts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: staff_shifts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.staff_shifts_id_seq OWNED BY public.staff_shifts.id;
+
+
+--
 -- Name: staff_tasks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1312,6 +2241,7 @@ CREATE TABLE public.students (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by bigint,
     debt_reminded_on date,
+    erased_at timestamp with time zone,
     CONSTRAINT students_academic_status_check CHECK (((academic_status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'RESERVED'::character varying, 'DROPPED'::character varying])::text[]))),
     CONSTRAINT students_gender_check CHECK (((gender)::text = ANY ((ARRAY['MALE'::character varying, 'FEMALE'::character varying])::text[])))
 );
@@ -1391,6 +2321,20 @@ CREATE TABLE public.system_settings (
 
 
 --
+-- Name: term_beds; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.term_beds (
+    term_id bigint NOT NULL,
+    room_type_id bigint NOT NULL,
+    gender character varying(10) NOT NULL,
+    beds integer NOT NULL,
+    CONSTRAINT term_beds_beds_check CHECK ((beds >= 0)),
+    CONSTRAINT term_beds_gender_check CHECK (((gender)::text = ANY ((ARRAY['MALE'::character varying, 'FEMALE'::character varying])::text[])))
+);
+
+
+--
 -- Name: term_room_prices; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1403,6 +2347,44 @@ CREATE TABLE public.term_room_prices (
     updated_by bigint,
     CONSTRAINT term_room_prices_price_check CHECK ((price >= (0)::numeric))
 );
+
+
+--
+-- Name: terminations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.terminations (
+    id bigint NOT NULL,
+    booking_id bigint NOT NULL,
+    reason character varying(20) NOT NULL,
+    note character varying(500) NOT NULL,
+    leave_by date NOT NULL,
+    created_by bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    cancelled_by bigint,
+    cancelled_at timestamp with time zone,
+    cancel_reason character varying(500),
+    CONSTRAINT terminations_reason_check CHECK (((reason)::text = ANY ((ARRAY['DISCIPLINE'::character varying, 'SCHOOL'::character varying])::text[])))
+);
+
+
+--
+-- Name: terminations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.terminations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: terminations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.terminations_id_seq OWNED BY public.terminations.id;
 
 
 --
@@ -1639,6 +2621,13 @@ ALTER TABLE ONLY public.allocation_batches ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: announcements id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcements ALTER COLUMN id SET DEFAULT nextval('public.announcements_id_seq'::regclass);
+
+
+--
 -- Name: audit_checks id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1650,6 +2639,20 @@ ALTER TABLE ONLY public.audit_checks ALTER COLUMN id SET DEFAULT nextval('public
 --
 
 ALTER TABLE ONLY public.audit_log ALTER COLUMN id SET DEFAULT nextval('public.audit_log_id_seq'::regclass);
+
+
+--
+-- Name: bank_reconciliation_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliation_items ALTER COLUMN id SET DEFAULT nextval('public.bank_reconciliation_items_id_seq'::regclass);
+
+
+--
+-- Name: bank_reconciliations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliations ALTER COLUMN id SET DEFAULT nextval('public.bank_reconciliations_id_seq'::regclass);
 
 
 --
@@ -1678,6 +2681,27 @@ ALTER TABLE ONLY public.buildings ALTER COLUMN id SET DEFAULT nextval('public.bu
 --
 
 ALTER TABLE ONLY public.capture_tokens ALTER COLUMN id SET DEFAULT nextval('public.capture_tokens_id_seq'::regclass);
+
+
+--
+-- Name: check_run_rooms id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_rooms ALTER COLUMN id SET DEFAULT nextval('public.check_run_rooms_id_seq'::regclass);
+
+
+--
+-- Name: check_runs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_runs ALTER COLUMN id SET DEFAULT nextval('public.check_runs_id_seq'::regclass);
+
+
+--
+-- Name: check_schedules id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_schedules ALTER COLUMN id SET DEFAULT nextval('public.check_schedules_id_seq'::regclass);
 
 
 --
@@ -1716,6 +2740,41 @@ ALTER TABLE ONLY public.deposits ALTER COLUMN id SET DEFAULT nextval('public.dep
 
 
 --
+-- Name: erasure_requests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.erasure_requests ALTER COLUMN id SET DEFAULT nextval('public.erasure_requests_id_seq'::regclass);
+
+
+--
+-- Name: family_day_guests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_guests ALTER COLUMN id SET DEFAULT nextval('public.family_day_guests_id_seq'::regclass);
+
+
+--
+-- Name: family_day_registrations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_registrations ALTER COLUMN id SET DEFAULT nextval('public.family_day_registrations_id_seq'::regclass);
+
+
+--
+-- Name: family_day_slots id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_slots ALTER COLUMN id SET DEFAULT nextval('public.family_day_slots_id_seq'::regclass);
+
+
+--
+-- Name: family_days id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_days ALTER COLUMN id SET DEFAULT nextval('public.family_days_id_seq'::regclass);
+
+
+--
 -- Name: group_code_failures id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1751,6 +2810,27 @@ ALTER TABLE ONLY public.invoices ALTER COLUMN id SET DEFAULT nextval('public.inv
 
 
 --
+-- Name: late_checkin_requests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests ALTER COLUMN id SET DEFAULT nextval('public.late_checkin_requests_id_seq'::regclass);
+
+
+--
+-- Name: maintenance_request_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_events ALTER COLUMN id SET DEFAULT nextval('public.maintenance_request_events_id_seq'::regclass);
+
+
+--
+-- Name: maintenance_requests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests ALTER COLUMN id SET DEFAULT nextval('public.maintenance_requests_id_seq'::regclass);
+
+
+--
 -- Name: meter_readings id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1772,6 +2852,20 @@ ALTER TABLE ONLY public.otp_codes ALTER COLUMN id SET DEFAULT nextval('public.ot
 
 
 --
+-- Name: past_terms id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.past_terms ALTER COLUMN id SET DEFAULT nextval('public.past_terms_id_seq'::regclass);
+
+
+--
+-- Name: payment_reports id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_reports ALTER COLUMN id SET DEFAULT nextval('public.payment_reports_id_seq'::regclass);
+
+
+--
 -- Name: payment_transactions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1790,6 +2884,27 @@ ALTER TABLE ONLY public.refunds ALTER COLUMN id SET DEFAULT nextval('public.refu
 --
 
 ALTER TABLE ONLY public.room_applications ALTER COLUMN id SET DEFAULT nextval('public.room_applications_id_seq'::regclass);
+
+
+--
+-- Name: room_asset_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_asset_events ALTER COLUMN id SET DEFAULT nextval('public.room_asset_events_id_seq'::regclass);
+
+
+--
+-- Name: room_assets id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_assets ALTER COLUMN id SET DEFAULT nextval('public.room_assets_id_seq'::regclass);
+
+
+--
+-- Name: room_change_requests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests ALTER COLUMN id SET DEFAULT nextval('public.room_change_requests_id_seq'::regclass);
 
 
 --
@@ -1821,6 +2936,20 @@ ALTER TABLE ONLY public.settlement_disputes ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: staff_schedules id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_schedules ALTER COLUMN id SET DEFAULT nextval('public.staff_schedules_id_seq'::regclass);
+
+
+--
+-- Name: staff_shifts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_shifts ALTER COLUMN id SET DEFAULT nextval('public.staff_shifts_id_seq'::regclass);
+
+
+--
 -- Name: staff_tasks id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1839,6 +2968,13 @@ ALTER TABLE ONLY public.students ALTER COLUMN id SET DEFAULT nextval('public.stu
 --
 
 ALTER TABLE ONLY public.survey_questions ALTER COLUMN id SET DEFAULT nextval('public.survey_questions_id_seq'::regclass);
+
+
+--
+-- Name: terminations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.terminations ALTER COLUMN id SET DEFAULT nextval('public.terminations_id_seq'::regclass);
 
 
 --
@@ -1917,6 +3053,30 @@ ALTER TABLE ONLY public.allocation_batches
 
 
 --
+-- Name: announcement_buildings announcement_buildings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcement_buildings
+    ADD CONSTRAINT announcement_buildings_pkey PRIMARY KEY (announcement_id, building_id);
+
+
+--
+-- Name: announcement_reads announcement_reads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcement_reads
+    ADD CONSTRAINT announcement_reads_pkey PRIMARY KEY (announcement_id, student_id);
+
+
+--
+-- Name: announcements announcements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcements
+    ADD CONSTRAINT announcements_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: audit_checks audit_checks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1938,6 +3098,22 @@ ALTER TABLE ONLY public.audit_log
 
 ALTER TABLE ONLY public.audit_log
     ADD CONSTRAINT audit_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bank_reconciliation_items bank_reconciliation_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliation_items
+    ADD CONSTRAINT bank_reconciliation_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bank_reconciliations bank_reconciliations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliations
+    ADD CONSTRAINT bank_reconciliations_pkey PRIMARY KEY (id);
 
 
 --
@@ -1994,6 +3170,62 @@ ALTER TABLE ONLY public.capture_tokens
 
 ALTER TABLE ONLY public.capture_tokens
     ADD CONSTRAINT capture_tokens_token_key UNIQUE (token);
+
+
+--
+-- Name: check_run_photos check_run_photos_file_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_photos
+    ADD CONSTRAINT check_run_photos_file_id_key UNIQUE (file_id);
+
+
+--
+-- Name: check_run_photos check_run_photos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_photos
+    ADD CONSTRAINT check_run_photos_pkey PRIMARY KEY (run_room_id, file_id);
+
+
+--
+-- Name: check_run_rooms check_run_rooms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_rooms
+    ADD CONSTRAINT check_run_rooms_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: check_run_rooms check_run_rooms_run_id_room_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_rooms
+    ADD CONSTRAINT check_run_rooms_run_id_room_id_key UNIQUE (run_id, room_id);
+
+
+--
+-- Name: check_runs check_runs_follow_up_of_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_runs
+    ADD CONSTRAINT check_runs_follow_up_of_key UNIQUE (follow_up_of);
+
+
+--
+-- Name: check_runs check_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_runs
+    ADD CONSTRAINT check_runs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: check_schedules check_schedules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_schedules
+    ADD CONSTRAINT check_schedules_pkey PRIMARY KEY (id);
 
 
 --
@@ -2077,6 +3309,54 @@ ALTER TABLE ONLY public.device_tokens
 
 
 --
+-- Name: erasure_requests erasure_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.erasure_requests
+    ADD CONSTRAINT erasure_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: family_day_buildings family_day_buildings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_buildings
+    ADD CONSTRAINT family_day_buildings_pkey PRIMARY KEY (family_day_id, building_id);
+
+
+--
+-- Name: family_day_guests family_day_guests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_guests
+    ADD CONSTRAINT family_day_guests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: family_day_registrations family_day_registrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_registrations
+    ADD CONSTRAINT family_day_registrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: family_day_slots family_day_slots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_slots
+    ADD CONSTRAINT family_day_slots_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: family_days family_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_days
+    ADD CONSTRAINT family_days_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: flyway_schema_history flyway_schema_history_pk; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2157,6 +3437,54 @@ ALTER TABLE ONLY public.job_runs
 
 
 --
+-- Name: late_checkin_requests late_checkin_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests
+    ADD CONSTRAINT late_checkin_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: late_checkin_requests late_checkin_requests_student_id_term_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests
+    ADD CONSTRAINT late_checkin_requests_student_id_term_id_key UNIQUE (student_id, term_id);
+
+
+--
+-- Name: maintenance_request_events maintenance_request_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_events
+    ADD CONSTRAINT maintenance_request_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: maintenance_request_photos maintenance_request_photos_file_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_photos
+    ADD CONSTRAINT maintenance_request_photos_file_id_key UNIQUE (file_id);
+
+
+--
+-- Name: maintenance_request_photos maintenance_request_photos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_photos
+    ADD CONSTRAINT maintenance_request_photos_pkey PRIMARY KEY (request_id, file_id);
+
+
+--
+-- Name: maintenance_requests maintenance_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: meter_readings meter_readings_period_id_room_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2189,6 +3517,38 @@ ALTER TABLE ONLY public.otp_codes
 
 
 --
+-- Name: past_term_rooms past_term_rooms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.past_term_rooms
+    ADD CONSTRAINT past_term_rooms_pkey PRIMARY KEY (past_term_id, room_type_id, gender);
+
+
+--
+-- Name: past_terms past_terms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.past_terms
+    ADD CONSTRAINT past_terms_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: past_terms past_terms_season_year_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.past_terms
+    ADD CONSTRAINT past_terms_season_year_key UNIQUE (season, year);
+
+
+--
+-- Name: payment_reports payment_reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_reports
+    ADD CONSTRAINT payment_reports_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: payment_transactions payment_transactions_gateway_gateway_tx_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2202,6 +3562,14 @@ ALTER TABLE ONLY public.payment_transactions
 
 ALTER TABLE ONLY public.payment_transactions
     ADD CONSTRAINT payment_transactions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: privacy_notice_reads privacy_notice_reads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_notice_reads
+    ADD CONSTRAINT privacy_notice_reads_pkey PRIMARY KEY (student_id, version);
 
 
 --
@@ -2226,6 +3594,38 @@ ALTER TABLE ONLY public.refunds
 
 ALTER TABLE ONLY public.room_applications
     ADD CONSTRAINT room_applications_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: room_asset_events room_asset_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_asset_events
+    ADD CONSTRAINT room_asset_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: room_assets room_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_assets
+    ADD CONSTRAINT room_assets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: room_change_requests room_change_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: room_type_items room_type_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_type_items
+    ADD CONSTRAINT room_type_items_pkey PRIMARY KEY (room_type_id, item_id);
 
 
 --
@@ -2293,6 +3693,38 @@ ALTER TABLE ONLY public.settlement_disputes
 
 
 --
+-- Name: staff_buildings staff_buildings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_buildings
+    ADD CONSTRAINT staff_buildings_pkey PRIMARY KEY (user_id, building_id);
+
+
+--
+-- Name: staff_schedules staff_schedules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_schedules
+    ADD CONSTRAINT staff_schedules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: staff_schedules staff_schedules_user_id_week_start_is_template_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_schedules
+    ADD CONSTRAINT staff_schedules_user_id_week_start_is_template_key UNIQUE (user_id, week_start, is_template);
+
+
+--
+-- Name: staff_shifts staff_shifts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_shifts
+    ADD CONSTRAINT staff_shifts_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: staff_tasks staff_tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2341,11 +3773,27 @@ ALTER TABLE ONLY public.system_settings
 
 
 --
+-- Name: term_beds term_beds_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_beds
+    ADD CONSTRAINT term_beds_pkey PRIMARY KEY (term_id, room_type_id, gender);
+
+
+--
 -- Name: term_room_prices term_room_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.term_room_prices
     ADD CONSTRAINT term_room_prices_pkey PRIMARY KEY (term_id, room_type_id);
+
+
+--
+-- Name: terminations terminations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.terminations
+    ADD CONSTRAINT terminations_pkey PRIMARY KEY (id);
 
 
 --
@@ -2442,6 +3890,13 @@ CREATE INDEX ix_allocation_batches_term ON public.allocation_batches USING btree
 
 
 --
+-- Name: ix_announcement_reads_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_announcement_reads_student ON public.announcement_reads USING btree (student_id);
+
+
+--
 -- Name: ix_applications_group; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2470,6 +3925,20 @@ CREATE INDEX ix_audit_log_target ON public.audit_log USING btree (target_type, t
 
 
 --
+-- Name: ix_bank_reconciliation_items_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_bank_reconciliation_items_open ON public.bank_reconciliation_items USING btree (day) WHERE ((status)::text = 'OPEN'::text);
+
+
+--
+-- Name: ix_bank_reconciliation_items_run; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_bank_reconciliation_items_run ON public.bank_reconciliation_items USING btree (reconciliation_id);
+
+
+--
 -- Name: ix_bookings_student; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2481,6 +3950,13 @@ CREATE INDEX ix_bookings_student ON public.bookings USING btree (student_id);
 --
 
 CREATE INDEX ix_bookings_term_student ON public.bookings USING btree (term_id, student_id);
+
+
+--
+-- Name: ix_check_run_rooms_room; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_check_run_rooms_room ON public.check_run_rooms USING btree (room_id);
 
 
 --
@@ -2502,6 +3978,41 @@ CREATE INDEX ix_damage_charges_room_item ON public.damage_charges USING btree (r
 --
 
 CREATE INDEX ix_device_tokens_student ON public.device_tokens USING btree (student_id);
+
+
+--
+-- Name: ix_erasure_requests_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_erasure_requests_student ON public.erasure_requests USING btree (student_id);
+
+
+--
+-- Name: ix_family_day_guests_registration; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_family_day_guests_registration ON public.family_day_guests USING btree (registration_id);
+
+
+--
+-- Name: ix_family_day_registrations_slot; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_family_day_registrations_slot ON public.family_day_registrations USING btree (slot_id);
+
+
+--
+-- Name: ix_family_day_registrations_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_family_day_registrations_student ON public.family_day_registrations USING btree (student_id);
+
+
+--
+-- Name: ix_family_day_slots_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_family_day_slots_day ON public.family_day_slots USING btree (family_day_id);
 
 
 --
@@ -2540,6 +4051,41 @@ CREATE INDEX ix_invoices_term_status ON public.invoices USING btree (term_id, st
 
 
 --
+-- Name: ix_late_checkin_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_late_checkin_pending ON public.late_checkin_requests USING btree (term_id) WHERE ((status)::text = 'PENDING'::text);
+
+
+--
+-- Name: ix_maintenance_request_events_request; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_maintenance_request_events_request ON public.maintenance_request_events USING btree (request_id, id);
+
+
+--
+-- Name: ix_maintenance_requests_asset; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_maintenance_requests_asset ON public.maintenance_requests USING btree (asset_id) WHERE (asset_id IS NOT NULL);
+
+
+--
+-- Name: ix_maintenance_requests_reporter; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_maintenance_requests_reporter ON public.maintenance_requests USING btree (reporter_student_id);
+
+
+--
+-- Name: ix_maintenance_requests_status_room; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_maintenance_requests_status_room ON public.maintenance_requests USING btree (status, room_id);
+
+
+--
 -- Name: ix_meter_readings_room; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2561,6 +4107,13 @@ CREATE INDEX ix_otp_codes_user_created ON public.otp_codes USING btree (user_id,
 
 
 --
+-- Name: ix_payment_reports_invoice; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_payment_reports_invoice ON public.payment_reports USING btree (invoice_id);
+
+
+--
 -- Name: ix_payment_transactions_invoice; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2572,6 +4125,13 @@ CREATE INDEX ix_payment_transactions_invoice ON public.payment_transactions USIN
 --
 
 CREATE INDEX ix_payment_transactions_received ON public.payment_transactions USING btree (received_at) WHERE (invoice_id IS NOT NULL);
+
+
+--
+-- Name: ix_payment_transactions_reference; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_payment_transactions_reference ON public.payment_transactions USING btree (upper(replace((raw ->> 'referenceCode'::text), ' '::text, ''::text)));
 
 
 --
@@ -2596,10 +4156,59 @@ CREATE INDEX ix_refunds_student ON public.refunds USING btree (student_id);
 
 
 --
+-- Name: ix_room_asset_events_asset; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_room_asset_events_asset ON public.room_asset_events USING btree (asset_id, id);
+
+
+--
+-- Name: ix_room_assets_item; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_room_assets_item ON public.room_assets USING btree (item_id);
+
+
+--
+-- Name: ix_room_assets_room; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_room_assets_room ON public.room_assets USING btree (room_id);
+
+
+--
+-- Name: ix_room_change_partner; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_room_change_partner ON public.room_change_requests USING btree (partner_student_id);
+
+
+--
+-- Name: ix_room_change_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_room_change_status ON public.room_change_requests USING btree (status, id);
+
+
+--
 -- Name: ix_rooms_room_type; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX ix_rooms_room_type ON public.rooms USING btree (room_type_id);
+
+
+--
+-- Name: ix_staff_buildings_building; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_staff_buildings_building ON public.staff_buildings USING btree (building_id);
+
+
+--
+-- Name: ix_staff_shifts_schedule; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_staff_shifts_schedule ON public.staff_shifts USING btree (schedule_id);
 
 
 --
@@ -2673,10 +4282,31 @@ CREATE UNIQUE INDEX ux_bookings_bed_term ON public.bookings USING btree (bed_spa
 
 
 --
+-- Name: ux_check_runs_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_check_runs_open ON public.check_runs USING btree (schedule_id) WHERE (((status)::text = 'OPEN'::text) AND (follow_up_of IS NULL));
+
+
+--
 -- Name: ux_deposits_held; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX ux_deposits_held ON public.deposits USING btree (student_id) WHERE ((status)::text = 'HELD'::text);
+
+
+--
+-- Name: ux_erasure_requests_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_erasure_requests_pending ON public.erasure_requests USING btree (student_id) WHERE ((status)::text = 'PENDING'::text);
+
+
+--
+-- Name: ux_family_day_registration_live; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_family_day_registration_live ON public.family_day_registrations USING btree (family_day_id, student_id) WHERE (cancelled_at IS NULL);
 
 
 --
@@ -2698,6 +4328,34 @@ CREATE UNIQUE INDEX ux_invoices_utility ON public.invoices USING btree (student_
 --
 
 CREATE UNIQUE INDEX ux_invoices_utility_run ON public.invoices USING btree (student_id, utility_run_id) WHERE (((kind)::text = 'UTILITY'::text) AND (utility_run_id IS NOT NULL));
+
+
+--
+-- Name: ux_payment_reports_waiting; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_payment_reports_waiting ON public.payment_reports USING btree (invoice_id) WHERE ((status)::text = 'WAITING'::text);
+
+
+--
+-- Name: ux_room_assets_bed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_room_assets_bed ON public.room_assets USING btree (bed_space_id, item_id) WHERE ((removed_at IS NULL) AND (bed_space_id IS NOT NULL));
+
+
+--
+-- Name: ux_room_assets_room; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_room_assets_room ON public.room_assets USING btree (room_id, item_id) WHERE ((removed_at IS NULL) AND (bed_space_id IS NULL));
+
+
+--
+-- Name: ux_room_change_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_room_change_open ON public.room_change_requests USING btree (student_id) WHERE ((status)::text = ANY ((ARRAY['INVITED'::character varying, 'PENDING'::character varying])::text[]));
 
 
 --
@@ -2726,6 +4384,13 @@ CREATE UNIQUE INDEX ux_staff_tasks_door_code_open ON public.staff_tasks USING bt
 --
 
 CREATE UNIQUE INDEX ux_staff_tasks_overstay_open ON public.staff_tasks USING btree (booking_id) WHERE (((type)::text = 'OVERSTAY_CONTACT'::text) AND ((status)::text = 'OPEN'::text));
+
+
+--
+-- Name: ux_terminations_booking; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_terminations_booking ON public.terminations USING btree (booking_id) WHERE (cancelled_at IS NULL);
 
 
 --
@@ -2789,6 +4454,86 @@ ALTER TABLE ONLY public.allocation_batches
 
 
 --
+-- Name: announcement_buildings announcement_buildings_announcement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcement_buildings
+    ADD CONSTRAINT announcement_buildings_announcement_id_fkey FOREIGN KEY (announcement_id) REFERENCES public.announcements(id);
+
+
+--
+-- Name: announcement_buildings announcement_buildings_building_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcement_buildings
+    ADD CONSTRAINT announcement_buildings_building_id_fkey FOREIGN KEY (building_id) REFERENCES public.buildings(id);
+
+
+--
+-- Name: announcement_reads announcement_reads_announcement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcement_reads
+    ADD CONSTRAINT announcement_reads_announcement_id_fkey FOREIGN KEY (announcement_id) REFERENCES public.announcements(id);
+
+
+--
+-- Name: announcement_reads announcement_reads_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcement_reads
+    ADD CONSTRAINT announcement_reads_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: announcements announcements_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcements
+    ADD CONSTRAINT announcements_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+
+
+--
+-- Name: announcements announcements_removed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.announcements
+    ADD CONSTRAINT announcements_removed_by_fkey FOREIGN KEY (removed_by) REFERENCES public.users(id);
+
+
+--
+-- Name: bank_reconciliation_items bank_reconciliation_items_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliation_items
+    ADD CONSTRAINT bank_reconciliation_items_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.users(id);
+
+
+--
+-- Name: bank_reconciliation_items bank_reconciliation_items_reconciliation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliation_items
+    ADD CONSTRAINT bank_reconciliation_items_reconciliation_id_fkey FOREIGN KEY (reconciliation_id) REFERENCES public.bank_reconciliations(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bank_reconciliation_items bank_reconciliation_items_transaction_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliation_items
+    ADD CONSTRAINT bank_reconciliation_items_transaction_id_fkey FOREIGN KEY (transaction_id) REFERENCES public.payment_transactions(id);
+
+
+--
+-- Name: bank_reconciliations bank_reconciliations_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bank_reconciliations
+    ADD CONSTRAINT bank_reconciliations_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+
+
+--
 -- Name: bed_spaces bed_spaces_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2842,6 +4587,86 @@ ALTER TABLE ONLY public.capture_tokens
 
 ALTER TABLE ONLY public.capture_tokens
     ADD CONSTRAINT capture_tokens_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: check_run_photos check_run_photos_file_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_photos
+    ADD CONSTRAINT check_run_photos_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.uploaded_files(id);
+
+
+--
+-- Name: check_run_photos check_run_photos_run_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_photos
+    ADD CONSTRAINT check_run_photos_run_room_id_fkey FOREIGN KEY (run_room_id) REFERENCES public.check_run_rooms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: check_run_rooms check_run_rooms_checked_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_rooms
+    ADD CONSTRAINT check_run_rooms_checked_by_fkey FOREIGN KEY (checked_by) REFERENCES public.users(id);
+
+
+--
+-- Name: check_run_rooms check_run_rooms_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_rooms
+    ADD CONSTRAINT check_run_rooms_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.rooms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: check_run_rooms check_run_rooms_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_run_rooms
+    ADD CONSTRAINT check_run_rooms_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.check_runs(id);
+
+
+--
+-- Name: check_runs check_runs_follow_up_of_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_runs
+    ADD CONSTRAINT check_runs_follow_up_of_fkey FOREIGN KEY (follow_up_of) REFERENCES public.check_runs(id);
+
+
+--
+-- Name: check_runs check_runs_schedule_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_runs
+    ADD CONSTRAINT check_runs_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES public.check_schedules(id);
+
+
+--
+-- Name: check_runs check_runs_submitted_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_runs
+    ADD CONSTRAINT check_runs_submitted_by_fkey FOREIGN KEY (submitted_by) REFERENCES public.users(id);
+
+
+--
+-- Name: check_schedules check_schedules_building_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_schedules
+    ADD CONSTRAINT check_schedules_building_id_fkey FOREIGN KEY (building_id) REFERENCES public.buildings(id);
+
+
+--
+-- Name: check_schedules check_schedules_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.check_schedules
+    ADD CONSTRAINT check_schedules_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 
 
 --
@@ -2973,6 +4798,110 @@ ALTER TABLE ONLY public.device_tokens
 
 
 --
+-- Name: erasure_requests erasure_requests_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.erasure_requests
+    ADD CONSTRAINT erasure_requests_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.users(id);
+
+
+--
+-- Name: erasure_requests erasure_requests_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.erasure_requests
+    ADD CONSTRAINT erasure_requests_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: family_day_buildings family_day_buildings_building_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_buildings
+    ADD CONSTRAINT family_day_buildings_building_id_fkey FOREIGN KEY (building_id) REFERENCES public.buildings(id);
+
+
+--
+-- Name: family_day_buildings family_day_buildings_family_day_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_buildings
+    ADD CONSTRAINT family_day_buildings_family_day_id_fkey FOREIGN KEY (family_day_id) REFERENCES public.family_days(id);
+
+
+--
+-- Name: family_day_guests family_day_guests_checked_in_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_guests
+    ADD CONSTRAINT family_day_guests_checked_in_by_fkey FOREIGN KEY (checked_in_by) REFERENCES public.users(id);
+
+
+--
+-- Name: family_day_guests family_day_guests_checked_out_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_guests
+    ADD CONSTRAINT family_day_guests_checked_out_by_fkey FOREIGN KEY (checked_out_by) REFERENCES public.users(id);
+
+
+--
+-- Name: family_day_guests family_day_guests_registration_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_guests
+    ADD CONSTRAINT family_day_guests_registration_id_fkey FOREIGN KEY (registration_id) REFERENCES public.family_day_registrations(id);
+
+
+--
+-- Name: family_day_registrations family_day_registrations_family_day_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_registrations
+    ADD CONSTRAINT family_day_registrations_family_day_id_fkey FOREIGN KEY (family_day_id) REFERENCES public.family_days(id);
+
+
+--
+-- Name: family_day_registrations family_day_registrations_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_registrations
+    ADD CONSTRAINT family_day_registrations_slot_id_fkey FOREIGN KEY (slot_id) REFERENCES public.family_day_slots(id);
+
+
+--
+-- Name: family_day_registrations family_day_registrations_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_registrations
+    ADD CONSTRAINT family_day_registrations_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: family_day_slots family_day_slots_family_day_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_day_slots
+    ADD CONSTRAINT family_day_slots_family_day_id_fkey FOREIGN KEY (family_day_id) REFERENCES public.family_days(id);
+
+
+--
+-- Name: family_days family_days_cancelled_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_days
+    ADD CONSTRAINT family_days_cancelled_by_fkey FOREIGN KEY (cancelled_by) REFERENCES public.users(id);
+
+
+--
+-- Name: family_days family_days_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.family_days
+    ADD CONSTRAINT family_days_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+
+
+--
 -- Name: bookings fk_bookings_application; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3053,6 +4982,118 @@ ALTER TABLE ONLY public.invoices
 
 
 --
+-- Name: late_checkin_requests late_checkin_requests_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests
+    ADD CONSTRAINT late_checkin_requests_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
+
+
+--
+-- Name: late_checkin_requests late_checkin_requests_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests
+    ADD CONSTRAINT late_checkin_requests_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.users(id);
+
+
+--
+-- Name: late_checkin_requests late_checkin_requests_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests
+    ADD CONSTRAINT late_checkin_requests_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: late_checkin_requests late_checkin_requests_term_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.late_checkin_requests
+    ADD CONSTRAINT late_checkin_requests_term_id_fkey FOREIGN KEY (term_id) REFERENCES public.academic_terms(id);
+
+
+--
+-- Name: maintenance_request_events maintenance_request_events_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_events
+    ADD CONSTRAINT maintenance_request_events_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.users(id);
+
+
+--
+-- Name: maintenance_request_events maintenance_request_events_request_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_events
+    ADD CONSTRAINT maintenance_request_events_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.maintenance_requests(id) ON DELETE CASCADE;
+
+
+--
+-- Name: maintenance_request_photos maintenance_request_photos_file_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_photos
+    ADD CONSTRAINT maintenance_request_photos_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.uploaded_files(id);
+
+
+--
+-- Name: maintenance_request_photos maintenance_request_photos_request_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_request_photos
+    ADD CONSTRAINT maintenance_request_photos_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.maintenance_requests(id) ON DELETE CASCADE;
+
+
+--
+-- Name: maintenance_requests maintenance_requests_asset_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_asset_id_fkey FOREIGN KEY (asset_id) REFERENCES public.room_assets(id) ON DELETE SET NULL;
+
+
+--
+-- Name: maintenance_requests maintenance_requests_assignee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES public.users(id);
+
+
+--
+-- Name: maintenance_requests maintenance_requests_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+
+--
+-- Name: maintenance_requests maintenance_requests_check_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_check_run_id_fkey FOREIGN KEY (check_run_id) REFERENCES public.check_runs(id);
+
+
+--
+-- Name: maintenance_requests maintenance_requests_reporter_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_reporter_student_id_fkey FOREIGN KEY (reporter_student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: maintenance_requests maintenance_requests_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.maintenance_requests
+    ADD CONSTRAINT maintenance_requests_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.rooms(id);
+
+
+--
 -- Name: meter_readings meter_readings_period_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3085,11 +5126,59 @@ ALTER TABLE ONLY public.otp_codes
 
 
 --
+-- Name: past_term_rooms past_term_rooms_past_term_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.past_term_rooms
+    ADD CONSTRAINT past_term_rooms_past_term_id_fkey FOREIGN KEY (past_term_id) REFERENCES public.past_terms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: past_term_rooms past_term_rooms_room_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.past_term_rooms
+    ADD CONSTRAINT past_term_rooms_room_type_id_fkey FOREIGN KEY (room_type_id) REFERENCES public.room_types(id);
+
+
+--
+-- Name: payment_reports payment_reports_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_reports
+    ADD CONSTRAINT payment_reports_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.users(id);
+
+
+--
+-- Name: payment_reports payment_reports_invoice_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_reports
+    ADD CONSTRAINT payment_reports_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id);
+
+
+--
+-- Name: payment_reports payment_reports_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_reports
+    ADD CONSTRAINT payment_reports_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
 -- Name: payment_transactions payment_transactions_invoice_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payment_transactions
     ADD CONSTRAINT payment_transactions_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id);
+
+
+--
+-- Name: privacy_notice_reads privacy_notice_reads_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.privacy_notice_reads
+    ADD CONSTRAINT privacy_notice_reads_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
 
 
 --
@@ -3165,6 +5254,150 @@ ALTER TABLE ONLY public.room_applications
 
 
 --
+-- Name: room_asset_events room_asset_events_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_asset_events
+    ADD CONSTRAINT room_asset_events_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES public.users(id);
+
+
+--
+-- Name: room_asset_events room_asset_events_asset_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_asset_events
+    ADD CONSTRAINT room_asset_events_asset_id_fkey FOREIGN KEY (asset_id) REFERENCES public.room_assets(id) ON DELETE CASCADE;
+
+
+--
+-- Name: room_assets room_assets_bed_space_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_assets
+    ADD CONSTRAINT room_assets_bed_space_id_fkey FOREIGN KEY (bed_space_id) REFERENCES public.bed_spaces(id) ON DELETE CASCADE;
+
+
+--
+-- Name: room_assets room_assets_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_assets
+    ADD CONSTRAINT room_assets_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inspection_items(id);
+
+
+--
+-- Name: room_assets room_assets_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_assets
+    ADD CONSTRAINT room_assets_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.rooms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: room_change_requests room_change_requests_bed_space_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_bed_space_id_fkey FOREIGN KEY (bed_space_id) REFERENCES public.bed_spaces(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.users(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_new_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_new_booking_id_fkey FOREIGN KEY (new_booking_id) REFERENCES public.bookings(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_partner_bed_space_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_partner_bed_space_id_fkey FOREIGN KEY (partner_bed_space_id) REFERENCES public.bed_spaces(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_partner_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_partner_booking_id_fkey FOREIGN KEY (partner_booking_id) REFERENCES public.bookings(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_partner_new_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_partner_new_booking_id_fkey FOREIGN KEY (partner_new_booking_id) REFERENCES public.bookings(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_partner_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_partner_student_id_fkey FOREIGN KEY (partner_student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_term_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_term_id_fkey FOREIGN KEY (term_id) REFERENCES public.academic_terms(id);
+
+
+--
+-- Name: room_change_requests room_change_requests_wanted_room_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_change_requests
+    ADD CONSTRAINT room_change_requests_wanted_room_type_id_fkey FOREIGN KEY (wanted_room_type_id) REFERENCES public.room_types(id);
+
+
+--
+-- Name: room_type_items room_type_items_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_type_items
+    ADD CONSTRAINT room_type_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inspection_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: room_type_items room_type_items_room_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.room_type_items
+    ADD CONSTRAINT room_type_items_room_type_id_fkey FOREIGN KEY (room_type_id) REFERENCES public.room_types(id) ON DELETE CASCADE;
+
+
+--
 -- Name: roommate_groups roommate_groups_leader_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3229,6 +5462,38 @@ ALTER TABLE ONLY public.settlement_disputes
 
 
 --
+-- Name: staff_buildings staff_buildings_building_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_buildings
+    ADD CONSTRAINT staff_buildings_building_id_fkey FOREIGN KEY (building_id) REFERENCES public.buildings(id) ON DELETE CASCADE;
+
+
+--
+-- Name: staff_buildings staff_buildings_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_buildings
+    ADD CONSTRAINT staff_buildings_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: staff_schedules staff_schedules_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_schedules
+    ADD CONSTRAINT staff_schedules_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: staff_shifts staff_shifts_schedule_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_shifts
+    ADD CONSTRAINT staff_shifts_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES public.staff_schedules(id) ON DELETE CASCADE;
+
+
+--
 -- Name: staff_tasks staff_tasks_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3245,6 +5510,22 @@ ALTER TABLE ONLY public.staff_tasks
 
 
 --
+-- Name: term_beds term_beds_room_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_beds
+    ADD CONSTRAINT term_beds_room_type_id_fkey FOREIGN KEY (room_type_id) REFERENCES public.room_types(id);
+
+
+--
+-- Name: term_beds term_beds_term_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_beds
+    ADD CONSTRAINT term_beds_term_id_fkey FOREIGN KEY (term_id) REFERENCES public.academic_terms(id) ON DELETE CASCADE;
+
+
+--
 -- Name: term_room_prices term_room_prices_room_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3258,6 +5539,30 @@ ALTER TABLE ONLY public.term_room_prices
 
 ALTER TABLE ONLY public.term_room_prices
     ADD CONSTRAINT term_room_prices_term_id_fkey FOREIGN KEY (term_id) REFERENCES public.academic_terms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: terminations terminations_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.terminations
+    ADD CONSTRAINT terminations_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+
+--
+-- Name: terminations terminations_cancelled_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.terminations
+    ADD CONSTRAINT terminations_cancelled_by_fkey FOREIGN KEY (cancelled_by) REFERENCES public.users(id);
+
+
+--
+-- Name: terminations terminations_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.terminations
+    ADD CONSTRAINT terminations_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id);
 
 
 --
@@ -3352,5 +5657,5 @@ ALTER TABLE ONLY public.utility_shares
 -- PostgreSQL database dump complete
 --
 
-\unrestrict x5BOv0qsNEEO7Y30VVNPC48YEh4x7A8S0aHk9mWLYVbzcLylQxn9KAPSRg0DHwT
+\unrestrict iA5N9ueRhwNejNZn4qgNvaOiDMfSxvPL6KDldCekjfaKYQppZXqnL9bJyP4PeDa
 

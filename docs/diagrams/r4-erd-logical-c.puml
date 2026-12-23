@@ -8,7 +8,7 @@ skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
 skinparam ClassFontSize 11
 skinparam ClassAttributeFontSize 11
-title Logical data model (3/8): Registration and allocation\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+title Logical data model (3/12): Registration and allocation\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
 
 
 entity room_applications {
@@ -31,6 +31,7 @@ entity room_applications {
   cancel_reason : text
   note : text
   expired_at : timestamptz
+  move_in_on : date
 }
 entity roommate_groups {
   * id : bigint <<PK>>
@@ -61,6 +62,7 @@ entity bookings {
   checkin_report_due_at : timestamptz
   review_due_at : timestamptz
   overstay_reminded_on : date
+  hold_until : date
 }
 
 room_applications |o--o{ bookings : application_id

@@ -6,7 +6,7 @@ hide circle
 hide empty members
 skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
-title Conceptual data model (2/2): stay, utilities, discipline, audit
+title Conceptual data model (2/3): stay, utilities, discipline, audit
 
 entity "Student" as student
 entity "Staff member" as staff

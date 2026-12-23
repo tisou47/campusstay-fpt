@@ -8,7 +8,7 @@ skinparam ClassBackgroundColor #FFF4EC
 skinparam ClassBorderColor #333333
 skinparam ClassFontSize 11
 skinparam ClassAttributeFontSize 11
-title Logical data model (5/8): Inspection and room tasks\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
+title Logical data model (5/12): Inspection and room tasks\n* = NOT NULL; created_at, updated_at, updated_by not shown\n<<FK>> name = key of a table in another part
 
 
 entity inspection_records {
