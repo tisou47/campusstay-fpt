@@ -199,7 +199,10 @@ class _ReportScreenState extends State<_ReportScreen> {
                           ),
                         ),
                     ],
-                    onChanged: (v) => _asset = v,
+                    onChanged: (v) => setState(() {
+                      _asset = v;
+                      _category = _assets.where((a) => a.id == v).firstOrNull?.requestCategory ?? _category;
+                    }),
                   ),
                 Wrap(
                   spacing: 8,
