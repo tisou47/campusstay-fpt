@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
@@ -50,14 +51,14 @@ public class ClaudeClient {
 
     private static AnthropicClient connect(String key, String url, Duration timeout) {
         if (key.isEmpty()) {
-            log.info("ANTHROPIC_API_KEY is empty: AI is off");
+            log.info("ANTHROPIC_API_KEY is empty: AI explanations are off");
             return null;
         }
         try {
             return AnthropicOkHttpClient.builder().apiKey(key).baseUrl(url).timeout(timeout).maxRetries(0).build();
         } catch (RuntimeException e) {
             // Only the type: the message could quote the key.
-            log.error("Could not set up the Claude client ({}): AI is off", e.getClass().getSimpleName());
+            log.error("Could not set up the Claude client ({}): AI explanations are off", e.getClass().getSimpleName());
             return null;
         }
     }
@@ -71,7 +72,7 @@ public class ClaudeClient {
         if (claude == null) {
             return Optional.empty();
         }
-        String what = type.getSimpleName();
+        String what = type.getSimpleName().toLowerCase(Locale.ROOT); // docs/TRIEN-KHAI.md greps "AI explanation", "AI comment"
         long start = System.nanoTime();
         try {
             StructuredMessage<T> answer = claude.messages().create(MessageCreateParams.builder()

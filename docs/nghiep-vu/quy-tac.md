@@ -257,6 +257,21 @@ Tân Uyên chưa có quy chế riêng. Danh mục theo khung chung của FPT; kh
 | BR-NV-08 | Sinh viên hoặc đợt kiểm tra phòng báo "chưa sửa xong" mà người giữ không còn làm được (bị khóa, hoặc không còn vai trò cán bộ, quản lý KTX, quản trị) thì phiếu về hàng chờ. Đã rời tòa nhưng còn làm thì phiếu vẫn về người đó. | Leader 23/12/2026: đặc tả §5.4.3, kế hoạch quyết định 5 | — | `MaintenanceService.reopen`, `reopenOrOpenByStaff` | Đang chạy |
 | BR-NV-09 | Gán tòa, sửa ca, đưa tuần về mẫu, tự giao, trả phiếu và chuyển việc đều ghi nhật ký; tự giao ghi người làm là hệ thống. | Leader 23/12/2026: đặc tả §5.6 | — | `StaffingService`, `TicketQueue` | Đang chạy |
 
+## Dự báo kỳ tới (`DB`)
+
+| Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
+|---|---|---|---|---|---|
+| BR-DB-01 | Lịch sử một kỳ là số giường, số người đã ở và số người gia hạn theo loại phòng và giới tính. Người đã ở là sinh viên có ngày nhận phòng trong kỳ, đếm một lần ở phòng cuối; trạng thái booking không tính. Kỳ không có đơn đăng ký nào thì gia hạn là "không rõ", không phải 0. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.1, kế hoạch quyết định 1, 2 | — | `forecast/TermHistory` | Đang chạy |
+| BR-DB-02 | Số giường của kỳ được chụp lại lúc kỳ sang CLOSED. Kỳ đóng trước khi có bản chụp thì dùng số giường hiện tại và màn hình ghi rõ. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.1, kế hoạch quyết định 9, 10 | — | `TermHistory.snapshotBeds`, `inventory/TermService.changeStatus` | Đang chạy |
+| BR-DB-03 | Quản lý KTX nhập tay số tổng hợp của kỳ đã kết thúc và chưa có trong hệ thống, bắt buộc ghi nguồn. Gia hạn không lớn hơn người ở, người ở không quá 2 lần số giường. Thêm, sửa, xóa đều ghi nhật ký. Kỳ đó về sau có trong hệ thống thì số của hệ thống được dùng. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.1, kế hoạch quyết định 14 | — | `forecast/PastTermService` | Đang chạy |
+| BR-DB-04 | Kỳ được dự báo là kỳ Nháp hoặc Mở gần nhất bắt đầu sau hôm nay. Dự báo tính lại mỗi lần xem, không lưu. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.2 | — | `forecast/ForecastService` | Đang chạy |
+| BR-DB-05 | Một chỉ số lấy theo kỳ cùng mùa năm trước khi có từ 3 kỳ có số liệu và có đúng kỳ đó; còn lại lấy trung bình tối đa 3 kỳ gần nhất. Không nhân hệ số tăng trưởng. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.2, kế hoạch quyết định 4 | — | `forecast/Forecaster` | Đang chạy |
+| BR-DB-06 | Số người ở = người đang ở × tỉ lệ gia hạn + người mới. Chưa hết đợt thì lấy số lớn hơn giữa dự báo và số đơn đã trả tiền của từng loại phòng; hết đợt thì lấy đúng số đơn đã trả tiền. Không vượt số giường, phần vượt ghi "Thiếu N chỗ". | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.2, kế hoạch quyết định 5 đến 8 | — | `Forecaster` | Đang chạy |
+| BR-DB-07 | Tin cậy "Trung bình" khi cả gia hạn và người mới lấy theo cùng mùa, còn lại "Thấp"; không có mức "Cao". Công thức tự chấm từng kỳ cũ chỉ bằng số liệu trước kỳ đó. Khoảng dự báo chỉ hiện khi chấm được từ 3 kỳ. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.2, kế hoạch quyết định 11 | — | `Forecaster.check`, `ForecastService` | Đang chạy |
+| BR-DB-08 | Tiền phòng dự kiến = số người ở dự báo × giá phòng của kỳ đó. Loại phòng chưa có giá không được tính và được nêu tên. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.2 | — | `ForecastService` | Đang chạy |
+| BR-DB-09 | AI chỉ viết nhận xét từ số tổng hợp, không tính số. Không gửi tên, MSSV, email, mã, số phòng hay ghi chú nguồn. Nhận xét có một con số không nằm trong dữ liệu gửi đi thì bỏ cả nhận xét. Cùng số liệu thì dùng lại lời đã lưu. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.3 | — | `forecast/ForecastComment`, `ai/SavedAnswers` | Đang chạy |
+| BR-DB-10 | Quản lý KTX và kế toán được xem dự báo; chỉ quản lý KTX sửa số liệu kỳ cũ. | Leader 23/12/2026: đặc tả du-bao-ky-toi §5.4 | — | `ForecastController`, `AdminPastTermController` | Đang chạy |
+
 ## Nhật ký kiểm toán (`NK`)
 
 | Mã | Quy tắc | Nguồn | Cấu hình | Code | Trạng thái |
