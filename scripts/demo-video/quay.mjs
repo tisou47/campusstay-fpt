@@ -78,8 +78,11 @@ async function cap(text) {
   await show('cap', text)
 }
 
+const GOP = new Set(['1b', '2c', 10, 11]) // kịch bản bảo vệ: chạy tiếp trong cảnh trước, không thành cảnh riêng
+
 /** Thẻ tiêu đề giữa màn hình khi sang bước mới, rồi chú thích dưới. */
 async function buoc(so, tieuDe, moTa) {
+  if (BAO_VE && GOP.has(so)) return cap(moTa)
   if (BAO_VE) so = marks.length + 1
   marks.push({ buoc: so, tieuDe, giay: (Date.now() - t0) / 1000 })
   console.log(`[${((Date.now() - t0) / 60000).toFixed(1)} phút] Bước ${so}: ${tieuDe}`)
@@ -103,7 +106,9 @@ async function click(loc, after = 1.3) {
 }
 
 // .last(): nút X của hộp thoại cũng tên "Đóng", nút ở chân hộp thoại nằm sau nó.
-const btn = (name, scope = page) => scope.getByRole('button', { name, exact: true }).last()
+// "loading": antd có lúc để sót biểu tượng này (vô hình) trong nút vừa chạy xong, và nó nằm trong tên của nút.
+const btn = (name, scope = page) =>
+  scope.getByRole('button', { name: new RegExp(`^(loading )?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).last()
 const dialog = (name) => page.getByRole('dialog').filter({ hasText: name, visible: true }).last()
 const topDialog = () => page.getByRole('dialog').filter({ visible: true }).last()
 
@@ -132,13 +137,15 @@ async function selectOption(combo, option) {
 }
 
 /** Thanh giờ demo → Tùy chọn… → Số ngày → Tua, đọc báo cáo rồi OK. */
-async function tua(ngay, docBaoCao = 6) {
+async function tua(ngay, docBaoCao = 6, mongDoi) {
   await click(btn('Tùy chọn…'), 0.8)
   const d = dialog('Tua thời gian')
   await type(d.getByLabel('Số ngày'), String(ngay))
   await click(btn('Tua', d), 0.5)
   const report = dialog('Kết quả chạy tác vụ')
   await report.waitFor({ timeout: 60_000 })
+  if (mongDoi) await report.getByText(mongDoi).first().waitFor()
+  console.log(`  báo cáo tua: ${(await report.innerText()).replaceAll('\n', ' | ')}`)
   await beat(docBaoCao)
   await click(btn('OK', report), 1.5)
 }
@@ -239,6 +246,13 @@ async function buoc2() {
   await click(btn('Gia hạn'), 3)
   await cap('Có mã QR và nội dung chuyển khoản. Bản demo có nút giả lập ngân hàng báo đã nhận tiền.')
   await beat(3)
+  if (BAO_VE) {
+    await type(page.getByLabel('Số tiền giả lập'), '1000000')
+    await clickToast(btn('Giả lập đã chuyển khoản'), 'Trả thiếu')
+    await expectText('Đã trả một phần')
+    await cap('<b>Ca lỗi:</b> chuyển thiếu, chỉ 1.000.000 ₫. Hóa đơn ghi "Đã trả một phần", giường <b>chưa</b> được giữ. A chuyển nốt phần còn lại.')
+    await beat(4)
+  }
   await click(btn('Giả lập đã chuyển khoản'), 2)
   await expectText('Bạn giữ giường DOM_A-101 / B2')
   await cap('Sau khi trả: <b>"Đã thanh toán — Bạn giữ giường DOM_A-101 / B2"</b>.')
@@ -331,6 +345,19 @@ async function suaChua() {
   await beat(3)
   await go(`${SV}/student/room`)
   await click(page.getByText(ma).first(), 1.5)
+  await click(btn('Chưa sửa xong'), 1)
+  await type(page.getByLabel('Điều chưa ổn'), 'Bật số cao vẫn còn kêu')
+  await click(btn('Gửi'), 2)
+  await cap('<b>Ca lỗi:</b> sinh viên bấm <b>Chưa sửa xong</b>, phiếu mở lại cho đúng người đang giữ. Quản lý sửa lần hai.')
+  await beat(3)
+  await go(`${QL}/`)
+  await menu('Sửa chữa')
+  await click(page.getByRole('button', { name: ma, exact: true }), 2)
+  await click(btn('Đã sửa xong'), 1)
+  await type(dialog('Kết quả sửa chữa').getByRole('textbox').first(), 'Đã thay bạc đạn')
+  await click(btn('Lưu', dialog('Kết quả sửa chữa')), 2)
+  await go(`${SV}/student/room`)
+  await click(page.getByText(ma).first(), 1.5)
   await click(btn('Đã sửa xong'), 2)
   await expectText('Sinh viên xác nhận đã sửa')
   await beat(4)
@@ -368,6 +395,60 @@ async function doiSoat() {
   await expectText('Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1')
   await cap('<b>Khớp 39</b>, còn ba chỗ lệch: một khoản hệ thống <b>chưa ghi</b>, một khoản ghi tay <b>không có ở ngân hàng</b>, một khoản <b>lệch tiền</b>.')
   await beat(8)
+  await click(btn('Ghi vào hóa đơn'), 1.5)
+  await clickToast(btn('Ghi', dialog('Ghi khoản tiền vào hóa đơn')), 'Đã ghi khoản tiền vào hóa đơn')
+  await cap('Khoản hệ thống chưa ghi được đưa vào đúng hóa đơn theo mã trong nội dung chuyển khoản.')
+  await beat(3)
+}
+
+async function kiemTraPhong() {
+  await buoc('2e', 'Kiểm tra phòng theo lịch',
+    'Menu <b>Vận hành → Kiểm tra phòng</b>, mở đợt của tòa A. Mỗi phòng hiện đúng đồ đạc trong sổ tài sản.')
+  await go(`${QL}/`)
+  await menu('Kiểm tra phòng')
+  await click(btn('KP-000001'), 2)
+  await click(btn('Kiểm', page.locator('.ant-list-item').filter({ hasText: 'DOM_A-102' })), 2)
+  const d = page.locator('.ant-drawer').filter({ hasText: 'Kiểm phòng DOM_A-102' })
+  await click(d.getByRole('radiogroup', { name: 'Tình trạng Rèm', exact: true }).getByText('Hỏng'), 0.8)
+  await type(d.getByPlaceholder('Ghi chú (bắt buộc)').first(), 'Rách một mảng, cần thay')
+  await clickToast(btn('Lưu phòng', d), 'mở 1 phiếu sửa chữa')
+  await cap('Món hỏng <b>tự thành phiếu sửa chữa</b>, không ai bị trừ tiền.')
+  await beat(4)
+  await click(btn('Gửi kết quả'), 1.5)
+  await cap('<b>Ca lỗi:</b> gửi khi còn phòng chưa kiểm. Hệ thống hỏi lại rồi mở <b>đợt kiểm bù</b>.')
+  await beat(4)
+  await clickToast(btn('Vẫn gửi'), 'mở đợt kiểm bù')
+}
+
+/** Từ tab quản lý trở lại phiên của sinh viên A. */
+const veSinhVien = () => go(`${SV}/student`)
+
+async function doiPhongTheoDon() {
+  await buoc('2f', 'Đơn đổi phòng: duyệt hoán đổi, từ chối một đơn',
+    'Menu <b>Vận hành → Đổi phòng</b>. Hai sinh viên đã đồng ý đổi giường cho nhau, chờ quản lý.')
+  await menu('Đổi phòng')
+  await click(page.locator('tr').filter({ hasText: 'SE170020' }).getByRole('button').first(), 2)
+  await click(btn('Duyệt'), 1.5)
+  await clickToast(btn('Duyệt và hoán đổi'), 'Đã duyệt đơn và đổi giường')
+  await page.keyboard.press('Escape')
+  await beat(1.5)
+  await cap('<b>Ca lỗi:</b> đơn xin sang phòng máy lạnh bị <b>từ chối</b>; bắt buộc ghi lý do, sinh viên đọc được.')
+  await click(page.locator('tr').filter({ hasText: 'GD190018' }).getByRole('button').first(), 2)
+  await click(btn('Từ chối'), 1)
+  await type(page.getByLabel('Lý do từ chối'), 'Hết phòng 4 người máy lạnh cho nữ trong kỳ này')
+  await clickToast(btn('Gửi từ chối'), 'Đã từ chối đơn')
+  await page.keyboard.press('Escape')
+  await beat(1.5)
+}
+
+/** Sinh viên đang đăng nhập giữ một chỗ, dừng ở màn mã QR. */
+async function giuCho(loaiPhong) {
+  await click(page.getByRole('menuitem', { name: 'Đăng ký phòng' }).or(page.getByRole('link', { name: 'Đăng ký phòng' })).first(), 2.5)
+  const card = page.locator('.ant-card, .ant-list-item, tr').filter({ hasText: loaiPhong }).first()
+  await click(btn('Giữ chỗ', card), 1.5)
+  const d = dialog('Giữ chỗ')
+  await click(d.getByText('Không theo nhóm'), 0.8)
+  await click(btn('Giữ chỗ', d), 3)
 }
 
 async function buoc3() {
@@ -376,19 +457,23 @@ async function buoc3() {
   await go(`${QL}/`)
   await tua(3, 4)
   await expectText('Giờ demo: 06/11/2026')
-  await cap('Giờ demo <b>06/11</b>. Tab sinh viên: D đăng xuất, sinh viên B <b>SE200035</b> đăng nhập.')
+  if (BAO_VE) {
+    await cap('Giờ demo <b>06/11</b>. Sinh viên E <b>AI170036</b> giữ chỗ rồi <b>không trả tiền</b>. Kết quả xem ở cảnh ngày 01/12.')
+    await go(`${SV}/student`)
+    await click(btn('Đăng xuất'), 1.5)
+    await dangNhapSinhVien('AI170036', 'sv036@demo.campusstay.local')
+    await giuCho('Phòng 6 người có điều hòa')
+    await expectText('Nội dung chuyển khoản')
+    await beat(3)
+  }
+  await cap('Tab sinh viên: đăng xuất, sinh viên B <b>SE200035</b> đăng nhập.')
   await beat(2)
   await go(`${SV}/student`)
   await click(btn('Đăng xuất'), 1.5)
   await dangNhapSinhVien('SE200035', 'sv035@demo.campusstay.local')
-  await click(page.getByRole('menuitem', { name: 'Đăng ký phòng' }).or(page.getByRole('link', { name: 'Đăng ký phòng' })).first(), 2.5)
   await cap('"Đợt đăng ký mới". B chọn <b>Phòng 6 người có điều hòa</b> → <b>Giữ chỗ</b> → <b>Không theo nhóm</b>.')
   await beat(3)
-  const card = page.locator('.ant-card, .ant-list-item, tr').filter({ hasText: 'Phòng 6 người có điều hòa' }).first()
-  await click(btn('Giữ chỗ', card), 1.5)
-  const d = dialog('Giữ chỗ')
-  await click(d.getByText('Không theo nhóm'), 0.8)
-  await click(btn('Giữ chỗ', d), 3)
+  await giuCho('Phòng 6 người có điều hòa')
   await cap('Có mã QR, nội dung chuyển khoản và <b>đếm ngược hạn giữ chỗ</b>. Hóa đơn 2.000.000 ₫.')
   await beat(5)
   await click(btn('Giả lập đã chuyển khoản'), 2)
@@ -452,13 +537,22 @@ async function nhapCsv(thang, file) {
 async function buoc9() {
   await buoc(9, 'Nhập chỉ số điện nước tháng 11',
     'Làm trước khi hết kỳ vì sinh viên kỳ Fall vẫn đang ở. Tua <b>25 ngày</b> tới 01/12.')
-  await tua(25, 4)
+  await tua(25, 4, BAO_VE ? '1 đơn hết hạn' : undefined)
   await expectText('Giờ demo: 01/12/2026')
   await cap('<b>Chốt điện nước</b> → thẻ "Tháng nhập chỉ số" → tháng <b>11/2026</b> → <b>Mở tháng</b>.')
   await menu('Chốt điện nước')
   await moThang('11/2026')
   await cap('<b>Chỉ số điện nước</b> → <b>Tải file CSV</b> (file tháng 11).')
   await menu('Chỉ số điện nước')
+  if (BAO_VE) {
+    await selectOption(page.getByRole('combobox', { name: 'Tháng' }), 'Tháng 11/2026')
+    await selectOption(page.getByRole('combobox', { name: 'Tòa' }), 'Tòa A')
+    await type(page.getByLabel(/^Điện cuối.* phòng 101$/), '10')
+    await type(page.getByLabel(/^Nước cuối.* phòng 101$/), '500')
+    await expectText('Chỉ số cuối điện nhỏ hơn chỉ số đầu')
+    await cap('<b>Ca lỗi:</b> gõ chỉ số thấp hơn tháng trước. Báo đỏ, nút <b>Lưu</b> bị khóa; máy chủ cũng chặn. Giờ nhập bằng file CSV.')
+    await beat(5)
+  }
   await nhapCsv('11/2026', 'chi-so-dien-nuoc-thang-11-2026.csv')
   await expectText('8/8')
   await cap('"Đã ghi <b>8/8</b> phòng"; mỗi tòa "Đã nhập 4/4 phòng có người ở". Chưa tính tiền: điện nước tính một lần khi hết kỳ.')
@@ -614,7 +708,9 @@ async function buoc11() {
   await cap('Lấp đầy <b>2 đang ở</b>. Tiền thu <b>88.800.000 ₫</b> = 84.300.000 + 2.000.000 của B + 2.500.000 gia hạn của A.')
   await beat(7)
   await page.mouse.wheel(0, 500)
-  await cap('Công nợ: <b>SE200035 500.000 ₫ quá hạn 11 ngày</b> (chênh lệch đổi phòng). Việc hôm nay: <b>31 hóa đơn quá hạn</b>.')
+  await cap(BAO_VE ? 'Việc hôm nay: <b>30 hóa đơn quá hạn</b>, là tiền điện nước kỳ trước chưa trả.'
+    : 'Công nợ: <b>SE200035 500.000 ₫ quá hạn 11 ngày</b> (chênh lệch đổi phòng). Việc hôm nay: <b>31 hóa đơn quá hạn</b>.')
+  if (BAO_VE) await page.locator('.ant-list-item, li, tr').filter({ hasText: /^30\s*Hóa đơn quá hạn/ }).first().waitFor()
   await beat(7)
   await click(page.getByRole('button', { name: 'Xem tất cả' }).or(page.getByRole('link', { name: 'Xem tất cả' })).first(), 2.5)
   await cap('Trang <b>Công nợ</b> → <b>Xuất CSV</b>: file có BOM, mở bằng Excel đúng tiếng Việt.')
@@ -624,19 +720,26 @@ async function buoc11() {
   await beat(4)
 }
 
+/** Chờ đúng lượt kiểm vừa bấm: dải "Đạt" của lượt trước vẫn còn trên màn hình trong lúc lượt này chạy. */
+async function kiemNhatKy(ketQua) {
+  const xong = page.waitForResponse((r) => r.url().endsWith('/audit-log/check') && r.request().method() === 'POST')
+  await click(btn('Kiểm tra toàn vẹn'), 0)
+  await xong
+  await expectText(ketQua)
+  await beat(3)
+}
+
 async function buoc12() {
   await buoc(12, 'Nhật ký kiểm toán phát hiện sửa lén',
     'Menu <b>Hệ thống → Nhật ký kiểm toán</b> → <b>Kiểm tra toàn vẹn</b>.')
   await menu('Nhật ký kiểm toán')
-  await click(btn('Kiểm tra toàn vẹn'), 3)
-  await expectText('Đạt')
+  await kiemNhatKy('Đạt')
   await cap('Lần 1: dải xanh <b>"Đạt"</b>. Giờ đóng vai người có quyền quản trị database, sửa lén dòng "Tải ảnh lên" đầu tiên bằng <code>docs/demo/sua-len-nhat-ky.sql</code>.')
   await beat(6)
   psql('sua-len-nhat-ky.sql')
   await cap('Đã sửa thẳng trong database (UPDATE 1). Bấm <b>Kiểm tra toàn vẹn</b> lại.')
   await beat(3)
-  await click(btn('Kiểm tra toàn vẹn'), 3)
-  await expectText('bị sửa')
+  await kiemNhatKy('bị sửa')
   await cap('Dải đỏ: <b>"nội dung bị sửa ở dòng …"</b>, chỉ đúng dòng "Tải ảnh lên" của ảnh nhận phòng lúc check-in.')
   await beat(5)
   await click(page.getByRole('link', { name: /Xem dòng/ }).first(), 3)
@@ -648,8 +751,7 @@ async function buoc12() {
   await cap('Khôi phục bằng <code>docs/demo/khoi-phuc-nhat-ky.sql</code> rồi kiểm tra lại.')
   psql('khoi-phuc-nhat-ky.sql')
   await menu('Nhật ký kiểm toán')
-  await click(btn('Kiểm tra toàn vẹn'), 3)
-  await expectText('Đạt')
+  await kiemNhatKy('Đạt')
   await cap('Xanh lại: <b>"Đạt"</b>. Giới hạn: người có quyền quản trị database vẫn tính lại được cả chuỗi; gửi mã băm ra ngoài là hướng phát triển.')
   await beat(8)
   await cap('Hết kịch bản demo. CampusStay FPT, SEP490.')
@@ -660,7 +762,7 @@ async function buoc12() {
 
 const PHOTO = join(OUT, 'anh-bien-ban.jpg')
 const STEPS = BAO_VE
-  ? [buoc1, duBao, suaChua, buoc2, diemThap, doiSoat, buoc3, buoc5, buoc9, buoc6, buoc6b, buoc7, buoc8, buoc10, buoc11, buoc12]
+  ? [buoc1, duBao, suaChua, kiemTraPhong, veSinhVien, buoc2, diemThap, doiSoat, doiPhongTheoDon, buoc3, buoc5, buoc9, buoc6, buoc6b, buoc8, buoc10, buoc11, buoc12]
   : [buoc1, buoc2, buoc2b, buoc3, buoc4, buoc5, buoc9, buoc6, buoc6b, buoc7, buoc8, buoc10, buoc11, buoc12]
 
 mkdirSync(OUT, { recursive: true })
