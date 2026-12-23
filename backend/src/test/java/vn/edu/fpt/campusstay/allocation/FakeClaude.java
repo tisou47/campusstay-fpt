@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Slice 32: a local stand-in for Claude's Messages API, so no test needs the network or a key. */
-class FakeClaude implements AutoCloseable {
+public class FakeClaude implements AutoCloseable {
 
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final ExplanationClient.Explanation GOOD = new ExplanationClient.Explanation(
@@ -30,7 +30,7 @@ class FakeClaude implements AutoCloseable {
     private Duration delay = Duration.ZERO;
     private Runnable onRequest = () -> {};
 
-    FakeClaude() throws IOException {
+    public FakeClaude() throws IOException {
         reset();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.setExecutor(threads);
@@ -68,7 +68,7 @@ class FakeClaude implements AutoCloseable {
     }
 
     /** Back to a good answer and no calls. */
-    synchronized void reset() {
+    public synchronized void reset() {
         calls = 0;
         lastBody = null;
         lastKey = null;
@@ -78,42 +78,42 @@ class FakeClaude implements AutoCloseable {
         reply(GOOD);
     }
 
-    String url() {
+    public String url() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    synchronized int calls() {
+    public synchronized int calls() {
         return calls;
     }
 
-    synchronized JsonNode lastBody() {
+    public synchronized JsonNode lastBody() {
         return lastBody;
     }
 
-    synchronized String lastKey() {
+    public synchronized String lastKey() {
         return lastKey;
     }
 
-    void reply(ExplanationClient.Explanation explanation) {
+    public void reply(ExplanationClient.Explanation explanation) {
         replyText(JSON.writeValueAsString(explanation), "end_turn");
     }
 
-    synchronized void replyText(String text, String stopReason) {
+    public synchronized void replyText(String text, String stopReason) {
         this.status = 200;
         this.text = text;
         this.stopReason = stopReason;
     }
 
-    synchronized void status(int status) {
+    public synchronized void status(int status) {
         this.status = status;
     }
 
-    synchronized void delay(Duration delay) {
+    public synchronized void delay(Duration delay) {
         this.delay = delay;
     }
 
     /** Runs while the caller waits, before the answer is made, one request at a time. */
-    synchronized void onRequest(Runnable hook) {
+    public synchronized void onRequest(Runnable hook) {
         this.onRequest = hook;
     }
 

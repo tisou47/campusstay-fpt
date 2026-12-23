@@ -3,8 +3,15 @@ package vn.edu.fpt.campusstay.forecast;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.forecast.ForecastComment.Comment;
+import vn.edu.fpt.campusstay.forecast.ForecastView.Confidence;
+import vn.edu.fpt.campusstay.forecast.ForecastView.Phase;
+import vn.edu.fpt.campusstay.forecast.ForecastView.Rule;
+import vn.edu.fpt.campusstay.forecast.ForecastView.RuleKind;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,5 +51,31 @@ class ForecastCommentTest {
         assertThat(usable("Ổn.", List.of("a", "b", "c", "d"), List.of())).isFalse();
         assertThat(usable("Ổn.", List.of(), List.of("a".repeat(201)))).isFalse();
         assertThat(usable("Ổn.", List.of(""), List.of())).isFalse();
+    }
+
+    private static ForecastView view(Double late) {
+        Rule spring = new Rule(RuleKind.SAME_SEASON, List.of("Spring2026"));
+        return new ForecastView(new ForecastView.Term(987654, "Spring2027", LocalDate.of(2027, 1, 4)), 3, Confidence.LOW,
+                65, 200, 32.5, null, null, 70.8333, 21, 44, late, new BigDecimal("130000000.00"), List.of("Phòng 8 người"),
+                Phase.OPEN, Phase.BEFORE, spring, spring,
+                List.of(new ForecastView.Room(876543, "Phòng 4 người", Gender.MALE, 24, 20, 0, 10, new BigDecimal("2500000.00"))),
+                List.of(new ForecastView.History("Spring2026", true, "Sổ của Nguyễn Văn A", true, 200, 26, null, 13.0, null, null),
+                        new ForecastView.History("Fall2026", false, null, true, 200, 30, 12, 15.0, 46.15, 1000.0 / 13)),
+                List.of(new ForecastView.Check("Fall2026", 12, 15, -3)), null);
+    }
+
+    @Test
+    void data_isWrittenTheVietnameseWay_withoutIdsOrSource() {
+        String data = ForecastComment.data(view(7.65));
+
+        assertThat(data).contains("Spring2027", "\"65\"", "32,5%", "70,8%", "130.000.000 đồng", "2.500.000 đồng", "Phòng 4 người, nam",
+                "Phòng 8 người", "Thấp", "76,9%", "7,7%", "\"4\"", "không rõ", "nhiều hơn 35 người", "chưa mở", "đang mở");
+        assertThat(data).doesNotContain("987654", "876543", "Nguyễn Văn A", "null", "MALE", "E8");
+    }
+
+    @Test
+    void sameFigures_giveTheSameData_otherFiguresDoNot() {
+        assertThat(ForecastComment.data(view(7.65))).isEqualTo(ForecastComment.data(view(7.65)));
+        assertThat(ForecastComment.data(view(7.65))).isNotEqualTo(ForecastComment.data(view(null)));
     }
 }
