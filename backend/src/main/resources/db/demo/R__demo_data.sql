@@ -612,6 +612,34 @@ SET status = CASE WHEN p.n = 4 THEN 'UNREACHABLE' ELSE 'DONE' END,
         WHERE a.room_id = p.room_id AND a.removed_at IS NULL) END
 FROM picked p WHERE p.id = x.id AND p.n <= 4;
 
+-- Dự báo kỳ tới — GIẢ LẬP: 5 kỳ trước khi có hệ thống, quản lý "nhập tay" (nguồn ghi Giả lập), cùng Fall2026 là 6 kỳ.
+-- Số giường mỗi ô như dữ liệu demo: 6 phòng mỗi loại cho mỗi giới. Chỉ thêm kỳ chưa có; ô của kỳ đã có không bị ghi đè.
+WITH past_plan (season, year, late_percent, room_type, gender, residents, renewals) AS (VALUES
+    ('SPRING', 2025, 10.0, 'R4_AC', 'MALE', 5, NULL::int), ('SPRING', 2025, 10.0, 'R6_AC', 'MALE', 5, NULL),
+    ('SPRING', 2025, 10.0, 'R8_FAN', 'MALE', 0, NULL), ('SPRING', 2025, 10.0, 'R4_AC', 'FEMALE', 5, NULL),
+    ('SPRING', 2025, 10.0, 'R6_AC', 'FEMALE', 5, NULL), ('SPRING', 2025, 10.0, 'R8_FAN', 'FEMALE', 0, NULL),
+    ('SUMMER', 2025, 8.3, 'R4_AC', 'MALE', 3, 2), ('SUMMER', 2025, 8.3, 'R6_AC', 'MALE', 3, 2),
+    ('SUMMER', 2025, 8.3, 'R8_FAN', 'MALE', 0, 0), ('SUMMER', 2025, 8.3, 'R4_AC', 'FEMALE', 3, 3),
+    ('SUMMER', 2025, 8.3, 'R6_AC', 'FEMALE', 3, 2), ('SUMMER', 2025, 8.3, 'R8_FAN', 'FEMALE', 0, 0),
+    ('FALL', 2025, 12.5, 'R4_AC', 'MALE', 6, 2), ('FALL', 2025, 12.5, 'R6_AC', 'MALE', 6, 2),
+    ('FALL', 2025, 12.5, 'R8_FAN', 'MALE', 0, 0), ('FALL', 2025, 12.5, 'R4_AC', 'FEMALE', 6, 2),
+    ('FALL', 2025, 12.5, 'R6_AC', 'FEMALE', 6, 2), ('FALL', 2025, 12.5, 'R8_FAN', 'FEMALE', 0, 0),
+    ('SPRING', 2026, 7.7, 'R4_AC', 'MALE', 7, 5), ('SPRING', 2026, 7.7, 'R6_AC', 'MALE', 6, 4),
+    ('SPRING', 2026, 7.7, 'R8_FAN', 'MALE', 0, 0), ('SPRING', 2026, 7.7, 'R4_AC', 'FEMALE', 7, 4),
+    ('SPRING', 2026, 7.7, 'R6_AC', 'FEMALE', 6, 4), ('SPRING', 2026, 7.7, 'R8_FAN', 'FEMALE', 0, 0),
+    ('SUMMER', 2026, 6.3, 'R4_AC', 'MALE', 4, 3), ('SUMMER', 2026, 6.3, 'R6_AC', 'MALE', 4, 3),
+    ('SUMMER', 2026, 6.3, 'R8_FAN', 'MALE', 0, 0), ('SUMMER', 2026, 6.3, 'R4_AC', 'FEMALE', 4, 3),
+    ('SUMMER', 2026, 6.3, 'R6_AC', 'FEMALE', 4, 3), ('SUMMER', 2026, 6.3, 'R8_FAN', 'FEMALE', 0, 0)),
+added AS (
+    INSERT INTO past_terms (season, year, late_percent, source)
+    SELECT DISTINCT p.season, p.year, p.late_percent, 'Giả lập' FROM past_plan p
+    WHERE NOT EXISTS (SELECT 1 FROM academic_terms t WHERE t.season = p.season AND t.year = p.year)
+    ON CONFLICT (season, year) DO NOTHING
+    RETURNING id, season, year)
+INSERT INTO past_term_rooms (past_term_id, room_type_id, gender, beds, residents, renewals)
+SELECT a.id, rt.id, p.gender, rt.capacity * 6, p.residents, p.renewals
+FROM added a JOIN past_plan p ON p.season = a.season AND p.year = a.year JOIN room_types rt ON rt.code = p.room_type;
+
 -- Lát 9 — GIẢ LẬP: đặt giờ nghiệp vụ của dữ liệu mới nạp về 03/11/2026 08:00 (giờ Việt Nam), bất kể hôm nay là ngày
 -- nào, để kịch bản demo luôn chạy được mà không sửa mốc ngày. Chỉ khi giờ demo chưa từng được tua (updated_by trống).
 UPDATE demo_clock SET offset_seconds = floor(extract(epoch FROM TIMESTAMPTZ '2026-11-03 08:00+07' - now()))
