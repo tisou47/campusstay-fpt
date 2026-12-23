@@ -20,58 +20,54 @@ trong file lấy từ lần chạy thử tự động ngày 23/12 trên dữ li�
 | [`tom-tat-13-module.md`](tom-tat-13-module.md) | Trả lời câu hỏi về 13 module |
 | Slide 14 tới 21 | Bị hỏi về thuật toán: slide 14 là mục lục, gõ số slide rồi **Enter** để nhảy tới |
 
-**Chọn bản demo trước, vì hai bản khác nhau:**
+**Demo trên https://campusstay.bid.** Từ 23/12 máy chủ chạy bản `main`, đủ 13 module (cơ sở dữ liệu V41). Hồ sơ đã nộp mô tả bản 3.0,
+nên bị hỏi thì nói: bản demo là bản 3.0 cộng các module làm thêm. Dự phòng: chạy cùng bản này trên máy cá nhân, xem
+[phần cuối file](#dự-phòng-chạy-trên-máy-cá-nhân).
 
-- **Bản `main` trên máy cá nhân**: đủ 13 module, theo file này. Bản này chưa đưa lên máy chủ, và hồ sơ đã nộp mô tả bản 3.0.
-- **Bản `v3.0.0` trên https://campusstay.bid**: khớp hồ sơ đã nộp, không có cảnh 2, 3, 5, 6 và phần dự báo. Dùng làm dự phòng, theo
-  [kịch bản của bản v3.0.0](https://github.com/tisou47/campusstay-fpt/blob/v3.0.0/docs/demo/kich-ban-demo.md).
-  Khi đó không chiếu slide 11, bỏ câu "all six appear in the live demo" ở slide 6 và sửa lời nói ở slide 12.
+> **Đừng quét mã QR trên màn hình.** Mã đó trỏ tới tài khoản ngân hàng thật, quét rồi xác nhận là chuyển tiền thật. Luôn dùng nút
+> **Giả lập đã chuyển khoản**.
 
-## Chuẩn bị (trưa 24/12, sau 11 giờ, khoảng 20 phút)
+## Tập trên máy chủ (23/12)
 
-Kịch bản dùng cơ sở dữ liệu riêng `campusstay_baove`, nên dữ liệu `campusstay_fpt` đang có trên máy không bị đụng tới.
-**Đừng dùng `scripts/demo-reset.ps1` cho kịch bản này**: lệnh đó xóa mọi cơ sở dữ liệu của dự án trên máy.
+Làm phần chuẩn bị bên dưới rồi đi hết 13 cảnh một lượt, có bấm giờ. Hai điều chỉ thử được trên máy chủ thật:
 
-1. Lấy mã `main` mới nhất. Tắt backend đang chạy ở cổng 8080, nếu có.
-2. Tạo cơ sở dữ liệu trống, ở thư mục gốc repo (PowerShell). Muốn làm lại từ đầu thì tắt backend rồi chạy lại đúng hai lệnh sau:
+- Mã OTP có về hộp thư của nhóm không.
+- **Giải thích bằng AI** ở cảnh 8, phòng DOM_A-102. Lời đã lưu từ bản 3.0 không khớp bản này, nên lần bấm đầu phải gọi Claude. Đọc xem lời
+  có đúng không; lời được lưu lại và còn nguyên sau khi đặt lại demo, nên hôm sau hiện ngay nếu làm đúng các bước trước cảnh 8.
 
-   ```powershell
-   docker compose up -d postgres mailpit
-   ```
+## Chuẩn bị (24/12, bắt đầu lúc 12:30, khoảng 30 phút)
 
-   ```powershell
-   docker compose exec postgres psql -U campusstay -d postgres -c "DROP DATABASE IF EXISTS campusstay_baove WITH (FORCE)" -c "CREATE DATABASE campusstay_baove"
-   ```
-
-3. Chạy backend, trong thư mục `backend`. Muốn có lời giải thích của AI ở cảnh 8 thì đặt biến `ANTHROPIC_API_KEY` trong cùng
-   cửa sổ trước khi chạy. `DOOR_CODE_KEY` là khóa bắt buộc phải có; giá trị trong lệnh chỉ dùng cho máy demo:
+1. Báo cả nhóm ngừng dùng campusstay.bid (web và app). Từ lúc này tới hết buổi, chỉ người bấm demo được thao tác.
+2. Đặt lại dữ liệu demo (PowerShell). Lệnh **xóa mọi dữ liệu và ảnh** trên máy chủ rồi nạp lại dữ liệu mẫu, giữ lời giải thích của AI. Gõ `xoa`
+   để xác nhận, chờ khoảng 30 giây sau khi lệnh xong:
 
    ```powershell
-   $env:DATABASE_URL = 'jdbc:postgresql://localhost:5432/campusstay_baove'; $env:DOOR_CODE_KEY = [Convert]::ToBase64String([byte[]](1..32)); .\mvnw spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"
+   ssh -t -i $env:USERPROFILE\.ssh\campusstay_vps deploy@103.178.233.76 "cd /opt/campusstay && deploy/demo-reset.sh"
    ```
 
-4. Chạy web, trong thư mục `frontend`:
-
-   ```powershell
-   npm run dev
-   ```
-
+3. Đăng nhập quản lý `manager.tanuyen@fpt.edu.vn`, mật khẩu của máy chủ. Quên thì xem trên máy chủ: `grep ADMIN_PASSWORD /opt/campusstay/.env`.
+4. Mã OTP gửi qua email thật, còn sinh viên mẫu có email giả. Vào **Vận hành → Sinh viên**, tìm từng bạn `AI180001`, `IA170012`, `AI170036`,
+   `SE200035` → mở → **Sửa** → đổi ô Email sang hộp thư thật của nhóm. Mỗi bạn một địa chỉ khác nhau; Gmail nhận cả dạng `ten+a@gmail.com`,
+   `ten+b@gmail.com`, thư đều về `ten@gmail.com`. Đặt lại demo lần nữa thì phải đổi lại bước này.
 5. Mở **một cửa sổ trình duyệt, 6 tab** theo đúng thứ tự dưới đây. Mỗi tab giữ một lần đăng nhập riêng trong 8 giờ, nên giữa buổi
    không phải đăng xuất hay chờ mã OTP. Đừng nhân đôi tab đã đăng nhập, hãy mở tab mới rồi gõ địa chỉ.
 
    | Tab | Mở trang | Đăng nhập | Dùng ở cảnh |
    |---|---|---|---|
-   | 1 | http://localhost:5173 | Quản lý `manager.tanuyen@fpt.edu.vn`, mật khẩu ở bước 3 | Mọi cảnh |
-   | 2 | http://localhost:5173 | A: `AI180001` | 2, 4 |
-   | 3 | http://localhost:5173 | D: `IA170012` | 4 |
-   | 4 | http://localhost:5173 | E: `AI170036` | 7 |
-   | 5 | http://localhost:5173 | B: `SE200035` | 7 |
-   | 6 | http://localhost:8025 | Mailpit, để lấy mã OTP lúc chuẩn bị | Dự phòng |
+   | 1 | https://campusstay.bid | Quản lý (bước 3) | Mọi cảnh |
+   | 2 | https://campusstay.bid | A: `AI180001` | 2, 4 |
+   | 3 | https://campusstay.bid | D: `IA170012` | 4 |
+   | 4 | https://campusstay.bid | E: `AI170036` | 7 |
+   | 5 | https://campusstay.bid | B: `SE200035` | 7 |
+   | 6 | Hộp thư của nhóm | Để lấy mã OTP lúc chuẩn bị | Dự phòng, không chiếu |
 
-6. Thanh giờ demo phải ghi **03/11/2026**. Giờ demo bắt đầu ở 08:00 lúc tạo dữ liệu rồi trôi theo giờ thật, còn người trực hết ca lúc
-   14:00. Vì vậy phải tới cảnh 2 trong vòng 6 tiếng kể từ bước 3.
+   Mỗi sinh viên xin tối đa 5 mã mỗi giờ, nên đăng nhập một lần rồi để yên tab.
+
+6. Thanh giờ demo phải ghi **03/11/2026**. Giờ demo bắt đầu ở 08:00 lúc đặt lại rồi trôi theo giờ thật, còn người trực hết ca lúc
+   14:00. Vì vậy phải tới cảnh 2 trong vòng 6 tiếng kể từ bước 2.
 7. Để sẵn: một ảnh bất kỳ cho biên bản; ba tệp trong `docs/demo/` (`sao-ke-gia-lap.csv`, `chi-so-dien-nuoc-thang-11-2026.csv`,
-   `chi-so-dien-nuoc-thang-12-2026.csv`); cửa sổ PowerShell có sẵn hai lệnh của cảnh 13; video dự phòng.
+   `chi-so-dien-nuoc-thang-12-2026.csv`); cửa sổ PowerShell đã đăng nhập SSH và có sẵn hai lệnh của cảnh 13; video dự phòng; điện thoại phát
+   4G phòng khi mạng của trường chặn trang hoặc chặn SSH.
 8. Chia việc: **một người bấm, một người nói**. Người nói cầm trang A4 và nhìn đồng hồ.
 
 ## 13 cảnh
@@ -127,14 +123,20 @@ Kịch bản dùng cơ sở dữ liệu riêng `campusstay_baove`, nên dữ li�
 > Ở cảnh 13, bấm **Kiểm tra toàn vẹn** xong thì chờ giờ trong dòng "Kiểm tra lúc" đổi mới rồi hãy nói. Dải xanh của lần trước vẫn nằm đó
 > trong lúc lần mới đang chạy.
 
-Hai lệnh của cảnh 13, ở thư mục gốc repo. Mỗi lệnh phải in `UPDATE 1`:
+Trước buổi, mở PowerShell và đăng nhập máy chủ:
 
 ```powershell
-docker compose cp docs/demo/sua-len-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_baove -f /tmp/sua-len-nhat-ky.sql
+ssh -t -i $env:USERPROFILE\.ssh\campusstay_vps deploy@103.178.233.76 "cd /opt/campusstay && exec bash -l"
 ```
 
-```powershell
-docker compose cp docs/demo/khoi-phuc-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_baove -f /tmp/khoi-phuc-nhat-ky.sql
+Tới cảnh 13, gõ trong cửa sổ đó lệnh sửa lén, rồi lệnh khôi phục. Mỗi lệnh phải in `UPDATE 1`:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d campusstay_fpt < docs/demo/sua-len-nhat-ky.sql
+```
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T postgres psql -U campusstay -d campusstay_fpt < docs/demo/khoi-phuc-nhat-ky.sql
 ```
 
 ## Bị chậm giờ thì cắt theo thứ tự này
@@ -155,14 +157,16 @@ Cắt ca lỗi phụ trước, không bỏ hẳn luồng nào.
 
 - **Phiếu ở cảnh 2 không có người giữ (ghi "—")**: giờ demo đã qua 14:00. Quản lý bấm **Nhận việc** như thường và nói: "Ngoài ca trực thì phiếu chờ quản lý giao."
 - **AI không trả lời ở cảnh 8**: nói "AI hỏng thì xếp phòng vẫn chạy như thường" rồi đi tiếp.
-- **Một tab sinh viên bị đăng xuất**: đăng nhập lại, lấy mã ở tab 6. Hai lần gửi mã cho cùng một người phải cách nhau 60 giây.
+- **Một tab sinh viên bị đăng xuất**: đăng nhập lại, lấy mã trong hộp thư ở tab 6 (đừng chiếu tab này). Hai lần gửi mã cho cùng một người phải cách nhau 60 giây.
 - **Bước khác lỗi**: xem mục "Dự phòng" trong [`kich-ban-demo.md`](kich-ban-demo.md).
-- **Máy hoặc mạng hỏng**: mở bản `v3.0.0` trên máy chủ, hoặc chiếu video ngày 20/12. Video đó quay bản 3.0 nên không có cảnh 2, 3, 5, 6.
+- **Mạng của trường hỏng**: chuyển sang 4G của điện thoại. Vẫn không được thì chạy bản trên máy cá nhân, hoặc chiếu video ngày 20/12.
+  Video đó quay bản 3.0 nên không có cảnh 2, 3, 5, 6.
 
 ## Phần không chiếu, bị hỏi thì nói
 
 - **Không chiếu được mọi ca lỗi**: Report 3 có 59 use case. Demo chọn ca lỗi dễ thấy nhất của mỗi luồng; các ca còn lại có test tự động (Report 5).
-- **Khiếu nại bảng kê trả phòng** làm trong app của sinh viên. App đang nối tới máy chủ bản 3.0 nên trên máy demo chỉ nói, không chiếu.
+- **Khiếu nại bảng kê trả phòng** làm trong app của sinh viên. App 1.3.0 nối tới cùng máy chủ demo, nhưng
+  nhóm chưa thử app với bản vừa cập nhật, nên chỉ nói, không chiếu.
 - **Buộc rời giữa kỳ** (nửa sau của WF-08) và **báo đã chuyển khoản** (nửa đầu của WF-07): có trong bản `main`, mở menu tương ứng nếu được hỏi.
 
 ## So với kịch bản cũ
@@ -176,3 +180,43 @@ Cắt ca lỗi phụ trước, không bỏ hẳn luồng nào.
 Bước 7 cũ (đổi phòng tại quầy) đã bỏ, vì cảnh 6 chiếu đơn đổi phòng.
 
 Chạy thử tự động cả 13 cảnh: xem `KICH_BAN=bao-ve` trong [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md).
+
+## Dự phòng: chạy trên máy cá nhân
+
+Nên chuẩn bị sẵn trước giờ bảo vệ. Kịch bản dùng cơ sở dữ liệu riêng `campusstay_baove`, nên dữ liệu `campusstay_fpt` đang có trên máy không bị đụng tới.
+**Đừng dùng `scripts/demo-reset.ps1` cho kịch bản này**: lệnh đó xóa mọi cơ sở dữ liệu của dự án trên máy.
+
+1. Lấy mã `main` mới nhất. Tắt backend đang chạy ở cổng 8080, nếu có.
+2. Tạo cơ sở dữ liệu trống, ở thư mục gốc repo (PowerShell). Muốn làm lại từ đầu thì tắt backend rồi chạy lại đúng hai lệnh sau:
+
+   ```powershell
+   docker compose up -d postgres mailpit
+   ```
+
+   ```powershell
+   docker compose exec postgres psql -U campusstay -d postgres -c "DROP DATABASE IF EXISTS campusstay_baove WITH (FORCE)" -c "CREATE DATABASE campusstay_baove"
+   ```
+
+3. Chạy backend, trong thư mục `backend`. Muốn có lời giải thích của AI ở cảnh 8 thì đặt biến `ANTHROPIC_API_KEY` trong cùng
+   cửa sổ trước khi chạy. `DOOR_CODE_KEY` là khóa bắt buộc phải có; giá trị trong lệnh chỉ dùng cho máy demo:
+
+   ```powershell
+   $env:DATABASE_URL = 'jdbc:postgresql://localhost:5432/campusstay_baove'; $env:DOOR_CODE_KEY = [Convert]::ToBase64String([byte[]](1..32)); .\mvnw spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--app.bootstrap-admin.email=manager.tanuyen@fpt.edu.vn --app.bootstrap-admin.password=Admin@123"
+   ```
+
+4. Chạy web, trong thư mục `frontend`:
+
+   ```powershell
+   npm run dev
+   ```
+
+Mở 6 tab như trên, thay địa chỉ bằng `http://localhost:5173`; tab 6 là `http://localhost:8025` (Mailpit, xem mã OTP). Không cần đổi email sinh viên.
+Hai lệnh của cảnh 13, ở thư mục gốc repo:
+
+```powershell
+docker compose cp docs/demo/sua-len-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_baove -f /tmp/sua-len-nhat-ky.sql
+```
+
+```powershell
+docker compose cp docs/demo/khoi-phuc-nhat-ky.sql postgres:/tmp/; docker compose exec postgres psql -U campusstay -d campusstay_baove -f /tmp/khoi-phuc-nhat-ky.sql
+```
