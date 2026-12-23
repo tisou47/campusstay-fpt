@@ -110,7 +110,7 @@ void main() {
       expect(find.text('999999'), findsOneWidget);
       expect(find.text('NGUYEN VAN TEST'), findsOneWidget);
       await type(tester, 'Số tài khoản', '99887766');
-      const locked = 'Kế toán đang chuyển tiền hoàn vào tài khoản cũ, chưa sửa được số tài khoản';
+      const locked = 'Quản lý KTX đang chuyển tiền hoàn vào tài khoản cũ, chưa sửa được số tài khoản';
       server.onWrite = (_) => jsonResponse({'code': 'REFUND_ACCOUNT_LOCKED', 'message': locked}, 409);
       await tapText(tester, 'Lưu');
       expect(find.text(locked), findsOneWidget);
@@ -201,7 +201,7 @@ void main() {
       expect(find.text('Có khiếu nại'), findsOneWidget);
     });
 
-    testWidgets('đã quyết toán, rồi kế toán đã chuyển: đủ 5 bước, hết cảnh báo số tài khoản', (tester) async {
+    testWidgets('đã quyết toán, rồi quản lý KTX đã chuyển: đủ 5 bước, hết cảnh báo số tài khoản', (tester) async {
       const done = {'status': 'CHECKED_OUT', 'reviewDueAt': null};
       await open(tester, 'progress_settled', settlement: 'settlement_final', change: done);
       expectReached(4);
@@ -214,8 +214,8 @@ void main() {
         edit: (p) => p['steps'][4]['at'] = '2026-11-04T17:00:00Z',
       );
       expectReached(5);
-      expect(find.text('Kế toán đã chuyển'), findsOneWidget);
-      expect(find.text('05/11/2026'), findsOneWidget); // the accountant enters a day, not a time
+      expect(find.text('Quản lý KTX đã chuyển'), findsOneWidget);
+      expect(find.text('05/11/2026'), findsOneWidget); // the manager enters a day, not a time
       expect(find.text(_enter), findsNothing);
     });
 

@@ -22,7 +22,7 @@ const TX: PaymentTransaction = {
 const WAITING: PaymentReportRow = {
   id: 7, invoiceId: 5, invoiceCode: 'CS00000005', studentCode: 'SE180001', fullName: 'Trần An', remaining: 3000000, amount: 3000000,
   transferredOn: '2026-12-09', reference: 'FT55', status: 'WAITING', holdExpiresAt: '2026-12-10T03:00:00Z', rejectReason: null,
-  createdAt: '2026-12-09T03:00:00Z', decidedAt: null, suggestions: [{ ...TX, note: 'Kế toán đã ghi tay giao dịch mã FT1' }],
+  createdAt: '2026-12-09T03:00:00Z', decidedAt: null, suggestions: [{ ...TX, note: 'Quản lý KTX đã ghi tay giao dịch mã FT1' }],
 }
 
 let root: Root
@@ -64,10 +64,10 @@ const type = async (el: HTMLInputElement | HTMLTextAreaElement, value: string) =
   el.dispatchEvent(new Event('input', { bubbles: true }))
 })
 
-test('kế toán ghép giao dịch được gợi ý', async () => {
-  await open('ACCOUNTANT')
+test('quản lý ghép giao dịch được gợi ý', async () => {
+  await open('DORM_MANAGER')
   expect(row(7)!.textContent).toContain('chuyen tien phong')
-  expect(row(7)!.textContent).toContain('Kế toán đã ghi tay giao dịch mã FT1')
+  expect(row(7)!.textContent).toContain('Quản lý KTX đã ghi tay giao dịch mã FT1')
   expect(row(8)!.textContent).toContain('Không có trên sao kê')
   await act(async () => button('Ghép', row(7)!)!.click())
   await act(async () => (await vi.waitFor(() => {
@@ -75,12 +75,12 @@ test('kế toán ghép giao dịch được gợi ý', async () => {
     expect(ok).toBeTruthy()
     return ok!
   })).click())
-  expect(document.querySelector('.ant-popover')!.textContent).toContain('Kế toán đã ghi tay giao dịch mã FT1')
+  expect(document.querySelector('.ant-popover')!.textContent).toContain('Quản lý KTX đã ghi tay giao dịch mã FT1')
   await vi.waitFor(() => expect(posts('/admin/payments/transactions/90/match')).toEqual([{ invoiceId: 5 }]))
 }, 15_000)
 
-test('kế toán ghi giao dịch: điền sẵn theo báo cáo, sửa được mã', async () => {
-  await open('ACCOUNTANT')
+test('quản lý ghi giao dịch: điền sẵn theo báo cáo, sửa được mã', async () => {
+  await open('DORM_MANAGER')
   await act(async () => button('Ghi giao dịch', row(7)!)!.click())
   const code = await vi.waitFor(() => {
     const el = modal().querySelector<HTMLInputElement>('input#payment-record_reference')!
@@ -92,9 +92,8 @@ test('kế toán ghi giao dịch: điền sẵn theo báo cáo, sửa được m
   await vi.waitFor(() => expect(posts('/admin/payment-reports/7/record')).toEqual([{ reference: 'FT56', amount: 3000000, receivedOn: '2026-12-09' }]))
 }, 15_000)
 
-test('quản lý từ chối kèm lý do, không ghi giao dịch được; nhân viên chỉ xem', async () => {
+test('quản lý từ chối kèm lý do; nhân viên chỉ xem', async () => {
   await open('DORM_MANAGER')
-  expect(button('Ghi giao dịch', row(7)!)).toBeUndefined()
   await act(async () => button('Từ chối', row(7)!)!.click())
   await type(await vi.waitFor(() => modal().querySelector('textarea')!), 'Không thấy khoản này trên sao kê')
   await act(async () => button('Từ chối', modal())!.click())
@@ -102,4 +101,5 @@ test('quản lý từ chối kèm lý do, không ghi giao dịch được; nhân
   await open('DORM_STAFF')
   expect(button('Từ chối', row(7)!)).toBeUndefined()
   expect(button('Ghép', row(7)!)).toBeUndefined()
+  expect(button('Ghi giao dịch', row(7)!)).toBeUndefined()
 }, 15_000)

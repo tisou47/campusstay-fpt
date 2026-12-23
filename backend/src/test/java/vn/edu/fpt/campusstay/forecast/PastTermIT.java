@@ -46,7 +46,7 @@ class PastTermIT extends ForecastTestBase {
         long id = id(call(manager, "POST", PATH, summer2026()).andExpect(status().isCreated()));
         call(manager, "POST", PATH, body("SPRING", 2026, rooms(room(r4, "MALE", 8, 5, 3)))).andExpect(status().isCreated());
 
-        call(accountant, "GET", PATH, null).andExpect(status().isOk())
+        call(manager, "GET", PATH, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].name").value("Summer2026"))
                 .andExpect(jsonPath("$[0].season").value("SUMMER"))
@@ -78,13 +78,13 @@ class PastTermIT extends ForecastTestBase {
     }
 
     @Test
-    void roles_managerWrites_accountantReads_othersNot() throws Exception {
-        call(accountant, "POST", PATH, summer2026()).andExpect(status().isForbidden());
+    void roles_managerOnly() throws Exception {
+        call(staff, "POST", PATH, summer2026()).andExpect(status().isForbidden());
         call(staff, "GET", PATH, null).andExpect(status().isForbidden());
         call(bearer(Role.SUPER_ADMIN), "GET", PATH, null).andExpect(status().isForbidden());
         long id = id(call(manager, "POST", PATH, summer2026()).andExpect(status().isCreated()));
-        call(accountant, "PUT", PATH + "/" + id, summer2026()).andExpect(status().isForbidden());
-        call(accountant, "DELETE", PATH + "/" + id, null).andExpect(status().isForbidden());
+        call(staff, "PUT", PATH + "/" + id, summer2026()).andExpect(status().isForbidden());
+        call(staff, "DELETE", PATH + "/" + id, null).andExpect(status().isForbidden());
         call(manager, "GET", PATH, null).andExpect(status().isOk());
     }
 

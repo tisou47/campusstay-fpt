@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Lát 23 (BR-BT-06): the accountant writes off a debt nobody will pay; no new invoice status (app 1.2.1). */
+/** Lát 23 (BR-BT-06): the manager writes off a debt nobody will pay; no new invoice status (app 1.2.1). */
 class WriteOffIT extends OperationsTestBase {
 
     static final String REASON = "{\"reason\":\"Sinh viên đã thôi học, không liên lạc được\"}";
@@ -56,7 +56,7 @@ class WriteOffIT extends OperationsTestBase {
     @Test
     void unpaid_becomesCancelled_withNote() throws Exception {
         long inv = damage(300_000);
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk())
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
         assertThat(invoice(inv).get("status")).isEqualTo("CANCELLED");
         assertThat((String) invoice(inv).get("note")).contains("Xóa nợ: Sinh viên đã thôi học, không liên lạc được");
@@ -67,7 +67,7 @@ class WriteOffIT extends OperationsTestBase {
     void partial_amountCutToPaid_becomesPaid() throws Exception {
         long inv = damage(300_000);
         long tx = pay(inv, 100_000);
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
         assertThat(money(invoice(inv).get("amount"))).isEqualByComparingTo("100000");
         assertThat(invoice(inv).get("status")).isEqualTo("PAID");
         assertThat(invoice(inv).get("paid_at")).isNotNull();
@@ -77,9 +77,9 @@ class WriteOffIT extends OperationsTestBase {
     @Test
     void shortReason_400() throws Exception {
         long inv = damage(300_000);
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", "{\"reason\":\"quá ngắn\"}")
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", "{\"reason\":\"quá ngắn\"}")
                 .andExpect(status().isBadRequest());
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", "{\"reason\":\"a                   \"}")
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", "{\"reason\":\"a                   \"}")
                 .andExpect(status().isBadRequest()); // review: 20 characters only with the spaces
         assertThat(invoice(inv).get("status")).isEqualTo("UNPAID");
     }
@@ -91,24 +91,23 @@ class WriteOffIT extends OperationsTestBase {
                         INSERT INTO invoices (student_id, term_id, kind, amount, status, due_at, created_at)
                         VALUES (?, ?, 'REGISTRATION', 3000000, 'UNPAID', now(), now()) RETURNING id""")
                 .params(student, spring).query(Long.class).single();
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isConflict())
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));
         long paid = damage(300_000);
         pay(paid, 300_000);
-        call(accountant, "POST", "/admin/invoices/" + paid + "/write-off", REASON).andExpect(status().isConflict());
+        call(manager, "POST", "/admin/invoices/" + paid + "/write-off", REASON).andExpect(status().isConflict());
     }
 
     @Test
     void clerk_403() throws Exception {
         long inv = damage(300_000);
         call(staff, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isForbidden());
-        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isForbidden());
     }
 
     @Test
     void lateTransfer_afterWriteOff_goesToRefund() throws Exception {
         long inv = damage(300_000);
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
         long tx = pay(inv, 300_000);
         assertThat(money(tx(tx).get("refund_due"))).isEqualByComparingTo("300000");
         assertThat(invoice(inv).get("status")).isEqualTo("CANCELLED");
@@ -118,7 +117,7 @@ class WriteOffIT extends OperationsTestBase {
     void audited_withBeforeAndAfter() throws Exception {
         long inv = damage(300_000);
         pay(inv, 100_000);
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
         Map<String, Object> row = jdbc.sql("""
                         SELECT target_type, target_id, before_state::text AS b, after_state::text AS a, reason FROM audit_log
                         WHERE action = 'INVOICE_WRITE_OFF'""").query().singleRow();
@@ -132,7 +131,7 @@ class WriteOffIT extends OperationsTestBase {
     @Test
     void writtenOff_stopsReminder() throws Exception {
         long inv = damage(300_000);
-        call(accountant, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
+        call(manager, "POST", "/admin/invoices/" + inv + "/write-off", REASON).andExpect(status().isOk());
         jobs.tick(clock.instant(), true);
         assertThat(count("SELECT count(*) FROM notifications WHERE student_id = ?", student)).isZero();
     }

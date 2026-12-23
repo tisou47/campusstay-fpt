@@ -1,6 +1,7 @@
 package vn.edu.fpt.campusstay.roomcheck;
 
 import org.junit.jupiter.api.Test;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,13 +24,13 @@ class CheckScheduleIT extends CheckTestBase {
     @Test
     void roles() throws Exception {
         long id = schedule("ALL", "ONCE", "2026-12-15", 5);
-        for (String who : new String[] {staff, accountant}) {
+        for (String who : new String[] {staff, bearer(Role.SUPER_ADMIN)}) {
             call(who, "POST", SCHEDULES, body("ALL", "ONCE", "2026-12-15", 5)).andExpect(status().isForbidden());
             call(who, "PUT", SCHEDULES + "/" + id, body("ALL", "ONCE", "2026-12-16", 5)).andExpect(status().isForbidden());
             call(who, "POST", SCHEDULES + "/" + id + "/pause", null).andExpect(status().isForbidden());
             call(who, "POST", SCHEDULES + "/" + id + "/resume", "{}").andExpect(status().isForbidden());
         }
-        call(accountant, "GET", SCHEDULES, null).andExpect(status().isForbidden());
+        call(bearer(Role.SUPER_ADMIN), "GET", SCHEDULES, null).andExpect(status().isForbidden());
         call(token(student("SE400001", Gender.MALE)), "GET", SCHEDULES, null).andExpect(status().isForbidden());
     }
 

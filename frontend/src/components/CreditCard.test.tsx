@@ -64,7 +64,7 @@ test('quản lý thấy Ghi vi phạm và Hủy', async () => {
 })
 
 test('nhân viên quầy chỉ xem', async () => {
-  await render(['DORM_STAFF', 'ACCOUNTANT'], '/admin/students/5/credit', 5)
+  await render(['DORM_STAFF'], '/admin/students/5/credit', 5)
   expect(button('Ghi vi phạm')).toBeUndefined()
   expect(button('Hủy')).toBeUndefined()
 })

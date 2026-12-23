@@ -25,7 +25,7 @@ class RefundIT extends OperationsTestBase {
                         VALUES (?, ?, 'DEPOSIT', 500000, 'Hoàn cọc', now()) RETURNING id""")
                 .params(s, b).query(Long.class).single();
 
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[*].source", containsInAnyOrder("TRANSACTION", "REFUND")))
                 .andExpect(jsonPath("$[?(@.source == 'REFUND')].studentCode").value("SE180001"))
@@ -34,19 +34,19 @@ class RefundIT extends OperationsTestBase {
 
         String body = "{\"refundedOn\":\"2026-12-09\",\"reference\":\"FT123\",\"note\":\"đã chuyển\"}";
         call(staff, "POST", "/admin/refunds/" + refundId + "/refund", body).andExpect(status().isForbidden());
-        call(accountant, "POST", "/admin/refunds/" + refundId + "/refund", body).andExpect(status().isOk())
+        call(manager, "POST", "/admin/refunds/" + refundId + "/refund", body).andExpect(status().isOk())
                 .andExpect(jsonPath("$.refundRef").value("FT123"));
-        call(accountant, "POST", "/admin/refunds/" + refundId + "/refund", body)
+        call(manager, "POST", "/admin/refunds/" + refundId + "/refund", body)
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("NOTHING_TO_REFUND"));
         call(manager, "POST", "/admin/refunds/999999/refund", body).andExpect(status().isNotFound());
-        call(accountant, "POST", "/admin/refunds/" + refundId + "/refund", "{\"refundedOn\":\"2026-12-09\"}")
+        call(manager, "POST", "/admin/refunds/" + refundId + "/refund", "{\"refundedOn\":\"2026-12-09\"}")
                 .andExpect(status().isBadRequest());
 
         // told once, with the amount and the day but never the bank reference
         assertThat(jdbc.sql("SELECT body FROM notifications WHERE student_id = ?").param(s).query(String.class).single())
                 .contains("500.000 ₫", "09/12/2026").doesNotContain("FT123");
 
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", hasSize(1)))
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].source").value("TRANSACTION"));
         assertThat(count("SELECT count(*) FROM refunds WHERE refunded_at IS NOT NULL")).isEqualTo(1);
     }

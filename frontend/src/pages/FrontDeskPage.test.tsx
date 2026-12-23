@@ -64,7 +64,7 @@ test('quản lý mở được bồi thường từ quầy khi chờ sinh viên 
 
 test('thẻ nhận phòng muộn chỉ có ở nhân viên KTX và quản lý', async () => {
   const tab = () => Array.from(document.querySelectorAll('[role=tab]')).some((t) => t.textContent === 'Nhận phòng muộn')
-  await search('ACCOUNTANT')
+  await search('SUPER_ADMIN')
   expect(tab()).toBe(false)
   await act(async () => root.render(null))
   await search('DORM_STAFF')
@@ -98,7 +98,7 @@ test('thẻ buộc rời ghi vì sao: bảo lưu, thôi học, quá hạn rời'
 
 test('thẻ ngày gia đình chỉ có ở nhân viên KTX và quản lý', async () => {
   const tab = () => Array.from(document.querySelectorAll('[role=tab]')).some((t) => t.textContent === 'Ngày gia đình')
-  await search('ACCOUNTANT')
+  await search('SUPER_ADMIN')
   expect(tab()).toBe(false)
   await act(async () => root.render(null))
   await search('DORM_STAFF')

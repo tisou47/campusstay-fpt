@@ -2,6 +2,7 @@ package vn.edu.fpt.campusstay.operations;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,7 +35,7 @@ class UtilityReadingIT extends UtilityTestBase {
 
     @Test
     void openNovember_ok_openDecember_422MonthNotEnded() throws Exception {
-        open(accountant, "2026-11").andExpect(status().isOk())
+        open(manager, "2026-11").andExpect(status().isOk())
                 .andExpect(jsonPath("$.month").value("2026-11-01")).andExpect(jsonPath("$.status").value("OPEN"));
         open(manager, "2026-12").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MONTH_NOT_ENDED"));
@@ -42,8 +43,8 @@ class UtilityReadingIT extends UtilityTestBase {
 
     @Test
     void openTwice_409PeriodExists() throws Exception {
-        open(accountant, "2026-11").andExpect(status().isOk());
-        open(accountant, "2026-11").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_EXISTS"));
+        open(manager, "2026-11").andExpect(status().isOk());
+        open(manager, "2026-11").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PERIOD_EXISTS"));
     }
 
     @Test
@@ -100,7 +101,7 @@ class UtilityReadingIT extends UtilityTestBase {
     @Test
     void listRequiredRooms() throws Exception {
         long nov = period("2026-11", "OPEN");
-        call(accountant, "GET", PERIODS + "/" + nov + "/readings?buildingId=" + buildingA, null)
+        call(manager, "GET", PERIODS + "/" + nov + "/readings?buildingId=" + buildingA, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].roomNumber").value(contains("101", "102")))
                 .andExpect(jsonPath("$[0].required").value(true)).andExpect(jsonPath("$[0].nights").value(30))
@@ -259,7 +260,7 @@ class UtilityReadingIT extends UtilityTestBase {
         stay(student("SE180002", Gender.MALE), bed(room102, "B1"), fall, "2026-09-07", null);
         jdbc.sql("UPDATE rooms SET status = 'INACTIVE' WHERE id = ?").param(room102).update();
         clock.set(java.time.Instant.parse("2027-01-02T03:00:00Z"));
-        preview(accountant, run(fall)).andExpect(status().isUnprocessableContent())
+        preview(manager, run(fall)).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MISSING_READINGS"))
                 .andExpect(jsonPath("$.details.rooms[*].roomNumber").value(org.hamcrest.Matchers.hasItem("102")));
     }
@@ -329,7 +330,7 @@ class UtilityReadingIT extends UtilityTestBase {
     @Test
     void periodList_showsTermAndLock() throws Exception {
         period("2026-11", "OPEN");
-        call(accountant, "GET", PERIODS, null).andExpect(status().isOk())
+        call(manager, "GET", PERIODS, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].termName").value("FALL2026"))
                 .andExpect(jsonPath("$[0].locked").value(false));
     }
@@ -374,11 +375,11 @@ class UtilityReadingIT extends UtilityTestBase {
 
     // R5: TC-098
     @Test
-    void accountantSavesReading_403() throws Exception {
+    void superAdminSavesReading_403() throws Exception {
         long nov = period("2026-11", "OPEN");
-        save(accountant, nov, room101, "{\"elecPrev\":10,\"elecCurr\":50,\"waterPrev\":1,\"waterCurr\":5}")
+        save(bearer(Role.SUPER_ADMIN), nov, room101, "{\"elecPrev\":10,\"elecCurr\":50,\"waterPrev\":1,\"waterCurr\":5}")
                 .andExpect(status().isForbidden());
-        csv(accountant, nov, "building_code,room_number,elec_curr,water_curr\n").andExpect(status().isForbidden());
+        csv(bearer(Role.SUPER_ADMIN), nov, "building_code,room_number,elec_curr,water_curr\n").andExpect(status().isForbidden());
         open(staff, "2026-10").andExpect(status().isForbidden());
     }
 

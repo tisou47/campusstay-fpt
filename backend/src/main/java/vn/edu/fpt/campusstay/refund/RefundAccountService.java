@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Slice 14 spec 6.1: the account the accountant sends a student's refunds to. */
+/** Slice 14 spec 6.1: the account the manager sends a student's refunds to. */
 @Service
 public class RefundAccountService {
 
@@ -49,13 +49,13 @@ public class RefundAccountService {
     public Account put(long studentId, AccountInput in) {
         jdbc.sql("SELECT id FROM students WHERE id = ? AND erased_at IS NULL FOR UPDATE").param(studentId).query(Long.class)
                 .optional().orElseThrow(BusinessException::notFound);
-        // Lát 23, lỗi 60: locked while a refund is in the bank file the accountant exported and not yet marked sent.
+        // Lát 23, lỗi 60: locked while a refund is in the bank file the manager exported and not yet marked sent.
         boolean exported = jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM refunds WHERE student_id = ? AND exported_at IS NOT NULL AND refunded_at IS NULL)""")
                 .param(studentId).query(Boolean.class).single();
         if (exported) {
             throw new BusinessException(HttpStatus.CONFLICT, "REFUND_ACCOUNT_LOCKED",
-                    "Kế toán đang chuyển tiền hoàn vào tài khoản cũ, chưa sửa được số tài khoản");
+                    "Quản lý KTX đang chuyển tiền hoàn vào tài khoản cũ, chưa sửa được số tài khoản");
         }
         Map<String, Object> before = get(studentId).map(RefundAccountService::masked).orElse(null);
         jdbc.sql("""

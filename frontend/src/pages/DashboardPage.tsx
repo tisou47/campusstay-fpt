@@ -23,12 +23,12 @@ const GENDER_LABEL = { MALE: 'Nam', FEMALE: 'Nữ' } as const
 
 /** "Tổng quan" (spec slice 9 §4): the staff landing page. Each part calls only the API its viewer may read (§3.7). */
 export function DashboardPage() {
-  const isStaff = useHasRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')
+  const isStaff = useHasRole('DORM_STAFF', 'DORM_MANAGER')
   return isStaff ? <Dashboard /> : <HomePage />
 }
 
 function Dashboard() {
-  const money = useHasRole('DORM_MANAGER', 'ACCOUNTANT')
+  const money = useHasRole('DORM_MANAGER')
   const [termId, setTermId] = useState<number | undefined>()
   const q = termId ? `?termId=${termId}` : ''
   const terms = useQuery({ queryKey: ['terms'], queryFn: () => api<Term[]>('/admin/terms') })

@@ -337,7 +337,7 @@ function ApplicationPayment({ app, server }: { app: Application; server: ServerT
     return <Alert style={box} type="success" showIcon title="Đã thanh toán" description={`Chờ xếp phòng${app.note ? ` — ${app.note}` : ''}`} />
   }
   if (app.status === 'LATE_PAYMENT_HOLD') {
-    return <Alert style={box} type="warning" showIcon title="Bạn đã trả sau hạn giữ chỗ và loại phòng này đã hết suất" description="Kế toán sẽ hoàn lại tiền cho bạn." />
+    return <Alert style={box} type="warning" showIcon title="Bạn đã trả sau hạn giữ chỗ và loại phòng này đã hết suất" description="Quản lý KTX sẽ hoàn lại tiền cho bạn." />
   }
   if (!pending) return null
   return (

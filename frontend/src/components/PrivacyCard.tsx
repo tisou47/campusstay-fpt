@@ -11,7 +11,7 @@ import { QueryState } from './ui/QueryState'
 const NOTICE: [string, string][] = [
   ['KTX giữ gì:', 'họ tên, MSSV, email trường, giới tính, khóa, ngành; câu trả lời khảo sát; đơn đăng ký, lượt ở, hóa đơn, khoản hoàn; số tài khoản nhận hoàn; lý do bạn viết trong các đơn; ảnh phòng khi nhận, trả, kiểm tra và sửa chữa; họ tên, quan hệ và năm sinh của người thân bạn đăng ký ngày gia đình (tự xóa, mặc định sau 90 ngày).'],
   ['Để làm gì:', 'xếp phòng, thu và hoàn tiền, sửa chữa, giải quyết khiếu nại.'],
-  ['Ai xem được:', 'cán bộ KTX theo vai trò. Chỉ kế toán thấy đủ số tài khoản của bạn.'],
+  ['Ai xem được:', 'cán bộ KTX theo vai trò. Chỉ quản lý KTX thấy đủ số tài khoản của bạn.'],
   ['Giữ bao lâu:', 'số tài khoản nhận hoàn tự xóa sau khi không còn khoản nào cần hoàn một thời gian (mặc định 90 ngày). Phần còn lại giữ tới khi bạn xin xóa.'],
   ['Phần không xóa được:', 'hóa đơn và chứng từ tiền, lượt ở, các đơn đã gửi, ảnh làm bằng chứng, nhật ký hệ thống. Bản sao lưu cũ tự hết hạn sau 30 ngày.'],
   ['Quyền của bạn:', 'xem và tải dữ liệu của mình trên web, gửi yêu cầu xóa dữ liệu.'],

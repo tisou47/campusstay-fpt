@@ -75,7 +75,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         List<Long> refunds = jdbc.sql("SELECT id FROM refunds WHERE booking_id = ? ORDER BY id").param(ba).query(Long.class).list();
         assertThat(refunds).hasSize(1); // room fee only, no deposit since lát 23
         clock.set(Instant.parse("2026-12-12T03:00:00Z")); // ngày hoàn không được sau hôm nay (lát 23, lỗi 25)
-        call(accountant, "POST", "/admin/refunds/" + refunds.get(0) + "/refund", "{\"refundedOn\":\"2026-12-12\",\"reference\":\"UNC-9\"}")
+        call(manager, "POST", "/admin/refunds/" + refunds.get(0) + "/refund", "{\"refundedOn\":\"2026-12-12\",\"reference\":\"UNC-9\"}")
                 .andExpect(status().isOk());
         assertThat(at(progress(), "REFUNDED")).isEqualTo("2026-12-11T17:00:00Z");
     }
@@ -143,7 +143,7 @@ class RefundProgressIT extends SelfServiceTestBase {
         call(token(a), "GET", "/me/refunds", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].kind").value("DEPOSIT"))
                 .andExpect(jsonPath("$[0].bookingId").doesNotExist());
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].kind").value("DEPOSIT"));
     }
 

@@ -44,11 +44,11 @@ class AuditIT extends OperationsTestBase {
                         INSERT INTO refunds (student_id, booking_id, kind, amount, reason, created_at)
                         VALUES (?, ?, 'DEPOSIT', 500000, 'Hoàn cọc', now()) RETURNING id""")
                 .params(s, b).query(Long.class).single();
-        call(accountant, "POST", "/admin/refunds/" + refundId + "/refund",
+        call(manager, "POST", "/admin/refunds/" + refundId + "/refund",
                 "{\"refundedOn\":\"2026-12-09\",\"reference\":\"FT123\"}").andExpect(status().isOk());
         Map<String, Object> row = only("REFUND_MARKED");
         assertThat(row).containsEntry("target_type", "REFUND").containsEntry("target_id", String.valueOf(refundId));
-        assertThat((String) row.get("actor_roles")).contains("ACCOUNTANT");
+        assertThat((String) row.get("actor_roles")).contains("DORM_MANAGER");
     }
 
     @Test

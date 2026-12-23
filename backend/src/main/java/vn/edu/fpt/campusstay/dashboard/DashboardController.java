@@ -24,31 +24,31 @@ class DashboardController {
     }
 
     @GetMapping("/occupancy")
-    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
     DashboardService.Occupancy occupancy(@RequestParam(required = false) Long termId) {
         return dashboard.occupancy(termId);
     }
 
     @GetMapping("/applications")
-    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
     DashboardService.Applications applications(@RequestParam(required = false) Long termId) {
         return dashboard.applications(termId);
     }
 
     @GetMapping("/todo")
-    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('DORM_STAFF', 'DORM_MANAGER')")
     List<DashboardService.TodoItem> todo() {
         return dashboard.todo();
     }
 
     @GetMapping("/revenue")
-    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     DashboardService.Revenue revenue(@RequestParam(required = false) Long termId, @RequestParam(defaultValue = "6") int months) {
         return dashboard.revenue(termId, months);
     }
 
     @GetMapping("/debts")
-    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     DashboardService.DebtSummary debts(@RequestParam(required = false) Long termId, @RequestParam(required = false) String kind,
                                        @RequestParam(required = false) Boolean overdue,
                                        @RequestParam(required = false) Boolean staying,
@@ -57,7 +57,7 @@ class DashboardController {
     }
 
     @GetMapping("/debts.csv")
-    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     ResponseEntity<byte[]> debtsCsv(@RequestParam(required = false) Long termId, @RequestParam(required = false) String kind,
                                     @RequestParam(required = false) Boolean overdue,
                                     @RequestParam(required = false) Boolean staying) {

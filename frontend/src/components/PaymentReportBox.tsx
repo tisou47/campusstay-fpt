@@ -10,7 +10,7 @@ import { fmtDate, fmtDateTime } from '../pages/TermsPage'
 import { outside } from './LateRequestModal'
 import { useBusinessDay } from './StayModals'
 
-/** "I have transferred" under an invoice the student still owes: the button, then what the accountant said. */
+/** "I have transferred" under an invoice the student still owes: the button, then what the manager said. */
 export function PaymentReportBox({ invoice }: { invoice: Invoice }) {
   const [open, setOpen] = useState(false)
   const { report: r, canReport } = invoice
@@ -20,12 +20,12 @@ export function PaymentReportBox({ invoice }: { invoice: Invoice }) {
   return (
     <Space orientation="vertical" style={{ width: '100%' }}>
       {waiting && (
-        <Alert type="info" showIcon title="Đang chờ kế toán kiểm tra"
+        <Alert type="info" showIcon title="Đang chờ quản lý KTX kiểm tra"
           description={`Bạn báo đã chuyển ${formatVnd(r.amount)} ngày ${fmtDate(r.transferredOn)}.`
             + (invoice.kind === 'REGISTRATION' && invoice.payment && invoice.dueAt ? ` Suất phòng được giữ tới ${fmtDateTime(invoice.dueAt)}.` : '')} />
       )}
       {rejected && (
-        <Alert type="warning" showIcon title="Kế toán chưa thấy khoản bạn báo"
+        <Alert type="warning" showIcon title="Quản lý KTX chưa thấy khoản bạn báo"
           description={`Lý do: ${r.rejectReason}` + (!canReport ? '. Hãy mang biên lai tới văn phòng KTX.' : '')} />
       )}
       {canReport && <Button onClick={() => setOpen(true)}>Tôi đã chuyển khoản</Button>}
@@ -47,7 +47,7 @@ function ReportModal({ invoice, open, onClose }: { invoice: Invoice; open: boole
     mutationFn: (v: { amount: number; transferredOn: Dayjs; reference?: string }) => api<Invoice>(`/me/invoices/${invoice.id}/payment-report`,
       json('POST', { amount: v.amount, transferredOn: v.transferredOn.format('YYYY-MM-DD'), reference: v.reference?.trim() || null })),
     onSuccess: () => {
-      message.success('Đã báo cho kế toán')
+      message.success('Đã báo cho quản lý KTX')
       qc.invalidateQueries({ queryKey: ['me'] })
       onClose()
     },
@@ -57,7 +57,7 @@ function ReportModal({ invoice, open, onClose }: { invoice: Invoice; open: boole
     <Modal title="Báo đã chuyển khoản" open={open} onCancel={onClose} onOk={() => form.submit()} okText="Gửi báo cáo"
       confirmLoading={send.isPending} forceRender>
       <Typography.Paragraph type="secondary">
-        Chỉ báo sau khi đã chuyển. Báo cáo này không thay cho việc chuyển tiền: kế toán sẽ kiểm tra với ngân hàng.
+        Chỉ báo sau khi đã chuyển. Báo cáo này không thay cho việc chuyển tiền: quản lý KTX sẽ kiểm tra với ngân hàng.
       </Typography.Paragraph>
       <Form form={form} name="payment-report" layout="vertical" onFinish={(v) => send.mutate(v)}>
         <Form.Item name="amount" label="Số tiền đã chuyển" rules={[{ required: true, message: 'Nhập số tiền' }]}>
@@ -66,7 +66,7 @@ function ReportModal({ invoice, open, onClose }: { invoice: Invoice; open: boole
         <Form.Item name="transferredOn" label="Ngày chuyển" rules={[{ required: true, message: 'Chọn ngày chuyển' }]}>
           <DatePicker format="DD/MM/YYYY" disabledDate={outside(null, today)} />
         </Form.Item>
-        <Form.Item name="reference" label="Mã giao dịch ngân hàng (nếu có)" extra="Có trong biên lai của ứng dụng ngân hàng, giúp kế toán tìm nhanh hơn.">
+        <Form.Item name="reference" label="Mã giao dịch ngân hàng (nếu có)" extra="Có trong biên lai của ứng dụng ngân hàng, giúp quản lý KTX tìm nhanh hơn.">
           <Input maxLength={60} />
         </Form.Item>
       </Form>

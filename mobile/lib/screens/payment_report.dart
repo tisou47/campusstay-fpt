@@ -14,14 +14,14 @@ List<Widget> paymentReportRows(BuildContext context, StudentStore store, Invoice
     if (report?.status == 'WAITING') ...[
       Notice(
         NoticeKind.info,
-        'Đang chờ kế toán kiểm tra',
+        'Đang chờ quản lý KTX kiểm tra',
         description: 'Bạn báo đã chuyển ${formatVnd(report!.amount)} ngày ${formatDate(report.transferredOn)}.',
       ),
       if (invoice.applicationId != null && invoice.payment != null && invoice.dueAt != null)
         Text('Suất phòng được giữ tới ${formatVn(invoice.dueAt!)}'),
     ],
     if (report?.status == 'REJECTED' && owed) ...[
-      Notice(NoticeKind.warning, 'Kế toán chưa thấy khoản bạn báo', description: 'Lý do: ${report!.rejectReason}'),
+      Notice(NoticeKind.warning, 'Quản lý KTX chưa thấy khoản bạn báo', description: 'Lý do: ${report!.rejectReason}'),
       if (!invoice.canReport) const Text('Hãy mang biên lai tới văn phòng KTX.'),
     ],
     if (invoice.canReport)
@@ -90,7 +90,7 @@ class _PaymentReportScreenState extends State<PaymentReportScreen> {
         'transferredOn': _iso(_day),
         'reference': reference.isEmpty ? null : reference,
       }),
-      'Đã gửi báo cáo cho kế toán',
+      'Đã gửi báo cáo cho quản lý KTX',
     );
     if (sent && mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
   }
@@ -105,7 +105,7 @@ class _PaymentReportScreenState extends State<PaymentReportScreen> {
         loaded: true,
         children: () => [
           Text('Hóa đơn ${widget.invoice.code}, còn phải trả ${formatVnd(widget.invoice.remaining)}'),
-          const Text('Báo cáo này không thay cho việc chuyển tiền. Kế toán sẽ kiểm tra với ngân hàng.'),
+          const Text('Báo cáo này không thay cho việc chuyển tiền. Quản lý KTX sẽ kiểm tra với ngân hàng.'),
           TextField(
             key: const ValueKey('amount'),
             controller: _amount,

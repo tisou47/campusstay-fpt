@@ -17,7 +17,7 @@ export function StudentDetailPage() {
   const navigate = useNavigate()
   const canEdit = useHasRole('SUPER_ADMIN', 'DORM_MANAGER')
   const isManager = useHasRole('DORM_MANAGER')
-  const seesCredit = useHasRole('DORM_STAFF', 'DORM_MANAGER', 'ACCOUNTANT')
+  const seesCredit = useHasRole('DORM_STAFF', 'DORM_MANAGER')
   const [editing, setEditing] = useState<Student | null>(null)
   const student = useQuery({ queryKey: ['student', id], queryFn: () => api<Student>(`/admin/students/${id}`) })
   const s = student.data

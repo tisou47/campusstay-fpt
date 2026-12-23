@@ -45,14 +45,6 @@ class AdminMaintenanceIT extends MaintenanceTestBase {
     }
 
     @Test
-    void accountantForbidden() throws Exception {
-        long id = newRequest(livingStudent("SE190002", room101));
-        call(accountant, "GET", ADMIN, null).andExpect(status().isForbidden());
-        call(accountant, "GET", ADMIN + "/" + id, null).andExpect(status().isForbidden());
-        call(accountant, "POST", path(id, "take"), null).andExpect(status().isForbidden());
-    }
-
-    @Test
     void staffTakesOpen() throws Exception {
         long a = livingStudent("SE190003", room101);
         long id = newRequest(a);
@@ -89,7 +81,7 @@ class AdminMaintenanceIT extends MaintenanceTestBase {
         assertThat(notifications(a)).isEqualTo(2);
 
         call(staff, "POST", path(id, "assign"), "{\"assigneeId\":" + first.id() + "}").andExpect(status().isForbidden());
-        Staff acc = staffUser(Role.ACCOUNTANT);
+        Staff acc = staffUser(Role.SUPER_ADMIN);
         call(manager, "POST", path(id, "assign"), "{\"assigneeId\":" + acc.id() + "}").andExpect(status().isBadRequest());
         long studentUser = count("SELECT id FROM users WHERE student_id = ?", a);
         call(manager, "POST", path(id, "assign"), "{\"assigneeId\":" + studentUser + "}").andExpect(status().isBadRequest());

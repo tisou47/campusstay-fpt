@@ -274,7 +274,7 @@ class LateCheckInIT extends OperationsTestBase {
 
     @Test
     void roles() throws Exception {
-        call(accountant, "GET", "/admin/late-checkins?status=PENDING", null).andExpect(status().isForbidden());
+        call(token(student), "GET", "/admin/late-checkins?status=PENDING", null).andExpect(status().isForbidden());
         call(token(student), "POST", "/admin/late-checkins", body(booking, REASON, "2027-01-20")).andExpect(status().isForbidden());
         call(staff, "POST", "/admin/late-checkins", body(booking, REASON, "2027-01-20")).andExpect(status().isCreated());
         list("PENDING").andExpect(jsonPath("$[0].createdByStudent").value(false));

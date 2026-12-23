@@ -3,6 +3,7 @@ package vn.edu.fpt.campusstay.familyday;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.edu.fpt.campusstay.auth.Role;
 
 import java.time.Instant;
 
@@ -79,7 +80,7 @@ class GuestDeskIT extends FamilyDayTestBase {
         assertThat(count("SELECT count(*) FROM audit_log WHERE action IN ('GUEST_CHECK_IN', 'GUEST_CHECK_OUT')")).isEqualTo(2);
         assertThat(count("SELECT count(*) FROM audit_log WHERE audit_log::text LIKE '%Hoa%'")).isZero();
         desk(99999, "check-out").andExpect(status().isNotFound());
-        desk(accountant, mum, "check-out").andExpect(status().isForbidden());
+        desk(bearer(Role.SUPER_ADMIN), mum, "check-out").andExpect(status().isForbidden());
         desk(token(a), mum, "check-out").andExpect(status().isForbidden());
     }
 

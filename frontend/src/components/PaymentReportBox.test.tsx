@@ -62,7 +62,7 @@ test('báo đã chuyển: điền sẵn số còn thiếu và hôm nay, gửi đ
 
 test('đang chờ: ghi khoản đã báo và hạn giữ suất, không còn nút', async () => {
   await show({ ...OWED, report: WAITING, canReport: false })
-  expect(text()).toContain('Đang chờ kế toán kiểm tra')
+  expect(text()).toContain('Đang chờ quản lý KTX kiểm tra')
   expect(text()).toContain('09/12/2026')
   expect(text()).toContain('Suất phòng được giữ tới')
   expect(button('Tôi đã chuyển khoản')).toBeUndefined()

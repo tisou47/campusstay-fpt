@@ -60,7 +60,7 @@ class AuditApiIT extends OperationsTestBase {
             call(t, "GET", LOG + "/check", null).andExpect(status().is2xxSuccessful());
             call(t, "POST", LOG + "/check", null).andExpect(status().isOk());
         }
-        for (String t : new String[] {staff, accountant, bearer(Role.STUDENT)}) {
+        for (String t : new String[] {staff, bearer(Role.STUDENT)}) {
             call(t, "GET", LOG, null).andExpect(status().isForbidden());
             call(t, "GET", LOG + "/check", null).andExpect(status().isForbidden());
             call(t, "POST", LOG + "/check", null).andExpect(status().isForbidden());
@@ -159,10 +159,8 @@ class AuditApiIT extends OperationsTestBase {
                 .andExpect(jsonPath("$[0].key").value("AUDIT_BROKEN"))
                 .andExpect(jsonPath("$[0].label").value("Nhật ký kiểm toán bị sửa"))
                 .andExpect(jsonPath("$[0].count").value(1)).andExpect(jsonPath("$[0].link").value("/audit-log"));
-        for (String t : new String[] {staff, accountant}) {
-            call(t, "GET", "/dashboard/todo", null).andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].key", not(hasItem("AUDIT_BROKEN"))));
-        }
+        call(staff, "GET", "/dashboard/todo", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].key", not(hasItem("AUDIT_BROKEN"))));
         tamper("UPDATE audit_log SET reason = NULL");
         call(manager, "POST", LOG + "/check", null).andExpect(jsonPath("$.passed").value(true));
         call(manager, "GET", "/dashboard/todo", null).andExpect(jsonPath("$[*].key", not(hasItem("AUDIT_BROKEN"))));

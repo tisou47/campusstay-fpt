@@ -50,7 +50,6 @@ class DemoScriptIT extends IntegrationTest {
 
     String manager;
     String staff;
-    String accountant;
 
     // ---------------------------------------------------------------- helpers (HTTP only)
 
@@ -144,7 +143,6 @@ class DemoScriptIT extends IntegrationTest {
     void demoScript_steps2to10_throughTheApiOnly() throws Exception {
         manager = bearer(Role.DORM_MANAGER);
         staff = bearer(Role.DORM_STAFF);
-        accountant = bearer(Role.ACCOUNTANT);
         assertThat(today()).isEqualTo(LocalDate.of(2026, 11, 3));
 
         String terms = ok(manager, "GET", "/admin/terms", null);
@@ -157,7 +155,7 @@ class DemoScriptIT extends IntegrationTest {
         String occ = ok(manager, "GET", "/dashboard/occupancy", null);
         assertThat(id(occ, "$.term.id")).isEqualTo(fall);
         assertThat(id(occ, "$.total.checkedIn")).isEqualTo(30);
-        BigDecimal springRevenue0 = money(ok(accountant, "GET", "/dashboard/revenue?termId=" + spring, null), "$.total");
+        BigDecimal springRevenue0 = money(ok(manager, "GET", "/dashboard/revenue?termId=" + spring, null), "$.total");
         assertThat(springRevenue0).isPositive();
 
         // Step 2 — sv001 logs in by OTP, renews the same bed, pays.
@@ -210,7 +208,7 @@ class DemoScriptIT extends IntegrationTest {
         // term is billed once, at step 6b).
         advanceDays(25);
         assertThat(today()).isEqualTo(LocalDate.of(2026, 12, 1));
-        long period = id(ok(accountant, "POST", "/admin/utility-periods", "{\"month\":\"2026-11-01\"}"), "$.id");
+        long period = id(ok(manager, "POST", "/admin/utility-periods", "{\"month\":\"2026-11-01\"}"), "$.id");
         String report = importReadings(period, "chi-so-dien-nuoc-thang-11-2026.csv");
         assertThat(JsonPath.<List<Object>>read(report, "$.errors")).isEmpty();
         assertThat(id(report, "$.saved")).isEqualTo(8);
@@ -236,14 +234,14 @@ class DemoScriptIT extends IntegrationTest {
         // Step 6b (lát 24) — Fall's last month has ended: December's readings, then the term's run (plan, Task 8).
         assertThat(JsonPath.<List<String>>read(ok(staff, "GET", "/dashboard/todo", null), "$[?(@.key == 'UTILITY_UNISSUED')].label"))
                 .containsExactly("Điện nước kỳ Fall2026 chưa phát hành");
-        long december = id(ok(accountant, "POST", "/admin/utility-periods", "{\"month\":\"2026-12-01\"}"), "$.id");
+        long december = id(ok(manager, "POST", "/admin/utility-periods", "{\"month\":\"2026-12-01\"}"), "$.id");
         assertThat(id(importReadings(december, "chi-so-dien-nuoc-thang-12-2026.csv"), "$.saved")).isEqualTo(8);
-        long run = id(ok(accountant, "POST", "/admin/utility-runs", "{\"termId\":" + fall + "}"), "$.id");
-        String previewed = ok(accountant, "POST", "/admin/utility-runs/" + run + "/preview", null);
+        long run = id(ok(manager, "POST", "/admin/utility-runs", "{\"termId\":" + fall + "}"), "$.id");
+        String previewed = ok(manager, "POST", "/admin/utility-runs/" + run + "/preview", null);
         assertThat(money(previewed, "$.totalAmount")).isEqualByComparingTo("12382000");
         assertThat(id(previewed, "$.roomsOver")).isEqualTo(8);
         assertThat(id(previewed, "$.invoiceCount")).isEqualTo(30);
-        ok(accountant, "POST", "/admin/utility-runs/" + run + "/issue", null);
+        ok(manager, "POST", "/admin/utility-runs/" + run + "/issue", null);
         assertThat(utilityOf("sv004", run)).isEqualByComparingTo("691500");
         assertThat(utilityOf("sv003", run)).isEqualByComparingTo("245150");
         assertThat(jdbc.sql("""
@@ -274,7 +272,7 @@ class DemoScriptIT extends IntegrationTest {
                         SELECT b.status FROM bookings b JOIN students s ON s.id = b.student_id JOIN academic_terms t ON t.id = b.term_id
                         WHERE t.code = 'SPRING_2027' AND s.student_code IN ('AI200031', 'IA170032', 'GD180033', 'MC190034')""")
                 .query(String.class).list()).hasSize(4).containsOnly("NO_SHOW");
-        String queue = ok(accountant, "GET", "/admin/refund-queue", null);
+        String queue = ok(manager, "GET", "/admin/refund-queue", null);
         assertThat(JsonPath.<List<Object>>read(queue, "$[?(@.studentCode == 'AI200031')]")).isEmpty(); // REFUND_PERCENT_NO_SHOW 0
 
         // Step 10 — sv004 checks out with a missing lamp: the damage and the overstay are each invoiced in full (lát 23).
@@ -303,15 +301,15 @@ class DemoScriptIT extends IntegrationTest {
         assertThat(id(occ, "$.term.id")).isEqualTo(spring);
         assertThat(id(occ, "$.total.checkedIn")).isEqualTo(2); // sv001 rolled over + sv035
         assertThat(id(occ, "$.total.assigned")).isZero();
-        String revenue = ok(accountant, "GET", "/dashboard/revenue", null);
+        String revenue = ok(manager, "GET", "/dashboard/revenue", null);
         // Spring cash: the seeded fees + sv001's renewal (R4_AC 2.500.000) + sv035's room fee (2.000.000).
         assertThat(money(revenue, "$.total")).isEqualByComparingTo(springRevenue0.add(new BigDecimal(4_500_000)));
         assertThat(money(revenue, "$.byKind.ROOM_DIFF")).isZero(); // invoiced, not paid
         // Slice 14: Fall's utility bill is still owed and the OVERSTAY invoice is open; neither is Fall revenue yet.
-        String fallRevenue = ok(accountant, "GET", "/dashboard/revenue?termId=" + fall, null);
+        String fallRevenue = ok(manager, "GET", "/dashboard/revenue?termId=" + fall, null);
         assertThat(money(fallRevenue, "$.byKind.UTILITY")).isZero();
         assertThat(money(fallRevenue, "$.byKind.OVERSTAY")).isZero();
-        String debts = ok(accountant, "GET", "/dashboard/debts?overdue=true", null);
+        String debts = ok(manager, "GET", "/dashboard/debts?overdue=true", null);
         assertThat(JsonPath.<List<Number>>read(debts, "$.debtors.items[?(@.studentCode == 'SE200035')].amount"))
                 .singleElement().satisfies(a -> assertThat(new BigDecimal(a.toString())).isEqualByComparingTo(diff));
         String todo = ok(staff, "GET", "/dashboard/todo", null);

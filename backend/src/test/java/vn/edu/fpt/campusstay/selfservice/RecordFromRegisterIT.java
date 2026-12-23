@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 
@@ -90,7 +91,7 @@ class RecordFromRegisterIT extends SelfServiceTestBase {
                 .andExpect(jsonPath("$[0].condition").value("OK"));
         checkIn(staff, ba, allOk(), null).andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("UNKNOWN_ITEM"));
         checkIn(staff, ba, without(allOk(), "AIR_CON"), null).andExpect(status().isOk());
-        call(accountant, "GET", "/admin/bookings/" + ba + "/inspection-items", null).andExpect(status().isForbidden());
+        call(bearer(Role.SUPER_ADMIN), "GET", "/admin/bookings/" + ba + "/inspection-items", null).andExpect(status().isForbidden());
         call(staff, "GET", "/admin/bookings/999999/inspection-items", null).andExpect(status().isNotFound());
     }
 

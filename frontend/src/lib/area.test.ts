@@ -7,6 +7,6 @@ describe('homeOf', () => {
   })
 
   test('staff land on the staff home', () => {
-    expect(homeOf({ roles: ['DORM_MANAGER', 'ACCOUNTANT'] })).toBe('/')
+    expect(homeOf({ roles: ['DORM_MANAGER'] })).toBe('/')
   })
 })

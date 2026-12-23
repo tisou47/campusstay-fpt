@@ -811,7 +811,7 @@ class LateCheckIn {
   final String? decisionNote;
 }
 
-/// "Tôi đã chuyển khoản": what the student reported and what the accountant found.
+/// "Tôi đã chuyển khoản": what the student reported and what the manager found.
 class PaymentReport {
   PaymentReport.fromJson(Json j)
     : status = j['status'],

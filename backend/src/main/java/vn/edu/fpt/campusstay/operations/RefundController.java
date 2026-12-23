@@ -19,7 +19,7 @@ import vn.edu.fpt.campusstay.payment.AdminPaymentController.RefundRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** "Cần hoàn" (spec slice 7 §9): any staff member reads; the accountant and the manager record refunds. */
+/** "Cần hoàn" (spec slice 7 §9): any staff member reads; the manager records refunds. */
 @RestController
 @RequestMapping("/api/v1/admin")
 public class RefundController {
@@ -36,14 +36,14 @@ public class RefundController {
     }
 
     @GetMapping("/refund-queue.csv")
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     ResponseEntity<byte[]> queueCsv() {
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"can-hoan.csv\"").body(refunds.queueCsv());
     }
 
     @PostMapping("/refunds/{id}/refund")
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     RefundService.RefundView refund(@PathVariable long id, @Valid @RequestBody RefundRequest r) {
         return refunds.markRefunded(id, r.refundedOn(), r.reference(), r.note());
     }
@@ -51,7 +51,7 @@ public class RefundController {
     public record BounceRequest(@NotBlank @Size(max = 500) String reason) {}
 
     @PostMapping("/refunds/{id}/bounce")
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     RefundService.RefundView bounce(@PathVariable long id, @Valid @RequestBody BounceRequest r) {
         return refunds.bounce(id, r.reason());
     }

@@ -229,7 +229,7 @@ class AnnouncementIT extends OperationsTestBase {
     @Test
     void onlyTheManager() throws Exception {
         String student = token(student("SE180001", Gender.MALE));
-        for (String other : List.of(staff, accountant, student)) {
+        for (String other : List.of(staff, student)) {
             call(other, "GET", ADMIN, null).andExpect(status().isForbidden());
             call(other, "POST", ADMIN, post("ALL", "null", "t", "")).andExpect(status().isForbidden());
         }

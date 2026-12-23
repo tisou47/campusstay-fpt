@@ -17,7 +17,7 @@ import { monthLabel } from '../lib/readings'
 type Missing = { buildingCode: string; roomNumber: string; month: string }
 
 /**
- * Lát 24: months are opened for readings; once a term's last month has ended the accountant opens the term's run,
+ * Lát 24: months are opened for readings; once a term's last month has ended the manager opens the term's run,
  * previews the split per room and student, then issues the UTILITY invoices.
  */
 export function UtilityPeriodsPage() {
@@ -37,7 +37,7 @@ export function UtilityPeriodsPage() {
 function MonthsTab() {
   const qc = useQueryClient()
   const onError = useApiError()
-  const canOpen = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const canOpen = useHasRole('DORM_MANAGER')
   const [month, setMonth] = useState<Dayjs | null>(null)
   const periods = useQuery({ queryKey: ['utility-periods'], queryFn: () => api<UtilityPeriod[]>('/admin/utility-periods') })
   const open = useMutation({
@@ -78,8 +78,7 @@ function RunsTab() {
   const qc = useQueryClient()
   const onError = useApiError()
   const { message } = App.useApp()
-  const canOpen = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
-  const canIssue = useHasRole('ACCOUNTANT')
+  const canOpen = useHasRole('DORM_MANAGER')
   const [selected, setSelected] = useState<number>()
   const [termId, setTermId] = useState<number>()
   const [room, setRoom] = useState<UtilityRoomResult | null>(null)
@@ -166,7 +165,7 @@ function RunsTab() {
       {run && (
         <Card
           title={`Điện nước kỳ ${run.termName}`}
-          extra={canIssue && run.status !== 'ISSUED' && (
+          extra={canOpen && run.status !== 'ISSUED' && (
             <Space>
               <Button loading={preview.isPending} onClick={() => preview.mutate(run.id)}>
                 {run.status === 'PREVIEWED' ? 'Xem trước lại' : 'Xem trước'}

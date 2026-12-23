@@ -34,12 +34,12 @@ const RESULT_TONE: Record<PaymentTransaction['result'], Tone> = { MATCHED: 'succ
 const resultOptions = Object.entries(TRANSACTION_RESULT).map(([value, r]) => ({ value, label: r.label }))
 const invoiceStatusOptions = Object.entries(INVOICE_STATUS).map(([value, s]) => ({ value, label: s.label }))
 
-/** The accountant's screen: incoming transfers, refunds to make, invoices. Other staff only read. */
+/** The manager's money screen: incoming transfers, refunds to make, invoices. Other staff only read. */
 export function PaymentsPage() {
   const [invoiceId, setInvoiceId] = useState<number | null>(null)
   const [params] = useSearchParams()
   // The API answers 403 to the other roles.
-  const reconciles = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const reconciles = useHasRole('DORM_MANAGER')
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <PageHeader title="Thanh toán" />
@@ -59,7 +59,7 @@ export function PaymentsPage() {
 }
 
 function TransactionsTab({ onInvoice }: { onInvoice: (id: number) => void }) {
-  const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
+  const canEdit = useHasRole('DORM_MANAGER')
   const [filters, setFilters] = useState<Record<string, string | undefined>>({})
   const [page, setPage] = useState(0)
   const [matching, setMatching] = useState<PaymentTransaction | null>(null)
@@ -274,7 +274,7 @@ function InvoiceDrawer({ id, onClose }: { id: number | null; onClose: () => void
     enabled: id !== null,
   })
   const invoice = id !== null && data?.id === id ? data : null
-  const canEdit = useHasRole('ACCOUNTANT', 'SUPER_ADMIN')
+  const canEdit = useHasRole('DORM_MANAGER', 'SUPER_ADMIN')
   const [writingOff, setWritingOff] = useState(false)
   return (
     <Drawer title={invoice ? `Hóa đơn ${invoice.code} — ${invoice.fullName} (${invoice.studentCode})` : 'Hóa đơn'} open={id !== null} onClose={onClose} size={640}>
@@ -336,8 +336,7 @@ function WriteOffModal({ invoice, onClose }: { invoice: Invoice | null; onClose:
 
 /** "Cần hoàn": transfers to send back (slice 4) and refunds from check-out, no-show, transfers (slice 7), one list. */
 function RefundQueueTab() {
-  const canEdit = useHasRole('ACCOUNTANT', 'DORM_MANAGER')
-  const accountant = useHasRole('ACCOUNTANT')
+  const canEdit = useHasRole('DORM_MANAGER')
   const [refunding, setRefunding] = useState<RefundQueueItem | null>(null)
   const [bouncing, setBouncing] = useState<RefundQueueItem | null>(null)
   const [missingOnly, setMissingOnly] = useState(false)
@@ -349,7 +348,7 @@ function RefundQueueTab() {
     <>
       <Space style={{ marginBottom: 12 }}>
         <Checkbox checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)}>Chỉ khoản thiếu số tài khoản</Checkbox>
-        {accountant && <Button onClick={() => download('/admin/refund-queue.csv', 'can-hoan.csv')}>Xuất CSV</Button>}
+        {canEdit && <Button onClick={() => download('/admin/refund-queue.csv', 'can-hoan.csv')}>Xuất CSV</Button>}
       </Space>
       <QueryState query={queue} errorText="Không tải được hàng chờ hoàn tiền.">
         {(data) => (
@@ -379,7 +378,7 @@ function RefundQueueTab() {
           },
           {
             title: 'Tài khoản nhận', key: 'account', ellipsis: true,
-            // Spec 6.1: the API already masks the number for every role but the accountant.
+            // Spec 6.1: the API already masks the number for every role but the manager.
             render: (_: unknown, r: RefundQueueItem) => (r.missingAccount
               ? <StatusTag tone="error">Thiếu số tài khoản</StatusTag>
               : `${r.bankBin} · ${r.accountNo} · ${r.holderName}`),

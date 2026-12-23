@@ -170,7 +170,7 @@ function Refunds() {
                   <Typography.Text strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatVnd(r.amount)}</Typography.Text>
                   {r.refundedAt
                     ? <StatusTag tone="success">Đã hoàn {fmtDate(r.refundedAt)}</StatusTag>
-                    : <StatusTag tone="warning">Chờ kế toán chuyển</StatusTag>}
+                    : <StatusTag tone="warning">Chờ quản lý KTX chuyển</StatusTag>}
                 </Flex>
                 <Typography.Text type="secondary" style={{ fontSize: 13 }}>
                   {REFUND_KIND[r.kind] ?? r.kind}{r.reason ? ` · ${r.reason}` : ''}

@@ -101,7 +101,7 @@ class StaffTaskIT extends SelfServiceTestBase {
                 .andExpect(jsonPath("$[0].studentCode").value("SE130001"))
                 .andExpect(jsonPath("$[0].roomLabel").value("DOM_A-101"))
                 .andExpect(jsonPath("$[1].overdue").value(false));
-        call(accountant, "GET", "/admin/tasks?buildingId=" + otherBuilding, null)
+        call(manager, "GET", "/admin/tasks?buildingId=" + otherBuilding, null)
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].type").value("DOOR_CODE"));
         call(staff, "GET", "/admin/tasks?type=ROOM_CHECK", null).andExpect(jsonPath("$.length()").value(1));
         call(staff, "GET", "/admin/tasks?overdue=true", null).andExpect(jsonPath("$.length()").value(1));

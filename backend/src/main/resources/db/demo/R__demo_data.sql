@@ -153,13 +153,13 @@ WHERE s.email LIKE '%@demo.campusstay.local'
   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.student_id = s.id)
 ON CONFLICT DO NOTHING;
 
--- Lát 22: ba tài khoản nhân viên theo vai trò, để demo "kế toán không làm được việc của quầy". KHÔNG có mật khẩu
+-- Lát 22: tài khoản nhân viên theo vai trò, để demo phân quyền; hai quản lý vì không ai tự đóng khoản mình ghi tay. KHÔNG có mật khẩu
 -- (site public, không mật khẩu nào nằm trong repo): quản trị bấm "Đặt lại mật khẩu", thư tới Mailpit trên máy dev.
 INSERT INTO users (email, roles, full_name, enabled)
 SELECT v.email, v.roles, v.full_name, TRUE
 FROM (VALUES ('quay@campusstay.test', ARRAY['DORM_STAFF'], 'Nguyễn Thị Quầy'),
              ('quanly@campusstay.test', ARRAY['DORM_MANAGER'], 'Trần Văn Quản'),
-             ('ketoan@campusstay.test', ARRAY['ACCOUNTANT'], 'Lê Thị Toán'),
+             ('quanly2@campusstay.test', ARRAY['DORM_MANAGER'], 'Lê Thị Minh'),
              ('quay2@campusstay.test', ARRAY['DORM_STAFF'], 'Phạm Văn Chiều')) AS v (email, roles, full_name)
 WHERE NOT EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = v.email);
 

@@ -25,7 +25,7 @@ beforeEach(() => {
   const media = { matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }
   vi.stubGlobal('matchMedia', () => media)
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['ACCOUNTANT'] } } as unknown as ReturnType<typeof useAuth>)
+  vi.mocked(useAuth).mockReturnValue({ user: { roles: ['DORM_MANAGER'] } } as unknown as ReturnType<typeof useAuth>)
   vi.mocked(api).mockImplementation(async (path: string) => {
     if (path === '/admin/refund-queue') return [line(1, true), line(2, false)]
     if (path === '/clock') return { now: '2026-12-09T03:00:00Z', zone: 'Asia/Ho_Chi_Minh', demo: false, offsetSeconds: 0 }

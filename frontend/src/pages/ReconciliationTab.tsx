@@ -11,7 +11,6 @@ import {
   type ReconciliationRun,
   type ReconciliationStatus,
 } from '../api/types'
-import { useHasRole } from '../auth/useHasRole'
 import { InvoiceSearchSelect } from '../components/InvoiceSearchSelect'
 import { useBusinessDay } from '../components/StayModals'
 import { DataTable } from '../components/ui/DataTable'
@@ -158,7 +157,6 @@ function UploadBox({ onDone }: { onDone: (id: number) => void }) {
 }
 
 function RunView({ detail: { run, items } }: { detail: ReconciliationDetail }) {
-  const accountant = useHasRole('ACCOUNTANT')
   const [recording, setRecording] = useState<ReconciliationItem | null>(null)
   const [closing, setClosing] = useState<ReconciliationItem | null>(null)
   // A day with no money in is normal, so a short file only may explain a "not in the bank" line (plan decision 3).
@@ -219,7 +217,7 @@ function RunView({ detail: { run, items } }: { detail: ReconciliationDetail }) {
             render: (_: unknown, i) => (i.status === 'OPEN'
               ? (
                 <Space wrap size="small">
-                  {accountant && i.kind === 'MISSING' && i.bankReference && <Button size="small" onClick={() => setRecording(i)}>Ghi vào hóa đơn</Button>}
+                  {i.kind === 'MISSING' && i.bankReference && <Button size="small" onClick={() => setRecording(i)}>Ghi vào hóa đơn</Button>}
                   <Button size="small" disabled={i.own} onClick={() => setClosing(i)}>Đóng</Button>
                   {i.own && <Typography.Text type="secondary" style={{ fontSize: 13 }}>Bạn đã ghi tay khoản này, người khác phải kiểm tra và đóng</Typography.Text>}
                 </Space>

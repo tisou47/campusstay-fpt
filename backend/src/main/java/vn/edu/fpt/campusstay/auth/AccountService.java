@@ -28,7 +28,7 @@ import java.util.Set;
 @Service
 public class AccountService {
 
-    static final Set<Role> STAFF_ROLES = EnumSet.of(Role.DORM_STAFF, Role.DORM_MANAGER, Role.ACCOUNTANT, Role.SUPER_ADMIN);
+    static final Set<Role> STAFF_ROLES = EnumSet.of(Role.DORM_STAFF, Role.DORM_MANAGER, Role.SUPER_ADMIN);
 
     public record AccountView(long id, String email, String fullName, Set<Role> roles, boolean enabled,
                               boolean passwordChangeRequired, Instant lastLoginAt) {

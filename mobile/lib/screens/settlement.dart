@@ -213,7 +213,7 @@ class _Progress extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(label(s)),
-                    // The accountant enters the day of the transfer, not the time.
+                    // The manager enters the day of the transfer, not the time.
                     if (s.at != null) Text(s.code == 'REFUNDED' ? formatVn(s.at!).split(' ').first : formatVn(s.at!)),
                   ],
                 ),

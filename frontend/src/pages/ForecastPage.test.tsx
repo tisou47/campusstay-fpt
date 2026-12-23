@@ -121,8 +121,8 @@ test('AI: có nhận xét thì hiện kèm nhãn; không có hoặc lỗi thì b
   expect(text()).not.toContain('Nên chuẩn bị')
 })
 
-test('kế toán xem được nhưng không có nút sửa', async () => {
-  roles.mine = ['ACCOUNTANT']
+test('không phải quản lý thì không có nút sửa', async () => {
+  roles.mine = ['DORM_STAFF']
   await open()
   expect(button('Nhận xét bằng AI')).toBeDefined()
   for (const b of ['Thêm kỳ cũ', 'Sửa Spring2026', 'Xóa Spring2026']) expect(button(b)).toBeUndefined()

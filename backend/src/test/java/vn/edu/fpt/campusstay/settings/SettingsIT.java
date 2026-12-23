@@ -26,24 +26,24 @@ class SettingsIT extends IntegrationTest {
     @Autowired
     JdbcClient jdbc;
 
-    String accountant;
+    String manager;
 
     @BeforeEach
     void resetToDefaults() {
         for (SettingKey key : SettingKey.values()) {
             jdbc.sql("UPDATE system_settings SET value = ? WHERE key = ?").params(key.defaultValue(), key.name()).update();
         }
-        accountant = bearer(Role.ACCOUNTANT);
+        manager = bearer(Role.DORM_MANAGER);
     }
 
     private ResultActions putSettings(String json) throws Exception {
-        return mvc.perform(put("/api/v1/admin/settings").header("Authorization", accountant)
+        return mvc.perform(put("/api/v1/admin/settings").header("Authorization", manager)
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     @Test
     void defaultsInsertedOnStartup() throws Exception {
-        mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
+        mvc.perform(get("/api/v1/admin/settings").header("Authorization", manager))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(34)))
                 .andExpect(jsonPath("$[0].key").value("ELEC_PRICE_PER_KWH"))
@@ -117,7 +117,7 @@ class SettingsIT extends IntegrationTest {
 
     @Test
     void studentCodePattern_isText() throws Exception {
-        mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
+        mvc.perform(get("/api/v1/admin/settings").header("Authorization", manager))
                 .andExpect(jsonPath("$[?(@.key=='STUDENT_CODE_PATTERN')].type").value(contains("TEXT")))
                 .andExpect(jsonPath("$[?(@.key=='STUDENT_CODE_PATTERN')].value").value(contains("^[A-Z]{2}\\d{6}$")));
         assertThat(settings.getString(SettingKey.STUDENT_CODE_PATTERN)).isEqualTo("^[A-Z]{2}\\d{6}$");
@@ -147,7 +147,7 @@ class SettingsIT extends IntegrationTest {
 
     @Test
     void bankSettings_areFinanceText_andValidated() throws Exception {
-        mvc.perform(get("/api/v1/admin/settings").header("Authorization", accountant))
+        mvc.perform(get("/api/v1/admin/settings").header("Authorization", manager))
                 .andExpect(jsonPath("$[?(@.key=='BANK_BIN')].value").value(contains("970422")))
                 .andExpect(jsonPath("$[?(@.key=='BANK_BIN')].group").value(contains("FINANCE")))
                 .andExpect(jsonPath("$[?(@.key=='BANK_ACCOUNT_NO')].value").value(contains("0000000000")))

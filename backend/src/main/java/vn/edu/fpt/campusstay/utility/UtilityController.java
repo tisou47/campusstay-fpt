@@ -33,7 +33,7 @@ public class UtilityController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     UtilityPeriodService.PeriodView create(@Valid @RequestBody CreateRequest r) {
         return periods.create(r.month());
     }

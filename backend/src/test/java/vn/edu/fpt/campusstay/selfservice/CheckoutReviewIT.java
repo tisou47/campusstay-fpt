@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.jobs.JobRunner;
 import vn.edu.fpt.campusstay.registration.ConcurrencyIT;
@@ -121,7 +122,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
     @Test
     void confirmProducesStatement() throws Exception {
         selfCheckOut();
-        call(accountant, "GET", "/admin/bookings/" + booking + "/checkout-review", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/bookings/" + booking + "/checkout-review", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.booking.status").value("CHECKOUT_PENDING"))
                 .andExpect(jsonPath("$.checkIn.kind").value("CHECK_IN"))
                 .andExpect(jsonPath("$.checkOut.submittedByRole").value("STUDENT"))
@@ -211,7 +212,7 @@ class CheckoutReviewIT extends SelfServiceTestBase {
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("DAMAGE_REASON_REQUIRED"));
         assertThat(bookingStatus(booking)).isEqualTo("CHECKOUT_PENDING");
         assertThat(count("SELECT count(*) FROM checkout_reviews")).isZero();
-        call(accountant, "POST", "/admin/bookings/" + booking + "/checkout-review", review(Map.of(), List.of(), null))
+        call(bearer(Role.SUPER_ADMIN), "POST", "/admin/bookings/" + booking + "/checkout-review", review(Map.of(), List.of(), null))
                 .andExpect(status().isForbidden());
     }
 

@@ -18,7 +18,7 @@ import vn.edu.fpt.campusstay.common.PageResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** The accountant's screen (spec slice 4 §7). Any staff member reads; matching and refunds are for the accountant and the manager. */
+/** The manager's money screen (spec slice 4 §7). Any staff member reads; matching and refunds are for the manager. */
 @RestController
 @RequestMapping("/api/v1/admin")
 public class AdminPaymentController {
@@ -52,13 +52,13 @@ public class AdminPaymentController {
     }
 
     @PostMapping("/payments/transactions/{id}/match")
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     InvoiceService.TransactionView match(@PathVariable long id, @Valid @RequestBody MatchRequest r) {
         return payments.match(id, r.invoiceId());
     }
 
     @PostMapping("/payments/transactions/{id}/refund")
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     InvoiceService.TransactionView refund(@PathVariable long id, @Valid @RequestBody RefundRequest r) {
         return payments.markRefunded(id, r.refundedOn(), r.reference(), r.note());
     }
@@ -81,7 +81,7 @@ public class AdminPaymentController {
 
     /** Lát 23 (BR-BT-06): give up a debt nobody will pay. */
     @PostMapping("/invoices/{id}/write-off")
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'SUPER_ADMIN')")
     InvoiceService.InvoiceView writeOff(@PathVariable long id, @Valid @RequestBody WriteOffInput r) {
         return invoices.writeOff(id, r.reason());
     }

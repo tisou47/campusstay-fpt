@@ -23,7 +23,7 @@ public class ForecastCommentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('DORM_MANAGER', 'ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     CommentView write() {
         return new CommentView(comments.write(forecasts.view()).orElse(null));
     }

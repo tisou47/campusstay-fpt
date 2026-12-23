@@ -50,7 +50,7 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
     void onlyManager() throws Exception {
         long a = living("SE200001", room101);
         long id = sendMove(a, null);
-        for (String t : List.of(staff, accountant, token(a))) {
+        for (String t : List.of(staff, token(a))) {
             call(t, "GET", ADMIN, null).andExpect(status().isForbidden());
             call(t, "GET", admin(id), null).andExpect(status().isForbidden());
             call(t, "POST", admin(id) + "/approve", "{\"bedSpaceId\":1}").andExpect(status().isForbidden());

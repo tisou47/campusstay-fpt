@@ -139,7 +139,7 @@ class Round2TermIT extends RegistrationTestBase {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Role.class, names = {"DORM_STAFF", "ACCOUNTANT"})
+    @EnumSource(value = Role.class, names = {"DORM_STAFF", "SUPER_ADMIN"})
     void onlyManager(Role role) throws Exception {
         call(bearer(role), "PUT", "/admin/terms/" + spring + "/round2", """
                 {"openAt":"%s","closeAt":"%s","moveInOn":"%s"}""".formatted(OPEN, CLOSE, MOVE_IN)).andExpect(status().isForbidden());

@@ -38,7 +38,7 @@ void main() {
   testWidgets('máy chủ cũ không gửi canReport, report: không hiện gì mới', (tester) async {
     await open(tester);
     expect(find.text('Tôi đã chuyển khoản'), findsNothing);
-    expect(find.textContaining('kế toán'), findsNothing);
+    expect(find.textContaining('quản lý KTX'), findsNothing);
   });
 
   testWidgets('báo đã chuyển: số tiền điền sẵn, ngày mặc định hôm nay theo giờ máy chủ, không chọn được ngày sau', (
@@ -47,7 +47,7 @@ void main() {
     await open(tester, {'canReport': true, 'report': null});
     await tapText(tester, 'Tôi đã chuyển khoản');
     expect(
-      find.text('Báo cáo này không thay cho việc chuyển tiền. Kế toán sẽ kiểm tra với ngân hàng.'),
+      find.text('Báo cáo này không thay cho việc chuyển tiền. Quản lý KTX sẽ kiểm tra với ngân hàng.'),
       findsOneWidget,
     );
     expect(tester.widget<TextField>(find.byKey(const ValueKey('amount'))).controller!.text, '2500000');
@@ -97,7 +97,7 @@ void main() {
 
   testWidgets('đang chờ: số tiền, ngày chuyển và suất được giữ tới hạn', (tester) async {
     await open(tester, {'canReport': false, 'report': report('WAITING')});
-    expect(find.text('Đang chờ kế toán kiểm tra'), findsOneWidget);
+    expect(find.text('Đang chờ quản lý KTX kiểm tra'), findsOneWidget);
     expect(find.textContaining('2.500.000'), findsWidgets);
     expect(find.textContaining('02/11/2026'), findsOneWidget);
     expect(find.text('Suất phòng được giữ tới 04/11/2026 08:00'), findsOneWidget);
@@ -106,7 +106,7 @@ void main() {
 
   testWidgets('đang chờ nhưng đơn đã hết hạn: không nói suất còn được giữ', (tester) async {
     await open(tester, {'status': 'CANCELLED', 'payment': null, 'canReport': false, 'report': report('WAITING')});
-    expect(find.text('Đang chờ kế toán kiểm tra'), findsOneWidget);
+    expect(find.text('Đang chờ quản lý KTX kiểm tra'), findsOneWidget);
     expect(find.textContaining('Suất phòng được giữ'), findsNothing);
   });
 
@@ -115,7 +115,7 @@ void main() {
       'canReport': true,
       'report': report('REJECTED', {'rejectReason': 'Không thấy khoản này trên sao kê'}),
     });
-    expect(find.text('Kế toán chưa thấy khoản bạn báo'), findsOneWidget);
+    expect(find.text('Quản lý KTX chưa thấy khoản bạn báo'), findsOneWidget);
     expect(find.text('Lý do: Không thấy khoản này trên sao kê'), findsOneWidget);
     expect(find.text('Tôi đã chuyển khoản'), findsOneWidget);
     expect(find.textContaining('văn phòng KTX'), findsNothing);
@@ -131,7 +131,7 @@ void main() {
 
   testWidgets('đã nhận tiền, hoặc bị từ chối mà hóa đơn đã trả đủ: không hiện gì', (tester) async {
     await open(tester, {'canReport': false, 'report': report('RECEIVED')});
-    expect(find.textContaining('kế toán'), findsNothing);
+    expect(find.textContaining('quản lý KTX'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await open(tester, {
@@ -142,7 +142,7 @@ void main() {
       'canReport': false,
       'report': report('REJECTED', {'rejectReason': 'Không thấy khoản này trên sao kê'}),
     });
-    expect(find.text('Kế toán chưa thấy khoản bạn báo'), findsNothing);
+    expect(find.text('Quản lý KTX chưa thấy khoản bạn báo'), findsNothing);
   });
 
   testWidgets('hóa đơn đăng ký vừa hết hạn, không còn hộp thanh toán, vẫn báo được', (tester) async {

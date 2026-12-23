@@ -79,13 +79,13 @@ class NoDepositIT extends OperationsTestBase {
 
     @Test
     void settingsList_hasNoDepositAmount() throws Exception {
-        call(accountant, "GET", "/admin/settings", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/settings", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.key == 'DEPOSIT_AMOUNT')]").isEmpty());
     }
 
     @Test
     void revenue_hasNoDepositsField() throws Exception {
-        call(accountant, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
+        call(manager, "GET", "/dashboard/revenue?termId=" + fall, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.deposits").doesNotExist());
     }
 }

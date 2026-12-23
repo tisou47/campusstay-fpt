@@ -74,7 +74,7 @@ public class RefundService {
                 .params(studentId, bookingId, kind, amount, reason, Timestamp.from(clock.instant())).update();
     }
 
-    /** Slice 14 spec 6.1, 6.3: the account number in full only for the accountant, masked at the API for every other role. */
+    /** Slice 14 spec 6.1, 6.3: the account number in full only for the manager, masked at the API for every other role. */
     @Transactional(readOnly = true)
     public List<QueueItem> queue(boolean missingAccountOnly) {
         List<QueueItem> items = jdbc.sql("""
@@ -94,10 +94,10 @@ public class RefundService {
                         WHERE NOT :missing OR ra.student_id IS NULL
                         ORDER BY q.created_at, q.id""")
                 .param("missing", missingAccountOnly).query(QueueItem.class).list();
-        return CurrentUser.hasRole(Role.ACCOUNTANT) ? items : items.stream().map(QueueItem::masked).toList();
+        return CurrentUser.hasRole(Role.DORM_MANAGER) ? items : items.stream().map(QueueItem::masked).toList();
     }
 
-    /** Spec 6.3: the transfer list for the bank, accountant only (the controller checks the role). */
+    /** Spec 6.3: the transfer list for the bank, manager only (the controller checks the role). */
     @Transactional // lát 23, lỗi 60: stamps refund lines with an account as exported, which locks the account until marked sent
     public byte[] queueCsv() {
         StringBuilder out = new StringBuilder("\uFEFF");
@@ -128,7 +128,7 @@ public class RefundService {
         return jdbc.sql(SELECT + " WHERE f.student_id = ? ORDER BY f.id DESC").param(studentId).query(RefundView.class).list();
     }
 
-    /** The accountant sent the money outside the system. No money moves here. */
+    /** The manager sent the money outside the system. No money moves here. */
     @Transactional
     public RefundView markRefunded(long id, LocalDate refundedOn, String reference, String note) {
         PaymentService.requireNotFuture(refundedOn, clock);

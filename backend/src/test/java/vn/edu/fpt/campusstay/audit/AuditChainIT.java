@@ -188,7 +188,7 @@ class AuditChainIT extends OperationsTestBase {
                 INSERT INTO audit_upgrade.audit_log (actor_id, actor_roles, action, target_type, target_id, before_state, after_state, reason)
                 VALUES (5, 'DORM_MANAGER', 'SETTING_UPDATE', 'SETTING', 'HOLD_HOURS', '{"value": "24"}', '{"value": "12"}', NULL),
                        (NULL, NULL, 'INSPECTION_AUTO', 'INSPECTION', '1', NULL, '{"bookingId": 1}', NULL),
-                       (6, 'ACCOUNTANT', 'REFUND_MARKED', 'REFUND', '2', NULL, NULL, 'Đã chuyển khoản')""").update();
+                       (6, 'DORM_MANAGER', 'REFUND_MARKED', 'REFUND', '2', NULL, NULL, 'Đã chuyển khoản')""").update();
         String content = """
                 SELECT string_agg(concat_ws('|', id, occurred_at, actor_id, actor_roles, action, target_type, target_id,
                     before_state, after_state, reason), E'\\n' ORDER BY id) FROM audit_upgrade.audit_log""";

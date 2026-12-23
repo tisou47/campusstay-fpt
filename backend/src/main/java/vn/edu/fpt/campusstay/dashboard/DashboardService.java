@@ -192,7 +192,7 @@ public class DashboardService {
                     jdbc.sql("SELECT count(*) FROM erasure_requests WHERE status = 'PENDING'").query(Long.class).single(),
                     "/students/erasure-requests"));
         }
-        if (CurrentUser.hasRole(Role.ACCOUNTANT) || CurrentUser.hasRole(Role.DORM_MANAGER)) {
+        if (CurrentUser.hasRole(Role.DORM_MANAGER)) {
             items.add(new TodoItem("PAYMENT_REPORT", "Sinh viên báo đã chuyển khoản, chờ kiểm tra",
                     jdbc.sql("SELECT count(*) FROM payment_reports WHERE status = 'WAITING'").query(Long.class).single(),
                     "/payments?tab=reports"));
@@ -251,7 +251,7 @@ public class DashboardService {
      * slice 11), less the deposit taken through a registration invoice (held for the student, not revenue), less
      * room-fee / room-difference refunds from the day they were decided. A deposit refund (old or V20) is not taken off:
      * the deposit never counted (BA 14/12/2026). {@code pendingRefund}: the whole "Cần hoàn" queue, money held for
-     * students until the accountant sends it.
+     * students until the manager sends it.
      */
     @Transactional(readOnly = true)
     public Revenue revenue(Long termId, int months) {

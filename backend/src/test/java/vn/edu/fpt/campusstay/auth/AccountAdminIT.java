@@ -138,7 +138,7 @@ class AccountAdminIT extends IntegrationTest {
     // R5: TC-119
     @Test
     void onlySuperAdmin() throws Exception {
-        for (Role role : List.of(Role.DORM_STAFF, Role.DORM_MANAGER, Role.ACCOUNTANT, Role.STUDENT)) {
+        for (Role role : List.of(Role.DORM_STAFF, Role.DORM_MANAGER, Role.STUDENT)) {
             String t = jwtService.issue(staff(role)).token();
             as(t, get("/api/v1/admin/accounts")).andExpect(status().isForbidden());
             action(t, admin.getId(), "lock").andExpect(status().isForbidden());
@@ -183,14 +183,13 @@ class AccountAdminIT extends IntegrationTest {
 
     @Test
     void roleChange_takesEffectImmediately() throws Exception {
-        UserAccount acc = staff(Role.ACCOUNTANT, Role.DORM_STAFF);
+        UserAccount acc = staff(Role.DORM_MANAGER, Role.DORM_STAFF);
         String old = jwtService.issue(acc).token();
         as(adminToken, patch("/api/v1/admin/accounts/" + acc.getId()).content("{\"roles\":[\"DORM_STAFF\"]}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.roles").value(not(hasItem("ACCOUNTANT"))));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.roles").value(not(hasItem("DORM_MANAGER"))));
         me(old).andExpect(status().isUnauthorized());
         String fresh = jwtService.issue(reload(acc)).token();
         me(fresh).andExpect(status().isOk());
-        // Approving a refund is for accountants (spec lát 10); a refund id that does not exist still answers 403 first.
         as(fresh, get("/api/v1/admin/accounts")).andExpect(status().isForbidden());
         assertThat(reload(acc).getRoles()).containsExactly(Role.DORM_STAFF);
     }
@@ -296,7 +295,7 @@ class AccountAdminIT extends IntegrationTest {
 
     @Test
     void list_excludesStudents() throws Exception {
-        UserAccount staff = staff(Role.ACCOUNTANT);
+        UserAccount staff = staff(Role.DORM_MANAGER);
         long student = studentAccount();
         UserAccount roleOnly = staff(Role.STUDENT); // a STUDENT role without a profile is not staff either
         String body = as(adminToken, get("/api/v1/admin/accounts")).andExpect(status().isOk())

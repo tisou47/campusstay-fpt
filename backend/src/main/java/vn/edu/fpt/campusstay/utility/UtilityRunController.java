@@ -29,7 +29,7 @@ public class UtilityRunController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ACCOUNTANT', 'DORM_MANAGER')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     UtilityRunService.RunView create(@Valid @RequestBody CreateRequest r) {
         return runs.create(r.termId());
     }
@@ -45,13 +45,13 @@ public class UtilityRunController {
     }
 
     @PostMapping("/{id}/preview")
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     UtilityRunService.RunView preview(@PathVariable long id) {
         return utility.preview(id);
     }
 
     @PostMapping("/{id}/issue")
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasRole('DORM_MANAGER')")
     UtilityRunService.RunView issue(@PathVariable long id) {
         return utility.issue(id);
     }

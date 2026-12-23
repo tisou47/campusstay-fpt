@@ -132,7 +132,7 @@ export const ROLE_LABELS: Record<string, string> = {
   STUDENT: 'Sinh viên',
   DORM_STAFF: 'Nhân viên KTX',
   DORM_MANAGER: 'Quản lý KTX',
-  ACCOUNTANT: 'Kế toán',
+  ACCOUNTANT: 'Kế toán (vai trò cũ)', // only in log rows from before V42: the hash chain forbids rewriting them
   SUPER_ADMIN: 'Quản trị hệ thống',
 }
 

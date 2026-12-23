@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import java.util.List;
@@ -356,7 +357,7 @@ class CheckRunIT extends CheckTestBase {
 
     @Test
     void roles() throws Exception {
-        for (String who : new String[] {accountant, token(a)}) {
+        for (String who : new String[] {bearer(Role.SUPER_ADMIN), token(a)}) {
             call(who, "GET", RUNS, null).andExpect(status().isForbidden());
             call(who, "GET", RUNS + "/" + run, null).andExpect(status().isForbidden());
             call(who, "GET", path(run, room101), null).andExpect(status().isForbidden());

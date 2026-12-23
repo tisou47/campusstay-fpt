@@ -144,7 +144,7 @@ public class SelfStayService {
                 t.disputedAt() != null ? new Step("DISPUTED", "Đang khiếu nại", t.disputedAt())
                         : new Step("WAITING", "Chờ bạn xác nhận", t.reviewedAt()),
                 new Step("SETTLED", "Đã quyết toán", t.settledAt()),
-                new Step("REFUNDED", "Kế toán đã chuyển", t.refundedAt())), statement, missing);
+                new Step("REFUNDED", "Quản lý KTX đã chuyển", t.refundedAt())), statement, missing);
     }
 
     @Transactional

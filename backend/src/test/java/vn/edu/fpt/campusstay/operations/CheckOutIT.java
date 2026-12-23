@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 import vn.edu.fpt.campusstay.payment.PaymentService;
 
@@ -169,8 +170,8 @@ class CheckOutIT extends OperationsTestBase {
 
     // R5: TC-083
     @Test
-    void missingItemsOnCheckOut_422_accountant_403() throws Exception {
-        checkOut(accountant, booking, body(Map.of(), null)).andExpect(status().isForbidden());
+    void missingItemsOnCheckOut_422_student_403() throws Exception {
+        checkOut(bearer(Role.STUDENT), booking, body(Map.of(), null)).andExpect(status().isForbidden());
         checkOut(staff, booking, "{\"leaveReason\":\"VOLUNTARY\",\"items\":[]}").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("MISSING_ITEMS"));
     }

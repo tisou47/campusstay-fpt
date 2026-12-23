@@ -12,11 +12,11 @@ class DashboardPermissionIT extends OperationsTestBase {
     static final String[] MONEY_PARTS = {"/dashboard/revenue", "/dashboard/debts", "/dashboard/debts.csv"};
 
     @Test
-    void studentNothing_staffNoMoney_managerAndAccountantAll() throws Exception {
+    void studentNothing_staffNoMoney_managerAll() throws Exception {
         String student = bearer(Role.STUDENT);
         for (String p : STAFF_PARTS) {
             call(student, "GET", p, null).andExpect(status().isForbidden());
-            for (String t : new String[] {staff, manager, accountant}) {
+            for (String t : new String[] {staff, manager}) {
                 call(t, "GET", p, null).andExpect(status().isOk());
             }
         }
@@ -24,7 +24,6 @@ class DashboardPermissionIT extends OperationsTestBase {
             call(student, "GET", p, null).andExpect(status().isForbidden());
             call(staff, "GET", p, null).andExpect(status().isForbidden());
             call(manager, "GET", p, null).andExpect(status().isOk());
-            call(accountant, "GET", p, null).andExpect(status().isOk());
         }
         call(null, "GET", "/dashboard/todo", null).andExpect(status().isUnauthorized());
     }

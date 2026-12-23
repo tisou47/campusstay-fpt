@@ -7,6 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.transaction.support.TransactionTemplate;
+import vn.edu.fpt.campusstay.auth.Role;
 import vn.edu.fpt.campusstay.common.Gender;
 
 import java.util.List;
@@ -57,7 +58,7 @@ class DoorCodeIT extends SelfServiceTestBase {
         verify(mailSender, times(1)).send(sent.capture());
         assertThat(sent.getValue().getTo()).containsExactly("se130001@fpt.edu.vn");
         assertThat(sent.getValue().getText()).doesNotContain("4821");
-        call(accountant, "GET", "/admin/rooms/" + room + "/door-code", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/rooms/" + room + "/door-code", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasCode").value(true)).andExpect(jsonPath("$.code").doesNotExist());
     }
 
@@ -69,7 +70,7 @@ class DoorCodeIT extends SelfServiceTestBase {
             call(staff, "PUT", "/admin/rooms/" + room + "/door-code", "{\"code\":\"" + bad + "\"}")
                     .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INVALID_DOOR_CODE"));
         }
-        call(accountant, "PUT", "/admin/rooms/" + room + "/door-code", "{\"code\":\"1234\"}").andExpect(status().isForbidden());
+        call(bearer(Role.SUPER_ADMIN), "PUT", "/admin/rooms/" + room + "/door-code", "{\"code\":\"1234\"}").andExpect(status().isForbidden());
     }
 
     @Test

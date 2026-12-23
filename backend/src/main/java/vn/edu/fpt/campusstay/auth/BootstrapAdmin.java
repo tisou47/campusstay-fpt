@@ -40,7 +40,7 @@ public class BootstrapAdmin implements ApplicationRunner {
             return;
         }
         users.save(new UserAccount(email, encoder.encode(password),
-                EnumSet.of(Role.SUPER_ADMIN, Role.DORM_MANAGER, Role.ACCOUNTANT, Role.DORM_STAFF)));
+                EnumSet.of(Role.SUPER_ADMIN, Role.DORM_MANAGER, Role.DORM_STAFF)));
         log.info("Created bootstrap admin {}", UserAccount.normalizeEmail(email));
     }
 }

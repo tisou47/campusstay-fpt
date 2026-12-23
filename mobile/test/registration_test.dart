@@ -339,7 +339,7 @@ void main() {
     server.data['/me/registration'] = fixture('registration_waiting')..['current']['status'] = 'LATE_PAYMENT_HOLD';
     await open(tester);
     expect(find.text('Bạn đã trả sau hạn giữ chỗ và loại phòng này đã hết suất'), findsOneWidget);
-    expect(find.text('Kế toán sẽ hoàn lại tiền cho bạn.'), findsOneWidget);
+    expect(find.text('Quản lý KTX sẽ hoàn lại tiền cho bạn.'), findsOneWidget);
   });
 
   testWidgets('trạng thái đơn lạ không làm hỏng màn', (tester) async {

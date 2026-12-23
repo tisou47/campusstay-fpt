@@ -36,7 +36,7 @@ class RefundFixesIT extends OperationsTestBase {
     @Test
     void refund_futureDate_422() throws Exception {
         long id = refund();
-        call(accountant, "POST", "/admin/refunds/" + id + "/refund", body("2026-12-10", "FT1"))
+        call(manager, "POST", "/admin/refunds/" + id + "/refund", body("2026-12-10", "FT1"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("REFUND_DATE_IN_FUTURE"));
         assertThat(count("SELECT count(*) FROM refunds WHERE refunded_at IS NOT NULL")).isZero();
@@ -46,14 +46,14 @@ class RefundFixesIT extends OperationsTestBase {
     @Test
     void refund_today_ok() throws Exception {
         long id = refund();
-        call(accountant, "POST", "/admin/refunds/" + id + "/refund", body("2026-12-09", "FT1"))
+        call(manager, "POST", "/admin/refunds/" + id + "/refund", body("2026-12-09", "FT1"))
                 .andExpect(status().isOk());
     }
 
     @Test
     void transaction_futureDate_422() throws Exception {
         long id = transaction(100_000);
-        call(accountant, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-10", "FT1"))
+        call(manager, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-10", "FT1"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("REFUND_DATE_IN_FUTURE"));
         assertThat(count("SELECT count(*) FROM payment_transactions WHERE refunded_at IS NOT NULL")).isZero();
@@ -63,10 +63,10 @@ class RefundFixesIT extends OperationsTestBase {
     @Test
     void queue_partlyRefundedTransaction_showsDueAndRefunded() throws Exception {
         long id = transaction(100_000);
-        call(accountant, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-01", "REF1"))
+        call(manager, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-01", "REF1"))
                 .andExpect(status().isOk());
         jdbc.sql("UPDATE payment_transactions SET refund_due = refund_due + 50000 WHERE id = ?").param(id).update();
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].amount").value(50000))
                 .andExpect(jsonPath("$[0].refundDue").value(150000))
                 .andExpect(jsonPath("$[0].refundedAmount").value(100000));
@@ -75,7 +75,7 @@ class RefundFixesIT extends OperationsTestBase {
     @Test
     void queue_refundRow_dueIsAmount() throws Exception {
         refund();
-        call(accountant, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
+        call(manager, "GET", "/admin/refund-queue", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].amount").value(500000))
                 .andExpect(jsonPath("$[0].refundDue").value(500000))
                 .andExpect(jsonPath("$[0].refundedAmount").value(0));
@@ -84,10 +84,10 @@ class RefundFixesIT extends OperationsTestBase {
     @Test
     void transaction_secondRefund_keepsFirstReference() throws Exception {
         long id = transaction(100_000);
-        call(accountant, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-01", "REF1"))
+        call(manager, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-01", "REF1"))
                 .andExpect(status().isOk());
         jdbc.sql("UPDATE payment_transactions SET refund_due = refund_due + 50000 WHERE id = ?").param(id).update();
-        call(accountant, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-08", "REF2"))
+        call(manager, "POST", "/admin/payments/transactions/" + id + "/refund", body("2026-12-08", "REF2"))
                 .andExpect(status().isOk());
 
         Map<String, Object> row = jdbc.sql("""
