@@ -558,6 +558,26 @@ class DemoSeedIT extends IntegrationTest {
                 .query(String.class).list()).containsExactly("sv024@demo.campusstay.local");
     }
 
+    /** Đối soát: the statement file of the demo shows one difference of each kind on fresh data. */
+    @Test
+    void demoStatement_hasOneDifferenceOfEachKind() throws Exception {
+        // To 02/11: other tests here record transfers at the anchor, 03/11.
+        byte[] file = java.nio.file.Files.readAllBytes(java.nio.file.Path.of("../docs/demo/sao-ke-gia-lap.csv"));
+        try {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/reconciliations")
+                            .file(new org.springframework.mock.web.MockMultipartFile("file", "sao-ke-gia-lap.csv", "text/csv", file))
+                            .param("from", "2026-10-31").param("to", "2026-11-02").header("Authorization", bearer(Role.ACCOUNTANT)))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.run.matched").value(39))
+                    .andExpect(jsonPath("$.run.missing").value(1)).andExpect(jsonPath("$.run.notInBank").value(1))
+                    .andExpect(jsonPath("$.run.amountDiffers").value(1)).andExpect(jsonPath("$.run.outgoing").value(1))
+                    .andExpect(jsonPath("$.run.outside").value(1))
+                    .andExpect(jsonPath("$.items[?(@.kind == 'MISSING')].suggestedInvoiceCode").value("CS00000020"))
+                    .andExpect(jsonPath("$.items[?(@.kind == 'NOT_IN_BANK')].transaction.invoiceCode").value("CS00000015"));
+        } finally {
+            jdbc.sql("DELETE FROM bank_reconciliations").update();
+        }
+    }
+
     /** Dự báo kỳ tới: five hand-entered terms before Fall2026; a rerun adds none twice and keeps a manager's edit. */
     @Test
     void demoForecast_sixTermsForSpring_neverBelowWhatIsPaid_andReseedKeepsChanges() throws Exception {

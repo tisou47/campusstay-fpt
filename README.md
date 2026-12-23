@@ -109,6 +109,9 @@ sửa ở **Kỳ học → Spring2027 → Thông tin**. Tua giờ demo tới 10/
 nhưng suất được giữ ít nhất 24 giờ kể từ lúc báo. Kế toán (`ketoan@campusstay.test`) mở **Thanh toán → Sinh viên báo đã chuyển** để ghép,
 ghi giao dịch thấy trên sao kê, hoặc từ chối kèm lý do.
 
+**Đối soát ngân hàng:** kế toán mở **Thanh toán → Đối soát**, chọn 31/10/2026 đến 03/11/2026 và tệp **giả lập** `docs/demo/sao-ke-gia-lap.csv`:
+39 khoản khớp và ba chỗ lệch, mỗi nhóm một chỗ. Bấm **Ghi vào hóa đơn** ở khoản thiếu, hoặc **Đóng** kèm ghi chú.
+
 **Quyền riêng tư:** `sv036` mở **Hồ sơ → Dữ liệu của tôi** để đọc thông báo, tải dữ liệu của mình và gửi yêu cầu xóa. Quản lý duyệt ở
 **Vận hành → Yêu cầu xóa dữ liệu**: tên, email, khảo sát, số tài khoản bị xóa, tài khoản đóng và **không khôi phục được**, nên dùng một sinh viên
 không cần cho phần demo khác. `sv007` đang ở nên chưa gửi được yêu cầu, màn hình ghi rõ lý do.

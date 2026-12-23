@@ -196,6 +196,9 @@ public class DashboardService {
             items.add(new TodoItem("PAYMENT_REPORT", "Sinh viên báo đã chuyển khoản, chờ kiểm tra",
                     jdbc.sql("SELECT count(*) FROM payment_reports WHERE status = 'WAITING'").query(Long.class).single(),
                     "/payments?tab=reports"));
+            items.add(new TodoItem("RECONCILIATION", "Chỗ lệch đối soát ngân hàng chưa xử lý",
+                    jdbc.sql("SELECT count(*) FROM bank_reconciliation_items WHERE status = 'OPEN'").query(Long.class).single(),
+                    "/payments?tab=reconciliation"));
         }
         // nhan-vien-theo-khu 5.5: whoever may hold a ticket.
         if (CurrentUser.hasRole(Role.DORM_STAFF) || CurrentUser.hasRole(Role.DORM_MANAGER) || CurrentUser.hasRole(Role.SUPER_ADMIN)) {

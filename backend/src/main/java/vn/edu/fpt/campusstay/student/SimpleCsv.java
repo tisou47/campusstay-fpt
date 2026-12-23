@@ -9,6 +9,10 @@ public final class SimpleCsv {
     private SimpleCsv() {}
 
     public static List<List<String>> parse(String text) {
+        return parse(text, ',');
+    }
+
+    public static List<List<String>> parse(String text, char separator) {
         List<List<String>> rows = new ArrayList<>();
         List<String> row = new ArrayList<>();
         StringBuilder cell = new StringBuilder();
@@ -26,7 +30,7 @@ public final class SimpleCsv {
                 }
             } else if (c == '"') {
                 quoted = true;
-            } else if (c == ',') {
+            } else if (c == separator) {
                 row.add(cell.toString());
                 cell.setLength(0);
             } else if (c == '\n' || c == '\r') {

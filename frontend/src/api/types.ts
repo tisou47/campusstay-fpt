@@ -351,6 +351,53 @@ export interface PaymentTransaction {
   createdAt: string
 }
 
+/** One bank statement compared with the transfers recorded here. `firstDay`, `lastDay`: money in seen in the file. */
+export interface ReconciliationRun {
+  id: number
+  fromDay: string
+  toDay: string
+  fileName: string
+  firstDay: string | null
+  lastDay: string | null
+  matched: number
+  outgoing: number
+  outside: number
+  missing: number
+  notInBank: number
+  amountDiffers: number
+  open: number
+  createdBy: string
+  createdAt: string
+}
+
+export type ReconciliationKind = 'MISSING' | 'NOT_IN_BANK' | 'AMOUNT_DIFFERS'
+export type ReconciliationStatus = 'OPEN' | 'RECORDED' | 'CLOSED' | 'REPLACED'
+
+/** A difference. `own`: the reader typed this transfer in by hand, so someone else closes it. */
+export interface ReconciliationItem {
+  id: number
+  kind: ReconciliationKind
+  status: ReconciliationStatus
+  day: string
+  bankDay: string | null
+  bankReference: string | null
+  bankAmount: number | null
+  bankContent: string | null
+  transaction: PaymentTransaction | null
+  recordedBy: string | null
+  own: boolean
+  suggestedInvoiceId: number | null
+  suggestedInvoiceCode: string | null
+  note: string | null
+  decidedBy: string | null
+  decidedAt: string | null
+}
+
+export interface ReconciliationDetail {
+  run: ReconciliationRun
+  items: ReconciliationItem[]
+}
+
 export interface Invoice {
   id: number
   code: string
