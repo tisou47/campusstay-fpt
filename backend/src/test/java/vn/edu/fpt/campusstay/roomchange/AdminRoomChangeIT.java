@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -30,7 +31,22 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
     }
 
     ResultActions approve(long id, Long bedId) throws Exception {
-        return call(manager, "POST", admin(id) + "/approve", "{\"bedSpaceId\":" + bedId + "}");
+        return approve(id, bedId, Map.of());
+    }
+
+    /** With a record of the old room: {@code conditions}, everything else OK. */
+    ResultActions approve(long id, Long bedId, Map<String, String> conditions) throws Exception {
+        return call(manager, "POST", admin(id) + "/approve",
+                "{\"bedSpaceId\":" + bedId + ",\"oldRoom\":{\"items\":" + items(conditions) + "}}");
+    }
+
+    String condition(long assetId) {
+        return jdbc.sql("SELECT condition FROM room_assets WHERE id = ?").param(assetId).query(String.class).single();
+    }
+
+    List<String> damageInvoices() {
+        return jdbc.sql("SELECT student_id || ':' || booking_id || ':' || amount FROM invoices WHERE kind = 'DAMAGE' ORDER BY student_id")
+                .query(String.class).list();
     }
 
     ResultActions reject(long id, String note) throws Exception {
@@ -112,7 +128,8 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
         long a = living("SE200001", room101);
         long id = send(a, move(null).replace("Phòng ồn", "x".repeat(500)));
         call(manager, "POST", admin(id) + "/approve",
-                "{\"bedSpaceId\":%d,\"inspection\":{\"items\":%s,\"photoIds\":[]}}".formatted(bed(room102, "B1"), allOk()))
+                "{\"bedSpaceId\":%d,\"inspection\":{\"items\":%s,\"photoIds\":[]},\"oldRoom\":{\"items\":%s}}"
+                        .formatted(bed(room102, "B1"), allOk(), allOk()))
                 .andExpect(status().isOk());
         assertThat(reportDue(bookingOf(a))).isNull();
         assertThat(count("SELECT count(*) FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_IN'", bookingOf(a))).isEqualTo(1);
@@ -144,14 +161,108 @@ class AdminRoomChangeIT extends RoomChangeTestBase {
     }
 
     @Test
-    void failedTransferKeepsPending() throws Exception {
+    void moveNeedsTheOldRoomRecord() throws Exception {
         long a = living("SE200001", room101);
         long id = sendMove(a, null);
         long bed = freeBed(room102);
+        call(manager, "POST", admin(id) + "/approve", "{\"bedSpaceId\":" + bed + "}").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("OLD_ROOM_RECORD_REQUIRED"));
+        call(manager, "POST", admin(id) + "/approve", "{\"bedSpaceId\":" + bed + ",\"oldRoom\":{\"items\":[]}}")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("MISSING_ITEMS"));
+        assertThat(statusOf(id)).isEqualTo("PENDING");
+        assertThat(count("SELECT count(*) FROM inspection_records")).isZero();
+    }
+
+    @Test
+    void nothingBrokenInTheOldRoomCostsNothing() throws Exception {
+        long a = living("SE200001", room101);
+        long old = bookingOf(a);
+        checkInRecord(old);
+        approve(sendMove(a, null), freeBed(room102)).andExpect(status().isOk());
+        assertThat(count("SELECT count(*) FROM inspection_records WHERE booking_id = ? AND kind = 'CHECK_OUT'", old)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM invoices")).isZero();
+        assertThat(count("SELECT count(*) FROM damage_charges")).isZero();
+        assertThat(lastNotification(a)).doesNotContain("bồi thường");
+    }
+
+    @Test
+    void brokenOwnThingIsBilledAndRegistered_butNotOneBrokenBefore() throws Exception {
+        long a = living("SE200001", room101);
+        long old = bookingOf(a);
+        checkInRecord(old, "DESK");
+        approve(sendMove(a, null), freeBed(room102), Map.of("WARDROBE", "DAMAGED", "DESK", "DAMAGED")).andExpect(status().isOk());
+        assertThat(damageInvoices()).containsExactly(a + ":" + old + ":1200000");
+        assertThat(condition(asset(room101, "B1", "WARDROBE"))).isEqualTo("DAMAGED");
+        assertThat(lastNotification(a)).contains("bồi thường", "1.200.000");
+    }
+
+    /** A self check-in whose record is not in yet: the register before the move is the baseline. */
+    @Test
+    void aCheckInRecordStillDueIsClosedFirst() throws Exception {
+        long a = living("SE200001", room101);
+        long old = bookingOf(a);
+        jdbc.sql("UPDATE bookings SET checkin_report_due_at = ? WHERE id = ?").params(now(Duration.ofHours(5)), old).update();
+        approve(sendMove(a, null), freeBed(room102), Map.of("WARDROBE", "DAMAGED")).andExpect(status().isOk());
+        assertThat(damageInvoices()).containsExactly(a + ":" + old + ":1200000");
+        assertThat(jdbc.sql("SELECT kind FROM inspection_records WHERE booking_id = ? ORDER BY id").param(old).query(String.class).list())
+                .containsExactly("CHECK_IN", "CHECK_OUT");
+        assertThat(reportDue(bookingOf(a))).isEqualTo(now(Duration.ofHours(24)));
+    }
+
+    /** Everyone in the room pays their part at once, and nobody pays again when the next one leaves it still broken. */
+    @Test
+    void brokenSharedThingIsSplitOnce() throws Exception {
+        long a = living("SE200001", room101);
+        long b = living("SE200002", room101);
+        long oldA = bookingOf(a);
+        long oldB = bookingOf(b);
+        checkInRecord(oldA);
+        checkInRecord(oldB);
+        jdbc.sql("UPDATE inspection_records SET created_at = ?").param(now(Duration.ofDays(-30))).update();
+        approve(sendMove(a, null), bed(room102, "B1"), Map.of("AIR_CON", "DAMAGED")).andExpect(status().isOk());
+        assertThat(damageInvoices()).containsExactly(a + ":" + oldA + ":4000000", b + ":" + oldB + ":4000000");
+        assertThat(count("SELECT count(*) FROM damage_charge_shares WHERE invoice_id IS NOT NULL")).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT status FROM damage_charges").query(String.class).list()).containsExactly("ISSUED");
+        assertThat(condition(asset(room101, null, "AIR_CON"))).isEqualTo("DAMAGED");
+        assertThat(lastNotification(b)).contains("4.000.000");
+
+        approve(sendMove(b, null), bed(room102, "B2"), Map.of("AIR_CON", "DAMAGED")).andExpect(status().isOk());
+        assertThat(damageInvoices()).hasSize(2);
+    }
+
+    @Test
+    void failedTransferKeepsPending() throws Exception {
+        long a = living("SE200001", room101);
+        checkInRecord(bookingOf(a));
+        long id = sendMove(a, null);
+        long bed = freeBed(room102);
         living("SE200002", room102);
-        approve(id, bed).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BED_TAKEN"));
+        approve(id, bed, Map.of("WARDROBE", "DAMAGED", "AIR_CON", "DAMAGED")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("BED_TAKEN"));
         assertThat(statusOf(id)).isEqualTo("PENDING");
         assertThat(notifications(a)).isZero();
+        nothingWritten(a);
+    }
+
+    /** The old room's record is written after the move: refusing it takes back the move and the charges too. */
+    @Test
+    void aBadPhotoOfTheOldRoomUndoesTheMove() throws Exception {
+        long a = living("SE200001", room101);
+        checkInRecord(bookingOf(a));
+        long id = sendMove(a, null);
+        call(manager, "POST", admin(id) + "/approve", "{\"bedSpaceId\":%d,\"oldRoom\":{\"items\":%s,\"photoIds\":[\"%s\"]}}"
+                .formatted(freeBed(room102), items(Map.of("WARDROBE", "DAMAGED", "AIR_CON", "DAMAGED")), UUID.randomUUID()))
+                .andExpect(status().is4xxClientError());
+        assertThat(statusOf(id)).isEqualTo("PENDING");
+        nothingWritten(a);
+    }
+
+    private void nothingWritten(long student) {
+        assertThat(count("SELECT count(*) FROM bookings WHERE student_id = ? AND status <> 'CHECKED_IN'", student)).isZero();
+        assertThat(count("SELECT count(*) FROM inspection_records WHERE kind = 'CHECK_OUT'")).isZero();
+        assertThat(count("SELECT count(*) FROM damage_charges")).isZero();
+        assertThat(count("SELECT count(*) FROM invoices")).isZero();
+        assertThat(condition(asset(room101, "B1", "WARDROBE"))).isEqualTo("OK");
     }
 
     @Test

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Checkbox, Descriptions, Drawer, Input, Modal, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { api } from '../api/client'
-import { json, type RoomChangeDetail, type RoomChangeRequest } from '../api/types'
+import { json, type InspectionRecord, type RoomChangeDetail, type RoomChangeRequest } from '../api/types'
 import { kindLabel, statusLabel, statusTone } from '../lib/roomChange'
 import { vnTime } from '../lib/tasks'
 import { useApiError } from '../lib/useApiError'
@@ -18,6 +18,7 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
   const qc = useQueryClient()
   const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null)
   const [bed, setBed] = useState<number | null>(null)
+  const [oldRoom, setOldRoom] = useState<InspectionValue>(emptyInspection)
   const [withRecord, setWithRecord] = useState(false)
   const [record, setRecord] = useState<InspectionValue>(emptyInspection)
   const [note, setNote] = useState('')
@@ -43,6 +44,7 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
   })
   const openDialog = (d: 'approve' | 'reject') => {
     setBed(null)
+    setOldRoom(emptyInspection)
     setWithRecord(false)
     setRecord(emptyInspection)
     setNote('')
@@ -54,7 +56,14 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
   const isMove = request?.kind === 'MOVE'
   const targets = detail.data?.targets
   const free = targets?.some((t) => t.bedSpaceId === bed) ?? false // a reload may have dropped the chosen bed
-  const uploading = withRecord && record.photos.some((p) => p.status === 'uploading')
+  const oldBooking = detail.data?.bookingId
+  const { data: records } = useQuery({
+    queryKey: ['stays', 'records', oldBooking],
+    queryFn: () => api<InspectionRecord[]>(`/admin/bookings/${oldBooking}/inspections`),
+    enabled: pending && isMove && dialog === 'approve',
+  })
+  const uploading = [...oldRoom.photos, ...(withRecord ? record.photos : [])].some((p) => p.status === 'uploading')
+  const oldRoomBlank = Object.keys(oldRoom.conditions).length === 0
   const blank = tried && note.trim() === ''
 
   return (
@@ -74,11 +83,11 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
         )}
       </QueryState>
       <Modal open={pending && dialog === 'approve'} title={isMove ? 'Duyệt chuyển phòng' : 'Duyệt hoán đổi giường'} cancelText="Đóng"
-        okText={isMove ? 'Duyệt và chuyển' : 'Duyệt và hoán đổi'} confirmLoading={act.isPending} width={withRecord ? 900 : 640}
-        okButtonProps={{ disabled: isMove && (!free || uploading) }} onCancel={() => setDialog(null)} destroyOnHidden
+        okText={isMove ? 'Duyệt và chuyển' : 'Duyệt và hoán đổi'} confirmLoading={act.isPending} width={isMove ? 900 : 640}
+        okButtonProps={{ disabled: isMove && (!free || oldRoomBlank || uploading) }} onCancel={() => setDialog(null)} destroyOnHidden
         onOk={() => act.mutate({
           path: 'approve', done: 'Đã duyệt đơn và đổi giường',
-          body: isMove ? { bedSpaceId: bed, inspection: withRecord ? recordBody(record) : undefined } : {},
+          body: isMove ? { bedSpaceId: bed, oldRoom: recordBody(oldRoom), inspection: withRecord ? recordBody(record) : undefined } : {},
         })}>
         {isMove ? (
           <Space orientation="vertical" style={{ width: '100%' }}>
@@ -89,6 +98,14 @@ export function RoomChangeDrawer({ id, onClose }: { id: number | null; onClose: 
             {targets?.length === 0 && <Alert type="warning" showIcon title="Không còn giường trống phù hợp" />}
             <BedPicker targets={targets} loading={detail.isFetching} value={free ? bed : null}
               onChange={(b) => { setBed(b); setRecord(emptyInspection) }} />
+            <Typography.Title level={5} style={{ margin: 0 }}>Phòng cũ ({request.bedLabel})</Typography.Title>
+            <Typography.Text type="secondary">
+              Kiểm phòng cũ trước khi duyệt. Món Tốt lúc nhận phòng mà nay hỏng hoặc mất sẽ ra hóa đơn bồi thường; món dùng
+              chung chia đều cho những người đang ở phòng này.
+            </Typography.Text>
+            <InspectionForm bookingId={detail.data!.bookingId} value={oldRoom} onChange={setOldRoom}
+              baseline={records?.find((r) => r.kind === 'CHECK_IN')?.items ?? []} />
+            <Typography.Title level={5} style={{ margin: 0 }}>Phòng mới</Typography.Title>
             <Checkbox checked={withRecord} onChange={(e) => setWithRecord(e.target.checked)}>
               Lập biên bản nhận phòng ở phòng mới (không lập thì sinh viên tự khai)
             </Checkbox>

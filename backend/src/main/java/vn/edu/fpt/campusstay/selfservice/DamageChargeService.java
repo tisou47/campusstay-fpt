@@ -184,9 +184,10 @@ public class DamageChargeService {
 
     /**
      * Spec 3.3, at the leaver's settlement: each other share becomes a DAMAGE invoice of that student on their own
-     * booking; the leaver's share points at the settlement's DAMAGE invoice (plan ruling 9); charges become ISSUED.
+     * booking; the leaver's share points at their own DAMAGE invoice (plan ruling 9); charges become ISSUED. A room
+     * change calls it at once: the leaver has no settlement to wait for.
      */
-    public void issue(StayService.Locked leaver, StayService.Settlement done) {
+    public void issue(StayService.Locked leaver, Long leaverInvoiceId) {
         record Row(long shareId, long bookingId, long studentId, BigDecimal amount, String itemName, String status) {}
         List<Row> rows = jdbc.sql("""
                         SELECT s.id AS share_id, s.booking_id, s.student_id, s.amount, c.item_name, c.status
@@ -200,7 +201,7 @@ public class DamageChargeService {
             if (r.status().equals("WAIVED")) {
                 continue; // lát 23, lỗi 69: phần đã miễn không có hóa đơn
             } else if (r.bookingId() == leaver.id()) {
-                invoiceId = done.damageInvoiceId();
+                invoiceId = leaverInvoiceId;
             } else if (r.amount().signum() > 0) {
                 long term = jdbc.sql("SELECT term_id FROM bookings WHERE id = ?").param(r.bookingId()).query(Long.class).single();
                 invoiceId = invoices.createCharge(r.studentId(), term, r.bookingId(), "DAMAGE",
