@@ -206,8 +206,9 @@ Thử: quét QR của một hóa đơn và chuyển đúng số tiền → hóa 
 ```bash
 cd /opt/campusstay
 deploy/backup.sh                       # sao lưu trước khi cập nhật
-git pull
-docker compose -f docker-compose.prod.yml up -d --build
+git fetch origin && git checkout <commit trên main>   # VPS đang ở detached HEAD nên git pull sẽ báo lỗi
+docker compose -f docker-compose.prod.yml build       # web cũ vẫn chạy trong lúc dựng
+docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml logs -f backend
 ```
 
