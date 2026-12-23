@@ -303,7 +303,7 @@ async function duBao() {
 async function suaChua() {
   await buoc('2b', 'Báo hỏng, tự giao người đang trực',
     'Sinh viên A <b>AI180001</b> đăng nhập bằng mã OTP gửi qua email, mở <b>Phòng của tôi</b> → <b>Báo hư hỏng</b>.')
-  // Làm trước khi gia hạn: gia hạn xong thì Phòng của tôi chuyển sang kỳ sau và không còn nút báo hỏng.
+  // Làm trước khi gia hạn: ở các bản trước 23/12, gia hạn xong thì Phòng của tôi chuyển sang kỳ sau và mất nút báo hỏng.
   await dangNhapSinhVien('AI180001', 'sv001@demo.campusstay.local')
   await click(page.getByRole('menuitem', { name: 'Phòng của tôi' }).or(page.getByRole('link', { name: 'Phòng của tôi' })).first(), 2)
   await click(btn('Báo hư hỏng'), 1.5)

@@ -79,7 +79,8 @@ Cột "Slide 6" là số của tính năng trên slide Key Features. **Tua** ngh
 | 5 | Sinh viên D | **Đăng xuất**, đăng nhập `IA170012` → **Đăng ký phòng** | Dải đỏ: điểm 45, dưới mức 50; nút **Gia hạn** mờ | "Đây là trường hợp ngoại lệ: vi phạm nhiều thì không đăng ký được." | 1 | 0,7 |
 | 6 | Quản lý | **Tiền → Thanh toán** → tab **Đối soát** → 31/10/2026 đến 02/11/2026 → chọn `sao-ke-gia-lap.csv` → **Đối soát** | Khớp 39 · Thiếu trong hệ thống 1 · Không có ở ngân hàng 1 · Lệch tiền 1 | "Khoản không có ở ngân hàng là khoản ghi tay khống; người ghi không tự đóng được." | 6 | 1 |
 
-> Bước 3 phải làm **trước** bước 4. Gia hạn xong thì "Phòng của tôi" chuyển sang kỳ sau và mất nút **Báo hư hỏng** (lỗi đã biết).
+> Nên làm bước 3 **trước** bước 4. Ở bản `v3.0.0` và các bản trước khi sửa ngày 23/12, gia hạn xong thì "Phòng của tôi" chuyển sang kỳ sau
+> và mất nút **Báo hư hỏng**.
 
 ### Hồi 2: sinh viên mới và xếp phòng (06/11), khoảng 4,5 phút
 
