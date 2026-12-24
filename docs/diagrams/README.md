@@ -22,6 +22,7 @@ Nguồn PlantUML của mọi sơ đồ trong hồ sơ. Quy tắc ký pháp và c
 | UML activity diagram (luồng nghiệp vụ, có swimlane) | R3 mục 4.1 | 1 cho mỗi WF | Ai làm gì, rẽ nhánh theo BR nào? |
 | UML state machine diagram | R3 mục 4.4 | mỗi thực thể chính có cột trạng thái (danh sách chốt ở R3 mục 4.4) | Chuyển trạng thái nào hợp lệ, chuyển nào bị cấm? |
 | Screen flow | R3 mục 5 | web nhân viên, web sinh viên, app | Đi từ màn hình nào đến màn hình nào để xong việc? |
+| Hình tổng quan kiến trúc (`r4-architecture-overview.png`, cắt từ slide 7 của `docs/ho-so/bao-ve/CampusStay_Defense.pptx`, không có nguồn `.puml`) | R4 mục 1.1 | 1 | Mỗi phần chạy ở đâu, một yêu cầu đi qua những đâu? |
 | UML component diagram | R4 mục 1.1 | 1 | Hệ thống gồm thành phần nào, giao tiếp ra sao? |
 | UML deployment diagram | R4 mục 1.2 | 1, khớp VPS thật | Thành phần nào chạy ở đâu? |
 | ERD | R4 mục 2.1–2.2 | 2 (khái niệm và logic) | Có những thực thể và quan hệ nào, khóa và ràng buộc gì? |
