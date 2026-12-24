@@ -137,7 +137,7 @@ người mới đó, không tính lại từ đầu. Nhờ vậy mỗi giường
 
 **Ví dụ best-fit.** Nhóm 3 người, các phòng còn 6, 4 và 3 chỗ: chọn phòng còn 3 chỗ. Phòng 6 chỗ được giữ cho nhóm lớn hơn.
 
-**Trong demo.** Lần 1 xếp 34 người, 7 ngoại lệ vì nhóm 7 người không vừa phòng nào. Cho tách nhóm thì xếp đủ 41.
+**Trong demo.** Lần 1 xếp 33 người, 7 ngoại lệ vì nhóm 7 người không vừa phòng nào. Cho tách nhóm thì xếp đủ 40.
 
 **Xem trước rồi mới chốt.** Lúc xem trước, hệ thống lưu mã băm của dữ liệu đầu vào. Lúc chốt, hệ thống lấy khóa suất,
 đọc lại dữ liệu và so mã băm. Khác nhau thì bản xem trước hết hiệu lực, phải chạy lại. Chỉ mục duy nhất trên giường là lớp chặn cuối.
@@ -179,14 +179,15 @@ sắp theo dư giảm dần, bằng nhau thì mã lượt ở nhỏ trước
 "thiếu" người đầu tiên, mỗi người thêm 1 đồng
 ```
 
-**Ví dụ: phòng DOM_A-101.** Vượt 186 kWh và 18,9 m³: 186 × 2.500 + 18,9 × 10.000 = 654.000 đ, tổng 270 đêm.
+**Ví dụ: phòng DOM_B-102 (phòng của sinh viên B, cảnh 8).** Vượt 272 kWh và 8,8 m³: 272 × 2.500 + 8,8 × 10.000 = 768.000 đ, tổng 462 đêm.
 
 | Sinh viên | Đêm | Phần đúng | Phần nguyên | Thêm | Trả |
 |---|---:|---:|---:|---:|---:|
-| GD200003 | 38 | 92.044,44 | 92.044 | 0 | 92.044 |
-| AI180001 | 116 | 280.977,78 | 280.977 | 1 | 280.978 |
-| SE180005 | 116 | 280.977,78 | 280.977 | 1 | 280.978 |
-| Tổng | 270 | 654.000 | 653.998 | 2 | **654.000** |
+| IA190012 (B) | 116 | 192.831,17 | 192.831 | 0 | 192.831 |
+| AI190016 | 116 | 192.831,17 | 192.831 | 0 | 192.831 |
+| MC210014 | 116 | 192.831,17 | 192.831 | 0 | 192.831 |
+| SE210010 | 114 | 189.506,49 | 189.506 | 1 | 189.507 |
+| Tổng | 462 | 768.000 | 767.999 | 1 | **768.000** |
 
 **Vì sao đúng.** Tổng các phần dư luôn là bội của tổng số đêm và nhỏ hơn (số người × tổng số đêm), nên số đồng thiếu là số nguyên
 nhỏ hơn số người. Mỗi người được thêm nhiều nhất 1 đồng, và tổng luôn khớp. Phép chia dùng số nguyên nên không có sai số dấu phẩy động.
@@ -233,11 +234,21 @@ Nếu thiếu tỷ lệ ở lại, số người mới hoặc kỳ liền trư�
 ghi 105 người ở và thiếu 5 chỗ.
 
 **Tự chấm điểm.** Dự báo lại từng kỳ cũ chỉ bằng các kỳ trước nó, rồi so với số thật (backtesting, không nhìn trước kết quả).
-Trên dữ liệu demo, sai lệch trung bình là 2,9 điểm phần trăm.
+Trên dữ liệu demo, sai lệch trung bình là 12,9 điểm phần trăm:
+
+| Kỳ | Dự báo | Thực tế | Lệch |
+|---|---:|---:|---:|
+| Summer 2025 | 44,4% | 24,1% | +20,4 |
+| Fall 2025 | 16,2% | 50,0% | −33,8 |
+| Spring 2026 | 46,8% | 52,8% | −6,0 |
+| Summer 2026 | 27,3% | 27,8% | −0,5 |
+| Fall 2026 | 56,0% | 60,0% | −4,0 |
+
+Hai kỳ đầu lệch nhiều vì mới có một, hai kỳ để dựa vào. Từ khi có ba kỳ trở lên, mức lệch là 0,5 tới 6 điểm.
 
 **Vì sao không dùng học máy.** Mới có vài kỳ dữ liệu. Công thức đơn giản dễ giải thích và ít nguy cơ học vẹt.
 
-**Giới hạn.** Số của các kỳ cũ là giả lập, nên 2,9 điểm chưa nói gì về ký túc xá thật. Công thức không biết trước các thay đổi đột ngột,
+**Giới hạn.** Số của các kỳ cũ là giả lập, nên các sai lệch này chưa nói gì về ký túc xá thật. Công thức không biết trước các thay đổi đột ngột,
 như tăng giá hay tăng tuyển sinh.
 
 **Mã:** `forecast/Forecaster` (hàm thuần, không đọc cơ sở dữ liệu).
@@ -267,7 +278,7 @@ nhau thì để người xem, hệ thống không đoán.
 **Độ phức tạp.** Tra theo mã dùng bảng băm, nhưng mỗi lần ghép phải xóa khỏi danh sách nên trường hợp xấu nhất là O(n²).
 Chấp nhận được với một sao kê của ký túc xá; chưa đo với sao kê rất lớn.
 
-**Trong demo.** 39 khoản khớp và ba chỗ lệch, mỗi loại một chỗ.
+**Trong demo.** 95 khoản khớp và ba chỗ lệch, mỗi loại một chỗ.
 
 **Giới hạn.** Mới chạy trên sao kê giả lập. Quản lý phải tải tệp lên bằng tay.
 
