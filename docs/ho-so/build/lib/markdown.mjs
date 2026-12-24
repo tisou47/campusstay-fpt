@@ -1,4 +1,5 @@
 // Đọc file Markdown của một report và chuẩn bị cho pandoc.
+import { drawioUrl } from './drawio.mjs'
 
 const MARKER = /`?\[\[(TEAM:[^\]]*|PENDING[^\]]*)\]\]`?/g
 
@@ -87,6 +88,13 @@ function columnWidths(text) {
   return lines.join('\n')
 }
 
+/** Dòng "Open in draw.io" dưới sơ đồ. Dùng trường HYPERLINK để không phải thêm quan hệ vào file Word. */
+function drawioLink(path) {
+  const url = drawioUrl(path)
+  return url ? '\n\n```{=openxml}\n<w:p><w:pPr><w:pStyle w:val="CaptionNote"/></w:pPr>' +
+    `<w:fldSimple w:instr=" HYPERLINK &quot;${url}&quot; "><w:r><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr><w:t>Open this diagram in draw.io</w:t></w:r></w:fldSimple></w:p>\n\`\`\`\n` : ''
+}
+
 /** Gỡ ghi chú, tô vàng chỗ đánh dấu, đánh số hình và bảng. `counters` được cập nhật để R7 đánh số xuyên suốt. */
 export function toPandoc(body, counters) {
   // Ghi chú đứng riêng dòng mất cả dòng; ghi chú cuối đoạn giữ dấu xuống dòng để không dính đoạn sau.
@@ -95,6 +103,6 @@ export function toPandoc(body, counters) {
     .replace(/[ \t]*<!--[\s\S]*?-->/g, '')
   return columnWidths(text)
     .replace(MARKER, (_, inner) => `[\\[\\[${inner}\\]\\]]{custom-style="Marker"}`)
-    .replace(/^!\[([^\]]*)\]\(/gm, (_, cap) => `![Figure ${++counters.fig}. ${cap}](`)
+    .replace(/^!\[([^\]]*)\]\(([^)\s]+)(.*)$/gm, (_, cap, path, rest) => `![Figure ${++counters.fig}. ${cap}](${path}${rest}${drawioLink(path)}`)
     .replace(/^Table: /gm, () => `Table: Table ${++counters.tab}. `)
 }

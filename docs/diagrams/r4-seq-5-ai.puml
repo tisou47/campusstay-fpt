@@ -6,7 +6,6 @@ skinparam ParticipantBackgroundColor #FFF4EC
 skinparam ParticipantBorderColor #333333
 hide footbox
 skinparam maxMessageSize 170
-skinparam ParticipantPadding 4
 skinparam BoxPadding 4
 autonumber
 title Sequence 5: the manager asks for an AI explanation (FR-49)

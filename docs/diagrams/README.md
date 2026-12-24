@@ -9,6 +9,7 @@ Nguồn PlantUML của mọi sơ đồ trong hồ sơ. Quy tắc ký pháp và c
 - Mọi sơ đồ cần bố cục (use case, state, component, deployment, class, ERD) ghi `!pragma layout smetana` để không cần Graphviz. Activity, sequence, Gantt không cần.
 - Mọi sơ đồ `!include style.iuml` (chỉ đặt font và màu).
 - Tên file: `r<report>-<loại>-<tên>.puml`, ví dụ `r3-wf-01a-check.puml`, `r3-state-booking.puml`. Ảnh `.png` cùng tên, commit cùng nguồn.
+- Mỗi sơ đồ có thêm bản `.drawio` cùng tên, build tự sinh từ PlantUML. Dưới mỗi hình trong Word có dòng "Open this diagram in draw.io" trỏ tới bản này trên nhánh `main`, nên sơ đồ mới chỉ mở được sau khi lên `main`. Sửa sơ đồ thì sửa `.puml`, đừng sửa `.drawio`.
 - Chèn vào report: `![Câu kết luận.](../diagrams/r3-wf-01a-check.png)`. Chú thích là một câu kết luận; script thêm "Figure n.".
 - Chữ phải đọc được khi in A4 (khoảng 8pt trở lên). Với `skinparam dpi 160` và cỡ chữ 12 của `style.iuml`, ảnh rộng tối đa khoảng 1130px và cao tối đa khoảng 1560px. Luồng dài thì tách thành nhiều phần `r3-wf-01a-…`, `r3-wf-01b-…`; tiêu đề ghi (1/4), (2/4), và bước cuối của mỗi phần chỉ sang phần sau. Không đổi làn bên trong một nhánh rẽ mà nhánh kia rỗng: PlantUML vẽ mũi tên đi xuyên qua ô.
 
@@ -22,7 +23,7 @@ Nguồn PlantUML của mọi sơ đồ trong hồ sơ. Quy tắc ký pháp và c
 | UML activity diagram (luồng nghiệp vụ, có swimlane) | R3 mục 4.1 | 1 cho mỗi WF | Ai làm gì, rẽ nhánh theo BR nào? |
 | UML state machine diagram | R3 mục 4.4 | mỗi thực thể chính có cột trạng thái (danh sách chốt ở R3 mục 4.4) | Chuyển trạng thái nào hợp lệ, chuyển nào bị cấm? |
 | Screen flow | R3 mục 5 | web nhân viên, web sinh viên, app | Đi từ màn hình nào đến màn hình nào để xong việc? |
-| Hình tổng quan kiến trúc (`r4-architecture-overview.png`, cắt từ slide 7 của `docs/ho-so/bao-ve/CampusStay_Defense.pptx`, không có nguồn `.puml`) | R4 mục 1.1 | 1 | Mỗi phần chạy ở đâu, một yêu cầu đi qua những đâu? |
+| Hình tổng quan kiến trúc (`r4-architecture-overview.png`, cắt từ slide 7 của `docs/ho-so/bao-ve/CampusStay_Defense.pptx`, không có nguồn `.puml`; bản `.drawio` dựng riêng từ slide đó) | R4 mục 1.1 | 1 | Mỗi phần chạy ở đâu, một yêu cầu đi qua những đâu? |
 | UML component diagram | R4 mục 1.1 | 1 | Hệ thống gồm thành phần nào, giao tiếp ra sao? |
 | UML deployment diagram | R4 mục 1.2 | 1, khớp VPS thật | Thành phần nào chạy ở đâu? |
 | ERD | R4 mục 2.1–2.2 | 2 (khái niệm và logic) | Có những thực thể và quan hệ nào, khóa và ràng buộc gì? |
