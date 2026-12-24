@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { toolPaths } from '../tools.mjs'
+import { svgToDrawio } from './drawio.mjs'
 
 export function renderDiagrams(dir) {
   const { plantumlJar, plantumlVersion } = toolPaths()
@@ -16,24 +17,30 @@ export function renderDiagrams(dir) {
     const src = readFileSync(join(dir, f), 'utf8').replace(/\r\n/g, '\n')
     const hash = createHash('sha256').update(plantumlVersion + '\n' + style + '\n' + src).digest('hex')
     const png = join(dir, f.replace(/\.puml$/, '.png'))
-    if (hashes[f] === hash && existsSync(png)) { skipped.push(f); continue }
+    const drawio = join(dir, f.replace(/\.puml$/, '.drawio'))
+    if (hashes[f] === hash && existsSync(png) && existsSync(drawio)) { skipped.push(f); continue }
     try {
-      execFileSync('java', ['-Djava.awt.headless=true', '-jar', plantumlJar, '-tpng', '-charset', 'UTF-8', '-failfast2', join(dir, f)],
-        { stdio: ['ignore', 'pipe', 'pipe'] })
+      for (const type of ['-tpng', '-tsvg']) {
+        execFileSync('java', ['-Djava.awt.headless=true', '-jar', plantumlJar, type, '-charset', 'UTF-8', '-failfast2', join(dir, f)],
+          { stdio: ['ignore', 'pipe', 'pipe'] })
+      }
     } catch (e) {
       throw new Error(`Sơ đồ ${f} lỗi: ${(e.stderr || e.stdout || '').toString().trim()}`)
     }
     // PlantUML cắt ảnh ở 4096px (PLANTUML_LIMIT_SIZE) mà không báo lỗi.
     const head = readFileSync(png).subarray(16, 24)
     if (head.readUInt32BE(0) >= 4096 || head.readUInt32BE(4) >= 4096) throw new Error(`Sơ đồ ${f} chạm giới hạn 4096px nên bị cắt: giảm dpi hoặc chia nhỏ`)
+    const svg = join(dir, f.replace(/\.puml$/, '.svg'))
+    writeFileSync(drawio, svgToDrawio(readFileSync(svg, 'utf8'), f.replace(/\.puml$/, '')))
+    rmSync(svg)
     hashes[f] = hash
     rendered.push(f)
   }
-  // Sơ đồ đã xóa nguồn: bỏ mục hash và ảnh PNG do nó sinh ra, để report không dẫn tới ảnh cũ.
+  // Sơ đồ đã xóa nguồn: bỏ mục hash, ảnh PNG và file draw.io do nó sinh ra, để report không dẫn tới ảnh cũ.
   for (const f of Object.keys(hashes)) {
     if (existsSync(join(dir, f))) continue
     delete hashes[f]
-    rmSync(join(dir, f.replace(/\.puml$/, '.png')), { force: true })
+    for (const ext of ['.png', '.drawio']) rmSync(join(dir, f.replace(/\.puml$/, ext)), { force: true })
   }
   const sorted = Object.fromEntries(Object.keys(hashes).sort().map((k) => [k, hashes[k]]))
   writeFileSync(hashFile, JSON.stringify(sorted, null, 2) + '\n')
