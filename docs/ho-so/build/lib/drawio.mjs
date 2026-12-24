@@ -56,7 +56,8 @@ export function svgToDrawio(svg, name) {
     const dash = css['stroke-dasharray'] ?? a['stroke-dasharray']
     const paint = `strokeColor=${stroke};strokeWidth=${n(+(css['stroke-width'] ?? 1.667))};` +
       (dash ? `dashed=1;fixDash=1;dashPattern=${dash.split(/[ ,]+/).map(n).join(' ')};` : '')
-    const fill = `fillColor=${color(a.fill ?? css.fill)};`
+    const filled = (a['fill-opacity'] ?? css['fill-opacity']) === '0' ? 'none' : color(a.fill ?? css.fill)
+    const fill = `fillColor=${filled};`
     if (tag === 'line') { segment([num('x1'), num('y1')], [num('x2'), num('y2')], paint); continue }
     if (tag === 'rect') {
       flush()
@@ -91,7 +92,7 @@ export function svgToDrawio(svg, name) {
         for (let k = { M: 1, L: 1, C: 3, Q: 2, A: 1 }[op]; k; k--) { pts.push([+t[i], +t[i + 1]]); i += 2 }
         cmds.push({ op, pts, r })
       }
-      const open = color(a.fill ?? css.fill) === 'none'
+      const open = filled === 'none'
       if (open && cmds.every((c) => 'ML'.includes(c.op))) for (let i = 1; i < cmds.length; i++) { if (cmds[i].op === 'L') segment(cmds[i - 1].pts[0], cmds[i].pts[0], paint) }
       else { flush(); stencil(cmds, fill + paint) }
     }

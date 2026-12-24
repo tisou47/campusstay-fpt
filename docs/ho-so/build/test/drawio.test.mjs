@@ -13,6 +13,7 @@ test('svgToDrawio: ô, chữ, đường nối thành đối tượng sửa đư�
   assert.equal(out.match(/edge="1"/g).length, 1, 'hai đoạn nối tiếp gộp thành một đường')
   assert.equal(out.match(/shape=stencil/g).length, 1)
   assert.doesNotMatch(out, /bỏ/)
+  assert.match(svgToDrawio('<svg viewBox="0 0 9 9"><rect x="0" y="0" width="9" height="9" fill="#000" fill-opacity="0"/></svg>', 'v'), /fillColor=none;strokeColor=none/)
 })
 
 test('chỉ sơ đồ mới có liên kết draw.io, ảnh chụp màn hình thì không', () => {
