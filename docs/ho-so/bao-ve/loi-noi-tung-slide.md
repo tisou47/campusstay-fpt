@@ -190,7 +190,7 @@ Chữ trong [ngoặc vuông] là việc cần làm, không đọc. Slide 14 tớ
 >
 > Bên phải là các dịch vụ ngoài. VietQR tạo ảnh mã QR. SePay báo cho hệ thống khi có tiền vào tài khoản ngân hàng. Firebase gửi thông báo tới điện thoại. Gmail gửi thư. Và Claude viết lời giải thích.
 >
-> Trên hình có hai loại đường. Đường thường là việc mà người dùng phải chờ kết quả. Đường màu cam là việc chạy nền, như gửi email, gửi thông báo và sao lưu. Tách như vậy thì khi hộp thư chậm, sinh viên vẫn thanh toán bình thường.
+> Trên hình có ba loại đường. Đường đen là yêu cầu mà người gọi phải chờ kết quả, đường xám nét đứt là trả lời. Đường màu cam là việc chạy nền, như gửi email, gửi thông báo và sao lưu. Tách như vậy thì khi hộp thư chậm, sinh viên vẫn thanh toán bình thường.
 >
 > Riêng với AI, em muốn nhấn mạnh một điểm: Claude chỉ viết lời giải thích, không quyết định ai ở phòng nào hay ai trả bao nhiêu tiền. Tắt AI đi, hệ thống vẫn xếp phòng và thu tiền như thường.
 
