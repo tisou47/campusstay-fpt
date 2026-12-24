@@ -19,6 +19,7 @@ date: December 2026
 | 19/12/2026 | M | Lê Thành Minh Trung | Section 3.6 follows the AI-01 measurement of 19/12/2026: model claude-opus-5-5, survey answers sent with their meaning, measured cost; figure captions given a short name; the class diagram of allocation redrawn narrower so its text stays legible on A4; paths of generated files removed from the text; added four representative screens and the design process (3.5), sequence 5 for the AI call with its timeout (3.2), tables and multiplicities in the class diagrams (3.1), the folder tree (1.5) and notes on copies and code generation (2.2), a column linking each conceptual entity to its tables (2.1), and input and output boxes on the allocation flowcharts (3.3), after comparing the report with the guideline page of the course; after the second review: pseudocode and folder tree set in a code font aligned left, conceptual model 2/2, the component diagram and logical model 7/8 redrawn without overlapping lines; sequence 5 shows the 404 and 422 answers and the second read after saving, and a few sentences were made more exact |
 | 23/12/2026 | A | Lê Thành Minh Trung | This version describes the main branch after v3.0.0: the thirteen modules added after the submission (11 new packages, migrations V28 to V41, 32 new tables, logical model parts 9 to 12, conceptual model part 3, sequences 6 and 7, the algorithms of the forecast, the statement matching and the ticket assignment, the new endpoints, the AI comment on the forecast and the traceability of FR-50 to FR-79); schema and API description generated again. The submitted v3.0.0 stays unchanged at its tag |
 | 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions (section 3.4 and 3.6, sequence 6); migration V42 turns existing accountant accounts into manager accounts |
+| 24/12/2026 | M | Lê Thành Minh Trung | Section 1.1 opens with the architecture overview shown in the defence slides; the component view counts three staff roles |
 
 ## 1. Architecture Design
 
@@ -27,6 +28,10 @@ This report describes the design of CampusStay as built. It is organised by the 
 ### 1.1 System Architecture
 
 CampusStay is a modular monolith: one Spring Boot application holds all business logic and talks to one PostgreSQL database. Two clients call its REST API, the web application for staff and students and the Android application for students. In production every request reaches the backend through a Cloudflare tunnel and an nginx proxy; nothing on the server is open to the Internet except SSH. Outside systems are the ones of the context diagram in Report 1 section 3 and of the external interfaces EI-01 to EI-13 in Report 3 section 6. Student files from the academic office arrive as an upload through the staff web (EI-06), so the academic system has no box of its own.
+
+The overview below shows where each part runs and how a request travels: each arrow runs from its dot to its arrowhead. The component view after it names the protocol of every link. To keep the overview readable it draws the VietQR image only from the web, although the Android application loads it too.
+
+![Architecture overview | Every client request passes Cloudflare and nginx before it reaches the business modules; email, push and backup run in the background.](../diagrams/r4-architecture-overview.png)
 
 ![Component view | Each box runs on its own; every arrow names its protocol and whether the caller waits for the answer.](../diagrams/r4-component.png)
 

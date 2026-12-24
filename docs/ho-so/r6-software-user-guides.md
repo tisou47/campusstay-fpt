@@ -20,6 +20,7 @@ date: December 2026
 | 23/12/2026 | M | Lê Thành Minh Trung | Functions added on the main branch after tag v3.0.0 (section 3.6), their settings and problems; migrations and the second use of the AI key |
 | 23/12/2026 | M | Lê Thành Minh Trung | The separate accountant role is removed; the dorm manager takes over all its functions; the demonstration data has a second manager account |
 | 24/12/2026 | M | Lê Thành Minh Trung | New demonstration data and accounts (section 2.3); assignment by hand from the application list; the old room is checked when a move is approved |
+| 24/12/2026 | M | Lê Thành Minh Trung | The price difference invoice shows its calculation (change room) |
 
 ## 1. Deliverable Package
 
@@ -240,7 +241,7 @@ Table: Common problems in WF-02
 1. Staff open **Quầy KTX** (Front desk), search the student code and press **Check-in**; mark each room item **Tốt** (Good), **Hỏng** (Damaged) or **Mất** (Missing), add photos and press **Xác nhận nhận phòng** (Confirm check-in). The student then sees the door code in the app.
 2. Or the student opens the app, follows **Việc tiếp theo** (Next step) and presses **Nhận phòng** (Check in): the door code shows at once. The student then sends **Lập biên bản nhận phòng** (Make the check-in record) within 24 hours; otherwise every item is taken as good.
 
-**Steps: change room.** The manager opens the term, tab **Đang ở** (Staying), the student's row, **Đổi phòng** (Change room), chooses a free bed, enters a reason and, if wanted, an inspection record for the new room. A price difference is invoiced or refunded automatically.
+**Steps: change room.** The manager opens the term, tab **Đang ở** (Staying), the student's row, **Đổi phòng** (Change room), chooses a free bed, enters a reason and, if wanted, an inspection record for the new room. A price difference is invoiced or refunded automatically; the invoice line shows how it is calculated, for example (2.500.000 đ − 2.000.000 đ) × 57/114 nights left of the term.
 
 **Steps: check-out.** A student can also start check-out in the app with **Trả phòng** (Check out) and **Lập biên bản trả phòng** (Make the check-out record); staff then inspect the room and confirm the settlement. At the front desk:
 

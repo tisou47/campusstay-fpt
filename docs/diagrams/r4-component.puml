@@ -10,7 +10,7 @@ skinparam DatabaseBackgroundColor #FFF4EC
 skinparam InterfaceBorderColor #333333
 title CampusStay components
 
-actor "Staff\n(4 roles)" as staff
+actor "Staff\n(3 roles)" as staff
 actor "Student" as student
 
 rectangle "CampusStay system" {

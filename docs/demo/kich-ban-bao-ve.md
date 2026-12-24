@@ -53,9 +53,8 @@ Câu chốt: *"Hệ thống bảo vệ sinh viên bằng những gì đã ghi, v
    | 5 | D `AI190036` | 4 |
    | 6 | Hộp thư, lấy mã OTP | Không chiếu |
 
-6. **Điện thoại**: cài app **1.3.0 (bản 6)**. Bản cũ hơn không có màn Sửa chữa và Đổi phòng. Tốt nhất là **ba máy**, đăng nhập sẵn:
-   **ĐT-D** (Samsung A12, máy chiếu màn hình chính), **ĐT-A**, **ĐT-C**. Nhận phòng, trả phòng và khiếu nại chỉ làm được trên app.
-   Chỉ được dùng một máy thì đăng nhập D và theo mục [Chỉ có một điện thoại](#chỉ-có-một-điện-thoại).
+6. **Điện thoại**: cài app **1.3.0 (bản 6)**. Bản cũ hơn không có màn Sửa chữa và Đổi phòng. **Buổi này chỉ dùng một máy**: ĐT-D (Samsung A12), đăng nhập sẵn D,
+   cảnh 11 theo mục [Chỉ có một điện thoại](#chỉ-có-một-điện-thoại). Nếu được dùng ba máy thì thêm **ĐT-A**, **ĐT-C** và làm đúng bảng 12 cảnh.
    Mở app trước một lần trên từng máy để cho phép **thông báo** và **camera**, tắt tự khóa màn hình.
 7. Để sẵn: một ảnh bất kỳ cho biên bản ở quầy; 4G dự phòng. Nếu chuyển khoản thật ở cảnh 4: app ngân hàng đủ 2.500.000 ₫, tài khoản khác tài khoản nhận.
 8. **Đừng diễn tập trọn vòng trên campusstay.bid trong ngày bảo vệ.** Mỗi vòng gửi khoảng 117 thư qua Gmail; chạm hạn mức ngày thì mã OTP cũng không gửi được. Đăng nhập sẵn mọi tab và điện thoại trước 14:00.
@@ -128,6 +127,17 @@ phải bấm ở **cả ba nhóm** Nội thất, Thiết bị, Chiếu sáng. B�
 | 12b | Web, tab 1 | QL | **Việc cần làm** → **Kiểm tra phòng và đổi mã cửa** → `AI190036` → ô tiền hư hỏng `150000`, lý do "Phí sửa bàn học ngày 01/03/2027" → **Tính bảng kê** → **Xác nhận kiểm tra** | Hệ thống tính **0 ₫** cho Tủ. Nhân viên nhập **150.000 ₫** cho Bàn học | Đúng như bảng hai món ở trên | 0,9 |
 | 12c | ĐT-D | D | Vuốt tải lại → **Xem bảng kê** → **Đồng ý** → **Đồng ý** | Đã quyết toán | Nói câu chốt, về slide 12 | 0,7 |
 
+## Chiếu màn hình điện thoại lên máy tính
+
+Dùng `scrcpy`, cài một lần: `winget install --id Genymobile.scrcpy --exact`. **Chưa thử trên A12**, phải thử trước 12:30.
+
+1. Điện thoại và máy tính cùng một Wi-Fi. Cắm cáp USB, mở khóa, cho phép gỡ lỗi USB.
+2. `scrcpy --tcpip --no-audio --max-size 1280 --max-fps 30 --window-title "DT-D"`. Hiện cửa sổ rồi thì rút cáp.
+3. Wi-Fi trường chặn các máy thấy nhau thì bật **Mobile hotspot** của Windows rồi cho điện thoại vào mạng đó.
+4. Không dây bị giật thì cắm cáp lại: `scrcpy -d --no-audio --window-title "DT-D"`. **Mang theo cáp.**
+
+Bật **Không làm phiền** trên điện thoại. Xong buổi thì khởi động lại máy để đóng cổng kết nối không dây.
+
 ## Chỉ có một điện thoại
 
 Điện thoại **đăng nhập D suốt buổi, không đổi tài khoản**. Cảnh 6, 9, 10, 12 giữ nguyên. Chỉ cảnh 11 đổi, làm hết trên web, và bớt được khoảng 2 phút:
@@ -165,6 +175,8 @@ Cách bấm từng chức năng này ở [`kich-ban-14-canh.md`](kich-ban-14-can
 - **Sao không để D vào ngay khi B đã bị trả phòng hộ?** B còn 72 giờ để xem bảng kê, trong lúc đó lượt ở chưa đóng. B đồng ý sớm thì giường trống ngay.
 - **Sao đổi phòng lúc nào cũng được mà không theo đợt?** Lý do đổi phòng (ồn, bất đồng, hỏng hóc) xảy ra bất kỳ lúc nào. Chặn bằng điều kiện: có quản lý duyệt, kiểm phòng cũ, chưa gia hạn, giường đích còn trống, trả chênh lệch.
 - **Lúc đổi phòng, đồ dùng chung hỏng thì sao?** Chia cho người trong phòng như lúc trả phòng và ra hóa đơn ngay. Phần này bạn cùng phòng **chưa khiếu nại được trên hệ thống**, phải gặp quản lý.
+- **Nhập chỉ số điện nước thế nào?** Nhập từng phòng hoặc nhập cả file. Muốn chiếu thì làm ở 04/01, **trước khi bấm Mở đợt tính** ở cảnh 8: **Tiền → Chỉ số điện nước** → tháng 12/2026 → chọn file `docs/demo/chi-so-dien-nuoc-thang-12-2026.csv` (23 phòng). File trùng số đang có nên các số tiền trong kịch bản không đổi. Đừng nhập tháng 12 trước lần **Tua 59**: các việc cuối kỳ của dữ liệu mẫu sẽ không chạy.
+- **Đối soát ngân hàng?** Quản lý vào **Tiền → Thanh toán → Đối soát**, file `docs/demo/sao-ke-gia-lap.csv`, chọn 31/10/2026 đến 02/11/2026: khớp 95 khoản, và mỗi loại sai lệch có một khoản.
 - **Dữ liệu này có thật không?** Không. Tên, số tiền và lịch sử là dữ liệu mẫu do nhóm tạo, giờ demo là giờ tua được (thanh ở đầu trang). Luật tính và luồng xử lý là thật.
 
 ## Bị chậm giờ thì cắt
@@ -182,9 +194,10 @@ Mốc đồng hồ, tính từ lúc bắt đầu slide: xong cảnh 3 phút 13,5
 
 ## Đã thử tới đâu
 
-Ngày 24/12 trên máy của nhóm, chưa thử trên máy chủ thật: toàn bộ phần web chạy tự động bằng một tài khoản quản lý, và cảnh 6, 9 tới 12 bấm tay trên Samsung A12. Số tiền khớp hết.
+Ngày 24/12 trên máy của nhóm, không phải trên máy chủ thật: toàn bộ phần web chạy tự động bằng một tài khoản quản lý, và cảnh 6, 9 tới 12 bấm tay trên Samsung A12. Số tiền khớp hết.
 Phương án một điện thoại: cũng chạy tự động trọn vòng, A trả phòng tại quầy trên web và C không khiếu nại, số tiền giống hệt.
-Chưa thử: cảnh 5c phần AI giải thích, chuyển khoản thật, và cả buổi có người nói. Cách đưa lên máy chủ: [`dua-len-production.md`](dua-len-production.md).
+Bản này (`79103ca`) đã chạy trên campusstay.bid từ 04:00 ngày 24/12.
+Chưa thử: cảnh 5c phần AI giải thích, chuyển khoản thật, chiếu màn hình điện thoại, và cả buổi có người nói. Cách đưa lên máy chủ: [`dua-len-production.md`](dua-len-production.md).
 
 ## Khi có sự cố
 

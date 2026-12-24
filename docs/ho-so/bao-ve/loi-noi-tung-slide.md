@@ -487,15 +487,15 @@ Mỗi slide có câu trả lời ngắn 10 giây để nói trước, rồi mớ
 
 **Giải thích**
 
-> Lấy ví dụ một phòng ba người. Mỗi phòng có định mức cho cả kỳ là hai trăm số điện và mười hai khối nước. Phòng này dùng vượt một trăm tám mươi sáu số điện và mười tám phẩy chín khối nước. Nhân đơn giá thì được sáu trăm năm mươi bốn nghìn đồng.
+> Lấy đúng phòng của bạn Bích trong demo, phòng DOM_B-102. Mỗi phòng có định mức cho cả kỳ là hai trăm số điện và mười hai khối nước. Phòng này dùng vượt hai trăm bảy mươi hai số điện và tám phẩy tám khối nước. Nhân đơn giá thì được bảy trăm sáu mươi tám nghìn đồng.
 >
-> Phòng có ba người. Một bạn chuyển đi sớm, ở ba mươi tám đêm. Hai bạn còn lại ở đủ một trăm mười sáu đêm. Tổng là hai trăm bảy mươi đêm.
+> Phòng có bốn người. Ba bạn ở một trăm mười sáu đêm, một bạn ở một trăm mười bốn đêm. Tổng là bốn trăm sáu mươi hai đêm.
 >
-> Mỗi người trả sáu trăm năm mươi bốn nghìn, nhân số đêm của mình, chia hai trăm bảy mươi.
+> Mỗi người trả bảy trăm sáu mươi tám nghìn, nhân số đêm của mình, chia bốn trăm sáu mươi hai. Bích trả một trăm chín mươi hai nghìn tám trăm ba mươi mốt đồng, đúng số trên hóa đơn ở cảnh 8.
 >
-> Kết quả ra số lẻ. Nếu ai cũng làm tròn xuống thì phòng thiếu hai đồng. Hai đồng này được trao cho hai bạn có phần lẻ lớn nhất, mỗi người một đồng. Cộng lại vừa đúng sáu trăm năm mươi bốn nghìn.
+> Kết quả ra số lẻ. Nếu ai cũng làm tròn xuống thì phòng thiếu một đồng. Đồng này trao cho bạn có phần lẻ lớn nhất. Cộng lại vừa đúng bảy trăm sáu mươi tám nghìn.
 >
-> Hai đồng thì nhỏ, nhưng nếu phòng nào cũng lệch một ít thì cuối kỳ sổ thu chi không khớp, và không ai biết lệch ở đâu.
+> Một đồng thì nhỏ, nhưng nếu phòng nào cũng lệch một ít thì cuối kỳ sổ thu chi không khớp, và không ai biết lệch ở đâu.
 
 **Nếu hỏi sâu hơn**
 
@@ -520,9 +520,11 @@ Mỗi slide có câu trả lời ngắn 10 giây để nói trước, rồi mớ
 >
 > Số nào chưa biết thì để là chưa biết, không coi là số không. Coi là số không thì dự báo sẽ bị kéo xuống sai.
 >
-> Hệ thống còn tự chấm mình: giả vờ quay về từng kỳ cũ, dự báo kỳ đó chỉ bằng những kỳ trước nó, rồi so với thực tế. Biểu đồ trên slide là kết quả, lệch trung bình 2,9 điểm phần trăm.
+> Hệ thống còn tự chấm mình: giả vờ quay về từng kỳ cũ, dự báo kỳ đó chỉ bằng những kỳ trước nó, rồi so với thực tế. Biểu đồ trên slide là kết quả, lệch trung bình 12,9 điểm phần trăm.
 >
-> Em xin nói rõ: số các kỳ cũ trong demo là giả lập. Nên con số 2,9 chỉ cho thấy cách tự chấm hoạt động, chưa nói gì về độ chính xác ở ký túc xá thật.
+> Hai kỳ đầu lệch nhiều, 20 và 34 điểm, vì lúc đó mới có một, hai kỳ để dựa vào. Từ khi có ba kỳ trở lên, mức lệch chỉ còn từ 0,5 tới 6 điểm.
+>
+> Em xin nói rõ: số các kỳ cũ trong demo là giả lập. Nên các con số này chỉ cho thấy cách tự chấm hoạt động, chưa nói gì về độ chính xác ở ký túc xá thật.
 
 **Nếu hỏi sâu hơn**
 
