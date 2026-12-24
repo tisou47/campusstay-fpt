@@ -5,9 +5,9 @@ Bảo vệ 24/12/2026 lúc 14:00, nhóm chuẩn bị từ 12:30. Slide và demo 
 | Phần | Phút |
 |---|---|
 | Slide 1 tới 11 của [`CampusStay_Defense.pptx`](../ho-so/bao-ve/CampusStay_Defense.pptx) | 7,5 |
-| Demo 12 cảnh | 27,3 (ước tính, **chưa bấm giờ với người trình bày**) |
+| Demo 12 cảnh | 27,9 (ước tính, **chưa bấm giờ với người trình bày**) |
 | Slide 12, kết luận | 0,5 |
-| Dự phòng | 4,7 |
+| Dự phòng | 4,1 |
 
 Demo đi liền một mạch từ 03/11/2026 tới 30/04/2027, **không đặt lại dữ liệu giữa buổi**. Cầm tay khi trình bày: [`kich-ban-a4.pdf`](kich-ban-a4.pdf).
 Cần quay về kịch bản cũ thì xem [đường lùi](#đường-lùi).
@@ -94,13 +94,14 @@ phải bấm ở **cả ba nhóm** Nội thất, Thiết bị, Chiếu sáng. B�
 | 5b ⚠ | Web, tab 1 | QL | Tab **Xếp phòng** → **Xem trước** | 7 ngoại lệ: nhóm 7 người không vừa phòng nào | Máy báo rõ ai chưa xếp được và vì sao | 0,8 |
 | 5c | Web, tab 1 | QL | Bấm một phòng → **Giải thích bằng AI** → Esc. Bật **Cho phép tách nhóm quá lớn** → **Xem trước** → **Xác nhận xếp phòng** → **Xác nhận** | 0 ngoại lệ, "tạo 40 booking" | Thuật toán xếp, AI chỉ giải thích, người bấm xác nhận | 1,6 |
 
-### 04/01/2027: đầu kỳ mới (4,3 phút)
+### 04/01/2027: đầu kỳ mới (4,9 phút)
 
 | # | Ở đâu | Ai | Bấm gì | Hội đồng thấy | Ý nghĩa | Phút |
 |---|---|---|---|---|---|---|
 | 6 ⚠ | Web, tab 1; ĐT-D | QL, D | **Tua 59**. ĐT-D: tab **Phòng** → **Nhận phòng** → **Nhận** | Kỳ cũ đóng, kỳ mới mở, B thành **quá hạn trả phòng**. ĐT-D: người ở trước chưa trả xong giường này | B ở lì thì D chưa vào được. Hệ thống không cho hai người chung một giường | 1,2 |
 | 7 | Web, tab 1 | QL | **Quầy KTX** → `IA190012` → **Check-out** → **Tất cả Tốt** → **Tủ** chọn **Hỏng** → thêm ảnh → lý do trả phòng hộ (từ 20 ký tự) → **Tính quyết toán** → **Lập biên bản và gửi bảng kê** | Đền Tủ **1.200.000 ₫**, quá hạn 3 ngày **94.000 ₫** | Trả phòng hộ phải có ảnh và lý do. **Nhân viên bỏ sót Bàn học**: nói rõ câu này, cảnh 10 dùng lại | 1,5 |
-| 8 | Web, tab 1 rồi tab 3 | QL, B | **Tiền → Chốt điện nước** → tab **Điện nước theo kỳ** → Fall2026 → **Mở đợt tính** → **Xem trước** → **Phát hành** → đồng ý. Tab 3: **Hóa đơn** | 7 phòng vượt định mức, tổng **2.148.000 ₫**. Phần của B **192.831 ₫** | Phòng B lãng phí nhất nên trả nhiều nhất. Tiền điện nước đi cùng lúc tất toán | 1,6 |
+| 8a | Web, tab 1 | QL | **Tiền → Chỉ số điện nước** → tháng **12/2026**, tòa A → **Tải file CSV** → `docs/demo/chi-so-dien-nuoc-thang-12-2026.csv` → đọc kết quả → **Đóng** | "Đã ghi 23/23 phòng" | Hằng tháng nhân viên nhập từng phòng hoặc tải cả file. Sai một dòng thì không ghi dòng nào | 0,6 |
+| 8b | Web, tab 1 rồi tab 3 | QL, B | **Tiền → Chốt điện nước** → tab **Điện nước theo kỳ** → Fall2026 → **Mở đợt tính** → **Xem trước** → **Phát hành** → đồng ý. Tab 3: **Hóa đơn** | 7 phòng vượt định mức, tổng **2.148.000 ₫**. Phần của B **192.831 ₫** | Phòng B lãng phí nhất nên trả nhiều nhất. Tiền điện nước đi cùng lúc tất toán | 1,6 |
 
 ### 07/01/2027: B xong, D vào (2,6 phút)
 
@@ -175,7 +176,7 @@ Cách bấm từng chức năng này ở [`kich-ban-14-canh.md`](kich-ban-14-can
 - **Sao không để D vào ngay khi B đã bị trả phòng hộ?** B còn 72 giờ để xem bảng kê, trong lúc đó lượt ở chưa đóng. B đồng ý sớm thì giường trống ngay.
 - **Sao đổi phòng lúc nào cũng được mà không theo đợt?** Lý do đổi phòng (ồn, bất đồng, hỏng hóc) xảy ra bất kỳ lúc nào. Chặn bằng điều kiện: có quản lý duyệt, kiểm phòng cũ, chưa gia hạn, giường đích còn trống, trả chênh lệch.
 - **Lúc đổi phòng, đồ dùng chung hỏng thì sao?** Chia cho người trong phòng như lúc trả phòng và ra hóa đơn ngay. Phần này bạn cùng phòng **chưa khiếu nại được trên hệ thống**, phải gặp quản lý.
-- **Nhập chỉ số điện nước thế nào?** Nhập từng phòng hoặc nhập cả file. Muốn chiếu thì làm ở 04/01, **trước khi bấm Mở đợt tính** ở cảnh 8: **Tiền → Chỉ số điện nước** → tháng 12/2026 → chọn file `docs/demo/chi-so-dien-nuoc-thang-12-2026.csv` (23 phòng). File trùng số đang có nên các số tiền trong kịch bản không đổi. Đừng nhập tháng 12 trước lần **Tua 59**: các việc cuối kỳ của dữ liệu mẫu sẽ không chạy.
+- **Nhập chỉ số điện nước thế nào?** Nhập từng phòng hoặc nhập cả file. Cảnh 8a chiếu cách nhập file, phải làm **trước khi bấm Mở đợt tính** ở 8b. File trùng số đang có (dữ liệu mẫu đã nhập sẵn) nên các số tiền trong kịch bản không đổi. Đừng nhập tháng 12 trước lần **Tua 59**: các việc cuối kỳ của dữ liệu mẫu sẽ không chạy.
 - **Đối soát ngân hàng?** Quản lý vào **Tiền → Thanh toán → Đối soát**, file `docs/demo/sao-ke-gia-lap.csv`, chọn 31/10/2026 đến 02/11/2026: khớp 95 khoản, và mỗi loại sai lệch có một khoản.
 - **Dữ liệu này có thật không?** Không. Tên, số tiền và lịch sử là dữ liệu mẫu do nhóm tạo, giờ demo là giờ tua được (thanh ở đầu trang). Luật tính và luồng xử lý là thật.
 
@@ -183,6 +184,7 @@ Cách bấm từng chức năng này ở [`kich-ban-14-canh.md`](kich-ban-14-can
 
 | Cắt | Bớt (phút) | Nói thay |
 |---|---|---|
+| 0. Cảnh 8a, tải file chỉ số | 0,6 | "Chỉ số được nhập từng phòng hoặc tải cả file mỗi tháng." Số liệu đã có sẵn, 8b chạy như thường |
 | 1. Cảnh 5c, AI giải thích | 0,5 | "Mỗi phòng có lời giải thích vì sao ghép." |
 | 2. Cảnh 3b, xem điểm uy tín ở tab 1 | 0,5 | "Bạn B có hai vi phạm." Vẫn chiếu tab 3 bị chặn |
 | 3. Cảnh 11c, khiếu nại | 1,2 | "C khiếu nại được trong 72 giờ." Bảng kê của A tự chốt ở lần tua 60 |
@@ -190,13 +192,14 @@ Cách bấm từng chức năng này ở [`kich-ban-14-canh.md`](kich-ban-14-can
 
 **Không cắt**: 2 (C phải ở phòng của A thì mới bị chia tiền), 5a, 7, 9b, 10. Đường cắt 3 và 4 đã chạy thử riêng từng đường, chưa thử cắt cả hai cùng lúc.
 
-Mốc đồng hồ, tính từ lúc bắt đầu slide: xong cảnh 3 phút 13,5; cảnh 5 phút 19,5; cảnh 8 phút 24; cảnh 9 phút 26,5; cảnh 11 phút 32; cảnh 12 phút 35.
+Mốc đồng hồ, tính từ lúc bắt đầu slide: xong cảnh 3 phút 13,5; cảnh 5 phút 19,5; cảnh 8 phút 24,5; cảnh 9 phút 27; cảnh 11 phút 32,5; cảnh 12 phút 35,5.
 
 ## Đã thử tới đâu
 
 Ngày 24/12 trên máy của nhóm, không phải trên máy chủ thật: toàn bộ phần web chạy tự động bằng một tài khoản quản lý, và cảnh 6, 9 tới 12 bấm tay trên Samsung A12. Số tiền khớp hết.
 Phương án một điện thoại: cũng chạy tự động trọn vòng, A trả phòng tại quầy trên web và C không khiếu nại, số tiền giống hệt.
 Bản này (`79103ca`) đã chạy trên campusstay.bid từ 04:00 ngày 24/12.
+Cảnh 8a thêm sau các lần chạy đó: file đã qua test tự động trên dữ liệu demo (không lỗi, chỉ số không đổi), **chưa bấm tay trên web**.
 Chưa thử: cảnh 5c phần AI giải thích, chuyển khoản thật, chiếu màn hình điện thoại, và cả buổi có người nói. Cách đưa lên máy chủ: [`dua-len-production.md`](dua-len-production.md).
 
 ## Khi có sự cố
