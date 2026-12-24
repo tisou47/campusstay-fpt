@@ -29,7 +29,7 @@ This report describes the design of CampusStay as built. It is organised by the 
 
 CampusStay is a modular monolith: one Spring Boot application holds all business logic and talks to one PostgreSQL database. Two clients call its REST API, the web application for staff and students and the Android application for students. In production every request reaches the backend through a Cloudflare tunnel and an nginx proxy; nothing on the server is open to the Internet except SSH. Outside systems are the ones of the context diagram in Report 1 section 3 and of the external interfaces EI-01 to EI-13 in Report 3 section 6. Student files from the academic office arrive as an upload through the staff web (EI-06), so the academic system has no box of its own.
 
-The overview below shows where each part runs and how a request travels: each arrow runs from its dot to its arrowhead, and steps 1 to 6 follow one request from the client to the database. The component view after it names the protocol of every link. To keep the overview readable it draws the VietQR image only from the web, although the Android application loads it too.
+The overview below shows where each part runs and how a request travels: each arrow runs from its dot to its arrowhead. The component view after it names the protocol of every link. To keep the overview readable it draws the VietQR image only from the web, although the Android application loads it too.
 
 ![Architecture overview | Every client request passes Cloudflare and nginx before it reaches the business modules; email, push and backup run in the background.](../diagrams/r4-architecture-overview.png)
 
